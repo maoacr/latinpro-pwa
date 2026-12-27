@@ -16,8 +16,8 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S3, S5, S6 | worker | — |
-| T2 | S4 | worker | — |
+| T1 | S1, S2, S3, S5, S6 | worker | b0d3f1e, ff9d69d, c5287de |
+| T2 | S4 | worker | e604fcc (`.env.example` pending) |
 
 ## Log
 
@@ -29,3 +29,6 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
   > -docs
 
 - L2 — Owner shared the pwa remote: `https://github.com/maoacr/latinpro-pwa.git`. Full requirements history: `docs` requirements log L1–L31.
+
+- L3 — T1 scaffold split into three commits so native review fits its context budget; native review of the CI commit is blocked until a model is configured for `review-risk`.
+- L4 — T2: Supabase CLI 3.8 generates `supabase/config.jsonc` (not `config.toml`). Writing `.env.example` is blocked for agents by the harness safety policy; the owner creates it.
