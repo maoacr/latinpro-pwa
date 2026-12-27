@@ -14,6 +14,7 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - S7 — Design tokens from Claude Design with the WCAG adjustments of ADR-0031 (dark theme only; Archivo Black italic display, Inter text; `award`, `primary-text`, `destructive-text`, `input` tokens), applied once in `src/app/globals.css` (ADR-0030, ADR-0031).
 - S8 — shadcn/ui components styled per the design "Componentes" page: Button (default, secondary, outline, ghost, destructive, award, link; sizes; loading), Badge (default, secondary, outline, destructive, award, muted), Input/Label/Textarea/Select/Checkbox/Switch, Card, Alert, Skeleton, Tabs, Accordion. No "Recordatorios por WhatsApp" switch; no email field (ADR-0010, ADR-0022, ADR-0031).
 - S9 — Landing implemented **mobile-first** from "Landing v1 · móvil" (390 px) and enhanced to "Landing v1 · escritorio" (1440 px): navbar (Historia, Programas, Familias, Ingresar), hero "Gimnasia artística en Fusagasugá / COMPETENCIA CON CUIDADO" with WhatsApp CTA and "Pausar textos" control, history (2017, Hoy, 2027), programs (Competitivo niveles 1 a 5, Recreativo, Pedagogía UPN), CTA "Tu hija puede empezar desde los 5 o 6 años", footer with location, phone and social handles; mobile sticky bar "Consultar por WhatsApp" + "Ingresar"; motion respects `prefers-reduced-motion`; JSON-LD for the academy (ADR-0005, ADR-0026, ADR-0029, ADR-0030).
+- S10 — Login screen design at `/login` (no design screen exists in Claude Design; proposed following the system per ADR-0030, owner validates): mobile-first, fields "Usuario" (autocomplete username, no autocapitalize/autocorrect) and "Contraseña" (autocomplete current-password, show/hide toggle), primary button "Ingresar" with loading state; generic error "Usuario o contraseña incorrectos." and lockout message for too many attempts (ADR-0007); help text to contact the academy by WhatsApp since email recovery is disabled (ADR-0015); no sign-up link (ADR-0006); noindex. UI only: authentication is wired in a later task once Supabase dev project and env exist.
 
 ## Tasks
 
@@ -22,6 +23,7 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 | T1 | S1, S2, S3, S5, S6 | worker | b0d3f1e, ff9d69d, c5287de |
 | T3 | S7, S8 | worker | eb57aff |
 | T4 | S9 | worker | 31334ab |
+| T5 | S10 | worker | — |
 | T2 | S4 | worker | e604fcc (`.env.example` pending) |
 
 ## Log
@@ -40,3 +42,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - L5 — T1 independent verify: S1, S2, S5, S6 PASS; S3 confirmed by parent rerun of `pnpm test:e2e` on a clean export of c5287de (5/5 passed, incl. axe WCAG 2.2 AA). `pnpm audit --prod`: no vulnerabilities. Advisories for later: set `NEXT_PUBLIC_SITE_URL` in Vercel; CI builds twice (Playwright webServer); vitest config ESM warning; add browserless SEO routes unit test.
 - L6 — Design exported to `latinpro/design/` and decoded; owner: "recuerda todas las directrices del proyecto y desiciones, vamos con tailwind y Shadcn". Adjustments in docs ADR-0031 (L33–L34).
 - L7 — T3/T4 done: 65 unit tests, lint, typecheck, build green; landing compared visually with design at 390 px (close match). Deviations: active Ingresar link, solid CTA instead of gradient (contrast), pause control pauses caret, no scroll pinning, next-themes removed.
+- L8 — Owner: "esta bien, implemeta en diseño del login mientras tanto".
