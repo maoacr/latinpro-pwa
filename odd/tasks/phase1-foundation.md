@@ -32,3 +32,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 
 - L3 — T1 scaffold split into three commits so native review fits its context budget; native review of the CI commit is blocked until a model is configured for `review-risk`.
 - L4 — T2: Supabase CLI 3.8 generates `supabase/config.jsonc` (not `config.toml`). Writing `.env.example` is blocked for agents by the harness safety policy; the owner creates it.
+- L5 — T1 independent verify: S1, S2, S5, S6 PASS; S3 confirmed by parent rerun of `pnpm test:e2e` on a clean export of c5287de (5/5 passed, incl. axe WCAG 2.2 AA). `pnpm audit --prod`: no vulnerabilities. Advisories for later: set `NEXT_PUBLIC_SITE_URL` in Vercel; CI builds twice (Playwright webServer); vitest config ESM warning; add browserless SEO routes unit test.
