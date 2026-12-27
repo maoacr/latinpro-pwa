@@ -1,0 +1,6 @@
+-- Seed data for local development and the development Supabase project.
+--
+-- SYNTHETIC DATA ONLY. Never copy production data here: production holds minors'
+-- personal data and must never reach development (ADR-0020, Law 1581 / ADR-0011).
+--
+-- Loaded by `pnpm db:reset` after all migrations are applied.

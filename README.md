@@ -43,9 +43,60 @@ pnpm test:e2e                         # Playwright E2E + axe (builds and starts 
 
 ## Environment variables
 
+Documented in [`.env.example`](./.env.example); copy it to `.env.local` for local development.
+Real `.env*` files are git-ignored. Values are validated with zod in `src/lib/env.ts`.
+
 | Variable | Purpose | Default |
 | --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | required |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (browser-safe; RLS enforces access) | required |
 | `NEXT_PUBLIC_SITE_URL` | Public base URL for metadata, robots.txt, and sitemap.xml | `http://localhost:3000` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key. **Server-only**; set only in Vercel env vars for deployed environments | required on the server for admin operations |
+
+## Supabase
+
+Auth, Postgres, and Storage run on Supabase
+([ADR-0014](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0014-file-storage-retention.md),
+[ADR-0015](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0015-supabase-auth.md),
+[ADR-0016](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0016-supabase-postgres.md)).
+The Supabase CLI project lives in [`supabase/`](./supabase): `config.jsonc` (public sign-up
+disabled; accounts are created only by the admin, server-side), `migrations/`, and `seed.sql`.
+
+### Local workflow
+
+Requires Docker.
+
+```bash
+pnpm db:start                 # start the local stack; prints the local URL and keys for .env.local
+pnpm db:migration <name>      # create supabase/migrations/<timestamp>_<name>.sql
+pnpm db:reset                 # recreate the local db: apply all migrations, then seed.sql
+pnpm db:types                 # regenerate src/lib/supabase/database.types.ts from the local db
+pnpm db:stop                  # stop the local stack
+```
+
+Schema changes are always versioned migrations in this repository, never manual edits in the
+dashboard. Seeds are **synthetic only**; production data is never copied to development.
+
+### Client helpers (`src/lib/supabase/`)
+
+| File | Use | Key |
+| --- | --- | --- |
+| `client.ts` | Client Components (`createBrowserClient`) | anon |
+| `server.ts` | Server Components, Server Functions, Route Handlers (`createServerClient` + cookies) | anon + user session |
+| `admin.ts` | Server-only admin operations; bypasses RLS (`import "server-only"`) | service role |
+
+### Environments
+
+Two separate Supabase projects
+([ADR-0020](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0020-supabase-environments.md)):
+
+| Supabase project | Used by |
+| --- | --- |
+| Development | Local development and Vercel Preview deployments |
+| Production | Vercel Production |
+
+Each Vercel environment has its own Supabase URL and keys. Migrations are applied to
+development first and promoted to production only after they pass there.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, build, and E2E on every pull
 request and on pushes to `main`.
