@@ -23,7 +23,7 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 | T1 | S1, S2, S3, S5, S6 | worker | b0d3f1e, ff9d69d, c5287de |
 | T3 | S7, S8 | worker | eb57aff |
 | T4 | S9 | worker | 31334ab |
-| T5 | S10 | worker | — |
+| T5 | S10 | worker | 6e64c6a |
 | T2 | S4 | worker | e604fcc (`.env.example` pending) |
 
 ## Log
@@ -44,3 +44,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - L7 — T3/T4 done: 65 unit tests, lint, typecheck, build green; landing compared visually with design at 390 px (close match). Deviations: active Ingresar link, solid CTA instead of gradient (contrast), pause control pauses caret, no scroll pinning, next-themes removed.
 - L8 — Owner: "esta bien, implemeta en diseño del login mientras tanto".
 - L9 — Login design found in the new export (7 pages: + Login móvil/tablet/escritorio). Owner answers: login with Usuario (ADR-0006), "¿Olvidaste tu contraseña?" opens WhatsApp, keep "tus torneos" text. Owner: "no estamos inventando NADA".
+- L10 — T5 login done (6e64c6a): matches design within 1 px; deviations: solid CTA (gradient 4.4:1), input token borders, placeholder token color, md/xl breakpoints.
