@@ -55,7 +55,7 @@ test.describe("SEO metadata routes", () => {
   test("login page is not indexable", async ({ page }) => {
     await page.goto("/login");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Ingresar" }),
+      page.getByRole("heading", { level: 1, name: "Bienvenida de vuelta" }),
     ).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
