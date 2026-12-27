@@ -11,12 +11,17 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - S4 — Supabase: CLI project initialized in the repo for versioned migrations; `@supabase/ssr` client helpers for server and browser; env vars documented in `.env.example` with no secrets; service role key server-only (ADR-0015, ADR-0016, ADR-0020).
 - S5 — Public landing placeholder at `/` in Spanish (es-CO) with a visible login link in the navbar; `robots.txt` and `sitemap.xml` via Next.js metadata routes; private area disallowed for indexing (ADR-0005, ADR-0029).
 - S6 — `AGENTS.md` and `README.md` state the three-way sync rule (Engram, docs, pwa) and link the docs ADRs as the source of truth.
+- S7 — Design tokens from Claude Design with the WCAG adjustments of ADR-0031 (dark theme only; Archivo Black italic display, Inter text; `award`, `primary-text`, `destructive-text`, `input` tokens), applied once in `src/app/globals.css` (ADR-0030, ADR-0031).
+- S8 — shadcn/ui components styled per the design "Componentes" page: Button (default, secondary, outline, ghost, destructive, award, link; sizes; loading), Badge (default, secondary, outline, destructive, award, muted), Input/Label/Textarea/Select/Checkbox/Switch, Card, Alert, Skeleton, Tabs, Accordion. No "Recordatorios por WhatsApp" switch; no email field (ADR-0010, ADR-0022, ADR-0031).
+- S9 — Landing implemented **mobile-first** from "Landing v1 · móvil" (390 px) and enhanced to "Landing v1 · escritorio" (1440 px): navbar (Historia, Programas, Familias, Ingresar), hero "Gimnasia artística en Fusagasugá / COMPETENCIA CON CUIDADO" with WhatsApp CTA and "Pausar textos" control, history (2017, Hoy, 2027), programs (Competitivo niveles 1 a 5, Recreativo, Pedagogía UPN), CTA "Tu hija puede empezar desde los 5 o 6 años", footer with location, phone and social handles; mobile sticky bar "Consultar por WhatsApp" + "Ingresar"; motion respects `prefers-reduced-motion`; JSON-LD for the academy (ADR-0005, ADR-0026, ADR-0029, ADR-0030).
 
 ## Tasks
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S1, S2, S3, S5, S6 | worker | b0d3f1e, ff9d69d, c5287de |
+| T3 | S7, S8 | worker | — |
+| T4 | S9 | worker | — |
 | T2 | S4 | worker | e604fcc (`.env.example` pending) |
 
 ## Log
@@ -33,3 +38,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - L3 — T1 scaffold split into three commits so native review fits its context budget; native review of the CI commit is blocked until a model is configured for `review-risk`.
 - L4 — T2: Supabase CLI 3.8 generates `supabase/config.jsonc` (not `config.toml`). Writing `.env.example` is blocked for agents by the harness safety policy; the owner creates it.
 - L5 — T1 independent verify: S1, S2, S5, S6 PASS; S3 confirmed by parent rerun of `pnpm test:e2e` on a clean export of c5287de (5/5 passed, incl. axe WCAG 2.2 AA). `pnpm audit --prod`: no vulnerabilities. Advisories for later: set `NEXT_PUBLIC_SITE_URL` in Vercel; CI builds twice (Playwright webServer); vitest config ESM warning; add browserless SEO routes unit test.
+- L6 — Design exported to `latinpro/design/` and decoded; owner: "recuerda todas las directrices del proyecto y desiciones, vamos con tailwind y Shadcn". Adjustments in docs ADR-0031 (L33–L34).
