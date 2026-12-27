@@ -20,8 +20,8 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | T1 | S1, S2, S3, S5, S6 | worker | b0d3f1e, ff9d69d, c5287de |
-| T3 | S7, S8 | worker | — |
-| T4 | S9 | worker | — |
+| T3 | S7, S8 | worker | eb57aff |
+| T4 | S9 | worker | 31334ab |
 | T2 | S4 | worker | e604fcc (`.env.example` pending) |
 
 ## Log
@@ -39,3 +39,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - L4 — T2: Supabase CLI 3.8 generates `supabase/config.jsonc` (not `config.toml`). Writing `.env.example` is blocked for agents by the harness safety policy; the owner creates it.
 - L5 — T1 independent verify: S1, S2, S5, S6 PASS; S3 confirmed by parent rerun of `pnpm test:e2e` on a clean export of c5287de (5/5 passed, incl. axe WCAG 2.2 AA). `pnpm audit --prod`: no vulnerabilities. Advisories for later: set `NEXT_PUBLIC_SITE_URL` in Vercel; CI builds twice (Playwright webServer); vitest config ESM warning; add browserless SEO routes unit test.
 - L6 — Design exported to `latinpro/design/` and decoded; owner: "recuerda todas las directrices del proyecto y desiciones, vamos con tailwind y Shadcn". Adjustments in docs ADR-0031 (L33–L34).
+- L7 — T3/T4 done: 65 unit tests, lint, typecheck, build green; landing compared visually with design at 390 px (close match). Deviations: active Ingresar link, solid CTA instead of gradient (contrast), pause control pauses caret, no scroll pinning, next-themes removed.
