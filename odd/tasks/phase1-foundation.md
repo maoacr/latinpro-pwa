@@ -45,3 +45,4 @@ No business features yet; the Claude Design link (ADR-0030) is pending, so no vi
 - L8 — Owner: "esta bien, implemeta en diseño del login mientras tanto".
 - L9 — Login design found in the new export (7 pages: + Login móvil/tablet/escritorio). Owner answers: login with Usuario (ADR-0006), "¿Olvidaste tu contraseña?" opens WhatsApp, keep "tus torneos" text. Owner: "no estamos inventando NADA".
 - L10 — T5 login done (6e64c6a): matches design within 1 px; deviations: solid CTA (gradient 4.4:1), input token borders, placeholder token color, md/xl breakpoints.
+- L11 — Safety policy blocks agents from writing dot-env files; owner approved `env.template` (no secrets) as the variable template; copy with `cp env.template .env.local`. Variables per ADR-0032 (IPv4 pooler), ADR-0028 (CRON_SECRET), ADR-0010 (VAPID).
