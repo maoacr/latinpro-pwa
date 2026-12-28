@@ -1,0 +1,46 @@
+/*
+ * Visual values of the Estructura / Menú / Cerrar sesión / Sistema artboards expressed
+ * with the theme tokens (ADR-0030, ADR-0031) instead of raw hex:
+ *
+ * - body text #B9C6DD     -> foreground 31 % + muted-foreground
+ * - nav text #C3D0E6      -> foreground 42 % + muted-foreground
+ * - "Pronto" text #6B7C9C -> muted-foreground 61 % + muted
+ * - danger text #FF8A95   -> destructive-text 79 % + primary-foreground
+ * - avatar cyan #7FF3FF   -> accent 50 % + primary-foreground (same as the login link)
+ * - glass white rgba(255,255,255,a) -> primary-foreground with alpha
+ */
+
+export const shellSoftText =
+  "text-[color-mix(in_srgb,var(--foreground)_31%,var(--muted-foreground))]";
+
+export const shellNavText =
+  "text-[color-mix(in_srgb,var(--foreground)_42%,var(--muted-foreground))]";
+
+export const shellSoonText =
+  "text-[color-mix(in_srgb,var(--muted-foreground)_61%,var(--muted))]";
+
+export const shellDangerText =
+  "text-[color-mix(in_srgb,var(--destructive-text)_79%,var(--primary-foreground))]";
+
+/** Round avatar with the user icon (header button, menus, sidebar). Literal classes
+ *  so Tailwind can see them: border = #7FF3FF at 40 %, icon = #7FF3FF. */
+export const shellAvatar =
+  "flex shrink-0 items-center justify-center rounded-full border bg-primary/25 border-[color-mix(in_srgb,color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))_40%,transparent)] text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]";
+
+export const shellCyanText =
+  "text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]";
+
+/** Frosted surface of the bars, sheets and dialogs. */
+export const shellGlass =
+  "border border-primary-foreground/14 inset-shadow-2xs inset-shadow-primary-foreground/16 backdrop-blur-[24px] backdrop-saturate-160";
+
+/** Lighter card surface (desktop account card). */
+export const shellCard =
+  "border border-primary-foreground/12 bg-primary-foreground/5 inset-shadow-2xs inset-shadow-primary-foreground/14 backdrop-blur-[22px]";
+
+export const shellFocus =
+  "outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** Page background shared with the login (radial secondary -> background). */
+export const shellBackground =
+  "bg-[radial-gradient(ellipse_at_80%_4%,var(--secondary)_0%,var(--background)_55%)]";

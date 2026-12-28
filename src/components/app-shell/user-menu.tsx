@@ -1,0 +1,160 @@
+"use client";
+
+import { cn } from "cn";
+import { AlertDialog, Dialog } from "radix-ui";
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
+
+import { Icon } from "./icons";
+import {
+  shellAvatar,
+  shellDangerText,
+  shellFocus,
+  shellGlass,
+  shellSoftText,
+} from "./shell-styles";
+
+type UserMenuProps = {
+  name: string;
+  username: string;
+  logoutAction: () => Promise<void>;
+};
+
+const itemClass = cn(
+  "flex h-13 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] border-0 bg-transparent px-4 text-left text-[0.9375rem] leading-[normal] font-semibold",
+  shellFocus,
+);
+
+const pillClass = cn(
+  "h-13 w-full cursor-pointer rounded-full text-[0.9375rem] leading-[normal] font-semibold md:w-auto md:min-w-37.5 md:px-6",
+  shellFocus,
+);
+
+function ConfirmLogoutButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending || undefined}
+      className={cn(
+        pillClass,
+        "border-0 bg-destructive text-destructive-foreground disabled:opacity-70",
+      )}
+    >
+      Cerrar sesión
+    </button>
+  );
+}
+
+/**
+ * Header "Menú de usuario" button with the designed menu ("Menu movil": bottom sheet;
+ * "Menu tablet/escritorio": panel under the button) and the "Cerrar sesión"
+ * confirmation ("Cerrar sesion movil/tablet/escritorio"). The username replaces the
+ * email of the design (ADR-0006, ADR-0036).
+ */
+export function UserMenu({ name, username, logoutAction }: UserMenuProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  return (
+    <>
+      <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+        <Dialog.Trigger
+          aria-label="Menú de usuario"
+          className={cn("cursor-pointer rounded-full border-0 bg-transparent p-0", shellFocus)}
+        >
+          <span aria-hidden="true" className={cn(shellAvatar, "size-10 md:size-11")}>
+            <Icon name="user" className="size-5 md:size-5.5" />
+          </span>
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-background/60 md:bg-transparent" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className={cn(
+              "fixed inset-x-0 bottom-0 z-50 rounded-t-[1.75rem] bg-card/90 px-4 pt-3 pb-7 text-foreground",
+              "md:inset-x-auto md:top-21 md:right-6 md:bottom-auto md:w-70 md:rounded-[1.5rem] md:p-2.5",
+              "xl:right-8 xl:w-75",
+              shellGlass,
+            )}
+          >
+            <Dialog.Title className="sr-only">Menú de usuario</Dialog.Title>
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1.25 w-11 rounded-full bg-primary-foreground/30 md:hidden"
+            />
+            <div className="mb-1.5 flex items-center gap-3 border-b border-primary-foreground/10 px-3.5 pt-3 pb-4">
+              <span aria-hidden="true" className={cn(shellAvatar, "size-11")}>
+                <Icon name="user" className="size-5.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="m-0 truncate text-[0.9375rem] leading-[normal] font-semibold">
+                  {name}
+                </p>
+                <p className="m-0 mt-0.5 truncate text-[0.8125rem] leading-[normal] font-medium text-muted-foreground">
+                  {username}
+                </p>
+              </div>
+            </div>
+            {/* "Mi cuenta" (ADR-0035) is built in a later task: shown as designed, not active yet. */}
+            <button
+              type="button"
+              aria-disabled="true"
+              className={cn(itemClass, "cursor-default text-foreground")}
+            >
+              <Icon name="user" className="size-5" />
+              Mi cuenta
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmOpen(true);
+              }}
+              className={cn(itemClass, shellDangerText)}
+            >
+              <Icon name="logout" className="size-5" />
+              Cerrar sesión
+            </button>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
+          <AlertDialog.Content
+            className={cn(
+              "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card/82 p-7 text-foreground md:w-110",
+              shellGlass,
+            )}
+          >
+            <AlertDialog.Title className="m-0 font-display text-[1.625rem] leading-[1.1] font-normal uppercase italic">
+              ¿Cerrar sesión?
+            </AlertDialog.Title>
+            <AlertDialog.Description
+              className={cn("m-0 mt-3 text-[0.9375rem] leading-[1.55]", shellSoftText)}
+            >
+              Tendrás que volver a ingresar con tu usuario para ver tu información.
+            </AlertDialog.Description>
+            <form
+              action={logoutAction}
+              className="mt-6.5 flex flex-col-reverse gap-2.5 md:flex-row md:justify-end md:gap-3"
+            >
+              <AlertDialog.Cancel
+                className={cn(
+                  pillClass,
+                  "border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
+                )}
+              >
+                Cancelar
+              </AlertDialog.Cancel>
+              <ConfirmLogoutButton />
+            </form>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+    </>
+  );
+}
