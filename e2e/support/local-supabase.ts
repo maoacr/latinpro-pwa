@@ -68,9 +68,9 @@ export function randomIp(): string {
 }
 
 /**
- * Ids of the latest version of each legal document kind (terms, data policy), counting
- * versions scheduled for a later publication too, so an account onboarded here stays
- * current while the onboarding suite schedules a new version (S9).
+ * Ids of the latest published version of each legal document kind (terms, data
+ * policy), so an account onboarded here is current even after terms-version.spec.ts
+ * published a newer version in an earlier run (S9).
  */
 export async function latestLegalDocumentIds(client: SupabaseClient): Promise<string[]> {
   const { data, error } = await client

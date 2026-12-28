@@ -61,38 +61,16 @@ export async function personalDataOf(client: SupabaseClient, profileId: string) 
   return { personal: personal.data, health: health.data, guardians: guardians.data ?? [] };
 }
 
-/** Re-accepts `documentId` for every profile that accepted `previousId` (copying the guardian data). */
-async function carryOver(client: SupabaseClient, previousId: string, documentId: string, exclude: string) {
-  const [previous, already] = await Promise.all([
-    client
-      .from("consents")
-      .select("profile_id, guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted")
-      .eq("legal_document_id", previousId),
-    client.from("consents").select("profile_id").eq("legal_document_id", documentId),
-  ]);
-  if (previous.error || already.error) throw new Error(`consents: ${(previous.error ?? already.error)?.message}`);
-  const done = new Set((already.data ?? []).map((row) => row.profile_id));
-  const rows = new Map<string, Record<string, unknown>>();
-  for (const row of previous.data ?? []) {
-    if (row.profile_id === exclude || done.has(row.profile_id)) continue;
-    rows.set(row.profile_id, { ...row, legal_document_id: documentId });
-  }
-  if (rows.size === 0) return;
-  const { error } = await client.from("consents").insert([...rows.values()]);
-  if (error) throw new Error(`consents carry-over: ${error.message}`);
-}
-
 /**
- * Publishes a new version of the terms through the service role (S9: "publishing a new
- * version"). Other suites run in parallel against the same database, so the version
- * is scheduled a few seconds ahead and every account that accepted the previous
- * version is carried over before it becomes current; only `profileId` must accept it
- * again. Resolves once the new version is current.
+ * Publishes a new version of the terms, current right away, through the service role
+ * (S9: "publishing a new version"). Every account that accepted the previous version
+ * must accept it again, so only terms-version.spec.ts calls it, in its own Playwright
+ * project that runs after every other spec (playwright.config.ts).
  */
-export async function publishNewTermsVersion(client: SupabaseClient, profileId: string): Promise<number> {
+export async function publishNewTermsVersion(client: SupabaseClient): Promise<number> {
   const { data: latest, error } = await client
     .from("legal_documents")
-    .select("id, version")
+    .select("version")
     .eq("kind", "terms")
     .not("published_at", "is", null)
     .order("version", { ascending: false })
@@ -101,7 +79,6 @@ export async function publishNewTermsVersion(client: SupabaseClient, profileId: 
   if (error) throw new Error(`legal_documents: ${error.message}`);
 
   const version = latest.version + 1;
-  const publishedAt = new Date(Date.now() + 4_000);
   const inserted = await client
     .from("legal_documents")
     .insert({
@@ -109,15 +86,11 @@ export async function publishNewTermsVersion(client: SupabaseClient, profileId: 
       version,
       title: "Términos y condiciones",
       body: "Texto pendiente de revisión legal.",
-      published_at: publishedAt.toISOString(),
+      // A second back absorbs clock skew between this process and the database.
+      published_at: new Date(Date.now() - 1_000).toISOString(),
     })
     .select("id")
     .single();
   if (inserted.error) throw new Error(`legal_documents: ${inserted.error.message}`);
-
-  await carryOver(client, latest.id, inserted.data.id, profileId);
-  await new Promise((resolve) => setTimeout(resolve, Math.max(0, publishedAt.getTime() - Date.now() - 1_000)));
-  await carryOver(client, latest.id, inserted.data.id, profileId);
-  await new Promise((resolve) => setTimeout(resolve, Math.max(0, publishedAt.getTime() - Date.now() + 250)));
   return version;
 }

@@ -4,23 +4,21 @@ import { type Page, expect, test } from "@playwright/test";
 import {
   type TestAccount,
   cleanup,
-  createAccount,
   localSupabaseSkipReason,
   randomIp,
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
-import {
-  consentsOf,
-  createFirstLoginAccount,
-  personalDataOf,
-  publishNewTermsVersion,
-} from "./support/onboarding";
+import { consentsOf, createFirstLoginAccount, personalDataOf } from "./support/onboarding";
 
 /*
  * First-login onboarding (S9; ADR-0021, ADR-0022) against a LOCAL Supabase. Skipped
  * when the local env is not set (see e2e/support/local-supabase.ts).
  * Set E2E_SCREENSHOT_DIR to save the screenshots of every step.
+ *
+ * Publishing a new terms version changes what every account must accept, so that
+ * test lives in terms-version.spec.ts and runs alone after every other spec
+ * (playwright.config.ts).
  */
 
 const WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
@@ -257,29 +255,3 @@ for (const role of ["coach", "admin"] as const) {
     await expect(page).toHaveURL(role === "coach" ? /\/entrenador$/ : /\/admin$/);
   });
 }
-
-test("a new published version of the terms must be accepted again", async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
-  const client = serviceClient();
-  const athlete = await createAccount(client, { username: `e2eonbversion${runSuffix()}`, role: "athlete" });
-  created.push(athlete);
-
-  await login(page, athlete);
-  await expect(page).toHaveURL(/\/deportista$/);
-
-  const version = await publishNewTermsVersion(client, athlete.id);
-  await page.goto("/deportista");
-  await expect(page).toHaveURL(TERMS);
-  await expect(page.getByRole("heading", { level: 1, name: "Hay cambios en los términos" })).toBeVisible();
-  await expect(page.getByRole("checkbox")).toHaveCount(2);
-  await expectNoAxeViolations(page, "terminos-nueva-version");
-
-  await page.getByRole("checkbox", { name: `Acepto la versión ${version} de los términos y condiciones` }).check();
-  await page.getByRole("checkbox", { name: /política de tratamiento de datos/ }).check();
-  await page.getByRole("button", { name: "Aceptar y continuar" }).click();
-  await expect(page).toHaveURL(/\/deportista$/);
-
-  const consents = await consentsOf(client, athlete.id);
-  expect(consents.some((c) => c.legal_documents.kind === "terms" && c.legal_documents.version === version)).toBe(true);
-});
