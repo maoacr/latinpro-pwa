@@ -20,7 +20,7 @@ Migrations are written and tested first; they are applied to latin-dev only with
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T8 | S10 | worker | — |
+| T8 | S10 | worker | 5f35a1d |
 | T6 | S8 | worker | f271258 |
 | T7 | S9 | worker | — |
 | T4 | S6 | worker | 86a48a1 a8e2189 |
