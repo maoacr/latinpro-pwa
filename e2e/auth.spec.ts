@@ -261,9 +261,11 @@ for (const width of [390, 1440] as const) {
 }
 
 /*
- * Coach and athlete tablet/desktop side rail from the "Entrenador/Deportista ·
- * tablet|escritorio · inicio" artboards (S5): 104 px / 272 px, labeled items, the
- * current Inicio as a blue pill, 40 px avatar. No account card and no role switching.
+ * Tablet/desktop side rail: one sidebar in two states (ADR-0036), compact 104 px on
+ * tablet and expanded 272 px on desktop, with every item of the "Admin | Entrenador |
+ * Deportista · tablet|escritorio · *" artboards shown with its icon and visible label
+ * in both states, the current Inicio as a blue pill. Coach and athlete: 40 px avatar,
+ * no account card; admin keeps its header and the "Rol: …" card on desktop.
  */
 /** Computed color painted on a 1 px canvas, as [r, g, b, a] (Tailwind emits oklab). */
 async function paintedColor(locator: Locator, property: "backgroundColor" | "color") {
@@ -280,6 +282,20 @@ async function paintedColor(locator: Locator, property: "backgroundColor" | "col
 }
 
 const RAIL = {
+  admin: {
+    items: [
+      "Inicio",
+      "Deportistas",
+      "Pagos",
+      "Horarios",
+      "Entrenadores",
+      "Paquetes",
+      "Personalizados",
+      "Documentos",
+      "Asistencia",
+      "Configuración",
+    ],
+  },
   coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda"] },
   athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "Torneos"] },
 } as const;
@@ -288,10 +304,10 @@ for (const [width, height, railWidth] of [
   [768, 1024, 104],
   [1440, 900, 272],
 ] as const) {
-  test.describe(`coach and athlete side rail at ${width}px`, () => {
+  test.describe(`side rail at ${width}px`, () => {
     test.use({ viewport: { width, height } });
 
-    for (const role of ["coach", "athlete"] as const) {
+    for (const role of ["admin", "coach", "athlete"] as const) {
       test(`${role} sees the designed rail with Inicio current and no axe violations`, async ({
         page,
       }) => {
@@ -302,10 +318,22 @@ for (const [width, height, railWidth] of [
         expect((await rail.boundingBox())?.width).toBe(railWidth);
 
         const nav = rail.getByRole("navigation", { name: "Navegación principal" });
-        await expect(nav.getByRole("listitem")).toHaveCount(RAIL[role].items.length);
-        for (const label of RAIL[role].items) {
-          await expect(nav.getByText(label, { exact: true })).toBeVisible();
+        const railBox = await rail.boundingBox();
+        const items = nav.getByRole("listitem");
+        await expect(items).toHaveCount(RAIL[role].items.length);
+        for (const [index, label] of RAIL[role].items.entries()) {
+          const item = items.nth(index);
+          const text = item.getByText(label, { exact: true });
+          await expect(text).toBeVisible();
+          await expect(item.locator("svg")).toHaveCount(1);
+          await expect(item.locator("svg")).toBeVisible();
+          // The label is painted inside the rail (not clipped or hidden).
+          const box = await text.boundingBox();
+          expect(box && railBox && box.x >= railBox.x).toBe(true);
+          expect(box && railBox && box.x + box.width <= railBox.x + railBox.width).toBe(true);
+          expect(box && railBox && box.y + box.height <= railBox.y + railBox.height).toBe(true);
         }
+        await expect(nav.getByText("Más", { exact: true })).toHaveCount(0);
         const inicio = nav.getByRole("link", { name: "Inicio" });
         await expect(inicio).toHaveAttribute("aria-current", "page");
         // Blue-filled pill of the design: rgba(0, 102, 255, 0.3) with white text.
@@ -321,16 +349,23 @@ for (const [width, height, railWidth] of [
           await expect(torneos.getByText("Próximamente")).toBeVisible();
         }
 
-        // The mobile bottom bar is hidden (only the rail navigation is exposed); no
-        // account card and no role switching.
+        // The mobile bottom bar is hidden (only the rail navigation is exposed) and
+        // there is no role switching.
         await expect(page.getByRole("navigation", { name: "Navegación principal" })).toHaveCount(1);
-        await expect(page.getByText("Rol: ")).toHaveCount(0);
         await expect(page.getByText(/otro rol|cambiar de rol/i)).toHaveCount(0);
 
         const avatar = page.getByRole("button", { name: "Menú de usuario" });
         await expect(avatar).toBeVisible();
-        const box = await avatar.boundingBox();
-        expect([box?.width, box?.height]).toEqual([40, 40]);
+        if (role === "admin") {
+          const card = page.getByText("Rol: admin");
+          if (width === 1440) await expect(card).toBeVisible();
+          else await expect(card).toBeHidden();
+        } else {
+          // Coach and athlete: no account card, 40 px avatar.
+          await expect(page.getByText("Rol: ")).toHaveCount(0);
+          const box = await avatar.boundingBox();
+          expect([box?.width, box?.height]).toEqual([40, 40]);
+        }
         await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
         await expect(page.getByRole("main")).toBeEmpty();
 

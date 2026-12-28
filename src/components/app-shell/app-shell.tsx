@@ -15,7 +15,7 @@ import { siteName } from "@/lib/site";
 
 import { Icon } from "./icons";
 import { ROLE_LABEL } from "./nav-config";
-import { BottomNav, RailNav, ShellTitle, SideNav } from "./shell-nav";
+import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
 import {
   shellAvatar,
   shellBackground,
@@ -146,12 +146,14 @@ function RailShell({
 
 /**
  * Authenticated structure. Coach and athlete use {@link RailShell} (S5). Admin keeps
- * the "Estructura movil/tablet/escritorio admin" artboards:
+ * its structure (ADR-0036): header (title + "Menú de usuario"), content, and
  *
- * - móvil (< md): header (title + "Menú de usuario"), content, floating bottom bar;
- * - tablet (md): 88 px glass rail with the icon, icon-only navigation and avatar;
- * - escritorio (xl): 264 px sidebar with the logo, labeled navigation and the
- *   account card ("Rol: …").
+ * - móvil (< md): floating bottom bar ("Estructura movil admin");
+ * - tablet (md) and escritorio (xl): one sidebar in two states, compact 104 px and
+ *   expanded 272 px (padding 24 × 12 px), with the navigation of the
+ *   "Admin · tablet|escritorio · *" artboards: all ten items with icon and label in
+ *   both states ({@link RailNav}). The icon and the avatar (tablet) or the logo and
+ *   the account card "Rol: …" (desktop) of "Estructura tablet|escritorio admin" stay.
  *
  * The content area renders only `children` (each home is built in a later task).
  */
@@ -162,7 +164,7 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
       <aside
         aria-label="Navegación lateral"
         className={cn(
-          "sticky top-0 hidden h-dvh w-22 shrink-0 flex-col gap-6 border-y-0 border-l-0 bg-secondary/28 px-4 py-6 md:flex xl:w-66",
+          "sticky top-0 hidden h-dvh w-26 shrink-0 flex-col gap-6 border-y-0 border-l-0 bg-secondary/28 px-3 py-6 md:flex xl:w-68",
           shellGlass,
         )}
       >
@@ -181,7 +183,7 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
           sizes="190px"
           className="hidden h-auto w-[190px] xl:block"
         />
-        <SideNav role={role} />
+        <RailNav role={role} />
         <div className="mt-auto">
           <span aria-hidden="true" className={cn(shellAvatar, "mx-auto size-10 xl:hidden")}>
             <Icon name="user" className="size-5" />

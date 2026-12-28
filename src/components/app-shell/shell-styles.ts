@@ -3,7 +3,6 @@
  * with the theme tokens (ADR-0030, ADR-0031) instead of raw hex:
  *
  * - body text #B9C6DD     -> foreground 31 % + muted-foreground
- * - nav text #C3D0E6      -> foreground 42 % + muted-foreground
  * - "Pronto" text #6B7C9C -> muted-foreground 61 % + muted
  * - danger text #FF8A95   -> destructive-text 79 % + primary-foreground
  * - avatar cyan #7FF3FF   -> accent 50 % + primary-foreground (same as the login link)
@@ -12,9 +11,6 @@
 
 export const shellSoftText =
   "text-[color-mix(in_srgb,var(--foreground)_31%,var(--muted-foreground))]";
-
-export const shellNavText =
-  "text-[color-mix(in_srgb,var(--foreground)_42%,var(--muted-foreground))]";
 
 export const shellSoonText =
   "text-[color-mix(in_srgb,var(--muted-foreground)_61%,var(--muted))]";

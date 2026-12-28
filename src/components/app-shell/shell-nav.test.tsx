@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 import { RailNav } from "./shell-nav";
 
 /*
- * Side rail of the "Entrenador/Deportista · tablet|escritorio · inicio" artboards (S5):
+ * Side rail of the "Admin/Entrenador/Deportista · tablet|escritorio · *" artboards (S5):
  * labeled items (icon over label on tablet, icon + label on desktop), the current item
  * as a blue-filled pill, Torneos disabled as "Próximamente", coach without Pagos.
  */
@@ -17,7 +17,7 @@ function railItems() {
   return { nav, items: within(nav).getAllByRole("listitem") };
 }
 
-describe("RailNav (S5)", () => {
+describe("RailNav", () => {
   beforeEach(() => {
     mocks.pathname = "/";
   });
@@ -79,6 +79,51 @@ describe("RailNav (S5)", () => {
     expect(agenda).toHaveAttribute("aria-disabled", "true");
     expect(agenda).not.toHaveAttribute("aria-current");
     expect(agenda).not.toHaveClass("bg-primary/30");
+  });
+
+  it("admin: the compact rail shows all 10 items, each with its icon and visible label", () => {
+    mocks.pathname = "/admin";
+    render(<RailNav role="admin" />);
+    const { nav, items } = railItems();
+
+    const expected = [
+      "Inicio",
+      "Deportistas",
+      "Pagos",
+      "Horarios",
+      "Entrenadores",
+      "Paquetes",
+      "Personalizados",
+      "Documentos",
+      "Asistencia",
+      "Configuración",
+    ];
+    expect(items.map((item) => item.textContent)).toEqual(expected);
+    for (const [index, item] of items.entries()) {
+      expect(item.querySelectorAll("svg")).toHaveLength(1);
+      const label = within(item).getByText(expected[index]);
+      expect(label).toBeVisible();
+      expect(label).not.toHaveClass("sr-only");
+    }
+    expect(nav).not.toHaveTextContent("Más");
+    const inicio = within(nav).getByRole("link", { name: "Inicio" });
+    expect(inicio).toHaveAttribute("href", "/admin");
+    expect(inicio).toHaveAttribute("aria-current", "page");
+    expect(inicio).toHaveClass("bg-primary/30", "text-primary-foreground");
+  });
+
+  it("admin: Deportistas stays current on its nested pages", () => {
+    mocks.pathname = "/admin/deportistas/nueva";
+    render(<RailNav role="admin" />);
+    const { nav } = railItems();
+
+    expect(within(nav).getByRole("link", { name: "Deportistas" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Inicio" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   it("offers no role switching", () => {

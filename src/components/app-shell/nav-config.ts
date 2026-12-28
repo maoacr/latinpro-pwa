@@ -4,37 +4,37 @@ import { ROLE_HOME } from "@/lib/auth/roles";
 import type { IconName } from "./icons";
 
 /**
- * Navigation of each role, from the Claude Design artboards "Estructura movil admin |
- * deportista | entrenador", "Estructura tablet admin" and "Estructura escritorio admin",
- * with the business rules of ADR-0031/ADR-0036: Torneos is "Próximamente" and coaches
- * have no Pagos.
+ * Navigation of each role, with the business rules of ADR-0031/ADR-0036: Torneos is
+ * "Próximamente" and coaches have no Pagos.
  *
  * - `href`: only set when the destination exists. Items without it are shown as in the
  *   design but are not links yet (their screens come in later tasks).
- * - `show`: "compact" = mobile bar and tablet rail only (admin "Más");
- *   "wide" = desktop sidebar only (admin items that live under "Más" on mobile).
  */
 export type NavItem = {
   label: string;
   icon: IconName;
   href?: string;
   soon?: boolean;
-  show?: "all" | "compact" | "wide";
 };
 
+/**
+ * Side navigation (tablet compact and desktop expanded): one sidebar in two states
+ * (ADR-0036, log L50), from the "Admin · tablet|escritorio · *", "Entrenador · …" and
+ * "Deportista · …" artboards. Tablet shows every item with its icon over the label,
+ * desktop the icon beside the label; the items and icons are the same in both states.
+ */
 export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card" },
-    { label: "Horarios", icon: "clock" },
-    { label: "Más", icon: "target", show: "compact" },
-    { label: "Entrenadores", icon: "user", show: "wide" },
-    { label: "Paquetes", icon: "list", show: "wide" },
-    { label: "Personalizados", icon: "calendar", show: "wide" },
-    { label: "Documentos", icon: "list", show: "wide" },
-    { label: "Asistencia", icon: "check", show: "wide" },
-    { label: "Configuración", icon: "target", show: "wide" },
+    { label: "Horarios", icon: "calendar" },
+    { label: "Entrenadores", icon: "user" },
+    { label: "Paquetes", icon: "tag" },
+    { label: "Personalizados", icon: "list" },
+    { label: "Documentos", icon: "file" },
+    { label: "Asistencia", icon: "check" },
+    { label: "Configuración", icon: "gear" },
   ],
   coach: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
@@ -49,6 +49,22 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Mi plan", icon: "list" },
     { label: "Torneos", icon: "trophy", soon: true },
   ],
+};
+
+/**
+ * Mobile bottom bar ("Estructura movil admin | entrenador | deportista"). Admin shows
+ * four sections and "Más"; coach and athlete show the same items as their side rail.
+ */
+export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
+  admin: [
+    { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
+    { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
+    { label: "Pagos", icon: "card" },
+    { label: "Horarios", icon: "clock" },
+    { label: "Más", icon: "target" },
+  ],
+  coach: NAV_ITEMS.coach,
+  athlete: NAV_ITEMS.athlete,
 };
 
 /** "Rol: …" line of the desktop account card. */

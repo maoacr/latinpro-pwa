@@ -7,14 +7,8 @@ import { usePathname } from "next/navigation";
 import type { AppRole } from "@/lib/auth/roles";
 
 import { Icon } from "./icons";
-import { NAV_ITEMS, type NavItem, SOON_LABEL } from "./nav-config";
-import {
-  shellFocus,
-  shellGlass,
-  shellNavText,
-  shellSoftText,
-  shellSoonText,
-} from "./shell-styles";
+import { BOTTOM_NAV_ITEMS, NAV_ITEMS, type NavItem, SOON_LABEL } from "./nav-config";
+import { shellFocus, shellGlass, shellSoftText, shellSoonText } from "./shell-styles";
 
 const ROLE_HOMES = new Set(["/admin", "/entrenador", "/deportista"]);
 
@@ -31,7 +25,7 @@ function isCurrent(item: NavItem, pathname: string) {
  */
 export function BottomNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS[role].filter((item) => item.show !== "wide");
+  const items = BOTTOM_NAV_ITEMS[role];
 
   return (
     <nav
@@ -91,87 +85,13 @@ export function BottomNav({ role }: { role: AppRole }) {
 }
 
 /**
- * Side navigation: icon rail on tablet ("Estructura tablet admin", 48 px squares) and
- * labeled list on desktop ("Estructura escritorio admin", 44 px rows). Current item:
- * cyan with a cyan-tinted fill and border.
+ * Side rail navigation of the "Admin | Entrenador | Deportista · tablet|escritorio · *"
+ * artboards: one sidebar in two states (ADR-0036). Tablet (compact): every item, the
+ * icon over a 12 px label; desktop (expanded): the icon beside a 15 px label. The
+ * current item is a blue-filled pill (primary 30 %, white text). Torneos keeps the
+ * business override: disabled, "Próximamente".
  */
-export function SideNav({ role }: { role: AppRole }) {
-  const pathname = usePathname();
-
-  return (
-    <nav aria-label="Navegación principal">
-      <ul className="flex flex-col gap-1.5">
-        {NAV_ITEMS[role].map((item) => {
-          const current = isCurrent(item, pathname);
-          const label = item.soon ? `${item.label}, ${SOON_LABEL}` : item.label;
-          const body = (
-            <>
-              <Icon name={item.icon} className="size-5.5 xl:size-5" />
-              <span className="sr-only text-[0.9375rem] leading-[normal] font-semibold xl:not-sr-only">
-                {item.label}
-              </span>
-              {item.soon ? (
-                <span
-                  className={cn(
-                    "sr-only text-[0.625rem] leading-[normal] font-medium xl:not-sr-only",
-                    "text-muted-foreground",
-                  )}
-                >
-                  {SOON_LABEL}
-                </span>
-              ) : null}
-            </>
-          );
-          const base = cn(
-            "mx-auto flex size-12 items-center justify-center rounded-[0.875rem] border no-underline",
-            "xl:mx-0 xl:h-11 xl:w-full xl:justify-start xl:gap-3 xl:px-3.5",
-            current
-              ? "border-accent/30 bg-accent/12 text-accent"
-              : cn("border-transparent", shellNavText),
-          );
-          return (
-            <li
-              key={item.label}
-              className={cn(
-                item.show === "compact" && "xl:hidden",
-                item.show === "wide" && "hidden xl:block",
-              )}
-            >
-              {item.href ? (
-                <Link
-                  href={item.href}
-                  aria-current={current ? "page" : undefined}
-                  title={item.label}
-                  className={cn(base, shellFocus)}
-                >
-                  {body}
-                </Link>
-              ) : (
-                <span
-                  role="link"
-                  aria-disabled="true"
-                  aria-label={label}
-                  title={label}
-                  className={cn(base, item.soon && "opacity-40")}
-                >
-                  {body}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-/**
- * Side rail navigation of the "Entrenador/Deportista · tablet|escritorio · inicio"
- * artboards (S5): on tablet each item is the icon over a 12 px label, on desktop the
- * icon beside a 15 px label; the current item is a blue-filled pill (primary 30 %,
- * white text). Torneos keeps the business override: disabled, "Próximamente".
- */
-export function RailNav({ role }: { role: Exclude<AppRole, "admin"> }) {
+export function RailNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
 
   return (
