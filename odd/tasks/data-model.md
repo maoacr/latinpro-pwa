@@ -14,7 +14,7 @@ Migrations are written and tested first; they are applied to latin-dev only with
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T2 | S4 | worker | — |
+| T2 | S4 | worker | a2a187d, f4618de |
 | T1 | S1, S2, S3 | worker | 9d42d90 |
 
 ## Log
@@ -22,3 +22,4 @@ Migrations are written and tested first; they are applied to latin-dev only with
 - L1 — Owner: "si, dame el script para crear el primer admin" (after the agent proposed a one-time server-side script to create the first admin, since no admin exists to create it).
 - L2 — T1 done (9d42d90), verified on local Supabase (OrbStack). Notes: admins cannot change protected columns on their own row; document number 6–15 digits; pnpm test uses scripts/vitest.config.ts.
 - L3 — Owner created the first admin on latin-dev (`mariocrespor`, role admin, verified). Next: real login.
+- L4 — T2 done locally (a2a187d, f4618de): 208 unit tests, 57 E2E with local Supabase. Routes: /admin, /entrenador, /deportista, /sesion-expirada. Pending: apply login_attempts migration to latin-dev.
