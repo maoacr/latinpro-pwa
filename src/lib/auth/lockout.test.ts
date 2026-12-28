@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_ATTEMPTS, WINDOW_MINUTES, lockoutConfig } from "./lockout-config";
+import {
+  IP_MAX_ATTEMPTS,
+  USERNAME_MAX_ATTEMPTS,
+  WINDOW_MINUTES,
+  lockoutConfig,
+} from "./lockout-config";
 import { evaluateLockout, lockoutWindowStart, type LoginAttempt } from "./lockout";
 
 const NOW = new Date("2027-01-10T12:00:00.000Z");
@@ -14,11 +19,21 @@ function failures(...minutesAgo: number[]): LoginAttempt[] {
   return minutesAgo.map((m) => attempt(m));
 }
 
-describe("lockout config (S4)", () => {
-  it("defaults to 5 failed attempts in a 15 minute window", () => {
-    expect(MAX_ATTEMPTS).toBe(5);
+/** `count` failures, the i-th one `i * stepMinutes` minutes ago (most recent first). */
+function failureRun(count: number, stepMinutes = 0.25): LoginAttempt[] {
+  return Array.from({ length: count }, (_, i) => attempt(i * stepMinutes));
+}
+
+describe("lockout config (S4, S5)", () => {
+  it("is 5 failed attempts per username and 30 per IP in a 15 minute window", () => {
+    expect(USERNAME_MAX_ATTEMPTS).toBe(5);
+    expect(IP_MAX_ATTEMPTS).toBe(30);
     expect(WINDOW_MINUTES).toBe(15);
-    expect(lockoutConfig).toEqual({ maxAttempts: 5, windowMinutes: 15 });
+    expect(lockoutConfig).toEqual({
+      usernameMaxAttempts: 5,
+      ipMaxAttempts: 30,
+      windowMinutes: 15,
+    });
   });
 });
 
@@ -26,7 +41,7 @@ describe("lockoutWindowStart", () => {
   it("is WINDOW_MINUTES before now", () => {
     expect(lockoutWindowStart(NOW)).toEqual(new Date("2027-01-10T11:45:00.000Z"));
     expect(
-      lockoutWindowStart(NOW, { maxAttempts: 3, windowMinutes: 30 }),
+      lockoutWindowStart(NOW, { usernameMaxAttempts: 3, ipMaxAttempts: 9, windowMinutes: 30 }),
     ).toEqual(new Date("2027-01-10T11:30:00.000Z"));
   });
 });
@@ -91,30 +106,61 @@ describe("evaluateLockout (S4, ADR-0007)", () => {
     ).toEqual({ locked: false });
   });
 
-  it("locks the IP after 5 failures from it, whatever the usernames", () => {
+  it("does not lock the IP with 5 failures from it (S5: the IP limit is 30)", () => {
     expect(
       evaluateLockout({ usernameAttempts: [], ipAttempts: failures(0, 1, 2, 3, 4), now: NOW }),
-    ).toEqual({ locked: true, minutes: 11 });
+    ).toEqual({ locked: false });
+  });
+
+  it("does not lock the IP with 29 failures from it", () => {
+    expect(
+      evaluateLockout({ usernameAttempts: [], ipAttempts: failureRun(29), now: NOW }),
+    ).toEqual({ locked: false });
+  });
+
+  it("locks the IP after 30 failures from it, whatever the usernames", () => {
+    // 30th most recent failure was 7.25 minutes ago -> 7.75 minutes left -> 8.
+    expect(
+      evaluateLockout({ usernameAttempts: [], ipAttempts: failureRun(30), now: NOW }),
+    ).toEqual({ locked: true, minutes: 8 });
+  });
+
+  it("still locks the username after 5 failures while the IP is under its limit", () => {
+    expect(
+      evaluateLockout({
+        usernameAttempts: failures(0, 0, 0, 0, 0),
+        ipAttempts: failures(0, 0, 0, 0, 0),
+        now: NOW,
+      }),
+    ).toEqual({ locked: true, minutes: 15 });
   });
 
   it("does not reset the IP count with a success (another account cannot unlock it)", () => {
+    const run = failureRun(30);
     expect(
       evaluateLockout({
         usernameAttempts: [],
-        ipAttempts: [...failures(0, 1), attempt(1.5, true), ...failures(2, 3, 4)],
+        ipAttempts: [...run.slice(0, 2), attempt(0.3, true), ...run.slice(2)],
         now: NOW,
       }),
-    ).toEqual({ locked: true, minutes: 11 });
+    ).toEqual({ locked: true, minutes: 8 });
   });
 
   it("returns the longest remaining time when both are locked", () => {
     expect(
       evaluateLockout({
         usernameAttempts: failures(0, 1, 2, 3, 12),
-        ipAttempts: failures(0, 0, 0, 0, 1),
+        ipAttempts: failureRun(30, 0),
         now: NOW,
       }),
-    ).toEqual({ locked: true, minutes: 14 });
+    ).toEqual({ locked: true, minutes: 15 });
+    expect(
+      evaluateLockout({
+        usernameAttempts: failures(0, 1, 2, 3, 4),
+        ipAttempts: failureRun(30),
+        now: NOW,
+      }),
+    ).toEqual({ locked: true, minutes: 11 });
   });
 
   it("accepts ISO strings from the database and unsorted input", () => {
@@ -131,9 +177,15 @@ describe("evaluateLockout (S4, ADR-0007)", () => {
   });
 
   it("uses a custom config", () => {
-    const config = { maxAttempts: 2, windowMinutes: 60 };
+    const config = { usernameMaxAttempts: 2, ipMaxAttempts: 3, windowMinutes: 60 };
     expect(
       evaluateLockout({ usernameAttempts: failures(0, 30), ipAttempts: [], now: NOW, config }),
     ).toEqual({ locked: true, minutes: 30 });
+    expect(
+      evaluateLockout({ usernameAttempts: [], ipAttempts: failures(0, 30), now: NOW, config }),
+    ).toEqual({ locked: false });
+    expect(
+      evaluateLockout({ usernameAttempts: [], ipAttempts: failures(0, 10, 40), now: NOW, config }),
+    ).toEqual({ locked: true, minutes: 20 });
   });
 });

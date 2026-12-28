@@ -174,16 +174,41 @@ describe("login action (S4)", () => {
     });
   });
 
-  it("returns locked when the IP is locked", async () => {
+  it("returns locked when the IP is locked (30 failures, S5)", async () => {
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: [],
+      ipAttempts: recent(Array.from({ length: 30 }, (_, i) => i * 0.25)),
+    });
+    await expect(login({ username: "otra", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 8,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("does not lock an IP with 5 failures from other usernames (S5)", async () => {
     mocks.fetchRecentAttempts.mockResolvedValue({
       usernameAttempts: [],
       ipAttempts: recent([0, 1, 2, 3, 4]),
     });
+    signInInvalid();
+    await expect(login({ username: "otra", password: PASSWORD })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns locked on the failure that reaches the IP limit (30th failure)", async () => {
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: [],
+      ipAttempts: recent(Array.from({ length: 29 }, () => 0)),
+    });
+    signInInvalid();
     await expect(login({ username: "otra", password: PASSWORD })).resolves.toEqual({
       status: "locked",
-      minutes: 11,
+      minutes: 15,
     });
-    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledTimes(1);
   });
 
   it("returns locked on the failure that reaches the limit (5th wrong password)", async () => {

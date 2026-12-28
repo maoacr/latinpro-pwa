@@ -9,9 +9,10 @@ import { type LockoutConfig, lockoutConfig } from "./lockout-config";
  * - Per IP: failures inside the window, whatever the username. A success does not
  *   reset it, so logging into one's own account cannot unlock a guessing IP.
  *
- * Locked while there are `maxAttempts` or more such failures. The lock lasts until
- * the `maxAttempts`-th most recent failure leaves the window. Attempts made while
- * locked are recorded as failures too, so retrying keeps the lock.
+ * Locked while there are `usernameMaxAttempts` (username) or `ipMaxAttempts` (IP) or
+ * more such failures. The lock lasts until the limit-th most recent failure leaves the
+ * window. Attempts made while locked are recorded as failures too, so retrying keeps
+ * the lock.
  */
 
 export type LoginAttempt = {
@@ -43,9 +44,14 @@ function toTimes(attempts: readonly LoginAttempt[], windowStart: number) {
 }
 
 /** Milliseconds the given failures (most recent first) keep the lock, or 0. */
-function lockRemainingMs(failureTimes: number[], now: number, config: LockoutConfig): number {
-  if (failureTimes.length < config.maxAttempts) return 0;
-  const unlockAt = failureTimes[config.maxAttempts - 1] + config.windowMinutes * MINUTE_MS;
+function lockRemainingMs(
+  failureTimes: number[],
+  maxAttempts: number,
+  now: number,
+  config: LockoutConfig,
+): number {
+  if (failureTimes.length < maxAttempts) return 0;
+  const unlockAt = failureTimes[maxAttempts - 1] + config.windowMinutes * MINUTE_MS;
   return Math.max(0, unlockAt - now);
 }
 
@@ -69,8 +75,8 @@ export function evaluateLockout({
     .map((attempt) => attempt.time);
 
   const remaining = Math.max(
-    lockRemainingMs(usernameFailures, nowMs, config),
-    lockRemainingMs(ipFailures, nowMs, config),
+    lockRemainingMs(usernameFailures, config.usernameMaxAttempts, nowMs, config),
+    lockRemainingMs(ipFailures, config.ipMaxAttempts, nowMs, config),
   );
   if (remaining <= 0) return { locked: false };
   return { locked: true, minutes: Math.max(1, Math.ceil(remaining / MINUTE_MS)) };

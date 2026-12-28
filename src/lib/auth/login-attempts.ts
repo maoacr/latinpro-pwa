@@ -12,7 +12,7 @@ import type { Database } from "@/lib/supabase/database.types";
 
 type ServiceClient = SupabaseClient<Database>;
 
-/** Enough rows to decide any lockout with MAX_ATTEMPTS well below it. */
+/** Enough rows to decide any lockout: both limits (5 and 30) are below it. */
 const RECENT_LIMIT = 50;
 
 export type RecentAttempts = {
