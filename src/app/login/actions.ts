@@ -14,6 +14,7 @@ import {
   type RecentAttempts,
 } from "@/lib/auth/login-attempts";
 import { LOGIN_PATH, homeForRole } from "@/lib/auth/roles";
+import { loadLockoutConfig } from "@/lib/catalog/lockout-settings";
 import { internalEmailFor, normalizeUsername } from "@/lib/auth/username";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
@@ -96,13 +97,16 @@ export async function login(input: unknown): Promise<LoginResult> {
     return UNAVAILABLE;
   }
 
+  // Lockout values from settings (S6); defaults from lockout-config when missing.
+  const config = await loadLockoutConfig(admin);
+
   let recent: RecentAttempts;
   try {
-    recent = await fetchRecentAttempts(admin, {
-      username,
-      ip,
-      since: lockoutWindowStart(now),
-    });
+    recent = await fetchRecentAttempts(
+      admin,
+      { username, ip, since: lockoutWindowStart(now, config) },
+      config,
+    );
   } catch (error) {
     // Fail closed: without the attempts the lockout cannot be enforced.
     console.error(`login: ${errorMessage(error)}`);
@@ -117,7 +121,7 @@ export async function login(input: unknown): Promise<LoginResult> {
     }
   }
 
-  const before = evaluateLockout({ ...recent, now });
+  const before = evaluateLockout({ ...recent, now, config });
   if (before.locked) {
     await record(false);
     return { status: "locked", minutes: before.minutes };
@@ -133,6 +137,7 @@ export async function login(input: unknown): Promise<LoginResult> {
       usernameAttempts: [...recent.usernameAttempts, failure],
       ipAttempts: ip ? [...recent.ipAttempts, failure] : recent.ipAttempts,
       now,
+      config,
     });
     return after.locked ? { status: "locked", minutes: after.minutes } : INVALID;
   }

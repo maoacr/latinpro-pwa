@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { LoginAttempt } from "@/lib/auth/lockout";
+import { type LockoutConfig, lockoutConfig } from "@/lib/auth/lockout-config";
 import type { Database } from "@/lib/supabase/database.types";
 
 /*
@@ -12,8 +13,14 @@ import type { Database } from "@/lib/supabase/database.types";
 
 type ServiceClient = SupabaseClient<Database>;
 
-/** Enough rows to decide any lockout: both limits (5 and 30) are below it. */
-const RECENT_LIMIT = 50;
+/**
+ * Rows to read per query: enough to decide the lockout with the active config. The
+ * username query needs `usernameMaxAttempts` failures after its last success and the
+ * IP query `ipMaxAttempts` failures, so the larger limit covers both.
+ */
+function recentLimit(config: LockoutConfig): number {
+  return Math.max(config.usernameMaxAttempts, config.ipMaxAttempts);
+}
 
 export type RecentAttempts = {
   usernameAttempts: LoginAttempt[];
@@ -24,8 +31,10 @@ export type RecentAttempts = {
 export async function fetchRecentAttempts(
   client: ServiceClient,
   { username, ip, since }: { username: string; ip: string | null; since: Date },
+  config: LockoutConfig = lockoutConfig,
 ): Promise<RecentAttempts> {
   const sinceIso = since.toISOString();
+  const limit = recentLimit(config);
 
   const byUsername = client
     .from("login_attempts")
@@ -33,7 +42,7 @@ export async function fetchRecentAttempts(
     .eq("username", username)
     .gt("at", sinceIso)
     .order("at", { ascending: false })
-    .limit(RECENT_LIMIT);
+    .limit(limit);
 
   const byIp = ip
     ? client
@@ -43,7 +52,7 @@ export async function fetchRecentAttempts(
         .eq("success", false)
         .gt("at", sinceIso)
         .order("at", { ascending: false })
-        .limit(RECENT_LIMIT)
+        .limit(limit)
     : null;
 
   const [usernameResult, ipResult] = await Promise.all([byUsername, byIp]);

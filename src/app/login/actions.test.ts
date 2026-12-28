@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => {
     createAdminClient: vi.fn(() => adminClient),
     fetchRecentAttempts: vi.fn(),
     recordAttempt: vi.fn(),
+    loadLockoutConfig: vi.fn(),
     fetchAccountState: vi.fn(),
     headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })),
     redirect: vi.fn((to: string) => {
@@ -35,10 +36,14 @@ vi.mock("@/lib/auth/login-attempts", () => ({
   recordAttempt: mocks.recordAttempt,
 }));
 vi.mock("@/lib/auth/account", () => ({ fetchAccountState: mocks.fetchAccountState }));
+vi.mock("@/lib/catalog/lockout-settings", () => ({
+  loadLockoutConfig: mocks.loadLockoutConfig,
+}));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import { login, logout } from "@/app/login/actions";
+import { lockoutConfig } from "@/lib/auth/lockout-config";
 
 const PASSWORD = "SECRET-1234567890";
 const USER_ID = "00000000-0000-4000-8000-000000000001";
@@ -65,6 +70,7 @@ function signInInvalid() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.fetchRecentAttempts.mockResolvedValue({ usernameAttempts: [], ipAttempts: [] });
+  mocks.loadLockoutConfig.mockResolvedValue({ ...lockoutConfig });
   mocks.recordAttempt.mockResolvedValue(undefined);
   mocks.serverClient.auth.signOut.mockResolvedValue({ error: null });
   mocks.headers.mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.9" }));
@@ -99,11 +105,11 @@ describe("login action (S4)", () => {
       login({ username: "  AnaPrueba ", password: " 1234567890 " }),
     ).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(mocks.adminClient, {
-      username: "anaprueba",
-      ip: "203.0.113.9",
-      since: expect.any(Date),
-    });
+    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(
+      mocks.adminClient,
+      { username: "anaprueba", ip: "203.0.113.9", since: expect.any(Date) },
+      lockoutConfig,
+    );
     expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledWith({
       email: "anaprueba@usuarios.somoslatinpro.com",
       password: "1234567890",
@@ -256,11 +262,11 @@ describe("login action (S4)", () => {
     mocks.headers.mockResolvedValue(new Headers());
     signInInvalid();
     await login({ username: "ana", password: PASSWORD });
-    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(mocks.adminClient, {
-      username: "ana",
-      ip: null,
-      since: expect.any(Date),
-    });
+    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(
+      mocks.adminClient,
+      { username: "ana", ip: null, since: expect.any(Date) },
+      lockoutConfig,
+    );
     expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
       username: "ana",
       ip: null,
@@ -325,6 +331,66 @@ describe("login action (S4)", () => {
     for (const call of mocks.recordAttempt.mock.calls) {
       expect(JSON.stringify(call)).not.toContain(PASSWORD);
     }
+  });
+});
+
+describe("login action with the lockout settings (S6, ADR-0036)", () => {
+  const custom = { usernameMaxAttempts: 2, ipMaxAttempts: 3, windowMinutes: 60 };
+
+  it("loads the config once with the service-role client and uses its window and limits", async () => {
+    mocks.loadLockoutConfig.mockResolvedValue(custom);
+    signInInvalid();
+    const before = Date.now();
+    await login({ username: "ana", password: PASSWORD });
+
+    expect(mocks.loadLockoutConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.loadLockoutConfig).toHaveBeenCalledWith(mocks.adminClient);
+    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(
+      mocks.adminClient,
+      { username: "ana", ip: "203.0.113.9", since: expect.any(Date) },
+      custom,
+    );
+    const since = (mocks.fetchRecentAttempts.mock.calls[0][1] as { since: Date }).since;
+    const windowMs = before - since.getTime();
+    expect(windowMs).toBeGreaterThan(59 * 60_000);
+    expect(windowMs).toBeLessThanOrEqual(60 * 60_000);
+  });
+
+  it("locks before Supabase Auth with the loaded username limit and window", async () => {
+    mocks.loadLockoutConfig.mockResolvedValue(custom);
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: recent([0, 0]),
+      ipAttempts: [],
+    });
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 60,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("locks on the failure that reaches the loaded limit", async () => {
+    mocks.loadLockoutConfig.mockResolvedValue(custom);
+    mocks.fetchRecentAttempts.mockResolvedValue({ usernameAttempts: recent([0]), ipAttempts: [] });
+    signInInvalid();
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 60,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not lock 5 failures when the loaded username limit is higher", async () => {
+    mocks.loadLockoutConfig.mockResolvedValue({ ...lockoutConfig, usernameMaxAttempts: 8 });
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: recent([0, 0, 0, 0, 0]),
+      ipAttempts: [],
+    });
+    signInInvalid();
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledTimes(1);
   });
 });
 

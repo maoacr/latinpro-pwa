@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 import {
   IP_MAX_ATTEMPTS,
@@ -7,6 +9,7 @@ import {
   lockoutConfig,
 } from "./lockout-config";
 import { evaluateLockout, lockoutWindowStart, type LoginAttempt } from "./lockout";
+import { fetchRecentAttempts } from "./login-attempts";
 
 const NOW = new Date("2027-01-10T12:00:00.000Z");
 
@@ -187,5 +190,89 @@ describe("evaluateLockout (S4, ADR-0007)", () => {
     expect(
       evaluateLockout({ usernameAttempts: [], ipAttempts: failures(0, 10, 40), now: NOW, config }),
     ).toEqual({ locked: true, minutes: 20 });
+  });
+});
+
+describe("passed-in config (S6: values from settings)", () => {
+  it("overrides the defaults in both directions", () => {
+    const fiveFailures = failures(0, 1, 2, 3, 4);
+    expect(evaluateLockout({ usernameAttempts: fiveFailures, ipAttempts: [], now: NOW })).toEqual({
+      locked: true,
+      minutes: 11,
+    });
+    expect(
+      evaluateLockout({
+        usernameAttempts: fiveFailures,
+        ipAttempts: [],
+        now: NOW,
+        config: { ...lockoutConfig, usernameMaxAttempts: 8 },
+      }),
+    ).toEqual({ locked: false });
+    expect(
+      evaluateLockout({
+        usernameAttempts: failures(20),
+        ipAttempts: [],
+        now: NOW,
+        config: { usernameMaxAttempts: 1, ipMaxAttempts: 30, windowMinutes: 30 },
+      }),
+    ).toEqual({ locked: true, minutes: 10 });
+  });
+});
+
+describe("fetchRecentAttempts limit (S6)", () => {
+  type Call = { method: string; args: unknown[] };
+
+  /** Records every query-builder call; each query resolves to no rows. */
+  function fakeClient() {
+    const queries: Call[][] = [];
+    const client = {
+      from(table: string) {
+        const calls: Call[] = [{ method: "from", args: [table] }];
+        queries.push(calls);
+        const builder: Record<string, unknown> = {
+          then(resolve: (value: unknown) => unknown) {
+            return Promise.resolve({ data: [], error: null }).then(resolve);
+          },
+        };
+        for (const method of ["select", "eq", "gt", "order", "limit"]) {
+          builder[method] = (...args: unknown[]) => {
+            calls.push({ method, args });
+            return builder;
+          };
+        }
+        return builder;
+      },
+    };
+    return { client, queries };
+  }
+
+  function limits(queries: Call[][]) {
+    return queries.map((calls) => calls.find((call) => call.method === "limit")?.args[0]);
+  }
+
+  const query = { username: "ana", ip: "203.0.113.9", since: NOW };
+
+  it("defaults to the largest default limit", async () => {
+    const { client, queries } = fakeClient();
+    await fetchRecentAttempts(client as never, query);
+    expect(limits(queries)).toEqual([IP_MAX_ATTEMPTS, IP_MAX_ATTEMPTS]);
+  });
+
+  it("follows the passed-in config (max of the two limits)", async () => {
+    const { client, queries } = fakeClient();
+    await fetchRecentAttempts(client as never, query, {
+      usernameMaxAttempts: 80,
+      ipMaxAttempts: 60,
+      windowMinutes: 15,
+    });
+    expect(limits(queries)).toEqual([80, 80]);
+
+    const second = fakeClient();
+    await fetchRecentAttempts(second.client as never, query, {
+      usernameMaxAttempts: 5,
+      ipMaxAttempts: 120,
+      windowMinutes: 15,
+    });
+    expect(limits(second.queries)).toEqual([120, 120]);
   });
 });
