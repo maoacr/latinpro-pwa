@@ -49,3 +49,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Migrations
+
+- End every migration with `notify pgrst, 'reload schema';`. Without it, PostgREST on a remote project can keep a stale schema cache after `supabase db push` and fail with "Could not find a relationship between …" until it is reloaded.
+- If a remote project shows that error after a push, run `notify pgrst, 'reload schema';` on it once.
