@@ -171,3 +171,235 @@ los artboards móviles, con contraste calculado:
 - Propuesta: agregar tokens `success` `#7FF3FF`, `warning` `#F0CF8A`, `text-secondary` `#B9C6DD` y decidir si el rojo de
   badges usa `#FF8A95` o `destructive-text` `#FF6B7A` (actualizar ADR-0031). El texto deshabilitado `#6B7C9C` no
   necesita 4.5:1 (WCAG exime controles deshabilitados), pero los placeholders sí deberían usar `muted-foreground`.
+
+## Revisión 2 — exports del 2026-12-28
+
+Fuentes: `Latin Pro — Sistema de Diseño.html` (382 artboards) y `Latin Pro — Estados de carga y error.html` (120
+artboards), leídos con Playwright (`innerText` + controles de cada iframe). Análisis sobre móvil (390); tablet y
+escritorio solo para detectar contenido extra. Reglas: ADR-0001…0036 (ADR-0036 ya responde varias preguntas de la
+revisión 1) y el brief. **Los ADR mandan sobre el diseño.**
+
+### R2.1 Inventario (delta)
+
+**Sistema de Diseño:** 187 → 382 artboards (+195, 65 vistas nuevas × 3 tamaños). **No se eliminó ninguno**; los 187
+anteriores siguen con el mismo contenido salvo la numeración del onboarding ("Paso 1 de 6 · Identidad" … "Paso 6 de 6 ·
+Resumen").
+
+| Grupo | Vistas nuevas (móvil, tablet y escritorio) | # |
+| --- | --- | --- |
+| Sistema | sin permiso | 1 |
+| Primer ingreso | acudiente, emergencia, salud | 3 |
+| Deportista | notificaciones, documentos vacio, documentos subir, documentos error, documento reemplazar, documento eliminar, pagos detalle, pagos vacio, pago reemplazar, mi plan cambio programado, creditos personalizados, inicio vacio, mis clases vacio, cargando, error carga | 15 |
+| Entrenador | notificaciones, asistencia sincronizando, asistencia conflicto, asistencia vacio, asistencia error guardar, asistencia salir sin guardar, inicio vacio, deportista salud restringida | 8 |
+| Admin | mi cuenta, cuentas admin, cuenta admin alta, cuenta admin baja, auditoria, auditoria sin resultados, recordatorios, recordatorios error, desbloquear cuenta, deportista reactivar, entrenador alta, entrenador dar de baja, entrenadores vacio, notificaciones, personalizados agendar, personalizados agendar sin creditos, personalizados cancelar, deportista ficha pagos, deportista ficha terminos, deportista ficha asistencia, deportista ficha personalizados, deportistas sin resultados, documentos eliminar todos, documentos eliminar resultado, documentos sin resultados, pagos rechazar, pagos confirmar, pagos vacio, paquete editar, paquetes vacio, paquetes error, paquete en uso, grupo nuevo, grupo borrar, horarios vacio, asistencia corregir, configuracion llave eliminar, configuracion publicar terminos | 38 |
+| Componentes | — (sin cambios) | 0 |
+
+- Tablet/escritorio: mismo texto que móvil; solo agregan la barra lateral admin (Entrenadores, Paquetes,
+  Personalizados, Documentos, Asistencia, Configuración). **Ni la barra lateral ni "Más" enlazan** Cuentas de admin,
+  Auditoría, Recordatorios, Cuentas bloqueadas ni Notificaciones; ningún encabezado tiene botón de notificaciones (solo
+  "Mi cuenta").
+
+**Estados de carga y error (archivo nuevo):** 120 artboards = 20 vistas × {cargando, error carga} × 3 tamaños.
+
+| Rol | Vistas con "cargando" y "error carga" |
+| --- | --- |
+| Admin (10) | inicio, deportistas, pagos, horarios, personalizados, documentos, asistencia, configuracion, entrenadores, mi cuenta |
+| Entrenador (5) | inicio, asistencia, deportistas ("MIS DEPORTISTAS"), agenda, mi cuenta |
+| Deportista (5) | inicio, mis clases, mi plan, documentos, mi cuenta |
+
+No hay artboards de **Login** ni de **Landing** en ninguno de los dos archivos.
+
+### R2.2 Estado de los hallazgos de la revisión 1
+
+#### Sección 2 (cobertura del brief)
+
+| Brief | Estado | Evidencia R2 |
+| --- | --- | --- |
+| 1.1 App con sesión | Resuelto | Sin cambios (ya cubierto) |
+| 1.2 Barra por rol | Sigue | "Torneos / Pronto" en todas las vistas de deportista |
+| 1.3 "Más" admin | Sigue (amplía) | Sigue "Entrenadores / Paquetes / Personalizados / Documentos / Asistencia / Configuración / Mi cuenta / Cerrar sesión"; no enlaza las vistas nuevas |
+| 1.4 Menú + cerrar sesión | Sigue | "admin@latinpro"; "Tendrás que volver a ingresar con tu correo…" |
+| 1.5 Páginas de sistema | Resuelto | + "NO TIENES ACCESO A ESTA SECCIÓN … Ir a Inicio" |
+| Estados obligatorios | Parcial | Vacíos y errores reales en muchas vistas (ver R2.5); skeleton con `aria-busy="true" aria-label="Cargando"`; "Guardando…" (deportista cargando) y "Subiendo…". Faltan toasts de éxito por pantalla y offline por pantalla |
+| Patrones de formulario | Parcial | Siguen botones deshabilitados por validación: "Rechazar pago", "Guardar" (paquete), "Guardar grupo", "Agendar clase" (sin créditos), "Eliminar todos los documentos", "Retirar deportista", "Aceptar y continuar". Sin resumen de errores ni alerta de error de servidor |
+| Modales y avisos | Parcial | Nuevos modales de confirmación (confirmar pago, desbloquear, reactivar, cancelar cambio, publicar términos, eliminar llaves) y destructivos (borrar grupo, eliminar documento, eliminar todos). Siguen faltando sheet lateral, toasts info/advertencia y "Deshacer" |
+| 2. Login | Sigue (falta) | Ningún artboard |
+| 3.1 Términos | Sigue | Variantes sin cambios: "Acepto los términos como acudiente responsable"; un solo "Leer el texto completo" |
+| 3.2 Datos por pasos | Parcial | Nuevos pasos "Paso 3 de 6 · Acudiente", "Paso 4 de 6 · Emergencia", "Paso 5 de 6 · Salud". Faltan foto, ciudad, errores y aviso de mayoría de edad; instalar sigue "Paso 5 de 5 · Instalar" |
+| 3.3 Elegir plan | Sigue | "Plan personalizado · Elige cuántas clases al mes"; sin "Ahorra $X" ni "Pagas del 1 al 5" |
+| 3.4 Instalar y notificaciones | Sigue | Sin "navegador no compatible"; recordatorio en Inicio ahora sí: "Las notificaciones están desactivadas. Actívalas…" (Parcial) |
+| 4.1 Inicio deportista | Parcial | + vacío "AÚN NO TIENES UN PLAN" y aviso de notificaciones. Siguen faltando tarjetas Pendiente/Vencido/Confirmado/Rechazado y compradas/tomadas/restantes |
+| 4.2 Mis clases | Parcial | Vacío con filtros "Todas / Grupales / Personalizadas"; detalle sigue sin estado de asistencia |
+| 4.3 Pagos | Parcial | + "pagos detalle" (línea de tiempo "Vence el 5 de enero"), "¿Reemplazar comprobante?", vacío, error. Sigue una sola llave, sin desglose; subir comprobante sin progreso ni éxito |
+| 4.4 Mi plan | Parcial | + "Cambio programado / Aplica desde el 1 de febrero / Cancelar cambio". Pantalla principal sigue "Solicitar cambio de plan" (deshabilitado) |
+| 4.5 Mi cuenta | Sigue | Deportista sin "Editar", con "Correo electrónico" |
+| 4.6 Documentos | Parcial | + vacío "AÚN NO SUBISTE DOCUMENTOS", subir con progreso "Subiendo… 60 %", error "Reintentar", reemplazar, eliminar. Lista sigue siendo de estados (sin tamaño ni "Ver") |
+| 5.1 Inicio entrenador | Parcial | + vacío "NO TIENES CLASES HOY"; sin personalizados asignados en Inicio (sí en notificaciones) |
+| 5.2 Tomar asistencia | Parcial | + sincronizando, conflicto, error al guardar, "¿Salir sin guardar?", vacío. Faltan "Marcar todas presentes", contador "12 de 15", fotos, toast |
+| 5.3 Mis deportistas | Resuelto | "INFORMACIÓN RESTRINGIDA" (ver R2.3 sobre "Solicitar acceso") |
+| 5.4 Agenda | Sigue | Sin personalizados ni sheet |
+| 5.5 Mi cuenta entrenador | Sigue | "Correo electrónico / laura@correo.com", sin "Editar" |
+| 6.1 Inicio admin | Sigue | Sin alertas de menor/adulto, sin plan, términos pendientes |
+| 6.2 Deportistas | Parcial | + "SIN RESULTADOS", fichas Pagos/Asistencia/Personalizados/Términos, error "Ya existe una deportista con este tipo y número de documento." Siguen sin "Es adulta", modalidad/nivel, pestaña Documentos, "Editar datos", "Pasar a Inactiva" |
+| 6.3 Entrenadores | Parcial | + "NUEVO ENTRENADOR", "DAR DE BAJA", vacío. Sin credencial ni ficha |
+| 6.4 Paquetes | Parcial | + "Editar paquete" (errores "El precio debe ser mayor a $0.", "Ya existe un paquete de 8 clases…"), vacío, error, "No se puede borrar este paquete". Sin precio unitario ni paquetes de personalizados |
+| 6.5 Grupos y horarios | Parcial | + "Nuevo grupo", "¿Borrar el grupo…?", vacío. Sin vista semanal admin ni grupo sin entrenador |
+| 6.6 Personalizados | Parcial | + "AGENDAR CLASE" (deportista con créditos, entrenador, fecha, hora), sin créditos, "¿Cancelar esta clase personalizada?". Lista sigue "PLANES PERSONALIZADOS"; sin reprogramar ni choque del entrenador |
+| 6.7 Pagos | Parcial | + rechazo con opciones "Monto incorrecto / Ilegible / No llegó / Otro", confirmar con modal, vacío. Sin zoom/PDF, fecha de envío, filtro por mes ni vencidos |
+| 6.8 Documentos globales | Parcial | + "¿Eliminar todos los documentos? … 128 documentos de 42 deportistas", resultado parcial "Se eliminaron 120 de 128", filtros deportista/tipo. Sin subir ni eliminar uno |
+| 6.9 Asistencia | Resuelto | "Corregir asistencia · Mateo Gómez … Se registrará quién hizo el cambio y cuándo." |
+| 6.10 Configuración | Parcial | + "¿Eliminar 2 llaves Bre-B? … Debe quedar al menos una llave activa.", "¿Publicar la versión 3…?". Pantalla sin cambios (ver sección 3) |
+| 6.11 Mi cuenta admin | Parcial | Nueva: usuario/contraseña solo lectura y "Tu usuario y contraseña los gestiona la academia."; sin "Editar" explícito ni secciones |
+| 7. Componentes | Sigue | Catálogo de componentes sin cambios |
+
+#### Sección 3 (conflictos con ADR)
+
+| Conflicto R1 | Estado | Evidencia R2 |
+| --- | --- | --- |
+| Cerrar sesión con "correo" | Sigue | "Tendrás que volver a ingresar con tu correo…" |
+| "admin@latinpro" | Sigue | Menú móvil |
+| "Torneos · Pronto" | Sigue | Barra deportista |
+| Notificaciones "y torneos" | Sigue | "Te avisaremos de tus clases, pagos y torneos." |
+| Email en onboarding contacto | Sigue | `input:email` "Correo electrónico · Opcional" |
+| Email en Mi cuenta deportista/entrenador | Sigue | "nombre@correo.com" / "laura@correo.com" |
+| "Correo del acudiente" al crear | Sigue | Crear deportista y Componentes · formularios |
+| "Segundo apellido · Obligatorio" | Sigue (se extiende) | También en onboarding identidad, "NUEVA CUENTA DE ADMIN" y "NUEVO ENTRENADOR" |
+| "Fecha de nacimiento · Opcional" al crear | Parcial | ADR-0036 permite datos extra del admin; debe ir en "Datos adicionales (opcional)". Sigue sin "Es adulta" |
+| Disciplina sin modalidad/nivel | Sigue | "Disciplina · Opcional · Gimnasia artística" |
+| Regla de colisión de usuario | Sigue | "…se agrega la segunda letra del segundo apellido." |
+| Credencial "no se muestra completa" | Sigue | Sin cambios |
+| "ELIGE TU DISCIPLINA" / "Disciplina precargada" | Sigue | Artboards siguen; ADR-0036 los elimina |
+| Términos menor sin datos del acudiente | Parcial | Datos movidos al paso "Acudiente" (después de aceptar); el modal sigue sin documento del acudiente ni "representante legal" |
+| Nueva versión con una casilla | Sigue | "Acepto la versión 2 de los términos" |
+| "Fecha de nacimiento · Cargado por el club" | Parcial | ADR-0036 permite precarga; debe seguir siendo obligatoria y editable por la deportista |
+| Dirección/barrio opcionales, sin ciudad | Sigue | "Dirección · Opcional", "Barrio · Opcional" |
+| Faltan pasos Acudiente/Emergencia/Salud | Resuelto | Pasos 3–5 de 6 |
+| Personalizado como alternativa al paquete | Sigue | "Plan personalizado · Elige cuántas clases al mes" |
+| Paquetes sin modalidad/nivel | Parcial | "Editar paquete" tiene "Nivel", pero "Modalidad · Gimnasia artística" (es disciplina) |
+| Admin personalizados como "planes" | Parcial | Existe "AGENDAR CLASE"; la lista sigue "10 clases al mes · $ — COP · Activo" |
+| "Solicitar cambio de plan" | Sigue | Mi plan principal |
+| Bre-B sin llave ni varias llaves | Sigue | "[llave pendiente de definir]", "Copiar titular" |
+| Config: una llave | Parcial | Modal de eliminar varias; sin lista ni "Agregar" |
+| "Descuento por pago anticipado" | Sigue | Componentes · resumen precio |
+| "Recordatorio de pago, 3 días antes" | Sigue | Configuración |
+| "5 años" de conservación | Sigue | Configuración |
+| "Pagado" | Sigue | Pagos, historial, ficha pagos, pestaña admin "Pagados". El modal sí dice "verá el pago como Confirmado" |
+| "Rechazado" como estado | Sigue | "Pago de marzo / Rechazado", filtro "Rechazados" |
+| Retiro sin aviso de documentos y confirmación opcional | Sigue | "Escribe RETIRAR para confirmar · Opcional" |
+| Mi cuenta solo lectura | Parcial | Admin con usuario/contraseña solo lectura; deportista y entrenador sin "Editar" |
+| Documentos deportista sin subir/ver | Parcial | Subir, reemplazar, eliminar; sin "Ver" |
+| Documentos admin solo filtros | Parcial | Eliminar todos de todas; faltan subir, eliminar uno y todos de una deportista |
+| Asistencia admin solo consulta | Resuelto | "Corregir asistencia" |
+| Conflicto LWW sin autor | Resuelto | "Mateo Gómez figura como "Ausente" por Diego Castro. Se muestra el valor final." |
+| Entrenador: documentos y pestaña "Pagos" | Parcial | ADR-0036 permite documentos al entrenador; la pestaña "Pagos" sigue (ADR-0036: no pagos) |
+
+#### Sección 4 (preguntas) — respuestas de ADR-0036 frente al diseño
+
+| Pregunta R1 | Estado | Evidencia R2 |
+| --- | --- | --- |
+| Paso de disciplina | Respondido (eliminar); diseño Sigue | Artboards presentes |
+| Porras en fase 1 | Respondido (fase 2); diseño Sigue | "Porras" en grupo nuevo, horarios, entrenador |
+| "Cargado por el club" | Respondido (permitido) | Coherente con ADR-0036 |
+| "avísanos si algo está mal" | Sigue abierta | Texto igual |
+| Titular Bre-B | Sigue abierta | "Copiar titular" |
+| Fecha/referencia/monto en comprobante | Respondido (no); diseño Sigue | "Fecha del pago · Opcional", "Referencia…", "Monto reportado" |
+| Límite 5 MB | Sigue abierta | Y ahora "Máximo 10 MB" en documentos |
+| Descuento | Respondido (no); diseño Sigue | Resumen de precio |
+| Recordatorio de clase 1 hora | Respondido (1 h, configurable) | Config muestra texto fijo |
+| Retención 5 años | Respondido (meses); diseño Sigue | "5 años" |
+| Vencimiento de documentos | Respondido (no vencen); diseño Sigue y se extiende | Ver R2.3 |
+| Autorización de uso de imagen | Sigue abierta | "Autorización de uso de imagen · Falta por firmar" |
+| Aceptaciones como documentos | Parcial | Ficha "Términos" nueva, pero Documentos sigue listando "Términos y condiciones · Versión 1" |
+| Salas | Respondido (no hay); diseño Sigue y se extiende | Ver R2.3 |
+| "Llega 10 minutos antes" | Sigue abierta | Igual |
+| "Aplica desde" en cambio de nivel | Sigue abierta | Igual |
+| Retirada vs Inactiva | Respondido (dos estados con motivo, reactivar) | "REACTIVAR DEPORTISTA" (solo variante Inactiva); falta "Pasar a Inactiva" |
+| Solicitar cambio de plan | Respondido (directo); diseño Sigue | Mi plan |
+| "Contactar a la academia" | Sigue abierta | Igual |
+| % de asistencia | Sigue abierta | "86 %", "82 %", "Asistencias del mes · 86 %" |
+| Pagos para el entrenador | Respondido (no); diseño Sigue | Pestaña "Pagos" |
+| Documentos en "Más" | Resuelto | — |
+| Política sin versión activa | Sigue | "Política de datos · versión 1 / Archivada" |
+
+#### Sección 5 (vistas que faltaban)
+
+| Vista | Estado | Evidencia R2 |
+| --- | --- | --- |
+| Centro de notificaciones | Resuelto | Deportista, entrenador y admin: "Marcar todas como leídas"; sin punto de entrada |
+| Auditoría | Parcial | "Quién cambió qué y cuándo." con usuario y entidad; sin filtro de fecha ni error |
+| Cuentas admin | Parcial | Lista, alta y baja; sin tarjeta de credenciales |
+| Historial de recordatorios / jobs | Parcial | "Entregado / Sin entregar" y error; sin ejecuciones de jobs ni vacío |
+| Desbloqueo | Resuelto | "¿Desbloquear la cuenta de Andrés Peña?" |
+| Reactivar | Parcial | Solo desde Inactiva: "Sus pagos y documentos siguen igual." |
+| Revisión menor/adulto | Sigue | Sin vista ni alerta |
+| Aceptaciones de términos | Resuelto | "Aceptados el 3 de enero · por el acudiente Carlos Ramírez" (sin documento, IP) |
+| Detalle/historial de pago admin | Sigue | Solo lista en ficha |
+| Créditos de personalizados | Resuelto | "Comprados 8 / Agendados 5 / Tomados 3 / Restantes 3" (ver R2.4) |
+| Formularios paquetes/grupos/personalizados | Parcial | Paquete y grupo sí; precio de personalizados no |
+| Entrenador alta/credencial/ficha | Parcial | Alta sí; credencial y ficha no |
+| Login | Sigue | — |
+| Navegador no compatible | Sigue | — |
+| Deportistas sin plan / cierre de mes | Sigue | — |
+
+### R2.3 Conflictos nuevos con ADR
+
+| Pantalla | Texto exacto | ADR | Conflicto |
+| --- | --- | --- | --- |
+| Deportista notificaciones, Admin notificaciones, Admin inicio | "Documento por vencer · Certificado médico · vence el 20 de enero"; "3 documentos vencen esta semana." | 0036 | Los documentos no vencen |
+| Grupo nuevo | "Choque: Sala 2 tiene otra clase a las 19:00 este día. Cambia la hora o la sala." | 0036 | No hay salas; el choque debe ser por entrenador/grupo |
+| Grupo nuevo | "Disciplina · Porras"; sin modalidad ni nivel | 0008, 0010, 0023 | Porras es fase 2; el grupo es disciplina + modalidad + nivel |
+| Editar paquete | "Modalidad · Gimnasia artística" | 0009 | Modalidad = Competitivo/Recreativo; Gimnasia es disciplina |
+| Cuenta admin alta, entrenador alta, onboarding identidad | "Segundo apellido · Obligatorio" | 0006, 0036 | Es opcional |
+| Documentos eliminar todos | "Escribe ELIMINAR para confirmar · Opcional" | 0033 | La confirmación escrita es obligatoria |
+| Deportista inicio vacío | "AÚN NO TIENES UN PLAN / La academia configurará tu plan pronto." | 0013 | La deportista elige su plan; el vacío debe llevar a elegirlo (el texto del brief aplica solo si no hay paquetes para su nivel) |
+| Términos menor + paso Acudiente | "Como es menor de edad, el acudiente debe aceptar los términos y completar estos datos." (paso 3, después del modal) | 0021 | Nombre, documento y parentesco del acudiente deben registrarse con la aceptación |
+| Admin ficha pagos | "Pagado el 3 de diciembre / Pagado" | 0012, 0036 | Estado "Confirmado" |
+| Reactivar | "Se restablece el acceso. Sus pagos y documentos siguen igual." | 0014, 0036 | Falso para "Retirada" (documentos ya borrados; debe re-subirlos) |
+| Admin mi cuenta | "Usuario · admin.latinpro" | 0006 | El formato de usuario no admite puntos (nombre + apellido normalizados) |
+
+### R2.4 Novedades sin ADR (preguntas)
+
+| Texto exacto | Pregunta |
+| --- | --- |
+| "Registrar pago manual" (ficha pagos) | ¿El admin puede marcar un pago sin comprobante (efectivo)? ADR-0012 solo prevé comprobante |
+| "Sofía Ramírez recuperará 1 crédito de este mes." | ¿Cancelar un personalizado devuelve el crédito? ¿Y si la deportista falta? |
+| "No tiene clases personalizadas disponibles. Compra un paquete antes de agendar." | ¿Quién compra créditos a mitad de mes (la deportista solo cambia para el mes siguiente, ADR-0013)? |
+| "Solicitar acceso" (salud restringida) | ¿Existe un flujo de solicitud de acceso? ADR-0036 ya da salud al entrenador de sus deportistas |
+| "Administradora principal", "Coordinador de pagos" | ¿Hay subroles de admin o es solo un nombre? ¿Se impide dar de baja al último admin? |
+| "Bloqueada · 5 intentos fallidos" | ¿Umbral 5 intentos y bloqueo de 15 min (brief)? ADR-0007 no fija números |
+| "Enviado … / Sin entregar" | ¿Qué significa "entregado" en Web Push (aceptado por el servicio push vs. mostrado)? |
+| "Máximo 10 MB" (documentos) vs "máximo 5 MB" (comprobantes) | ¿Límites por tipo de archivo? |
+| "Comprados 8 / Agendados 5 / Tomados 3 / Restantes 3" + "Aún no tienes clases personalizadas agendadas." | Cifras contradictorias: definir fórmula (¿restantes = comprados − agendados?) |
+| "Tiene 2 grupos asignados. Quedarán sin entrenador." | ¿Se permite dar de baja con grupos asignados o se bloquea? |
+| "Tu primer pago aparecerá aquí cuando lo generemos para tu plan." | ¿Cuándo se genera el cobro del mes (día 1, al elegir plan)? |
+
+### R2.5 Cobertura específica
+
+| Tema | Estado | Detalle |
+| --- | --- | --- |
+| Centro de notificaciones (todos) | Parcial | Lista + "Nueva" + "Marcar todas como leídas"; sin vacío, cargando ni error; sin entrada en navegación |
+| Auditoría | Parcial | Lista, filtro usuario y entidad, "SIN RESULTADOS"; falta fecha, vacío, error |
+| Cuentas admin | Parcial | Lista, alta, baja ("Su historial de cambios se conserva."); falta credencial y errores de validación |
+| Historial de recordatorios | Parcial | Tipo (Pago/Clase), deportista, fecha, estado de entrega, error; falta vacío y filtro por fecha |
+| Desbloquear cuenta | Parcial | Lista + modal; falta toast de éxito y error |
+| Reactivar deportista | Parcial | Modal con motivo; falta variante Retirada, toast y error |
+| Créditos de personalizados | Parcial | Contadores y barra; falta vacío "sin créditos" y error; cifras inconsistentes |
+| Estados de login | Falta | Ningún artboard |
+| Onboarding acudiente/emergencia/salud | Parcial | Campos correctos (parentesco Madre…, segundo acudiente, EPS, tipo de sangre, nota de privacidad). Faltan errores y aviso de mayoría de edad |
+| Admin Mi cuenta | Parcial | Solo lectura de usuario/contraseña OK; "Datos personales · Identidad y contacto" y "Foto de perfil · Cambiar o quitar" sin formulario ni casos |
+| Agendar personalizados | Parcial | Formulario + sin créditos + cancelar; faltan reprogramar, lista próximos/pasados, choque del entrenador, éxito |
+| Formularios de alta/edición admin | Parcial | Deportista, entrenador, admin, paquete, grupo; sin "Datos adicionales", "Es adulta", formulario de llave Bre-B ni de precio de personalizados |
+| Archivo "Estados de carga y error" | Parcial | **Cargando:** skeleton genérico (`aria-busy`, mismo número de bloques en inicio, deportistas y pagos), no con la forma de cada contenido. **Error:** texto único "No pudimos cargar esta sección / Revisa tu conexión e inténtalo de nuevo. / Reintentar" (cumple). Falta: pagos y notificaciones de deportista (pagos solo en Sistema), vistas nuevas admin (auditoría, cuentas, notificaciones), onboarding, estados "sin conexión" por pantalla y "éxito" (toasts) |
+
+### R2.6 Tokens y colores
+
+Sin variables CSS (estilos en línea). Mismos colores que la revisión 1, más uno no reportado antes:
+
+| Color | Uso | ADR-0031 | Contraste `#05070D` / `#0A0F1E` / sobre su fondo |
+| --- | --- | --- | --- |
+| `#FFD98A` | Texto del banner "Sin conexión · Tus cambios se guardan…" (fondo `rgba(74,54,8,.55)`) | No | 14.91 / 14.13 / 11.73 |
+
+- El archivo de estados usa solo `#F4F8FF`, `#FFFFFF`, `#B9C6DD`, `#9FB0CC` y `#FF8A95` (títulos de error; 8.94 / 8.47);
+  fondos `#05070D`, blancos translúcidos y `rgba(196,43,59,.14)` para la alerta de error.
+- Siguen fuera de ADR-0031: `#B9C6DD`, `#D6E0F2`, `#E3EAF7`, `#7FF3FF`, `#F0CF8A`, `#FF8A95`, `#6B7C9C` (sin cambios de
+  valor ni de contraste). Propuesta: sumar `warning-text` `#FFD98A` o unificar con `#F0CF8A` (13.42 / 12.72) en ADR-0031.
