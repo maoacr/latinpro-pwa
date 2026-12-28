@@ -28,8 +28,9 @@ import { useProfileForm } from "./use-profile-form";
  * Editable parts of the admin athlete profile (S8):
  * - "Datos personales": names and "Es adulta" (username and document stay read-only);
  * - "Agregar modalidad" on "Plan y nivel" (one enrollment per discipline + modality);
- * - "Cambiar nivel" ("Admin · … · deportista cambiar nivel") without the designed
- *   "Aplica desde" date: enrollments have no effective date (ADR-0009).
+ * - "Cambiar nivel" ("Admin · … · deportista cambiar nivel") with the designed
+ *   "Aplica desde" date (past or future, S10): the change is recorded in the level
+ *   history and is current from that date.
  */
 
 export const DETAILS_SAVED = "Datos guardados";
@@ -274,6 +275,7 @@ export function AddEnrollmentForm({
 const CHANGE_FIELDS = [
   ["level", "Nuevo nivel"],
   ["modality", "Modalidad"],
+  ["effectiveFrom", "Aplica desde"],
 ] as const;
 
 export function ChangeEnrollmentForm({
@@ -290,6 +292,7 @@ export function ChangeEnrollmentForm({
   const [values, setValues] = useState<EnrollmentChangeValues>({
     modality: current.modality,
     level: current.level === null ? "" : String(current.level),
+    effectiveFrom: "",
   });
   const form = useProfileForm<EnrollmentChangeValues>({
     baseId: useId(),
@@ -370,6 +373,18 @@ export function ChangeEnrollmentForm({
                 </option>
               ))}
             </SelectControl>
+          </Field>
+          <Field id={form.idOf("effectiveFrom")} label="Aplica desde" required error={form.errors.effectiveFrom}>
+            <input
+              id={form.idOf("effectiveFrom")}
+              type="date"
+              value={values.effectiveFrom}
+              onChange={(event) => update("effectiveFrom", event.target.value)}
+              aria-required="true"
+              aria-invalid={form.invalid("effectiveFrom")}
+              aria-describedby={form.describedBy("effectiveFrom")}
+              className={fieldControl}
+            />
           </Field>
         </div>
       </section>

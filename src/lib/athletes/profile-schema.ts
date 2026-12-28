@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { AthleteStatus } from "./filters";
+import { isIsoDate } from "./level-history";
 import {
   ATHLETE_MESSAGES,
   type DocType,
@@ -10,6 +11,7 @@ import {
   optionalName,
   requiredName,
 } from "./schema";
+import { type StatusReasonKind, isStatusReasonKind } from "./status-reasons";
 
 /*
  * Admin athlete profile forms (S8; ADR-0006, ADR-0009, ADR-0036). Shared by the client
@@ -19,8 +21,11 @@ import {
  *   (ADR-0006, ADR-0035), so they are not part of the schema.
  * - Enrollment: discipline + modality + level (1-5 for competitive, none for
  *   recreational, ADR-0009).
- * - Status: "Inactiva" and "Retirada" need a reason (ADR-0036); "Retirar" also needs
- *   the typed confirmation (destructive, ADR-0014/ADR-0033).
+ * - Level change: modality + level and the "Aplica desde" date, past or future
+ *   (S10, ADR-0036).
+ * - Status: "Inactiva" and "Retirada" pick a reason from the list; "Otro" needs its
+ *   free text (S10, ADR-0036); "Retirar" also needs the typed confirmation
+ *   (destructive, ADR-0014/ADR-0033).
  */
 
 export const STATUS_LABEL: Record<AthleteStatus, string> = {
@@ -39,10 +44,12 @@ export const RETIRE_CONFIRMATION = "RETIRAR";
 const MAX_REASON = 300;
 
 export const PROFILE_MESSAGES = {
+  reasonKindRequired: "Selecciona un motivo.",
   reasonRequired: "Escribe el motivo.",
   reasonTooLong: `Escribe máximo ${MAX_REASON} caracteres.`,
   confirmationRequired: `Escribe ${RETIRE_CONFIRMATION} para confirmar.`,
   enrollmentDuplicate: "La deportista ya tiene esta modalidad en esta disciplina.",
+  effectiveFromRequired: "Elige desde qué fecha aplica el cambio.",
 } as const;
 
 export type DetailsFormValues = {
@@ -54,9 +61,9 @@ export type DetailsFormValues = {
 };
 
 export type EnrollmentFormValues = { disciplineId: string; modality: string; level: string };
-export type EnrollmentChangeValues = { modality: string; level: string };
-export type InactivateFormValues = { reason: string };
-export type RetireFormValues = { reason: string; confirmation: string };
+export type EnrollmentChangeValues = { modality: string; level: string; effectiveFrom: string };
+export type InactivateFormValues = { reasonKind: string; reasonText: string };
+export type RetireFormValues = { reasonKind: string; reasonText: string; confirmation: string };
 
 export type ProfileFieldErrors = Partial<Record<string, string>>;
 
@@ -106,29 +113,76 @@ const enrollmentSchema = z
   })
   .transform((value) => ({ disciplineId: value.disciplineId, ...modalityAndLevel.parse(value) }));
 
-const reason = z
-  .string({ error: PROFILE_MESSAGES.reasonRequired })
-  .trim()
-  .min(1, { error: PROFILE_MESSAGES.reasonRequired })
-  .max(MAX_REASON, { error: PROFILE_MESSAGES.reasonTooLong });
+const enrollmentChangeSchema = z
+  .object({
+    modality: z.string().trim().optional().default(""),
+    level: z.string().trim().optional().default(""),
+    effectiveFrom: z.string().trim().optional().default(""),
+  })
+  .superRefine((value, ctx) => {
+    const rest = modalityAndLevel.safeParse(value);
+    if (!rest.success) for (const issue of rest.error.issues) ctx.addIssue({ ...issue, code: "custom" });
+    if (!isIsoDate(value.effectiveFrom)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["effectiveFrom"],
+        message: PROFILE_MESSAGES.effectiveFromRequired,
+      });
+    }
+  })
+  .transform((value) => ({ ...modalityAndLevel.parse(value), effectiveFrom: value.effectiveFrom }));
 
-const inactivateSchema = z.object({ reason });
+const text = z.string().optional().default("");
+
+const reasonFields = {
+  reasonKind: z.string().trim().optional().default(""),
+  reasonText: text,
+};
+
+type ReasonValues = { reasonKind: string; reasonText: string };
+
+/** Listed reason required; "Otro" also needs its free text (1-300 characters). */
+function checkReason(value: ReasonValues, ctx: z.RefinementCtx) {
+  if (!isStatusReasonKind(value.reasonKind)) {
+    ctx.addIssue({ code: "custom", path: ["reasonKind"], message: PROFILE_MESSAGES.reasonKindRequired });
+    return;
+  }
+  if (value.reasonKind !== "other") return;
+  const reason = value.reasonText.trim();
+  if (!reason) {
+    ctx.addIssue({ code: "custom", path: ["reasonText"], message: PROFILE_MESSAGES.reasonRequired });
+  } else if (reason.length > MAX_REASON) {
+    ctx.addIssue({ code: "custom", path: ["reasonText"], message: PROFILE_MESSAGES.reasonTooLong });
+  }
+}
+
+/** Stored shape: the kind, and the free text only for "Otro". */
+function toReason(value: ReasonValues): StatusReasonInput {
+  const reasonKind = value.reasonKind as StatusReasonKind;
+  return { reasonKind, reason: reasonKind === "other" ? value.reasonText.trim() : null };
+}
+
+export type StatusReasonInput = { reasonKind: StatusReasonKind; reason: string | null };
+
+const inactivateSchema = z.object(reasonFields).superRefine(checkReason).transform(toReason);
 
 const retireSchema = z
-  .object({
-    reason,
-    confirmation: z
-      .string({ error: PROFILE_MESSAGES.confirmationRequired })
-      .trim()
-      .refine((value) => value === RETIRE_CONFIRMATION, {
-        error: PROFILE_MESSAGES.confirmationRequired,
-      }),
+  .object({ ...reasonFields, confirmation: text })
+  .superRefine((value, ctx) => {
+    checkReason(value, ctx);
+    if (value.confirmation.trim() !== RETIRE_CONFIRMATION) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmation"],
+        message: PROFILE_MESSAGES.confirmationRequired,
+      });
+    }
   })
-  .transform((value) => ({ reason: value.reason }));
+  .transform(toReason);
 
 export type DetailsInput = z.output<typeof detailsSchema>;
 export type EnrollmentInput = z.output<typeof enrollmentSchema>;
-export type EnrollmentChangeInput = z.output<typeof modalityAndLevel>;
+export type EnrollmentChangeInput = z.output<typeof enrollmentChangeSchema>;
 
 export function parseDetailsForm(values: unknown) {
   return detailsSchema.safeParse(values);
@@ -139,7 +193,7 @@ export function parseEnrollmentForm(values: unknown) {
 }
 
 export function parseEnrollmentChange(values: unknown) {
-  return modalityAndLevel.safeParse(values);
+  return enrollmentChangeSchema.safeParse(values);
 }
 
 export function parseInactivateForm(values: unknown) {

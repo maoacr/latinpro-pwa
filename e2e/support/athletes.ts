@@ -72,13 +72,14 @@ export type StoredProfile = {
   is_minor: boolean;
   status: string;
   status_reason: string | null;
+  status_reason_kind: string | null;
   enrollments: Array<{ id: string; modality: string; level: number | null }>;
 };
 
 export async function readProfile(client: SupabaseClient, id: string): Promise<StoredProfile> {
   const { data, error } = await client
     .from("profiles")
-    .select("first_name, is_minor, status, status_reason, enrollments(id, modality, level)")
+    .select("first_name, is_minor, status, status_reason, status_reason_kind, enrollments(id, modality, level)")
     .eq("id", id)
     .single();
   if (error) throw new Error(`profiles: ${error.message}`);
@@ -103,4 +104,65 @@ export async function enrollAthlete(
     ...enrollment,
   });
   if (error) throw new Error(`enrollments: ${error.message}`);
+}
+
+/* Status reasons and level history suite (S10). */
+
+export type StoredLevelEntry = {
+  modality: string;
+  level: number | null;
+  effective_from: string;
+  created_by: string | null;
+};
+
+/** Level history of the athlete's enrollments, oldest effective date first. */
+export async function readLevelHistory(client: SupabaseClient, athleteId: string): Promise<StoredLevelEntry[]> {
+  const { data, error } = await client
+    .from("enrollment_level_history")
+    .select("modality, level, effective_from, created_by, enrollments!inner(athlete_id)")
+    .eq("enrollments.athlete_id", athleteId)
+    .order("effective_from")
+    .order("created_at");
+  if (error) throw new Error(`enrollment_level_history: ${error.message}`);
+  return (data ?? []).map(({ modality, level, effective_from, created_by }) => ({
+    modality,
+    level,
+    effective_from,
+    created_by,
+  })) as StoredLevelEntry[];
+}
+
+/**
+ * Moves the initial history entry of the athlete's enrollments back to `date`, as if
+ * she had been enrolled then, so a backdated change after it becomes current.
+ */
+export async function backdateEnrollment(client: SupabaseClient, athleteId: string, date: string) {
+  const enrollments = await client.from("enrollments").select("id").eq("athlete_id", athleteId);
+  if (enrollments.error) throw new Error(`enrollments: ${enrollments.error.message}`);
+  const ids = (enrollments.data ?? []).map((row) => row.id as string);
+  const { error } = await client
+    .from("enrollment_level_history")
+    .update({ effective_from: date })
+    .in("enrollment_id", ids)
+    .is("created_by", null);
+  if (error) throw new Error(`enrollment_level_history: ${error.message}`);
+}
+
+/** Puts the athlete back to Activa without a reason (service role). */
+export async function reactivate(client: SupabaseClient, athleteId: string) {
+  const { error } = await client
+    .from("profiles")
+    .update({ status: "active", status_reason_kind: null, status_reason: null })
+    .eq("id", athleteId);
+  if (error) throw new Error(`profiles: ${error.message}`);
+}
+
+/** Today + `days` in Bogotá as YYYY-MM-DD. */
+export function bogotaDate(days = 0): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + days * 86_400_000));
 }

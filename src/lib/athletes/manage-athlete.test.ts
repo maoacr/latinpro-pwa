@@ -92,12 +92,14 @@ const ATHLETE_ID = "00000000-0000-4000-8000-0000000000bb";
 const ENROLLMENT_ID = "00000000-0000-4000-8000-0000000000cc";
 const NEW_ENROLLMENT_ID = "00000000-0000-4000-8000-0000000000dd";
 const DISCIPLINE = "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
+const HISTORY_ID = "00000000-0000-4000-8000-0000000000ee";
 
 type Target = {
   id: string;
   role: string;
   status: string;
   status_reason: string | null;
+  status_reason_kind: string | null;
   first_name: string;
   second_name: string | null;
   first_surname: string;
@@ -111,6 +113,9 @@ let state: {
   caller: { role: string; status: string } | null;
   target: Target | null;
   enrollment: { id: string; discipline_id: string; modality: string; level: number | null } | null;
+  siblings: Array<{ id: string }>;
+  history: Array<Record<string, unknown>>;
+  historyInsert: Answer;
   activeDisciplines: string[];
   profileUpdate: Answer[];
   enrollmentInsert: Answer;
@@ -129,6 +134,7 @@ beforeEach(() => {
       role: "athlete",
       status: "active",
       status_reason: null,
+      status_reason_kind: null,
       first_name: "Sofía",
       second_name: null,
       first_surname: "Ramírez",
@@ -136,6 +142,17 @@ beforeEach(() => {
       is_minor: true,
     },
     enrollment: { id: ENROLLMENT_ID, discipline_id: DISCIPLINE, modality: "competitive", level: 2 },
+    siblings: [],
+    history: [
+      {
+        id: "h-initial",
+        modality: "competitive",
+        level: 2,
+        effective_from: "2020-01-01",
+        created_at: "2020-01-01T00:00:00Z",
+      },
+    ],
+    historyInsert: { data: { id: HISTORY_ID } },
     activeDisciplines: [DISCIPLINE],
     profileUpdate: [],
     enrollmentInsert: { data: { id: NEW_ENROLLMENT_ID } },
@@ -163,7 +180,12 @@ beforeEach(() => {
           if (op.action === "insert") return state.enrollmentInsert;
           if (op.action === "update") return state.enrollmentUpdate.shift() ?? {};
           if (op.action === "delete") return {};
-          return { data: state.enrollment };
+          return op.filters.id ? { data: state.enrollment } : { data: state.siblings };
+        },
+        enrollment_level_history: (op) => {
+          if (op.action === "insert") return state.historyInsert;
+          if (op.action === "delete") return {};
+          return { data: state.history };
         },
         audit_log: () => state.auditInsert,
       },
@@ -195,10 +217,20 @@ describe("access to every profile operation (S8)", () => {
     addEnrollment: () =>
       addEnrollment(ATHLETE_ID, { disciplineId: DISCIPLINE, modality: "recreational", level: "" }, clients),
     changeEnrollment: () =>
-      changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "competitive", level: "3" }, clients),
-    inactivateAthlete: () => inactivateAthlete(ATHLETE_ID, { reason: "Lesión" }, clients),
+      changeEnrollment(
+        ATHLETE_ID,
+        ENROLLMENT_ID,
+        { modality: "competitive", level: "3", effectiveFrom: "2020-02-01" },
+        clients,
+      ),
+    inactivateAthlete: () =>
+      inactivateAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "" }, clients),
     retireAthlete: () =>
-      retireAthlete(ATHLETE_ID, { reason: "Se mudó", confirmation: "RETIRAR" }, clients),
+      retireAthlete(
+        ATHLETE_ID,
+        { reasonKind: "other", reasonText: "Se mudó", confirmation: "RETIRAR" },
+        clients,
+      ),
     reactivateAthlete: () => reactivateAthlete(ATHLETE_ID, clients),
   };
 
@@ -361,14 +393,20 @@ describe("addEnrollment (one per discipline + modality)", () => {
   });
 });
 
-describe("changeEnrollment (level / modality)", () => {
-  it("changes the level and audits old and new", async () => {
-    expect(
-      await changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "competitive", level: "3" }, clients),
-    ).toEqual({ status: "saved" });
-    const [update] = writes("enrollments", "update");
-    expect(update.rows).toEqual({ modality: "competitive", level: 3 });
-    expect(update.filters).toEqual({ id: ENROLLMENT_ID, athlete_id: ATHLETE_ID });
+describe("changeEnrollment (S10: level history with 'Aplica desde')", () => {
+  const change = (values: Record<string, string>) =>
+    changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { effectiveFrom: "2020-02-01", ...values }, clients);
+
+  it("records a backdated entry with the admin, never updating the enrollment directly", async () => {
+    expect(await change({ modality: "competitive", level: "3" })).toEqual({ status: "saved" });
+    expect(writes("enrollments", "update")).toEqual([]);
+    expect(writes("enrollment_level_history", "insert")[0].rows).toEqual({
+      enrollment_id: ENROLLMENT_ID,
+      modality: "competitive",
+      level: 3,
+      effective_from: "2020-02-01",
+      created_by: ADMIN_ID,
+    });
     expect(writes("audit_log", "insert")[0].rows).toEqual({
       actor_id: ADMIN_ID,
       action: "athlete.enrollment_changed",
@@ -377,114 +415,180 @@ describe("changeEnrollment (level / modality)", () => {
       details: {
         enrollment_id: ENROLLMENT_ID,
         discipline_id: DISCIPLINE,
+        history_id: HISTORY_ID,
+        effective_from: "2020-02-01",
         old: { modality: "competitive", level: 2 },
         new: { modality: "competitive", level: 3 },
       },
     });
   });
 
-  it("does nothing when the values did not change", async () => {
-    expect(
-      await changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "competitive", level: "2" }, clients),
-    ).toEqual({ status: "saved" });
+  it("schedules a future entry the same way", async () => {
+    expect(await change({ modality: "competitive", level: "5", effectiveFrom: "2999-03-01" })).toEqual({
+      status: "saved",
+    });
+    expect(writes("enrollment_level_history", "insert")[0].rows).toMatchObject({
+      level: 5,
+      effective_from: "2999-03-01",
+    });
+  });
+
+  it("compares with the current entry of the history, not a scheduled one", async () => {
+    state.history = [
+      ...state.history,
+      { id: "h-future", modality: "competitive", level: 4, effective_from: "2999-01-01", created_at: "2026-01-01T00:00:00Z" },
+    ];
+    // Same as the current level (2): nothing to record.
+    expect(await change({ modality: "competitive", level: "2" })).toEqual({ status: "saved" });
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
+  });
+
+  it("requires the 'Aplica desde' date without writing", async () => {
+    expect(await change({ modality: "competitive", level: "3", effectiveFrom: "" })).toEqual({
+      status: "invalid",
+      fieldErrors: { effectiveFrom: PROFILE_MESSAGES.effectiveFromRequired },
+    });
     expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
   it("answers not-found for an enrollment of another athlete", async () => {
     state.enrollment = null;
-    expect(
-      await changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "recreational", level: "" }, clients),
-    ).toEqual({ status: "not-found" });
+    expect(await change({ modality: "recreational", level: "" })).toEqual({ status: "not-found" });
     const lookup = ops.find((op) => op.table === "enrollments" && op.action === "select");
     expect(lookup?.filters).toEqual({ id: ENROLLMENT_ID, athlete_id: ATHLETE_ID });
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
-  it("maps a modality the athlete already holds to duplicate", async () => {
-    state.enrollmentUpdate = [{ error: { code: "23505", message: 'violates unique constraint "enrollments_unique"' } }];
-    expect(
-      await changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "recreational", level: "" }, clients),
-    ).toEqual({ status: "duplicate" });
+  it("maps a modality the athlete already holds in the discipline to duplicate, also for a future date", async () => {
+    state.siblings = [{ id: ENROLLMENT_ID }, { id: NEW_ENROLLMENT_ID }];
+    expect(await change({ modality: "recreational", level: "", effectiveFrom: "2999-01-01" })).toEqual({
+      status: "duplicate",
+    });
+    const siblings = ops.find((op) => op.table === "enrollments" && op.action === "select" && !op.filters.id);
+    expect(siblings?.filters).toEqual({ athlete_id: ATHLETE_ID, discipline_id: DISCIPLINE, modality: "recreational" });
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
-  it("restores the enrollment when the audit row cannot be written", async () => {
+  it("maps the database unique violation to duplicate", async () => {
+    state.historyInsert = {
+      error: { code: "23505", message: 'violates unique constraint "enrollments_unique"' },
+    };
+    expect(await change({ modality: "recreational", level: "" })).toEqual({ status: "duplicate" });
+    expect(writes("audit_log", "insert")).toEqual([]);
+  });
+
+  it("removes the entry when the audit row cannot be written", async () => {
     state.auditInsert = { error: { message: "denied" } };
-    expect(
-      await changeEnrollment(ATHLETE_ID, ENROLLMENT_ID, { modality: "recreational", level: "" }, clients),
-    ).toEqual({ status: "error" });
-    expect(writes("enrollments", "update")[1].rows).toEqual({ modality: "competitive", level: 2 });
+    expect(await change({ modality: "recreational", level: "" })).toEqual({ status: "error" });
+    expect(writes("enrollment_level_history", "delete")[0].filters).toEqual({ id: HISTORY_ID });
   });
 });
 
-describe("status changes (ADR-0036)", () => {
-  it("passes an active athlete to Inactiva with the reason and audits it", async () => {
-    expect(await inactivateAthlete(ATHLETE_ID, { reason: " Lesión " }, clients)).toEqual({
-      status: "saved",
+describe("status changes (S10, ADR-0036: listed reasons, 'Otro' with text)", () => {
+  const LISTED = ["injury", "city_change", "economic", "academy_change"] as const;
+
+  for (const reasonKind of LISTED) {
+    it(`passes an active athlete to Inactiva with the reason ${reasonKind}`, async () => {
+      expect(await inactivateAthlete(ATHLETE_ID, { reasonKind, reasonText: "" }, clients)).toEqual({
+        status: "saved",
+      });
+      const [update] = writes("profiles", "update");
+      expect(update.rows).toEqual({ status: "inactive", status_reason_kind: reasonKind, status_reason: null });
+      expect(update.filters).toMatchObject({ id: ATHLETE_ID, status: "active" });
+      expect(writes("audit_log", "insert")[0].rows).toMatchObject({
+        action: "athlete.inactivated",
+        entity_id: ATHLETE_ID,
+        details: { previous_status: "active", reason_kind: reasonKind, reason: null },
+      });
     });
-    const [update] = writes("profiles", "update");
-    expect(update.rows).toEqual({ status: "inactive", status_reason: "Lesión" });
-    expect(update.filters).toMatchObject({ id: ATHLETE_ID, status: "active" });
-    expect(writes("audit_log", "insert")[0].rows).toMatchObject({
-      action: "athlete.inactivated",
-      entity_id: ATHLETE_ID,
-      details: { previous_status: "active", reason: "Lesión" },
+  }
+
+  it("stores the free text of 'Otro'", async () => {
+    expect(
+      await inactivateAthlete(ATHLETE_ID, { reasonKind: "other", reasonText: " Pausa por viaje " }, clients),
+    ).toEqual({ status: "saved" });
+    expect(writes("profiles", "update")[0].rows).toEqual({
+      status: "inactive",
+      status_reason_kind: "other",
+      status_reason: "Pausa por viaje",
     });
   });
 
-  it("requires the reason to pass to Inactiva", async () => {
-    expect(await inactivateAthlete(ATHLETE_ID, { reason: "" }, clients)).toEqual({
+  it("requires the reason, and the text of 'Otro', without writing", async () => {
+    expect(await inactivateAthlete(ATHLETE_ID, { reasonKind: "", reasonText: "" }, clients)).toEqual({
       status: "invalid",
-      fieldErrors: { reason: PROFILE_MESSAGES.reasonRequired },
+      fieldErrors: { reasonKind: PROFILE_MESSAGES.reasonKindRequired },
+    });
+    expect(await inactivateAthlete(ATHLETE_ID, { reasonKind: "other", reasonText: "" }, clients)).toEqual({
+      status: "invalid",
+      fieldErrors: { reasonText: PROFILE_MESSAGES.reasonRequired },
     });
     expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
   it("only an active athlete can pass to Inactiva", async () => {
     state.target = state.target && { ...state.target, status: "retired" };
-    expect(await inactivateAthlete(ATHLETE_ID, { reason: "x" }, clients)).toEqual({ status: "conflict" });
+    expect(await inactivateAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "" }, clients)).toEqual({
+      status: "conflict",
+    });
     expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
   it("answers conflict when the status changed in between (0 rows updated)", async () => {
     state.profileUpdate = [{ data: [] }];
-    expect(await inactivateAthlete(ATHLETE_ID, { reason: "x" }, clients)).toEqual({ status: "conflict" });
+    expect(await inactivateAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "" }, clients)).toEqual({
+      status: "conflict",
+    });
     expect(writes("audit_log", "insert")).toEqual([]);
   });
 
   it("retires with reason and typed confirmation, from active or inactive", async () => {
-    state.target = state.target && { ...state.target, status: "inactive", status_reason: "Lesión" };
+    state.target = state.target && {
+      ...state.target,
+      status: "inactive",
+      status_reason_kind: "injury",
+      status_reason: null,
+    };
     expect(
-      await retireAthlete(ATHLETE_ID, { reason: "Se mudó", confirmation: "RETIRAR" }, clients),
+      await retireAthlete(ATHLETE_ID, { reasonKind: "city_change", reasonText: "", confirmation: "RETIRAR" }, clients),
     ).toEqual({ status: "saved" });
     const [update] = writes("profiles", "update");
-    expect(update.rows).toEqual({ status: "retired", status_reason: "Se mudó" });
+    expect(update.rows).toEqual({ status: "retired", status_reason_kind: "city_change", status_reason: null });
     expect(update.filters).toMatchObject({ id: ATHLETE_ID, status: "inactive" });
     expect(writes("audit_log", "insert")[0].rows).toMatchObject({
       action: "athlete.retired",
-      details: { previous_status: "inactive", reason: "Se mudó" },
+      details: { previous_status: "inactive", reason_kind: "city_change", reason: null },
     });
   });
 
   it("refuses to retire without the typed confirmation, or twice", async () => {
-    expect(await retireAthlete(ATHLETE_ID, { reason: "Se mudó", confirmation: "" }, clients)).toEqual({
+    expect(
+      await retireAthlete(ATHLETE_ID, { reasonKind: "economic", reasonText: "", confirmation: "" }, clients),
+    ).toEqual({
       status: "invalid",
       fieldErrors: { confirmation: PROFILE_MESSAGES.confirmationRequired },
     });
     state.target = state.target && { ...state.target, status: "retired" };
     expect(
-      await retireAthlete(ATHLETE_ID, { reason: "x", confirmation: "RETIRAR" }, clients),
+      await retireAthlete(ATHLETE_ID, { reasonKind: "economic", reasonText: "", confirmation: "RETIRAR" }, clients),
     ).toEqual({ status: "conflict" });
     expect(ops.filter((op) => op.action !== "select")).toEqual([]);
   });
 
-  it("reactivates, clears the reason and audits the previous state", async () => {
-    state.target = state.target && { ...state.target, status: "retired", status_reason: "Se mudó" };
+  it("reactivates, clears the reason and audits the previous one", async () => {
+    state.target = state.target && {
+      ...state.target,
+      status: "retired",
+      status_reason_kind: "other",
+      status_reason: "Se mudó",
+    };
     expect(await reactivateAthlete(ATHLETE_ID, clients)).toEqual({ status: "saved" });
     const [update] = writes("profiles", "update");
-    expect(update.rows).toEqual({ status: "active", status_reason: null });
+    expect(update.rows).toEqual({ status: "active", status_reason_kind: null, status_reason: null });
     expect(update.filters).toMatchObject({ id: ATHLETE_ID, status: "retired" });
     expect(writes("audit_log", "insert")[0].rows).toMatchObject({
       action: "athlete.reactivated",
-      details: { previous_status: "retired", previous_reason: "Se mudó" },
+      details: { previous_status: "retired", previous_reason_kind: "other", previous_reason: "Se mudó" },
     });
   });
 
@@ -495,8 +599,10 @@ describe("status changes (ADR-0036)", () => {
 
   it("restores the previous status when the audit row cannot be written", async () => {
     state.auditInsert = { error: { message: "denied" } };
-    expect(await inactivateAthlete(ATHLETE_ID, { reason: "x" }, clients)).toEqual({ status: "error" });
+    expect(await inactivateAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "" }, clients)).toEqual({
+      status: "error",
+    });
     const updates = writes("profiles", "update");
-    expect(updates[1].rows).toEqual({ status: "active", status_reason: null });
+    expect(updates[1].rows).toEqual({ status: "active", status_reason_kind: null, status_reason: null });
   });
 });

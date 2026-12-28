@@ -7,6 +7,7 @@ import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile"
 import { ReactivateForm } from "@/components/admin/athletes/status-forms";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { statusReasonText } from "@/lib/athletes/status-reasons";
 
 import { type ProfileParams, loadProfile } from "../load";
 
@@ -25,7 +26,7 @@ async function Reactivate({ params }: { params: ProfileParams }) {
         athleteId={profile.id}
         name={athleteDisplayName(profile)}
         status={profile.status}
-        reason={profile.statusReason}
+        reason={statusReasonText(profile.statusReasonKind, profile.statusReason)}
         action={reactivateAthleteAction.bind(null, profile.id)}
       />
     </div>

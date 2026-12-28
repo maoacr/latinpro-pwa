@@ -16,22 +16,26 @@ import {
   parseInactivateForm,
   parseRetireForm,
 } from "@/lib/athletes/profile-schema";
+import { STATUS_REASON_KINDS, STATUS_REASON_LABEL } from "@/lib/athletes/status-reasons";
 
-import { BusyButton, ErrorSummary, Field, ServerAlert } from "./form-parts";
+import { BusyButton, ErrorSummary, Field, SelectControl, ServerAlert } from "./form-parts";
 import { fieldControl, rowMeta, secondaryButton, sectionCard } from "./styles";
 import { useProfileForm } from "./use-profile-form";
 
 /*
  * Status screens of the admin athlete profile (S8, ADR-0036):
  *
- * - "Admin · … · deportista retiro": destructive card, required reason (free text: the
- *   designed reason list is not defined) and the typed RETIRAR confirmation, required
- *   (the design marks it optional). Retiring deletes the athlete's documents
- *   immediately (ADR-0014, ADR-0033), so the card says so.
- * - "Pasar a Inactiva": no artboard; same structure as the retire screen with the
- *   informative card of "reactivar".
- * - "Admin · … · deportista reactivar": shows the reason; for a retired athlete it does
- *   not claim her documents are kept (they were deleted on retirement).
+ * - "Admin · … · deportista retiro": destructive card, the designed "Motivo" select
+ *   ("Selecciona un motivo") with the reason list of ADR-0036 (Lesión, Cambio de
+ *   ciudad, Motivos económicos, Cambio de academia, Otro; "Otro" reveals the required
+ *   "¿Cuál es el motivo?", S10) and the typed RETIRAR confirmation, required (the
+ *   design marks it optional). Retiring deletes the athlete's documents immediately
+ *   (ADR-0014, ADR-0033), so the card says so.
+ * - "Pasar a Inactiva": no artboard; same structure and reason select as the retire
+ *   screen with the informative card of "reactivar".
+ * - "Admin · … · deportista reactivar": shows the readable reason; for a retired
+ *   athlete it does not claim her documents are kept (they were deleted on
+ *   retirement).
  */
 
 export const INACTIVATED = "La deportista quedó Inactiva";
@@ -66,37 +70,69 @@ function CancelLink({ athleteId }: { athleteId: string }) {
   );
 }
 
-function ReasonField({
-  id,
-  value,
+export const REASON_PLACEHOLDER = "Selecciona un motivo";
+export const OTHER_REASON_LABEL = "¿Cuál es el motivo?";
+
+type ReasonForm = {
+  idOf: (field: "reasonKind" | "reasonText") => string;
+  errors: Partial<Record<string, string>>;
+  describedBy: (field: "reasonKind" | "reasonText") => string | undefined;
+  invalid: (field: "reasonKind" | "reasonText") => true | undefined;
+};
+
+/** Designed "Motivo" select; "Otro" reveals its required free text (S10). */
+function ReasonFields({
+  form,
+  values,
   onChange,
-  error,
-  describedBy,
 }: {
-  id: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-  describedBy?: string;
+  form: ReasonForm;
+  values: { reasonKind: string; reasonText: string };
+  onChange: (field: "reasonKind" | "reasonText", value: string) => void;
 }) {
   return (
-    <Field id={id} label="Motivo" required error={error}>
-      <input
-        id={id}
-        type="text"
-        autoComplete="off"
-        maxLength={300}
-        placeholder="Escribe el motivo"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-required="true"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={fieldControl}
-      />
-    </Field>
+    <>
+      <Field id={form.idOf("reasonKind")} label="Motivo" required error={form.errors.reasonKind}>
+        <SelectControl
+          id={form.idOf("reasonKind")}
+          value={values.reasonKind}
+          onChange={(event) => onChange("reasonKind", event.target.value)}
+          aria-required="true"
+          aria-invalid={form.invalid("reasonKind")}
+          aria-describedby={form.describedBy("reasonKind")}
+        >
+          <option value="">{REASON_PLACEHOLDER}</option>
+          {STATUS_REASON_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {STATUS_REASON_LABEL[kind]}
+            </option>
+          ))}
+        </SelectControl>
+      </Field>
+      {values.reasonKind === "other" ? (
+        <Field id={form.idOf("reasonText")} label={OTHER_REASON_LABEL} required error={form.errors.reasonText}>
+          <input
+            id={form.idOf("reasonText")}
+            type="text"
+            autoComplete="off"
+            maxLength={300}
+            value={values.reasonText}
+            onChange={(event) => onChange("reasonText", event.target.value)}
+            aria-required="true"
+            aria-invalid={form.invalid("reasonText")}
+            aria-describedby={form.describedBy("reasonText")}
+            className={fieldControl}
+          />
+        </Field>
+      ) : null}
+    </>
   );
 }
+
+const REASON_SUMMARY = [
+  ["reasonKind", "Motivo"],
+  ["reasonText", OTHER_REASON_LABEL],
+] as const;
 
 export function InactivateForm({
   athleteId,
@@ -108,10 +144,10 @@ export function InactivateForm({
   action: (values: InactivateFormValues) => Promise<ProfileActionResult>;
 }) {
   const router = useRouter();
-  const [values, setValues] = useState<InactivateFormValues>({ reason: "" });
+  const [values, setValues] = useState<InactivateFormValues>({ reasonKind: "", reasonText: "" });
   const form = useProfileForm<InactivateFormValues>({
     baseId: useId(),
-    fields: [["reason", "Motivo"]],
+    fields: REASON_SUMMARY,
     parse: parseInactivateForm,
     action,
     onSaved: () => {
@@ -138,16 +174,14 @@ export function InactivateForm({
       </section>
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
-      <section className={sectionCard} aria-label="Motivo de la inactivación">
-        <ReasonField
-          id={form.idOf("reason")}
-          value={values.reason}
-          onChange={(reason) => {
-            setValues({ reason });
-            form.clearError("reason");
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Motivo de la inactivación">
+        <ReasonFields
+          form={form}
+          values={values}
+          onChange={(field, value) => {
+            setValues((current) => ({ ...current, [field]: value }));
+            form.clearError(field);
           }}
-          error={form.errors.reason}
-          describedBy={form.describedBy("reason")}
         />
       </section>
       <div className="mt-6 flex flex-col gap-4 md:flex-row">
@@ -168,13 +202,14 @@ export function RetireForm({
   action: (values: RetireFormValues) => Promise<ProfileActionResult>;
 }) {
   const router = useRouter();
-  const [values, setValues] = useState<RetireFormValues>({ reason: "", confirmation: "" });
+  const [values, setValues] = useState<RetireFormValues>({
+    reasonKind: "",
+    reasonText: "",
+    confirmation: "",
+  });
   const form = useProfileForm<RetireFormValues>({
     baseId: useId(),
-    fields: [
-      ["reason", "Motivo"],
-      ["confirmation", "Confirmación"],
-    ],
+    fields: [...REASON_SUMMARY, ["confirmation", "Confirmación"]],
     parse: parseRetireForm,
     action,
     onSaved: () => {
@@ -210,13 +245,7 @@ export function RetireForm({
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
       <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Motivo y confirmación">
-        <ReasonField
-          id={form.idOf("reason")}
-          value={values.reason}
-          onChange={(reason) => update("reason", reason)}
-          error={form.errors.reason}
-          describedBy={form.describedBy("reason")}
-        />
+        <ReasonFields form={form} values={values} onChange={update} />
         <Field
           id={form.idOf("confirmation")}
           label={`Escribe ${RETIRE_CONFIRMATION} para confirmar`}

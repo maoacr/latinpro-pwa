@@ -7,7 +7,8 @@ import {
   athleteProfilePath,
 } from "@/lib/athletes/filters";
 import type { DisciplineOption } from "@/lib/athletes/list";
-import type { AthleteProfile, ProfileEnrollment } from "@/lib/athletes/profile";
+import { formatEffectiveDate } from "@/lib/athletes/level-history";
+import type { AthleteProfile, LevelHistoryEntry, ProfileEnrollment } from "@/lib/athletes/profile";
 import {
   DOC_TYPE_NAME,
   type DetailsFormValues,
@@ -16,6 +17,7 @@ import {
   STATUS_LABEL,
 } from "@/lib/athletes/profile-schema";
 import { MODALITY_LABEL } from "@/lib/athletes/schema";
+import { statusReasonText } from "@/lib/athletes/status-reasons";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
 
@@ -37,6 +39,11 @@ import {
  * whose data exists today are rendered: "Datos" and "Plan y nivel" (Pagos, Asistencia,
  * Salud, Documentos, Términos and Personalizados come with their modules). The
  * designed "Acudiente", "Grupo" and health rows are left out for the same reason.
+ *
+ * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
+ * nivel" shows each enrollment's current level and the "Historial de nivel" (no
+ * artboard: built from the profile's row pattern) with scheduled entries labelled
+ * "Programado".
  */
 
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
@@ -48,6 +55,8 @@ export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
 export const INACTIVATE_ROW_TEXT = "Desactiva el acceso hasta que la reactives";
 export const REACTIVATE_ROW_TEXT = "Se restablece el acceso";
 export const NO_ENROLLMENTS = "Sin disciplina asignada";
+export const SCHEDULED = "Programado";
+export const INITIAL_ENTRY = "Registro inicial";
 
 function initials(profile: AthleteProfile) {
   return `${profile.firstName.charAt(0)}${profile.firstSurname.charAt(0)}`.toUpperCase();
@@ -193,7 +202,7 @@ function DatosTab({
             <InfoRow
               label={status === "retired" ? "Motivo del retiro" : "Motivo de la inactivación"}
               tag={STATUS_LABEL[status]}
-              value={profile.statusReason ?? "Sin motivo registrado"}
+              value={statusReasonText(profile.statusReasonKind, profile.statusReason)}
             />
           ) : null}
           <ActionRow
@@ -249,6 +258,31 @@ function DatosTab({
   );
 }
 
+/** "Historial de nivel": date, modality, level and who; future entries "Programado". */
+function LevelHistory({ entries }: { entries: LevelHistoryEntry[] }) {
+  if (!entries.length) return null;
+  return (
+    <section className={sectionCard} aria-labelledby="historial-de-nivel">
+      <h3 id="historial-de-nivel" className="m-0 mb-6 text-lg leading-[normal] font-bold">
+        Historial de nivel
+      </h3>
+      <ul className="m-0 list-none p-0">
+        {entries.map((entry) => (
+          <li key={entry.id} className={rowItem}>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className={rowName}>{`${enrollmentTitle(entry)} · ${entry.discipline}`}</p>
+              <p className={rowMeta}>
+                {`${MODALITY_LABEL[entry.modality]} · Desde ${formatEffectiveDate(entry.effectiveFrom)} · ${entry.author ?? INITIAL_ENTRY}`}
+              </p>
+            </div>
+            {entry.scheduled ? <span className={cn(chip, "shrink-0")}>{SCHEDULED}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function PlanTab({
   profile,
   disciplines,
@@ -280,6 +314,7 @@ function PlanTab({
           <p className={cn(rowMeta, "text-center")}>{NO_ENROLLMENTS}</p>
         )}
       </section>
+      <LevelHistory entries={profile.levelHistory} />
       <AddEnrollmentForm disciplines={disciplines} action={addEnrollment} />
     </>
   );

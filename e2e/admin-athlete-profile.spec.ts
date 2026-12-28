@@ -1,7 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
-import { auditActions, enrollAthlete, letterSuffix, readProfile } from "./support/athletes";
+import {
+  auditActions,
+  backdateEnrollment,
+  bogotaDate,
+  enrollAthlete,
+  letterSuffix,
+  reactivate,
+  readLevelHistory,
+  readProfile,
+} from "./support/athletes";
 import {
   type TestAccount,
   cleanup,
@@ -16,7 +25,9 @@ import {
  * Admin athlete profile (S8) against a LOCAL Supabase: list row -> profile, edit
  * names, add the second modality, change level, Inactiva -> login rejected,
  * Reactivar -> login works, Retirar with the typed confirmation, role protection,
- * unknown ids and axe (WCAG 2.2 AA) at 390 and 1440. Skipped when the local env is
+ * unknown ids and axe (WCAG 2.2 AA) at 390 and 1440. S10: each status reason, "Otro"
+ * with its text, and "Aplica desde" past (current) and future ("Programado", current
+ * level kept). Skipped when the local env is
  * not set (see support/local-supabase.ts). Set E2E_SCREENSHOT_DIR to save the
  * implementation screenshots.
  */
@@ -31,7 +42,7 @@ const skipReason = localSupabaseSkipReason();
 test.skip(skipReason !== null, skipReason ?? "");
 test.describe.configure({ mode: "default" });
 
-type Key = "admin" | "coach" | "edit" | "plan" | "status" | "retire" | "inactive";
+type Key = "admin" | "coach" | "edit" | "plan" | "status" | "retire" | "inactive" | "reasons";
 let accounts: Record<Key, TestAccount>;
 
 test.beforeAll(async () => {
@@ -44,6 +55,7 @@ test.beforeAll(async () => {
     plan: await createAccount(client, { username: `e2eprofplan${own}`, role: "athlete" }),
     status: await createAccount(client, { username: `e2eprofstatus${own}`, role: "athlete" }),
     retire: await createAccount(client, { username: `e2eprofretire${own}`, role: "athlete" }),
+    reasons: await createAccount(client, { username: `e2eprofreasons${own}`, role: "athlete" }),
     inactive: await createAccount(client, {
       username: `e2eprofinactive${own}`,
       role: "athlete",
@@ -52,6 +64,8 @@ test.beforeAll(async () => {
   };
   await enrollAthlete(client, accounts.plan.id, { modality: "competitive", level: 2 });
   await enrollAthlete(client, accounts.edit.id, { modality: "competitive", level: 2 });
+  // Enrolled long ago, so a backdated change after that date becomes current (S10).
+  await backdateEnrollment(client, accounts.plan.id, "2019-01-01");
 });
 
 test.afterAll(async () => {
@@ -173,6 +187,11 @@ test("the admin adds the second modality and changes the level", async ({ page }
   await expect(main(page).getByText("Prueba Atleta · Gimnasia artística", { exact: true })).toBeVisible();
   await expect(field(page, "Nivel actual")).toHaveValue("Nivel 2");
   await field(page, "Nuevo nivel").selectOption("4");
+  // "Aplica desde" is required.
+  await page.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(field(page, "Aplica desde")).toHaveAccessibleDescription("Elige desde qué fecha aplica el cambio.");
+  // A past date (backdating) becomes the current level.
+  await field(page, "Aplica desde").fill("2020-01-15");
   await page.getByRole("button", { name: "Guardar cambio" }).click();
   await expect(page).toHaveURL(new RegExp(`${profilePath(accounts.plan)}\\?tab=plan$`));
   await expect(page.getByText("Cambio guardado")).toBeVisible();
@@ -180,6 +199,10 @@ test("the admin adds the second modality and changes the level", async ({ page }
     /Nivel 4 · Gimnasia artística/,
     /Recreativo · Gimnasia artística/,
   ]);
+  const history = page.getByRole("region", { name: "Historial de nivel" });
+  await expect(history.getByRole("listitem").filter({ hasText: "15 de enero de 2020" })).toHaveText(
+    "Nivel 4 · Gimnasia artísticaCompetitivo · Desde 15 de enero de 2020 · Prueba Admin",
+  );
 
   const stored = await readProfile(serviceClient(), accounts.plan.id);
   expect(stored.enrollments.map(({ modality, level }) => ({ modality, level }))).toEqual(
@@ -190,6 +213,58 @@ test("the admin adds the second modality and changes the level", async ({ page }
   );
   const actions = await auditActions(serviceClient(), accounts.plan.id);
   expect(actions).toEqual(expect.arrayContaining(["athlete.enrollment_added", "athlete.enrollment_changed"]));
+});
+
+test("a future 'Aplica desde' is Programado and keeps the current level (S10)", async ({ page }) => {
+  const future = bogotaDate(30);
+  await loginAsAdmin(page);
+  const [enrollment] = (await readProfile(serviceClient(), accounts.edit.id)).enrollments;
+  await page.goto(`${profilePath(accounts.edit)}/nivel?inscripcion=${enrollment.id}`);
+  await expect(field(page, "Nivel actual")).toHaveValue("Nivel 2");
+  await field(page, "Nuevo nivel").selectOption("5");
+  await field(page, "Aplica desde").fill(future);
+  await page.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(page.getByText("Cambio guardado")).toBeVisible();
+
+  const plan = page.getByRole("region", { name: "Plan y nivel" });
+  await expect(plan.getByRole("listitem")).toHaveText([/Nivel 2 · Gimnasia artística/]);
+  const history = page.getByRole("region", { name: "Historial de nivel" });
+  await expect(history.getByRole("listitem").first()).toContainText("Nivel 5 · Gimnasia artística");
+  await expect(history.getByRole("listitem").first()).toContainText("Programado");
+  await expect(history.getByRole("listitem").nth(1)).toContainText("Nivel 2 · Gimnasia artística");
+  await expect(history.getByRole("listitem").nth(1)).not.toContainText("Programado");
+
+  const stored = await readProfile(serviceClient(), accounts.edit.id);
+  expect(stored.enrollments.map(({ level }) => level)).toEqual([2]);
+  const entries = await readLevelHistory(serviceClient(), accounts.edit.id);
+  expect(entries.map(({ level, effective_from }) => ({ level, effective_from }))).toEqual([
+    { level: 2, effective_from: bogotaDate(0) },
+    { level: 5, effective_from: future },
+  ]);
+});
+
+test("each listed reason passes the athlete to Inactiva and reads back (S10)", async ({ page }) => {
+  const athlete = accounts.reasons;
+  await loginAsAdmin(page);
+  for (const [kind, label] of [
+    ["injury", "Lesión"],
+    ["city_change", "Cambio de ciudad"],
+    ["economic", "Motivos económicos"],
+    ["academy_change", "Cambio de academia"],
+  ] as const) {
+    await page.goto(`${profilePath(athlete)}/inactivar`);
+    await field(page, "Motivo").selectOption({ label });
+    await expect(field(page, "¿Cuál es el motivo?")).toHaveCount(0);
+    await page.getByRole("button", { name: "Pasar a Inactiva" }).click();
+    await expect(page).toHaveURL(new RegExp(`${profilePath(athlete)}$`));
+    await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText(label);
+    expect(await readProfile(serviceClient(), athlete.id)).toMatchObject({
+      status: "inactive",
+      status_reason_kind: kind,
+      status_reason: null,
+    });
+    await reactivate(serviceClient(), athlete.id);
+  }
 });
 
 test("Inactiva rejects the athlete's login and Reactivar lets her in again", async ({
@@ -205,16 +280,17 @@ test("Inactiva rejects the athlete's login and Reactivar lets her in again", asy
   await page.getByRole("link", { name: "Inactivar a la deportista" }).click();
   await expect(main(page).getByRole("heading", { name: "Pasar a Inactiva", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Pasar a Inactiva" }).click();
-  await expect(field(page, "Motivo")).toHaveAccessibleDescription("Escribe el motivo.");
-  await field(page, "Motivo").fill("Pausa por lesión");
+  await expect(field(page, "Motivo")).toHaveAccessibleDescription("Selecciona un motivo.");
+  await field(page, "Motivo").selectOption({ label: "Lesión" });
   await page.getByRole("button", { name: "Pasar a Inactiva" }).click();
   await expect(page).toHaveURL(new RegExp(`${profilePath(athlete)}$`));
   await expect(page.getByText("La deportista quedó Inactiva")).toBeVisible();
   await expect(chips(page).getByRole("listitem").first()).toHaveText("Inactiva");
-  await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText("Pausa por lesión");
+  await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText("Lesión");
   expect(await readProfile(serviceClient(), athlete.id)).toMatchObject({
     status: "inactive",
-    status_reason: "Pausa por lesión",
+    status_reason_kind: "injury",
+    status_reason: null,
   });
 
   // Her open session ends on the next request, and a new login is rejected.
@@ -230,12 +306,13 @@ test("Inactiva rejects the athlete's login and Reactivar lets her in again", asy
   await expect(main(page).getByRole("heading", { name: "Reactivar a Prueba Atleta" })).toBeVisible();
   const reactivate = page.getByRole("form", { name: "Reactivar deportista" });
   await expect(reactivate).toContainText("Se restablece el acceso. Sus pagos y documentos siguen igual.");
-  await expect(reactivate).toContainText("Pausa por lesión");
+  await expect(reactivate).toContainText("Lesión");
   await page.getByRole("button", { name: "Reactivar" }).click();
   await expect(page.getByText("La deportista quedó Activa")).toBeVisible();
   await expect(chips(page).getByRole("listitem").first()).toHaveText("Activa");
   expect(await readProfile(serviceClient(), athlete.id)).toMatchObject({
     status: "active",
+    status_reason_kind: null,
     status_reason: null,
   });
 
@@ -247,7 +324,10 @@ test("Inactiva rejects the athlete's login and Reactivar lets her in again", asy
   expect(actions).toEqual(expect.arrayContaining(["athlete.inactivated", "athlete.reactivated"]));
 });
 
-test("Retirar needs the reason and the typed RETIRAR confirmation", async ({ page, browser }) => {
+test("Retirar needs the reason ('Otro' with its text) and the typed RETIRAR confirmation", async ({
+  page,
+  browser,
+}) => {
   const athlete = accounts.retire;
   await loginAsAdmin(page);
   await page.goto(profilePath(athlete));
@@ -257,12 +337,14 @@ test("Retirar needs the reason and the typed RETIRAR confirmation", async ({ pag
     "Sus documentos se eliminan de inmediato",
   );
 
-  await field(page, "Motivo").fill("Se mudó de ciudad");
+  await field(page, "Motivo").selectOption({ label: "Otro" });
   await field(page, "Escribe RETIRAR para confirmar").fill("retirar");
   await page.getByRole("button", { name: "Retirar deportista" }).click();
+  await expect(field(page, "¿Cuál es el motivo?")).toHaveAccessibleDescription("Escribe el motivo.");
   await expect(field(page, "Escribe RETIRAR para confirmar")).toHaveAccessibleDescription(
     "Escribe RETIRAR para confirmar.",
   );
+  await field(page, "¿Cuál es el motivo?").fill("Viaje largo al exterior");
   expect((await readProfile(serviceClient(), athlete.id)).status).toBe("active");
 
   await field(page, "Escribe RETIRAR para confirmar").fill("RETIRAR");
@@ -272,8 +354,10 @@ test("Retirar needs the reason and the typed RETIRAR confirmation", async ({ pag
   await expect(chips(page).getByRole("listitem").first()).toHaveText("Retirada");
   expect(await readProfile(serviceClient(), athlete.id)).toMatchObject({
     status: "retired",
-    status_reason: "Se mudó de ciudad",
+    status_reason_kind: "other",
+    status_reason: "Viaje largo al exterior",
   });
+  await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText("Viaje largo al exterior");
   expect(await auditActions(serviceClient(), athlete.id)).toContain("athlete.retired");
 
   // The reactivation screen of a retired athlete does not promise her documents.
@@ -343,14 +427,22 @@ for (const [width, height] of [
       await screenshot(page, `deportista-plan-${width}`);
       await expectNoAxeViolations(page);
 
+      await expect(page.getByRole("region", { name: "Historial de nivel" })).toBeVisible();
       await page.getByRole("link", { name: /^Cambiar Nivel/ }).click();
       await expect(main(page).getByRole("heading", { name: "Cambiar nivel" })).toBeVisible();
+      await page.getByRole("button", { name: "Guardar cambio" }).click();
+      await expect(field(page, "Aplica desde")).toHaveAccessibleDescription(
+        "Elige desde qué fecha aplica el cambio.",
+      );
       await screenshot(page, `deportista-cambiar-nivel-${width}`);
       await expectNoAxeViolations(page);
 
       await page.goto(`${profilePath(accounts.plan)}/inactivar`);
       await page.getByRole("button", { name: "Pasar a Inactiva" }).click();
-      await expect(field(page, "Motivo")).toHaveAccessibleDescription("Escribe el motivo.");
+      await expect(field(page, "Motivo")).toHaveAccessibleDescription("Selecciona un motivo.");
+      await field(page, "Motivo").selectOption({ label: "Otro" });
+      await page.getByRole("button", { name: "Pasar a Inactiva" }).click();
+      await expect(field(page, "¿Cuál es el motivo?")).toHaveAccessibleDescription("Escribe el motivo.");
       await screenshot(page, `deportista-inactivar-${width}`);
       await expectNoAxeViolations(page);
 

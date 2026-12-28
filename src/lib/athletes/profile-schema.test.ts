@@ -97,41 +97,83 @@ describe("enrollment forms (ADR-0009: level 1-5 for competitive, none for recrea
     ).toEqual({ level: ATHLETE_MESSAGES.levelRequired });
   });
 
-  it("changes modality and level with the same rule", () => {
-    const toRecreational = parseEnrollmentChange({ modality: "recreational", level: "2" });
-    expect(toRecreational.success && toRecreational.data).toEqual({ modality: "recreational", level: null });
-    const toLevel = parseEnrollmentChange({ modality: "competitive", level: "5" });
-    expect(toLevel.success && toLevel.data).toEqual({ modality: "competitive", level: 5 });
-    expect(errors(parseEnrollmentChange({ modality: "competitive", level: "" }))).toEqual({
-      level: ATHLETE_MESSAGES.levelRequired,
+  it("changes modality and level with the same rule and an 'Aplica desde' date", () => {
+    const toRecreational = parseEnrollmentChange({
+      modality: "recreational",
+      level: "2",
+      effectiveFrom: "2020-01-15",
     });
+    expect(toRecreational.success && toRecreational.data).toEqual({
+      modality: "recreational",
+      level: null,
+      effectiveFrom: "2020-01-15",
+    });
+    const toLevel = parseEnrollmentChange({ modality: "competitive", level: "5", effectiveFrom: "2999-02-01" });
+    expect(toLevel.success && toLevel.data).toEqual({
+      modality: "competitive",
+      level: 5,
+      effectiveFrom: "2999-02-01",
+    });
+    expect(
+      errors(parseEnrollmentChange({ modality: "competitive", level: "", effectiveFrom: "2020-01-15" })),
+    ).toEqual({ level: ATHLETE_MESSAGES.levelRequired });
+  });
+
+  it("requires a real 'Aplica desde' date (past and future allowed)", () => {
+    for (const effectiveFrom of ["", "2026-02-30", "15/01/2020", undefined]) {
+      expect(errors(parseEnrollmentChange({ modality: "competitive", level: "3", effectiveFrom }))).toEqual({
+        effectiveFrom: PROFILE_MESSAGES.effectiveFromRequired,
+      });
+    }
   });
 });
 
-describe("status forms (ADR-0036: Inactiva / Retirada with a required reason)", () => {
-  it("requires a reason to pass to Inactiva", () => {
-    expect(errors(parseInactivateForm({ reason: "   " }))).toEqual({
-      reason: PROFILE_MESSAGES.reasonRequired,
-    });
-    const parsed = parseInactivateForm({ reason: " Pausa por lesión " });
-    expect(parsed.success && parsed.data).toEqual({ reason: "Pausa por lesión" });
+describe("status forms (S10, ADR-0036: Inactiva / Retirada with a listed reason)", () => {
+  it("accepts each listed reason without free text", () => {
+    for (const reasonKind of ["injury", "city_change", "economic", "academy_change"]) {
+      const parsed = parseInactivateForm({ reasonKind, reasonText: "ignored" });
+      expect(parsed.success && parsed.data).toEqual({ reasonKind, reason: null });
+    }
   });
 
-  it("limits the reason length", () => {
-    expect(errors(parseInactivateForm({ reason: "a".repeat(301) }))).toEqual({
-      reason: PROFILE_MESSAGES.reasonTooLong,
+  it("requires choosing a reason from the list", () => {
+    expect(errors(parseInactivateForm({ reasonKind: "", reasonText: "" }))).toEqual({
+      reasonKind: PROFILE_MESSAGES.reasonKindRequired,
     });
+    expect(errors(parseInactivateForm({ reasonKind: "bored", reasonText: "" }))).toEqual({
+      reasonKind: PROFILE_MESSAGES.reasonKindRequired,
+    });
+  });
+
+  it("'Otro' requires its free text, trimmed and limited", () => {
+    expect(errors(parseInactivateForm({ reasonKind: "other", reasonText: "   " }))).toEqual({
+      reasonText: PROFILE_MESSAGES.reasonRequired,
+    });
+    expect(errors(parseInactivateForm({ reasonKind: "other", reasonText: "a".repeat(301) }))).toEqual({
+      reasonText: PROFILE_MESSAGES.reasonTooLong,
+    });
+    const parsed = parseInactivateForm({ reasonKind: "other", reasonText: " Pausa por viaje " });
+    expect(parsed.success && parsed.data).toEqual({ reasonKind: "other", reason: "Pausa por viaje" });
   });
 
   it("requires the reason and the typed RETIRAR confirmation to retire", () => {
-    expect(errors(parseRetireForm({ reason: "", confirmation: "" }))).toEqual({
-      reason: PROFILE_MESSAGES.reasonRequired,
+    expect(errors(parseRetireForm({ reasonKind: "", reasonText: "", confirmation: "" }))).toEqual({
+      reasonKind: PROFILE_MESSAGES.reasonKindRequired,
       confirmation: PROFILE_MESSAGES.confirmationRequired,
     });
-    expect(errors(parseRetireForm({ reason: "Se mudó", confirmation: "retirar" }))).toEqual({
+    expect(
+      errors(parseRetireForm({ reasonKind: "other", reasonText: "", confirmation: "retirar" })),
+    ).toEqual({
+      reasonText: PROFILE_MESSAGES.reasonRequired,
       confirmation: PROFILE_MESSAGES.confirmationRequired,
     });
-    const parsed = parseRetireForm({ reason: "Se mudó", confirmation: ` ${RETIRE_CONFIRMATION} ` });
-    expect(parsed.success && parsed.data).toEqual({ reason: "Se mudó" });
+    const listed = parseRetireForm({
+      reasonKind: "city_change",
+      reasonText: "",
+      confirmation: ` ${RETIRE_CONFIRMATION} `,
+    });
+    expect(listed.success && listed.data).toEqual({ reasonKind: "city_change", reason: null });
+    const other = parseRetireForm({ reasonKind: "other", reasonText: "Se fue", confirmation: RETIRE_CONFIRMATION });
+    expect(other.success && other.data).toEqual({ reasonKind: "other", reason: "Se fue" });
   });
 });

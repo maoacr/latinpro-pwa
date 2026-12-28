@@ -5,15 +5,72 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { AthleteStatus } from "./filters";
+import { bogotaToday, currentEntry, isScheduled, newestFirst } from "./level-history";
 import { type DocType, type Modality, UUID } from "./schema";
+import type { StatusReasonKind } from "./status-reasons";
 
 /*
  * Admin athlete profile read (S8) with the signed-in admin's client: RLS lets an
- * active admin read every profile, enrollment and discipline (S2, S6). Only athletes
- * have a profile here; anything else is "not found".
+ * active admin read every profile, enrollment, discipline and level history entry
+ * (S2, S6, S10). Only athletes have a profile here; anything else is "not found".
+ *
+ * Each enrollment shows its current level: the latest history entry effective on or
+ * before today (S10); later entries are scheduled ("Programado").
+ *
+ * `status_reason_kind` and `enrollment_level_history` are not in the generated
+ * Database types yet: the query uses the untyped client and the row types below.
  */
 
 type Client = SupabaseClient<Database>;
+
+type EnrollmentRow = {
+  id: string;
+  discipline_id: string;
+  modality: Modality;
+  level: number | null;
+  created_at: string;
+  disciplines: { name: string } | null;
+};
+
+type ProfileRow = {
+  id: string;
+  username: string;
+  first_name: string;
+  second_name: string | null;
+  first_surname: string;
+  second_surname: string | null;
+  doc_type: DocType;
+  doc_number: string;
+  is_minor: boolean;
+  status: AthleteStatus;
+  status_reason: string | null;
+  status_reason_kind: StatusReasonKind | null;
+  enrollments: EnrollmentRow[];
+};
+
+type HistoryRow = {
+  id: string;
+  enrollment_id: string;
+  modality: Modality;
+  level: number | null;
+  effective_from: string;
+  created_at: string;
+  author: { first_name: string; first_surname: string } | null;
+};
+
+/** One "Historial de nivel" row: date, modality, level and who recorded it. */
+export type LevelHistoryEntry = {
+  id: string;
+  enrollmentId: string;
+  discipline: string;
+  modality: Modality;
+  level: number | null;
+  effectiveFrom: string;
+  /** Admin who recorded it; null for the initial entry of the enrollment. */
+  author: string | null;
+  /** Effective after today: a scheduled change. */
+  scheduled: boolean;
+};
 
 export type ProfileEnrollment = {
   id: string;
@@ -35,43 +92,85 @@ export type AthleteProfile = {
   isMinor: boolean;
   status: AthleteStatus;
   statusReason: string | null;
+  statusReasonKind: StatusReasonKind | null;
   enrollments: ProfileEnrollment[];
+  /** Every enrollment's history, newest first. */
+  levelHistory: LevelHistoryEntry[];
 };
 
-export async function getAthleteProfile(client: Client, id: string): Promise<AthleteProfile | null> {
-  if (!UUID.test(id)) return null;
+async function readHistory(client: SupabaseClient, enrollmentIds: string[]): Promise<HistoryRow[]> {
+  if (!enrollmentIds.length) return [];
   const { data, error } = await client
+    .from("enrollment_level_history")
+    .select("id, enrollment_id, modality, level, effective_from, created_at, author:profiles(first_name, first_surname)")
+    .in("enrollment_id", enrollmentIds);
+  if (error) throw new Error(`enrollment_level_history: ${error.message}`);
+  return (data ?? []) as unknown as HistoryRow[];
+}
+
+export async function getAthleteProfile(
+  client: Client,
+  id: string,
+  today: string = bogotaToday(),
+): Promise<AthleteProfile | null> {
+  if (!UUID.test(id)) return null;
+  const db = client as unknown as SupabaseClient;
+  const { data, error } = await db
     .from("profiles")
     .select(
-      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, enrollments(id, discipline_id, modality, level, created_at, disciplines(name))",
+      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, enrollments(id, discipline_id, modality, level, created_at, disciplines(name))",
     )
     .eq("id", id)
     .eq("role", "athlete")
     .maybeSingle();
   if (error) throw new Error(`profiles: ${error.message}`);
   if (!data) return null;
+  const row = data as unknown as ProfileRow;
+
+  const enrollmentRows = [...row.enrollments].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const discipline = new Map(enrollmentRows.map((e) => [e.id, e.disciplines?.name ?? ""]));
+  const history = (await readHistory(db, enrollmentRows.map((e) => e.id))).map((entry) => ({
+    ...entry,
+    effectiveFrom: entry.effective_from,
+    createdAt: entry.created_at,
+  }));
 
   return {
-    id: data.id,
-    username: data.username,
-    firstName: data.first_name,
-    secondName: data.second_name,
-    firstSurname: data.first_surname,
-    secondSurname: data.second_surname,
-    docType: data.doc_type,
-    docNumber: data.doc_number,
-    isMinor: data.is_minor,
-    status: data.status,
-    statusReason: data.status_reason,
-    enrollments: [...data.enrollments]
-      .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((enrollment) => ({
+    id: row.id,
+    username: row.username,
+    firstName: row.first_name,
+    secondName: row.second_name,
+    firstSurname: row.first_surname,
+    secondSurname: row.second_surname,
+    docType: row.doc_type,
+    docNumber: row.doc_number,
+    isMinor: row.is_minor,
+    status: row.status,
+    statusReason: row.status_reason,
+    statusReasonKind: row.status_reason_kind,
+    enrollments: enrollmentRows.map((enrollment) => {
+      const current = currentEntry(
+        history.filter((entry) => entry.enrollment_id === enrollment.id),
+        today,
+      );
+      return {
         id: enrollment.id,
         disciplineId: enrollment.discipline_id,
-        discipline: enrollment.disciplines?.name ?? "",
-        modality: enrollment.modality,
-        level: enrollment.level,
-      })),
+        discipline: discipline.get(enrollment.id) ?? "",
+        modality: current?.modality ?? enrollment.modality,
+        level: current ? current.level : enrollment.level,
+      };
+    }),
+    levelHistory: newestFirst(history).map((entry) => ({
+      id: entry.id,
+      enrollmentId: entry.enrollment_id,
+      discipline: discipline.get(entry.enrollment_id) ?? "",
+      modality: entry.modality,
+      level: entry.level,
+      effectiveFrom: entry.effective_from,
+      author: entry.author ? `${entry.author.first_name} ${entry.author.first_surname}` : null,
+      scheduled: isScheduled(entry, today),
+    })),
   };
 }
 

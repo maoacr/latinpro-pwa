@@ -6,8 +6,10 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 
 import { type AthleteClients, callerIsActiveAdmin, disciplinesAreActive } from "./create-athlete";
 import type { AthleteStatus } from "./filters";
+import { bogotaToday, currentEntry } from "./level-history";
 import {
   type ProfileActionResult,
+  type StatusReasonInput,
   parseDetailsForm,
   parseEnrollmentChange,
   parseEnrollmentForm,
@@ -15,7 +17,8 @@ import {
   parseRetireForm,
   profileFieldErrors,
 } from "./profile-schema";
-import { ATHLETE_MESSAGES, UUID } from "./schema";
+import { ATHLETE_MESSAGES, type Modality, UUID } from "./schema";
+import type { StatusReasonKind } from "./status-reasons";
 
 /*
  * Admin athlete profile operations (S8; ADR-0006, ADR-0009, ADR-0014, ADR-0036).
@@ -35,6 +38,17 @@ import { ATHLETE_MESSAGES, UUID } from "./schema";
  * A non-active athlete cannot sign in (the login rejects her) and the proxy signs out
  * her open sessions on the next request (S4).
  *
+ * Level/modality changes (S10) are entries of `enrollment_level_history` with the
+ * admin-chosen "Aplica desde" date; the database moves the enrollment to the current
+ * entry (latest effective on or before today), so a future entry is a scheduled
+ * change that leaves the current level as it is.
+ *
+ * Status reasons (S10) are `status_reason_kind` plus the free text of "Otro".
+ *
+ * `status_reason_kind` and `enrollment_level_history` are not in the generated
+ * Database types yet (database.types.ts is regenerated separately): those queries
+ * use the untyped client with the local row types below.
+ *
  * Status transitions: active -> inactive ("Pasar a Inactiva"), active | inactive ->
  * retired ("Retirar"), inactive | retired -> active ("Reactivar"). Updates are
  * conditional on the status read, so a concurrent change answers `conflict`.
@@ -44,6 +58,11 @@ import { ATHLETE_MESSAGES, UUID } from "./schema";
  */
 
 type Client = SupabaseClient<Database>;
+
+/** Client for the S10 columns and table missing from the generated types. */
+function untyped(client: Client): SupabaseClient {
+  return client as unknown as SupabaseClient;
+}
 type Result = ProfileActionResult;
 
 const ERROR: Result = { status: "error" };
@@ -53,13 +72,14 @@ const CONFLICT: Result = { status: "conflict" };
 const SAVED: Result = { status: "saved" };
 
 const TARGET_COLUMNS =
-  "id, role, status, status_reason, first_name, second_name, first_surname, second_surname, is_minor";
+  "id, role, status, status_reason, status_reason_kind, first_name, second_name, first_surname, second_surname, is_minor";
 
 type Target = {
   id: string;
   role: string;
   status: AthleteStatus;
   status_reason: string | null;
+  status_reason_kind: StatusReasonKind | null;
   first_name: string;
   second_name: string | null;
   first_surname: string;
@@ -90,7 +110,7 @@ async function authorize(clients: AthleteClients, athleteId: string): Promise<Al
   if (athleteId === actorId) return FORBIDDEN;
   if (!UUID.test(athleteId)) return NOT_FOUND;
 
-  const { data, error } = await clients.admin
+  const { data, error } = await untyped(clients.admin)
     .from("profiles")
     .select(TARGET_COLUMNS)
     .eq("id", athleteId)
@@ -141,7 +161,9 @@ async function guarded(
   }
 }
 
-type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
+type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"] & {
+  status_reason_kind?: StatusReasonKind | null;
+};
 
 /** Conditional profile update; true when exactly the target row changed. */
 async function updateProfile(
@@ -150,7 +172,7 @@ async function updateProfile(
   values: ProfileUpdate,
   onlyIfStatus?: AthleteStatus,
 ): Promise<"updated" | "missed" | "failed"> {
-  let query = admin.from("profiles").update(values).eq("id", target.id).eq("role", "athlete");
+  let query = untyped(admin).from("profiles").update(values).eq("id", target.id).eq("role", "athlete");
   if (onlyIfStatus) query = query.eq("status", onlyIfStatus);
   const { data, error } = await query.select("id");
   if (error) {
@@ -246,7 +268,55 @@ export function addEnrollment(
   });
 }
 
-/** Changes the modality and/or level of one enrollment of the athlete. */
+type HistoryRow = {
+  id: string;
+  modality: Modality;
+  level: number | null;
+  effective_from: string;
+  created_at: string;
+};
+
+/** Current modality/level of the enrollment from its history (S10). */
+async function currentLevel(
+  admin: Client,
+  enrollmentId: string,
+  fallback: { modality: Modality; level: number | null },
+) {
+  const { data, error } = await untyped(admin)
+    .from("enrollment_level_history")
+    .select("id, modality, level, effective_from, created_at")
+    .eq("enrollment_id", enrollmentId);
+  if (error) throw error;
+  const rows = (data ?? []) as HistoryRow[];
+  const current = currentEntry(
+    rows.map((row) => ({ ...row, effectiveFrom: row.effective_from, createdAt: row.created_at })),
+    bogotaToday(),
+  );
+  return current ? { modality: current.modality, level: current.level } : fallback;
+}
+
+/** The athlete already holds this modality in the discipline (another enrollment). */
+async function holdsModality(
+  admin: Client,
+  athleteId: string,
+  enrollment: { id: string; discipline_id: string },
+  modality: Modality,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("enrollments")
+    .select("id")
+    .eq("athlete_id", athleteId)
+    .eq("discipline_id", enrollment.discipline_id)
+    .eq("modality", modality);
+  if (error) throw error;
+  return (data ?? []).some((row) => row.id !== enrollment.id);
+}
+
+/**
+ * Changes the modality and/or level of one enrollment from the "Aplica desde" date
+ * (S10): records a history entry; the database applies it now when the date is today
+ * or earlier, and keeps it scheduled otherwise.
+ */
 export function changeEnrollment(
   athleteId: string,
   enrollmentId: string,
@@ -259,40 +329,55 @@ export function changeEnrollment(
     if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
     const next = parsed.data;
 
-    const { data: current, error } = await clients.admin
+    const { data: enrollment, error } = await clients.admin
       .from("enrollments")
       .select("id, discipline_id, modality, level")
       .eq("id", enrollmentId)
       .eq("athlete_id", athleteId)
       .maybeSingle();
     if (error) throw error;
-    if (!current) return NOT_FOUND;
-    if (current.modality === next.modality && current.level === next.level) return SAVED;
+    if (!enrollment) return NOT_FOUND;
 
-    const update = (values: { modality: typeof next.modality; level: number | null }) =>
-      clients.admin
-        .from("enrollments")
-        .update(values)
-        .eq("id", enrollmentId)
-        .eq("athlete_id", athleteId);
-
-    const updated = await update({ modality: next.modality, level: next.level });
-    if (updated.error) {
-      if (isUniqueViolation(updated.error, "enrollments_unique")) return { status: "duplicate" };
-      logError("enrollment update", updated.error);
-      return ERROR;
+    const previous = await currentLevel(clients.admin, enrollmentId, {
+      modality: enrollment.modality,
+      level: enrollment.level,
+    });
+    if (previous.modality === next.modality && previous.level === next.level) return SAVED;
+    if (await holdsModality(clients.admin, athleteId, enrollment, next.modality)) {
+      return { status: "duplicate" };
     }
 
-    const previous = { modality: current.modality, level: current.level };
+    const inserted = await untyped(clients.admin)
+      .from("enrollment_level_history")
+      .insert({
+        enrollment_id: enrollmentId,
+        modality: next.modality,
+        level: next.level,
+        effective_from: next.effectiveFrom,
+        created_by: actorId,
+      })
+      .select("id")
+      .single();
+    if (inserted.error || !inserted.data) {
+      if (inserted.error && isUniqueViolation(inserted.error, "enrollments_unique")) {
+        return { status: "duplicate" };
+      }
+      logError("level history insert", inserted.error ?? "no row");
+      return ERROR;
+    }
+    const historyId = (inserted.data as { id: string }).id;
+
     const audited = await audit(clients.admin, actorId, "athlete.enrollment_changed", athleteId, {
       enrollment_id: enrollmentId,
-      discipline_id: current.discipline_id,
+      discipline_id: enrollment.discipline_id,
+      history_id: historyId,
+      effective_from: next.effectiveFrom,
       old: previous,
       new: { modality: next.modality, level: next.level },
     });
     if (!audited) {
-      const restored = await update(previous);
-      if (restored.error) logError(`undo enrollment ${enrollmentId}`, restored.error);
+      const removed = await untyped(clients.admin).from("enrollment_level_history").delete().eq("id", historyId);
+      if (removed.error) logError(`undo level history ${historyId}`, removed.error);
       return ERROR;
     }
     return SAVED;
@@ -302,13 +387,13 @@ export function changeEnrollment(
 async function changeStatus(
   clients: AthleteClients,
   { actorId, target }: Allowed,
-  next: { status: AthleteStatus; reason: string | null },
+  next: { status: AthleteStatus } & ({ reasonKind: null; reason: null } | StatusReasonInput),
   action: string,
 ): Promise<Result> {
   const updated = await updateProfile(
     clients.admin,
     target,
-    { status: next.status, status_reason: next.reason },
+    { status: next.status, status_reason_kind: next.reasonKind, status_reason: next.reason },
     target.status,
   );
   if (updated === "failed") return ERROR;
@@ -316,13 +401,21 @@ async function changeStatus(
 
   const details: Record<string, Json> =
     next.status === "active"
-      ? { previous_status: target.status, previous_reason: target.status_reason }
-      : { previous_status: target.status, reason: next.reason };
+      ? {
+          previous_status: target.status,
+          previous_reason_kind: target.status_reason_kind,
+          previous_reason: target.status_reason,
+        }
+      : { previous_status: target.status, reason_kind: next.reasonKind, reason: next.reason };
   if (!(await audit(clients.admin, actorId, action, target.id, details))) {
     await updateProfile(
       clients.admin,
       target,
-      { status: target.status, status_reason: target.status_reason },
+      {
+        status: target.status,
+        status_reason_kind: target.status_reason_kind,
+        status_reason: target.status_reason,
+      },
       next.status,
     );
     return ERROR;
@@ -330,7 +423,7 @@ async function changeStatus(
   return SAVED;
 }
 
-/** "Pasar a Inactiva": active -> inactive with a required reason (ADR-0036). */
+/** "Pasar a Inactiva": active -> inactive with a listed reason (S10, ADR-0036). */
 export function inactivateAthlete(
   athleteId: string,
   values: unknown,
@@ -340,7 +433,7 @@ export function inactivateAthlete(
     const parsed = parseInactivateForm(values);
     if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
     if (allowed.target.status !== "active") return CONFLICT;
-    return changeStatus(clients, allowed, { status: "inactive", reason: parsed.data.reason }, "athlete.inactivated");
+    return changeStatus(clients, allowed, { status: "inactive", ...parsed.data }, "athlete.inactivated");
   });
 }
 
@@ -354,7 +447,7 @@ export function retireAthlete(
     const parsed = parseRetireForm(values);
     if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
     if (allowed.target.status === "retired") return CONFLICT;
-    return changeStatus(clients, allowed, { status: "retired", reason: parsed.data.reason }, "athlete.retired");
+    return changeStatus(clients, allowed, { status: "retired", ...parsed.data }, "athlete.retired");
   });
 }
 
@@ -362,6 +455,11 @@ export function retireAthlete(
 export function reactivateAthlete(athleteId: string, clients: AthleteClients): Promise<Result> {
   return guarded("reactivate", clients, athleteId, async (allowed) => {
     if (allowed.target.status === "active") return CONFLICT;
-    return changeStatus(clients, allowed, { status: "active", reason: null }, "athlete.reactivated");
+    return changeStatus(
+      clients,
+      allowed,
+      { status: "active", reasonKind: null, reason: null },
+      "athlete.reactivated",
+    );
   });
 }

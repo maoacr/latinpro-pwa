@@ -12,7 +12,7 @@ import { PROFILE_MESSAGES } from "@/lib/athletes/profile-schema";
 
 import { AthleteProfileView } from "./athlete-profile";
 import { ChangeEnrollmentForm } from "./profile-forms";
-import { ReactivateForm, RetireForm } from "./status-forms";
+import { InactivateForm, ReactivateForm, RetireForm } from "./status-forms";
 import { PROFILE_CONFLICT } from "./use-profile-form";
 
 // The Radix checkbox measures itself; jsdom has no ResizeObserver.
@@ -36,6 +36,7 @@ const profile: AthleteProfile = {
   isMinor: true,
   status: "active",
   statusReason: null,
+  statusReasonKind: null,
   enrollments: [
     {
       id: "e1",
@@ -43,6 +44,38 @@ const profile: AthleteProfile = {
       discipline: "Gimnasia artística",
       modality: "competitive",
       level: 2,
+    },
+  ],
+  levelHistory: [
+    {
+      id: "h3",
+      enrollmentId: "e1",
+      discipline: "Gimnasia artística",
+      modality: "competitive",
+      level: 5,
+      effectiveFrom: "2999-03-01",
+      author: "Ada Admin",
+      scheduled: true,
+    },
+    {
+      id: "h2",
+      enrollmentId: "e1",
+      discipline: "Gimnasia artística",
+      modality: "competitive",
+      level: 2,
+      effectiveFrom: "2020-01-15",
+      author: "Ada Admin",
+      scheduled: false,
+    },
+    {
+      id: "h1",
+      enrollmentId: "e1",
+      discipline: "Gimnasia artística",
+      modality: "recreational",
+      level: null,
+      effectiveFrom: "2019-06-01",
+      author: null,
+      scheduled: false,
     },
   ],
 };
@@ -112,11 +145,11 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     expect(screen.queryByRole("link", { name: /Reactivar/ })).toBeNull();
   });
 
-  it("shows the reason and Reactivar for a retired athlete", () => {
-    renderProfile({ status: "retired", statusReason: "Se mudó" });
+  it("shows the readable reason and Reactivar for a retired athlete", () => {
+    renderProfile({ status: "retired", statusReasonKind: "city_change", statusReason: null });
     const datos = screen.getByRole("region", { name: "Datos" });
     expect(datos).toHaveTextContent("Motivo del retiro");
-    expect(datos).toHaveTextContent("Se mudó");
+    expect(datos).toHaveTextContent("Cambio de ciudad");
     expect(screen.getByRole("link", { name: "Reactivar a la deportista" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Retirar/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Inactivar/ })).toBeNull();
@@ -129,6 +162,17 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       `/admin/deportistas/${ID}/nivel?inscripcion=e1`,
     );
     expect(screen.getByRole("form", { name: "Agregar modalidad" })).toBeInTheDocument();
+  });
+
+  it("shows the level history newest first with date, modality, level, who and Programado (S10)", () => {
+    renderProfile({}, "plan");
+    const history = screen.getByRole("region", { name: "Historial de nivel" });
+    const items = within(history).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Nivel 5 · Gimnasia artísticaCompetitivo · Desde 1 de marzo de 2999 · Ada AdminProgramado",
+      "Nivel 2 · Gimnasia artísticaCompetitivo · Desde 15 de enero de 2020 · Ada Admin",
+      "Recreativo · Gimnasia artísticaRecreativo · Desde 1 de junio de 2019 · Registro inicial",
+    ]);
   });
 
   it("saves the names and refreshes with a toast", async () => {
@@ -151,7 +195,7 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
   });
 });
 
-describe("RetireForm ('deportista retiro')", () => {
+describe("RetireForm ('deportista retiro', S10 reason list)", () => {
   it("warns about documents and requires the reason and RETIRAR", async () => {
     const action = vi.fn(async () => ({ status: "saved" as const }));
     render(<RetireForm athleteId={ID} name="Sofía Ramírez" action={action} />);
@@ -159,32 +203,62 @@ describe("RetireForm ('deportista retiro')", () => {
     expect(screen.getByText(/Sus documentos se eliminan de inmediato/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retirar deportista" }));
-    expect(screen.getByLabelText("Motivo")).toHaveAccessibleDescription(PROFILE_MESSAGES.reasonRequired);
+    expect(screen.getByLabelText("Motivo")).toHaveAccessibleDescription(PROFILE_MESSAGES.reasonKindRequired);
     expect(screen.getByLabelText("Escribe RETIRAR para confirmar")).toHaveAccessibleDescription(
       PROFILE_MESSAGES.confirmationRequired,
     );
     expect(action).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Se mudó" } });
+    // "Otro" reveals its required free text.
+    expect(screen.queryByLabelText("¿Cuál es el motivo?")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "other" } });
     fireEvent.change(screen.getByLabelText("Escribe RETIRAR para confirmar"), {
       target: { value: "RETIRAR" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Retirar deportista" }));
+    expect(screen.getByLabelText("¿Cuál es el motivo?")).toHaveAccessibleDescription(
+      PROFILE_MESSAGES.reasonRequired,
+    );
+    expect(action).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("¿Cuál es el motivo?"), { target: { value: "Se mudó" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirar deportista" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/deportistas/${ID}`));
-    expect(action).toHaveBeenCalledWith({ reason: "Se mudó", confirmation: "RETIRAR" });
+    expect(action).toHaveBeenCalledWith({ reasonKind: "other", reasonText: "Se mudó", confirmation: "RETIRAR" });
     expect(success).toHaveBeenCalledWith("La deportista quedó Retirada");
+  });
+});
+
+describe("InactivateForm (S10 reason list)", () => {
+  it("offers the designed reasons and sends a listed one without free text", async () => {
+    const action = vi.fn(async () => ({ status: "saved" as const }));
+    render(<InactivateForm athleteId={ID} name="Sofía Ramírez" action={action} />);
+    const select = screen.getByLabelText("Motivo");
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Selecciona un motivo",
+      "Lesión",
+      "Cambio de ciudad",
+      "Motivos económicos",
+      "Cambio de academia",
+      "Otro",
+    ]);
+    fireEvent.change(select, { target: { value: "injury" } });
+    expect(screen.queryByLabelText("¿Cuál es el motivo?")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pasar a Inactiva" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("La deportista quedó Inactiva"));
+    expect(action).toHaveBeenCalledWith({ reasonKind: "injury", reasonText: "" });
   });
 });
 
 describe("ReactivateForm ('deportista reactivar')", () => {
   it("does not claim documents are kept for a retired athlete", () => {
     render(
-      <ReactivateForm athleteId={ID} name="Sofía Ramírez" status="retired" reason="Se mudó" action={noop} />,
+      <ReactivateForm athleteId={ID} name="Sofía Ramírez" status="retired" reason="Cambio de ciudad" action={noop} />,
     );
     expect(screen.getByText("Se restablece el acceso. Sus pagos siguen igual.")).toBeInTheDocument();
     expect(screen.queryByText(/documentos/)).toBeNull();
     expect(screen.getByText("Motivo del retiro")).toBeInTheDocument();
-    expect(screen.getByText("Se mudó")).toBeInTheDocument();
+    expect(screen.getByText("Cambio de ciudad")).toBeInTheDocument();
   });
 
   it("keeps the designed text for an inactive athlete and shows a conflict", async () => {
@@ -200,20 +274,39 @@ describe("ReactivateForm ('deportista reactivar')", () => {
   });
 });
 
-describe("ChangeEnrollmentForm ('deportista cambiar nivel')", () => {
-  it("shows the current level and maps duplicate to the modality field", async () => {
-    const action = vi.fn(async () => ({ status: "duplicate" as const }));
+describe("ChangeEnrollmentForm ('deportista cambiar nivel', S10 'Aplica desde')", () => {
+  it("requires 'Aplica desde' and sends it with the change", async () => {
+    const action = vi.fn(async () => ({ status: "saved" as const }));
     render(
       <ChangeEnrollmentForm athleteId={ID} current={{ modality: "competitive", level: 2 }} action={action} />,
     );
     expect(screen.getByLabelText("Nivel actual")).toHaveValue("Nivel 2");
-    expect(screen.queryByLabelText("Aplica desde")).toBeNull();
+    const date = screen.getByLabelText("Aplica desde");
+    expect(date).toHaveAttribute("type", "date");
+    expect(date).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Nuevo nivel"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambio" }));
+    expect(date).toHaveAccessibleDescription(PROFILE_MESSAGES.effectiveFromRequired);
+    expect(action).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: "2020-01-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambio" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/deportistas/${ID}?tab=plan`));
+    expect(action).toHaveBeenCalledWith({ modality: "competitive", level: "4", effectiveFrom: "2020-01-15" });
+  });
+
+  it("maps duplicate to the modality field", async () => {
+    const action = vi.fn(async () => ({ status: "duplicate" as const }));
+    render(
+      <ChangeEnrollmentForm athleteId={ID} current={{ modality: "competitive", level: 2 }} action={action} />,
+    );
     fireEvent.change(screen.getByLabelText("Modalidad"), { target: { value: "recreational" } });
     expect(screen.queryByLabelText("Nuevo nivel")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Aplica desde"), { target: { value: "2999-01-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambio" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Modalidad")).toHaveAccessibleDescription(PROFILE_MESSAGES.enrollmentDuplicate),
     );
-    expect(action).toHaveBeenCalledWith({ modality: "recreational", level: "" });
+    expect(action).toHaveBeenCalledWith({ modality: "recreational", level: "", effectiveFrom: "2999-01-01" });
   });
 });
