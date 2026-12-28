@@ -5,6 +5,8 @@ import { fetchAccountState } from "@/lib/auth/account";
 import { type SessionState, resolveAccess } from "@/lib/auth/access";
 import { LOGIN_PATH, isPrivatePath } from "@/lib/auth/roles";
 import { getPublicEnv } from "@/lib/env";
+import { isOnboardingPath } from "@/lib/onboarding/paths";
+import { fetchOnboardingState } from "@/lib/onboarding/state";
 
 import type { Database } from "./database.types";
 
@@ -26,21 +28,24 @@ function redirectTo(request: NextRequest, response: NextResponse, pathname: stri
 }
 
 /**
- * Proxy step (S4) for the private role areas and /login: refreshes the Supabase
- * session cookies with @supabase/ssr and applies the route protection of
- * `resolveAccess`.
+ * Proxy step (S4, S9) for the private role areas, the first-login onboarding
+ * (/bienvenida) and /login: refreshes the Supabase session cookies with @supabase/ssr
+ * and applies the route protection and onboarding gate of `resolveAccess`.
  *
  * Without session cookies there is nothing to refresh and no network call: private
  * routes go to /login. With cookies, the user is validated against Supabase Auth
- * (`getUser`) and the role/status read from `profiles`; a cookie that no longer
- * yields a user means the session expired mid-use.
+ * (`getUser`) and the role/status read from `profiles`, with the onboarding state
+ * (current consents, completed personal data); a cookie that no longer yields a user
+ * means the session expired mid-use.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   let response = NextResponse.next({ request });
 
   // Public pages (landing, session expired) need no session work.
-  if (!isPrivatePath(pathname) && pathname !== LOGIN_PATH) return response;
+  if (!isPrivatePath(pathname) && !isOnboardingPath(pathname) && pathname !== LOGIN_PATH) {
+    return response;
+  }
 
   let session: SessionState = { kind: "none" };
   let signOut: (() => Promise<unknown>) | null = null;
@@ -74,10 +79,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       if (!user) {
         session = { kind: "expired" };
       } else {
-        const account = await fetchAccountState(supabase, user.id);
+        const [account, onboarding] = await Promise.all([
+          fetchAccountState(supabase, user.id),
+          fetchOnboardingState(supabase, user.id),
+        ]);
         session = account
-          ? { kind: "user", role: account.role, active: account.status === "active" }
-          : { kind: "user", role: "athlete", active: false };
+          ? {
+              kind: "user",
+              role: account.role,
+              active: account.status === "active",
+              ...onboarding,
+            }
+          : { kind: "user", role: "athlete", active: false, ...onboarding };
       }
     } catch {
       // Missing env or Supabase unreachable: treat the session as expired.

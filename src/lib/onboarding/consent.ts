@@ -1,0 +1,130 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/lib/supabase/database.types";
+
+import type { DocType, ParsedConsent } from "./schema";
+
+/*
+ * Consent data (S9, ADR-0021), read and written with the signed-in user's client
+ * (RLS: she reads the published documents and her own consents and inserts her own).
+ * Errors carry only the Postgres error code: never personal data.
+ */
+
+type Client = SupabaseClient<Database>;
+export type LegalKind = Database["public"]["Enums"]["legal_document_kind"];
+
+export type LegalDocument = {
+  id: string;
+  kind: LegalKind;
+  version: number;
+  title: string;
+  body: string;
+};
+
+export type GuardianPrefill = {
+  fullName: string;
+  docType: DocType | "";
+  docNumber: string;
+  relationship: string;
+};
+
+export type ConsentContext = {
+  isMinor: boolean;
+  /** Latest published version of each kind (terms first). */
+  documents: LegalDocument[];
+  /** "new-version": the user accepted an older version before (design "nueva version"). */
+  variant: "first" | "new-version";
+  /** Guardian data of the latest consent, to prefill the new-version form. */
+  guardian: GuardianPrefill | null;
+};
+
+const KIND_ORDER: Record<LegalKind, number> = { terms: 0, data_policy: 1 };
+
+/** Latest published version of each kind, terms first. */
+export async function currentDocuments(client: Client): Promise<LegalDocument[]> {
+  const { data, error } = await client
+    .from("legal_documents")
+    .select("id, kind, version, title, body, published_at")
+    .not("published_at", "is", null)
+    .lte("published_at", new Date().toISOString())
+    .order("version", { ascending: false });
+  if (error) throw new Error(`legal_documents: ${error.code}`);
+
+  const latest = new Map<LegalKind, LegalDocument>();
+  for (const row of data ?? []) {
+    if (!latest.has(row.kind)) {
+      latest.set(row.kind, {
+        id: row.id,
+        kind: row.kind,
+        version: row.version,
+        title: row.title,
+        body: row.body,
+      });
+    }
+  }
+  return [...latest.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+}
+
+export async function loadConsentContext(client: Client, userId: string): Promise<ConsentContext> {
+  const [profile, documents, consents] = await Promise.all([
+    client.from("profiles").select("is_minor").eq("id", userId).maybeSingle(),
+    currentDocuments(client),
+    client
+      .from("consents")
+      .select(
+        "legal_document_id, guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship",
+      )
+      .eq("profile_id", userId)
+      .order("id", { ascending: false }),
+  ]);
+  if (profile.error) throw new Error(`profiles: ${profile.error.code}`);
+  if (consents.error) throw new Error(`consents: ${consents.error.code}`);
+
+  const rows = consents.data ?? [];
+  const last = rows.find((row) => row.guardian_full_name);
+  return {
+    isMinor: profile.data?.is_minor ?? true,
+    documents,
+    variant: rows.length > 0 ? "new-version" : "first",
+    guardian: last
+      ? {
+          fullName: last.guardian_full_name ?? "",
+          docType: last.guardian_doc_type ?? "",
+          docNumber: last.guardian_doc_number ?? "",
+          relationship: last.guardian_relationship ?? "",
+        }
+      : null,
+  };
+}
+
+/**
+ * Records one acceptance per current document (terms and data policy) with the
+ * evidence of ADR-0021. The server time is set by the database.
+ */
+export async function recordConsents(
+  client: Client,
+  input: {
+    userId: string;
+    documentIds: string[];
+    ip: string | null;
+    userAgent: string | null;
+    consent: ParsedConsent;
+  },
+): Promise<void> {
+  const { guardian } = input.consent;
+  const rows = input.documentIds.map((legalDocumentId) => ({
+    profile_id: input.userId,
+    legal_document_id: legalDocumentId,
+    ip: input.ip,
+    user_agent: input.userAgent ? input.userAgent.slice(0, 512) : null,
+    guardian_full_name: guardian?.fullName ?? null,
+    guardian_doc_type: guardian?.docType ?? null,
+    guardian_doc_number: guardian?.docNumber ?? null,
+    guardian_relationship: guardian?.relationship ?? null,
+    declaration_accepted: guardian !== null,
+  }));
+  const { error } = await client.from("consents").insert(rows);
+  if (error) throw new Error(`consents: ${error.code}`);
+}

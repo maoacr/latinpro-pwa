@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => {
     recordAttempt: vi.fn(),
     loadLockoutConfig: vi.fn(),
     fetchAccountState: vi.fn(),
+    fetchOnboardingState: vi.fn(),
     headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })),
     redirect: vi.fn((to: string) => {
       throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;${to}` });
@@ -36,6 +37,7 @@ vi.mock("@/lib/auth/login-attempts", () => ({
   recordAttempt: mocks.recordAttempt,
 }));
 vi.mock("@/lib/auth/account", () => ({ fetchAccountState: mocks.fetchAccountState }));
+vi.mock("@/lib/onboarding/state", () => ({ fetchOnboardingState: mocks.fetchOnboardingState }));
 vi.mock("@/lib/catalog/lockout-settings", () => ({
   loadLockoutConfig: mocks.loadLockoutConfig,
 }));
@@ -72,6 +74,7 @@ beforeEach(() => {
   mocks.fetchRecentAttempts.mockResolvedValue({ usernameAttempts: [], ipAttempts: [] });
   mocks.loadLockoutConfig.mockResolvedValue({ ...lockoutConfig });
   mocks.recordAttempt.mockResolvedValue(undefined);
+  mocks.fetchOnboardingState.mockResolvedValue({ consentsOk: true, personalDataDone: true });
   mocks.serverClient.auth.signOut.mockResolvedValue({ error: null });
   mocks.headers.mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.9" }));
 });
@@ -301,6 +304,51 @@ describe("login action (S4)", () => {
       status: "unavailable",
     });
     expect(mocks.recordAttempt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["without the current consents", { consentsOk: false, personalDataDone: false }, "/bienvenida/terminos"],
+    ["with the consents but no personal data", { consentsOk: true, personalDataDone: false }, "/bienvenida/datos"],
+  ] as const)("sends an athlete %s to %s (S9)", async (_case, state, target) => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue({ role: "athlete", status: "active" });
+    mocks.fetchOnboardingState.mockResolvedValue(state);
+
+    await expect(login({ username: "mariagomezp", password: PASSWORD })).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(mocks.redirect).toHaveBeenCalledWith(target);
+  });
+
+  it.each(["admin", "coach"] as const)(
+    "sends %s without consents to the terms, and personal data never blocks her (S9)",
+    async (role) => {
+      signInOk();
+      mocks.fetchAccountState.mockResolvedValue({ role, status: "active" });
+      mocks.fetchOnboardingState.mockResolvedValue({ consentsOk: false, personalDataDone: false });
+
+      await expect(login({ username: "mariagomezp", password: PASSWORD })).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(mocks.redirect).toHaveBeenCalledWith("/bienvenida/terminos");
+
+      mocks.redirect.mockClear();
+      mocks.fetchOnboardingState.mockResolvedValue({ consentsOk: true, personalDataDone: false });
+
+      await expect(login({ username: "mariagomezp", password: PASSWORD })).rejects.toThrow("NEXT_REDIRECT");
+
+      expect(mocks.redirect).toHaveBeenCalledWith(role === "admin" ? "/admin" : "/entrenador");
+    },
+  );
+
+  it("signs out and shows the unavailable error when the onboarding state cannot be read (S9)", async () => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue({ role: "athlete", status: "active" });
+    mocks.fetchOnboardingState.mockRejectedValue(new Error("current_consents_ok: 42501"));
+
+    await expect(login({ username: "mariagomezp", password: PASSWORD })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(mocks.serverClient.auth.signOut).toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it("still redirects when recording a success fails", async () => {

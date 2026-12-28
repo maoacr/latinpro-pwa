@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveAccess } from "./access";
+import { type SessionState, resolveAccess } from "./access";
+
+/** Active user who finished the onboarding (consents current, personal data done). */
+function user(
+  role: "admin" | "coach" | "athlete",
+  onboarding: { consentsOk: boolean; personalDataDone: boolean } = {
+    consentsOk: true,
+    personalDataDone: true,
+  },
+): Extract<SessionState, { kind: "user" }> {
+  return { kind: "user", role, active: true, ...onboarding };
+}
 
 describe("resolveAccess (S4 route protection)", () => {
   it("lets anyone through public routes", () => {
     for (const pathname of ["/", "/sesion-expirada", "/robots.txt"]) {
       expect(resolveAccess({ pathname, session: { kind: "none" } })).toEqual({ action: "allow" });
       expect(
-        resolveAccess({ pathname, session: { kind: "user", role: "athlete", active: true } }),
+        resolveAccess({ pathname, session: user("athlete") }),
       ).toEqual({ action: "allow" });
     }
   });
@@ -38,53 +49,139 @@ describe("resolveAccess (S4 route protection)", () => {
     expect(
       resolveAccess({
         pathname: "/deportista",
-        session: { kind: "user", role: "athlete", active: false },
+        session: { ...user("athlete"), active: false },
       }),
     ).toEqual({ action: "redirect", to: "/login", signOut: true });
     expect(
-      resolveAccess({ pathname: "/login", session: { kind: "user", role: "athlete", active: false } }),
+      resolveAccess({ pathname: "/login", session: { ...user("athlete"), active: false } }),
     ).toEqual({ action: "allow", signOut: true });
   });
 
   it("lets each role into its own area", () => {
     expect(
-      resolveAccess({ pathname: "/admin", session: { kind: "user", role: "admin", active: true } }),
+      resolveAccess({ pathname: "/admin", session: user("admin") }),
     ).toEqual({ action: "allow" });
     expect(
       resolveAccess({
         pathname: "/entrenador",
-        session: { kind: "user", role: "coach", active: true },
+        session: user("coach"),
       }),
     ).toEqual({ action: "allow" });
     expect(
       resolveAccess({
         pathname: "/deportista/pagos",
-        session: { kind: "user", role: "athlete", active: true },
+        session: user("athlete"),
       }),
     ).toEqual({ action: "allow" });
   });
 
   it("sends a user in another role's area to her own home", () => {
     expect(
-      resolveAccess({ pathname: "/admin", session: { kind: "user", role: "athlete", active: true } }),
+      resolveAccess({ pathname: "/admin", session: user("athlete") }),
     ).toEqual({ action: "redirect", to: "/deportista" });
     expect(
       resolveAccess({
         pathname: "/deportista",
-        session: { kind: "user", role: "coach", active: true },
+        session: user("coach"),
       }),
     ).toEqual({ action: "redirect", to: "/entrenador" });
     expect(
       resolveAccess({
         pathname: "/entrenador",
-        session: { kind: "user", role: "admin", active: true },
+        session: user("admin"),
       }),
     ).toEqual({ action: "redirect", to: "/admin" });
   });
 
   it("sends an authenticated user visiting /login to her home", () => {
     expect(
-      resolveAccess({ pathname: "/login", session: { kind: "user", role: "coach", active: true } }),
+      resolveAccess({ pathname: "/login", session: user("coach") }),
     ).toEqual({ action: "redirect", to: "/entrenador" });
+  });
+});
+
+describe("resolveAccess (S9 first-login gate)", () => {
+  const noConsents = { consentsOk: false, personalDataDone: false };
+  const consentsOnly = { consentsOk: true, personalDataDone: false };
+
+  it("sends every role without current consents to the terms, from any private route or /login", () => {
+    for (const role of ["admin", "coach", "athlete"] as const) {
+      for (const pathname of ["/admin", "/entrenador/x", "/deportista", "/login", "/bienvenida/datos", "/bienvenida"]) {
+        expect(resolveAccess({ pathname, session: user(role, noConsents) })).toEqual({
+          action: "redirect",
+          to: "/bienvenida/terminos",
+        });
+      }
+    }
+  });
+
+  it("shows the terms while the consents are pending", () => {
+    for (const role of ["admin", "coach", "athlete"] as const) {
+      expect(
+        resolveAccess({ pathname: "/bienvenida/terminos", session: user(role, noConsents) }),
+      ).toEqual({ action: "allow" });
+    }
+  });
+
+  it("sends an athlete with consents but without completed personal data to the data steps", () => {
+    for (const pathname of ["/deportista", "/deportista/pagos", "/login", "/bienvenida/terminos", "/admin"]) {
+      expect(resolveAccess({ pathname, session: user("athlete", consentsOnly) })).toEqual({
+        action: "redirect",
+        to: "/bienvenida/datos",
+      });
+    }
+    expect(
+      resolveAccess({ pathname: "/bienvenida/datos", session: user("athlete", consentsOnly) }),
+    ).toEqual({ action: "allow" });
+  });
+
+  it("does not ask coaches and admins for the athlete personal data", () => {
+    expect(resolveAccess({ pathname: "/entrenador", session: user("coach", consentsOnly) })).toEqual({
+      action: "allow",
+    });
+    expect(resolveAccess({ pathname: "/admin", session: user("admin", consentsOnly) })).toEqual({
+      action: "allow",
+    });
+    expect(
+      resolveAccess({ pathname: "/bienvenida/datos", session: user("coach", consentsOnly) }),
+    ).toEqual({ action: "redirect", to: "/entrenador" });
+  });
+
+  it("sends a user who completed the onboarding away from /bienvenida to her home", () => {
+    for (const pathname of ["/bienvenida", "/bienvenida/terminos", "/bienvenida/datos"]) {
+      expect(resolveAccess({ pathname, session: user("athlete") })).toEqual({
+        action: "redirect",
+        to: "/deportista",
+      });
+      expect(resolveAccess({ pathname, session: user("admin") })).toEqual({
+        action: "redirect",
+        to: "/admin",
+      });
+    }
+  });
+
+  it("protects /bienvenida like the private areas", () => {
+    expect(resolveAccess({ pathname: "/bienvenida/terminos", session: { kind: "none" } })).toEqual({
+      action: "redirect",
+      to: "/login",
+    });
+    expect(resolveAccess({ pathname: "/bienvenida/datos", session: { kind: "expired" } })).toEqual({
+      action: "redirect",
+      to: "/sesion-expirada",
+    });
+    expect(
+      resolveAccess({
+        pathname: "/bienvenida/terminos",
+        session: { ...user("athlete", noConsents), active: false },
+      }),
+    ).toEqual({ action: "redirect", to: "/login", signOut: true });
+  });
+
+  it("leaves public pages alone during the onboarding", () => {
+    for (const pathname of ["/", "/sesion-expirada"]) {
+      expect(resolveAccess({ pathname, session: user("athlete", noConsents) })).toEqual({
+        action: "allow",
+      });
+    }
   });
 });

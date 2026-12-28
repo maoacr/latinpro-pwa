@@ -67,9 +67,57 @@ export function randomIp(): string {
   return `198.51.${randomInt(256)}.${randomInt(1, 255)}`;
 }
 
+/**
+ * Ids of the latest version of each legal document kind (terms, data policy), counting
+ * versions scheduled for a later publication too, so an account onboarded here stays
+ * current while the onboarding suite schedules a new version (S9).
+ */
+export async function latestLegalDocumentIds(client: SupabaseClient): Promise<string[]> {
+  const { data, error } = await client
+    .from("legal_documents")
+    .select("id, kind, version")
+    .not("published_at", "is", null)
+    .order("version", { ascending: false });
+  if (error) throw new Error(`legal_documents: ${error.message}`);
+  const latest = new Map<string, string>();
+  for (const row of data ?? []) if (!latest.has(row.kind)) latest.set(row.kind, row.id);
+  return [...latest.values()];
+}
+
+/**
+ * Completes the first-login onboarding of an adult account (S9): accepts the latest
+ * terms and data policy and, for athletes, saves completed personal data, so the
+ * account lands on its home after login.
+ */
+async function completeOnboarding(client: SupabaseClient, account: TestAccount) {
+  const documentIds = await latestLegalDocumentIds(client);
+  const consents = await client
+    .from("consents")
+    .insert(documentIds.map((id) => ({ profile_id: account.id, legal_document_id: id })));
+  if (consents.error) throw new Error(`consents ${account.username}: ${consents.error.message}`);
+  if (account.role !== "athlete") return;
+  const personal = await client.from("personal_data").insert({
+    profile_id: account.id,
+    birth_date: "2000-01-01",
+    address: "Calle E2E",
+    neighborhood: "Centro",
+    city: "Fusagasugá",
+    emergency_name: "Contacto E2E",
+    emergency_phone: "3000000000",
+    completed_at: new Date().toISOString(),
+  });
+  if (personal.error) throw new Error(`personal_data ${account.username}: ${personal.error.message}`);
+}
+
 export async function createAccount(
   client: SupabaseClient,
-  spec: { username: string; role: Role; status?: "active" | "inactive" },
+  spec: {
+    username: string;
+    role: Role;
+    status?: "active" | "inactive";
+    /** Consents and (athletes) personal data already completed (S9). Default true. */
+    onboarded?: boolean;
+  },
 ): Promise<TestAccount> {
   const password = String(randomInt(10 ** 9, 10 ** 10));
   const created = await client.auth.admin.createUser({
@@ -104,6 +152,14 @@ export async function createAccount(
   if (inserted.error) {
     await client.auth.admin.deleteUser(account.id);
     throw new Error(`profiles ${spec.username}: ${inserted.error.message}`);
+  }
+  if (spec.onboarded ?? true) {
+    try {
+      await completeOnboarding(client, account);
+    } catch (error) {
+      await client.auth.admin.deleteUser(account.id);
+      throw error;
+    }
   }
   return account;
 }

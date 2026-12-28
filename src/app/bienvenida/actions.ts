@@ -1,0 +1,122 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
+import { pendingOnboardingPath } from "@/lib/auth/access";
+import { clientIpFrom } from "@/lib/auth/client-ip";
+import { homeForRole } from "@/lib/auth/roles";
+import { currentDocuments, recordConsents } from "@/lib/onboarding/consent";
+import { completeData, saveStep } from "@/lib/onboarding/personal-data";
+import {
+  type CompleteResult,
+  type ConsentResult,
+  type StepResult,
+  isDataStep,
+  parseConsent,
+  parseStep,
+} from "@/lib/onboarding/schema";
+import { fetchOnboardingState } from "@/lib/onboarding/state";
+import { createClient } from "@/lib/supabase/server";
+
+/*
+ * Server actions of the first-login onboarding (S9; ADR-0021, ADR-0022). They act as
+ * the signed-in user (RLS), validate on the server and never log personal data: only
+ * the step and the database error code.
+ */
+
+type Session = {
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  userId: string;
+  role: "admin" | "coach" | "athlete";
+  isMinor: boolean;
+};
+
+async function currentSession(): Promise<Session | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role, status, is_minor")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error) throw new Error(`profiles: ${error.code}`);
+  if (!data || data.status !== "active") return null;
+  return { supabase, userId: user.id, role: data.role, isMinor: data.is_minor };
+}
+
+function logError(action: string, error: unknown) {
+  // Messages built by the onboarding modules carry only table names and error codes.
+  console.error(`${action}: ${error instanceof Error ? error.message : "unknown error"}`);
+}
+
+/** Where the user goes once this onboarding piece is done. */
+async function nextPath(session: Session): Promise<string> {
+  const state = await fetchOnboardingState(session.supabase, session.userId);
+  return pendingOnboardingPath({ role: session.role, ...state }) ?? homeForRole(session.role);
+}
+
+/** "Aceptar y continuar": records the acceptance of the current terms and data policy. */
+export async function acceptConsentsAction(values: unknown): Promise<ConsentResult> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session) return { status: "error" };
+
+    const parsed = parseConsent(values, session.isMinor);
+    if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
+
+    const documents = await currentDocuments(session.supabase);
+    const requestHeaders = await headers();
+    await recordConsents(session.supabase, {
+      userId: session.userId,
+      documentIds: documents.map((document) => document.id),
+      ip: clientIpFrom(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+      consent: parsed.data,
+    });
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("acceptConsents", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}
+
+/** "Continuar" / "Siguiente": saves one step of the personal data form. */
+export async function saveDataStepAction(step: unknown, values: unknown): Promise<StepResult> {
+  if (!isDataStep(step)) return { status: "error" };
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    if (step === "acudiente" && !session.isMinor) return { status: "error" };
+
+    const parsed = parseStep(step, values);
+    if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
+
+    await saveStep(session.supabase, session.userId, step, parsed.data);
+    return { status: "saved" };
+  } catch (error) {
+    logError(`saveDataStep ${step}`, error);
+    return { status: "error" };
+  }
+}
+
+/** "Confirmar datos": completes the personal data and goes to the role home. */
+export async function completeDataAction(): Promise<CompleteResult> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    const outcome = await completeData(session.supabase, session.userId);
+    if (outcome === "incomplete") return { status: "incomplete" };
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("completeData", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}

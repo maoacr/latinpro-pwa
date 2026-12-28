@@ -13,11 +13,13 @@ import {
   recordAttempt,
   type RecentAttempts,
 } from "@/lib/auth/login-attempts";
+import { pendingOnboardingPath } from "@/lib/auth/access";
 import { LOGIN_PATH, homeForRole } from "@/lib/auth/roles";
 import { loadLockoutConfig } from "@/lib/catalog/lockout-settings";
 import { internalEmailFor, normalizeUsername } from "@/lib/auth/username";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchOnboardingState } from "@/lib/onboarding/state";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -25,7 +27,8 @@ import { createClient } from "@/lib/supabase/server";
  *
  * Login flow: validate -> normalize username -> lockout check (service role) ->
  * Supabase Auth with the internal email (SSR client, sets the session cookies) ->
- * record the attempt -> reject inactive/retired accounts -> redirect by role.
+ * record the attempt -> reject inactive/retired accounts -> redirect to the pending
+ * first-login step (S9) or, when the onboarding is done, to the role home.
  * The password is only passed to Supabase Auth: never stored, returned or logged.
  */
 
@@ -164,7 +167,19 @@ export async function login(input: unknown): Promise<LoginResult> {
   }
 
   await record(true);
-  redirect(homeForRole(account.role));
+
+  // The destination is decided here so the address bar matches what is rendered; the
+  // proxy repeats the gate for every later request (S9).
+  let onboarding: Awaited<ReturnType<typeof fetchOnboardingState>>;
+  try {
+    onboarding = await fetchOnboardingState(supabase, outcome.userId);
+  } catch (error) {
+    console.error(`login: ${errorMessage(error)}`);
+    await signOutQuietly(supabase);
+    return UNAVAILABLE;
+  }
+
+  redirect(pendingOnboardingPath({ role: account.role, ...onboarding }) ?? homeForRole(account.role));
 }
 
 /** "Cerrar sesión" confirmation: ends the session and goes back to /login. */

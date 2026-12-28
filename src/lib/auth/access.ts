@@ -1,23 +1,53 @@
+import {
+  ONBOARDING_DATA_PATH,
+  ONBOARDING_TERMS_PATH,
+  isOnboardingPath,
+} from "@/lib/onboarding/paths";
+
 import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeForRole } from "./roles";
 
 /**
- * Route protection rules (S4), pure so the proxy stays thin:
+ * Route protection rules (S4, S9), pure so the proxy stays thin:
  *
  * - private route without session          -> /login
  * - private route with an expired session   -> /sesion-expirada
  * - inactive/retired account (or no profile) -> signed out, private routes -> /login
+ * - first-login gate (S9, ADR-0021, ADR-0022): without the current consents (every
+ *   role) -> /bienvenida/terminos; athlete without completed personal data ->
+ *   /bienvenida/datos; /bienvenida once done -> the user's home
  * - another role's area                     -> the user's own home
  * - /login while signed in                  -> the user's home
+ *
+ * /bienvenida is private (session required) but belongs to no role area.
  */
 
 export type SessionState =
   | { kind: "none" }
   | { kind: "expired" }
-  | { kind: "user"; role: AppRole; active: boolean };
+  | {
+      kind: "user";
+      role: AppRole;
+      active: boolean;
+      /** Accepted the latest published terms and data policy. */
+      consentsOk: boolean;
+      /** personal_data.completed_at is set (only required for athletes). */
+      personalDataDone: boolean;
+    };
 
 export type AccessDecision =
   | { action: "allow"; signOut?: true }
   | { action: "redirect"; to: string; signOut?: true };
+
+/** Pending onboarding route of an active user, or null when the onboarding is done. */
+export function pendingOnboardingPath(session: {
+  role: AppRole;
+  consentsOk: boolean;
+  personalDataDone: boolean;
+}): string | null {
+  if (!session.consentsOk) return ONBOARDING_TERMS_PATH;
+  if (session.role === "athlete" && !session.personalDataDone) return ONBOARDING_DATA_PATH;
+  return null;
+}
 
 export function resolveAccess({
   pathname,
@@ -27,22 +57,30 @@ export function resolveAccess({
   session: SessionState;
 }): AccessDecision {
   const area = areaRoleForPath(pathname);
+  const onboarding = isOnboardingPath(pathname);
+  const isPrivate = area !== null || onboarding;
 
   if (session.kind === "user" && !session.active) {
-    return area
+    return isPrivate
       ? { action: "redirect", to: LOGIN_PATH, signOut: true }
       : { action: "allow", signOut: true };
   }
 
   if (session.kind === "user") {
-    if (pathname === LOGIN_PATH) return { action: "redirect", to: homeForRole(session.role) };
-    if (area && area !== session.role) {
-      return { action: "redirect", to: homeForRole(session.role) };
+    const home = homeForRole(session.role);
+    const pending = pendingOnboardingPath(session);
+
+    if (onboarding) {
+      const target = pending ?? home;
+      return pathname === target ? { action: "allow" } : { action: "redirect", to: target };
     }
+    if (pending && (area || pathname === LOGIN_PATH)) return { action: "redirect", to: pending };
+    if (pathname === LOGIN_PATH) return { action: "redirect", to: home };
+    if (area && area !== session.role) return { action: "redirect", to: home };
     return { action: "allow" };
   }
 
-  if (!area) return { action: "allow" };
+  if (!isPrivate) return { action: "allow" };
   return {
     action: "redirect",
     to: session.kind === "expired" ? SESSION_EXPIRED_PATH : LOGIN_PATH,

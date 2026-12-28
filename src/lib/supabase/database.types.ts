@@ -1,4 +1,3 @@
-// Generated from the local database: pnpm exec supabase gen types --lang typescript --local. Do not edit by hand.
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
@@ -51,6 +50,32 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"consents": {
+                  Row: {
+                    "accepted_at": string,"declaration_accepted": boolean,"guardian_doc_number": string | null,"guardian_doc_type": Database["public"]['Enums']["doc_type"] | null,"guardian_full_name": string | null,"guardian_relationship": string | null,"id": number,"ip": unknown,"legal_document_id": string,"profile_id": string,"user_agent": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string,"declaration_accepted"?: boolean,"guardian_doc_number"?: string | null,"guardian_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"guardian_full_name"?: string | null,"guardian_relationship"?: string | null,"id"?: never,"ip"?: unknown,"legal_document_id": string,"profile_id": string,"user_agent"?: string | null
+                  }
+                  Update: {
+                    "accepted_at"?: string,"declaration_accepted"?: boolean,"guardian_doc_number"?: string | null,"guardian_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"guardian_full_name"?: string | null,"guardian_relationship"?: string | null,"id"?: never,"ip"?: unknown,"legal_document_id"?: string,"profile_id"?: string,"user_agent"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consents_legal_document_id_fkey"
+      columns: ["legal_document_id"]
+isOneToOne: false
+      referencedRelation: "legal_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consents_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"disciplines": {
                   Row: {
@@ -118,6 +143,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"guardians": {
+                  Row: {
+                    "athlete_id": string,"created_at": string,"doc_number": string | null,"doc_type": Database["public"]['Enums']["doc_type"] | null,"full_name": string,"id": string,"is_primary": boolean,"phone": string,"relationship": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "athlete_id": string,"created_at"?: string,"doc_number"?: string | null,"doc_type"?: Database["public"]['Enums']["doc_type"] | null,"full_name": string,"id"?: string,"is_primary"?: boolean,"phone": string,"relationship": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "athlete_id"?: string,"created_at"?: string,"doc_number"?: string | null,"doc_type"?: Database["public"]['Enums']["doc_type"] | null,"full_name"?: string,"id"?: string,"is_primary"?: boolean,"phone"?: string,"relationship"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "guardians_athlete_id_fkey"
+      columns: ["athlete_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"health_data": {
+                  Row: {
+                    "allergies": string | null,"blood_type": string | null,"conditions": string | null,"created_at": string,"eps": string | null,"medications": string | null,"profile_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"medications"?: string | null,"profile_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"medications"?: string | null,"profile_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "health_data_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"legal_documents": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["legal_document_kind"],"published_at": string | null,"title": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["legal_document_kind"],"published_at"?: string | null,"title": string,"version": number
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["legal_document_kind"],"published_at"?: string | null,"title"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"login_attempts": {
                   Row: {
                     "at": string,"id": number,"ip": unknown,"success": boolean,"username": string
@@ -149,6 +228,26 @@ isOneToOne: false
       columns: ["discipline_id"]
 isOneToOne: false
       referencedRelation: "disciplines"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"personal_data": {
+                  Row: {
+                    "address": string | null,"birth_date": string | null,"city": string | null,"completed_at": string | null,"created_at": string,"emergency_name": string | null,"emergency_phone": string | null,"neighborhood": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_name"?: string | null,"emergency_phone"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "personal_data_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -235,12 +334,15 @@ isOneToOne: false
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
+"current_consents_ok":
+{ Args: { "p_profile_id": string }; Returns: boolean
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","doc_type": "CC"|"TI","modality": "competitive"|"recreational"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -360,7 +462,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"doc_type": ["CC", "TI"],"modality": ["competitive", "recreational"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"]
           }
         }
 } as const

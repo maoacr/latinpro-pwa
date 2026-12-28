@@ -148,13 +148,14 @@ test("admin creates an athlete, sees the credentials once and the athlete logs i
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Deportista creada" })).toHaveCount(0);
 
-  // The athlete signs in with username + document number.
+  // The athlete signs in with username + document number; on her first login she
+  // must accept the terms first (S9, ADR-0021).
   const athleteContext = await browser.newContext();
   const athletePage = await athleteContext.newPage();
   await athletePage.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
   extraUsernames.push(expected);
   await login(athletePage, expected, athlete.docNumber);
-  await expect(athletePage).toHaveURL(/\/deportista$/);
+  await expect(athletePage).toHaveURL(/\/bienvenida\/terminos$/);
   await athleteContext.close();
 });
 
