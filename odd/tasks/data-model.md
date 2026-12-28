@@ -13,8 +13,9 @@ Migrations are written and tested first; they are applied to latin-dev only with
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T1 | S1, S2, S3 | worker | — |
+| T1 | S1, S2, S3 | worker | 9d42d90 |
 
 ## Log
 
 - L1 — Owner: "si, dame el script para crear el primer admin" (after the agent proposed a one-time server-side script to create the first admin, since no admin exists to create it).
+- L2 — T1 done (9d42d90), verified on local Supabase (OrbStack). Notes: admins cannot change protected columns on their own row; document number 6–15 digits; pnpm test uses scripts/vitest.config.ts.
