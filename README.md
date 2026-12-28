@@ -98,5 +98,33 @@ Two separate Supabase projects
 Each Vercel environment has its own Supabase URL and keys. Migrations are applied to
 development first and promoted to production only after they pass there.
 
+### Primer admin
+
+There is no admin to create the first admin, so a one-time script creates it with the service
+role key ([ADR-0006](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0006-admin-provisioned-accounts.md),
+[ADR-0007](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0007-document-as-password.md),
+[ADR-0015](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0015-supabase-auth.md)).
+Run it **once per environment**: first latin-dev, then latin-prod.
+
+Prerequisites:
+
+- The identity migration (`supabase/migrations/*_identity.sql`) is applied to that project.
+- `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` of that project are set (loaded from
+  `.env*` files like Next.js does; variables already set in the shell take precedence).
+- Public sign-ups are disabled in that Supabase project (Authentication settings).
+
+```bash
+pnpm admin:bootstrap -- --first-name Ana --first-surname Prueba [--second-surname Gómez] \
+  --doc-type CC --doc-number 123456789 [--dry-run]
+```
+
+It refuses to run if an admin already exists. It generates the username (ADR-0006), creates the
+Auth user with the internal email `<username>@usuarios.somoslatinpro.com` (never receives mail),
+password = document number and email confirmed, then inserts the `profiles` row with role admin;
+if that insert fails it deletes the Auth user. It prints the environment host, the username and a
+reminder that the password is the document number; it never prints the password, the keys, or the
+full document number. `--dry-run` makes no network call and writes nothing (the username shown
+assumes no collisions).
+
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, build, and E2E on every pull
 request and on pushes to `main`.
