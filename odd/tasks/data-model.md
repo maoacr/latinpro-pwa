@@ -15,7 +15,7 @@ Migrations are written and tested first; they are applied to latin-dev only with
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T3 | S5 | worker | — |
+| T3 | S5 | worker | 3377353 7b7bee6 |
 | T2 | S4 | worker | a2a187d, f4618de |
 | T1 | S1, S2, S3 | worker | 9d42d90 |
 
