@@ -12,12 +12,16 @@ import {
   shellFocus,
   shellGlass,
   shellSoftText,
+  shellTriggerAvatar,
+  shellTriggerIcon,
 } from "./shell-styles";
 
 type UserMenuProps = {
   name: string;
   username: string;
   logoutAction: () => Promise<void>;
+  /** "rail": tablet/desktop avatar of the coach/athlete "· inicio" artboards. */
+  trigger?: keyof typeof shellTriggerAvatar;
 };
 
 const itemClass = cn(
@@ -53,7 +57,7 @@ function ConfirmLogoutButton() {
  * confirmation ("Cerrar sesion movil/tablet/escritorio"). The username replaces the
  * email of the design (ADR-0006, ADR-0036).
  */
-export function UserMenu({ name, username, logoutAction }: UserMenuProps) {
+export function UserMenu({ name, username, logoutAction, trigger = "default" }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -64,8 +68,8 @@ export function UserMenu({ name, username, logoutAction }: UserMenuProps) {
           aria-label="Menú de usuario"
           className={cn("cursor-pointer rounded-full border-0 bg-transparent p-0", shellFocus)}
         >
-          <span aria-hidden="true" className={cn(shellAvatar, "size-10 md:size-11")}>
-            <Icon name="user" className="size-5 md:size-5.5" />
+          <span aria-hidden="true" className={shellTriggerAvatar[trigger]}>
+            <Icon name="user" className={shellTriggerIcon[trigger]} />
           </span>
         </Dialog.Trigger>
         <Dialog.Portal>

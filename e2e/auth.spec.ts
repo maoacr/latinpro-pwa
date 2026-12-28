@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import {
   type TestAccount,
@@ -29,6 +29,7 @@ test.describe.configure({ mode: "default" });
 const suffix = runSuffix();
 const LOCKOUT_USERNAME = `e2enadie${suffix}`;
 const UNKNOWN_USERNAME = `e2enoexiste${suffix}`;
+const SHARED_IP_USERNAMES = Array.from({ length: 6 }, (_, i) => `e2eipcompartida${i}${suffix}`);
 let accounts: Record<"admin" | "coach" | "athlete" | "inactive", TestAccount>;
 
 test.beforeAll(async () => {
@@ -48,7 +49,11 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (!accounts) return;
-  await cleanup(serviceClient(), Object.values(accounts), [LOCKOUT_USERNAME, UNKNOWN_USERNAME]);
+  await cleanup(serviceClient(), Object.values(accounts), [
+    LOCKOUT_USERNAME,
+    UNKNOWN_USERNAME,
+    ...SHARED_IP_USERNAMES,
+  ]);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -137,6 +142,16 @@ test("5 failed attempts lock the username with the minutes left", async ({ page 
   );
 });
 
+test("6 failures from one IP with different usernames do not lock the IP (limit 30, S5)", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  for (const username of SHARED_IP_USERNAMES) {
+    await submitLogin(page, username, "0000000000");
+    await expect(formAlert(page)).toHaveText("Usuario o contraseña incorrectos.");
+  }
+});
+
 test("an inactive account gets the inactive message and no session", async ({ page }) => {
   await page.goto("/login");
   await submitLogin(page, accounts.inactive.username, accounts.inactive.password);
@@ -209,7 +224,7 @@ for (const width of [390, 1440] as const) {
       }) => {
         await loginAs(page, accounts[role]);
         await expect(page.getByRole("button", { name: "Menú de usuario" })).toBeVisible();
-        if (width === 1440) {
+        if (width === 1440 && role === "admin") {
           await expect(page.getByText(`Rol: `)).toBeVisible();
           await expect(
             page.getByText(`${accounts[role].firstName} ${accounts[role].firstSurname}`),
@@ -237,6 +252,91 @@ for (const width of [390, 1440] as const) {
         if (dir) {
           await page.screenshot({ path: `${dir}/latinpro-auth-${role}-${width}-logout.png` });
         }
+        expect(
+          (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
+        ).toEqual([]);
+      });
+    }
+  });
+}
+
+/*
+ * Coach and athlete tablet/desktop side rail from the "Entrenador/Deportista ·
+ * tablet|escritorio · inicio" artboards (S5): 104 px / 272 px, labeled items, the
+ * current Inicio as a blue pill, 40 px avatar. No account card and no role switching.
+ */
+/** Computed color painted on a 1 px canvas, as [r, g, b, a] (Tailwind emits oklab). */
+async function paintedColor(locator: Locator, property: "backgroundColor" | "color") {
+  return locator.evaluate((element, prop) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext("2d", { colorSpace: "srgb" });
+    if (!context) throw new Error("no 2d context");
+    context.fillStyle = getComputedStyle(element)[prop];
+    context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data);
+  }, property);
+}
+
+const RAIL = {
+  coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda"] },
+  athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "Torneos"] },
+} as const;
+
+for (const [width, height, railWidth] of [
+  [768, 1024, 104],
+  [1440, 900, 272],
+] as const) {
+  test.describe(`coach and athlete side rail at ${width}px`, () => {
+    test.use({ viewport: { width, height } });
+
+    for (const role of ["coach", "athlete"] as const) {
+      test(`${role} sees the designed rail with Inicio current and no axe violations`, async ({
+        page,
+      }) => {
+        await loginAs(page, accounts[role]);
+
+        const rail = page.getByRole("complementary", { name: "Navegación lateral" });
+        await expect(rail).toBeVisible();
+        expect((await rail.boundingBox())?.width).toBe(railWidth);
+
+        const nav = rail.getByRole("navigation", { name: "Navegación principal" });
+        await expect(nav.getByRole("listitem")).toHaveCount(RAIL[role].items.length);
+        for (const label of RAIL[role].items) {
+          await expect(nav.getByText(label, { exact: true })).toBeVisible();
+        }
+        const inicio = nav.getByRole("link", { name: "Inicio" });
+        await expect(inicio).toHaveAttribute("aria-current", "page");
+        // Blue-filled pill of the design: rgba(0, 102, 255, 0.3) with white text.
+        // (±2 per channel: oklab -> sRGB and 8-bit alpha rounding).
+        const pill = await paintedColor(inicio, "backgroundColor");
+        [0, 102, 255, 77].forEach((channel, i) => expect(Math.abs(pill[i] - channel)).toBeLessThanOrEqual(2));
+        expect(await paintedColor(inicio, "color")).toEqual([255, 255, 255, 255]);
+
+        if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
+        if (role === "athlete") {
+          const torneos = nav.getByRole("link", { name: "Torneos, Próximamente" });
+          await expect(torneos).toHaveAttribute("aria-disabled", "true");
+          await expect(torneos.getByText("Próximamente")).toBeVisible();
+        }
+
+        // The mobile bottom bar is hidden (only the rail navigation is exposed); no
+        // account card and no role switching.
+        await expect(page.getByRole("navigation", { name: "Navegación principal" })).toHaveCount(1);
+        await expect(page.getByText("Rol: ")).toHaveCount(0);
+        await expect(page.getByText(/otro rol|cambiar de rol/i)).toHaveCount(0);
+
+        const avatar = page.getByRole("button", { name: "Menú de usuario" });
+        await expect(avatar).toBeVisible();
+        const box = await avatar.boundingBox();
+        expect([box?.width, box?.height]).toEqual([40, 40]);
+        await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+        await expect(page.getByRole("main")).toBeEmpty();
+
+        const dir = process.env.E2E_SCREENSHOT_DIR;
+        if (dir) await page.screenshot({ path: `${dir}/latinpro-rail-impl-${role}-${width}.png` });
+
         expect(
           (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
         ).toEqual([]);

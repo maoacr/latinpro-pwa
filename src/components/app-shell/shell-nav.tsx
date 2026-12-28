@@ -8,7 +8,13 @@ import type { AppRole } from "@/lib/auth/roles";
 
 import { Icon } from "./icons";
 import { NAV_ITEMS, type NavItem, SOON_LABEL } from "./nav-config";
-import { shellFocus, shellGlass, shellNavText, shellSoonText } from "./shell-styles";
+import {
+  shellFocus,
+  shellGlass,
+  shellNavText,
+  shellSoftText,
+  shellSoonText,
+} from "./shell-styles";
 
 function isCurrent(item: NavItem, pathname: string) {
   return item.href !== undefined && pathname === item.href;
@@ -154,12 +160,87 @@ export function SideNav({ role }: { role: AppRole }) {
   );
 }
 
-/** Page title of the header (h1), from the navigation item of the current route. */
-export function ShellTitle({ role }: { role: AppRole }) {
+/**
+ * Side rail navigation of the "Entrenador/Deportista · tablet|escritorio · inicio"
+ * artboards (S5): on tablet each item is the icon over a 12 px label, on desktop the
+ * icon beside a 15 px label; the current item is a blue-filled pill (primary 30 %,
+ * white text). Torneos keeps the business override: disabled, "Próximamente".
+ */
+export function RailNav({ role }: { role: Exclude<AppRole, "admin"> }) {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Navegación principal">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {NAV_ITEMS[role].map((item) => {
+          const current = isCurrent(item, pathname);
+          const body = (
+            <>
+              <Icon name={item.icon} className="size-5.5 shrink-0" />
+              <span className="text-xs leading-[normal] font-semibold xl:text-[0.9375rem]">
+                {item.label}
+              </span>
+              {item.soon ? (
+                <span className="text-[0.625rem] leading-[normal] font-medium text-muted-foreground">
+                  {SOON_LABEL}
+                </span>
+              ) : null}
+            </>
+          );
+          const base = cn(
+            "flex flex-col items-center gap-1 rounded-[1rem] p-2 text-center no-underline",
+            "xl:flex-row xl:gap-4 xl:px-4 xl:text-left",
+            current ? "bg-primary/30 text-primary-foreground" : shellSoftText,
+          );
+          return (
+            <li key={item.label}>
+              {item.href ? (
+                <Link
+                  href={item.href}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(base, shellFocus)}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <span
+                  role="link"
+                  aria-disabled="true"
+                  aria-label={item.soon ? `${item.label}, ${SOON_LABEL}` : undefined}
+                  className={cn(base, item.soon && "opacity-40")}
+                >
+                  {body}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/**
+ * Page title (h1), from the navigation item of the current route. "rail": on tablet
+ * and desktop it sits under the avatar row at 36 px, as in the coach/athlete
+ * "· inicio" artboards; on mobile it is the header title as before.
+ */
+export function ShellTitle({
+  role,
+  variant = "default",
+}: {
+  role: AppRole;
+  variant?: "default" | "rail";
+}) {
   const pathname = usePathname();
   const item = NAV_ITEMS[role].find((entry) => isCurrent(entry, pathname));
   return (
-    <h1 className="m-0 font-display text-[1.75rem] leading-none uppercase italic md:text-[2rem]">
+    <h1
+      className={cn(
+        "m-0 font-display text-[1.75rem] leading-none uppercase italic",
+        variant === "rail" ? "md:text-[2.25rem] md:leading-[1.1]" : "md:text-[2rem]",
+      )}
+    >
       {item?.label ?? NAV_ITEMS[role][0].label}
     </h1>
   );

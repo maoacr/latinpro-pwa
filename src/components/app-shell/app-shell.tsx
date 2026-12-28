@@ -15,8 +15,14 @@ import { siteName } from "@/lib/site";
 
 import { Icon } from "./icons";
 import { ROLE_LABEL } from "./nav-config";
-import { BottomNav, ShellTitle, SideNav } from "./shell-nav";
-import { shellAvatar, shellBackground, shellCard, shellGlass } from "./shell-styles";
+import { BottomNav, RailNav, ShellTitle, SideNav } from "./shell-nav";
+import {
+  shellAvatar,
+  shellBackground,
+  shellCard,
+  shellGlass,
+  shellTriggerAvatar,
+} from "./shell-styles";
 import { UserMenu } from "./user-menu";
 
 /**
@@ -35,16 +41,29 @@ function fullName(account: { first_name: string; first_surname: string }) {
   return `${account.first_name} ${account.first_surname}`;
 }
 
-async function HeaderUserMenu({ role }: { role: AppRole }) {
+type TriggerVariant = keyof typeof shellTriggerAvatar;
+
+async function HeaderUserMenu({
+  role,
+  trigger = "default",
+}: {
+  role: AppRole;
+  trigger?: TriggerVariant;
+}) {
   const account = await requireAccount(role);
   return (
-    <UserMenu name={fullName(account)} username={account.username} logoutAction={logout} />
+    <UserMenu
+      name={fullName(account)}
+      username={account.username}
+      logoutAction={logout}
+      trigger={trigger}
+    />
   );
 }
 
 /** Placeholder with the size of the avatar button while the account streams in. */
-function AvatarPlaceholder() {
-  return <span aria-hidden="true" className={cn(shellAvatar, "size-10 md:size-11")} />;
+function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }) {
+  return <span aria-hidden="true" className={shellTriggerAvatar[trigger]} />;
 }
 
 function AccountCardBody({ name, role }: { name?: string; role: AppRole }) {
@@ -69,7 +88,65 @@ async function SidebarAccount({ role }: { role: AppRole }) {
 }
 
 /**
- * Authenticated structure of the "Estructura movil/tablet/escritorio" artboards:
+ * Coach and athlete structure (S5). Mobile is the "Estructura movil …" layout (header
+ * with title + "Menú de usuario", content, floating bottom bar). Tablet (md) and
+ * desktop (xl) follow the "Entrenador/Deportista · tablet|escritorio · inicio"
+ * artboards: a 104 px / 272 px glass side rail (radius 28 px on the right, padding
+ * 24 × 12 px, 40 px icon, labeled items with the current one as a blue pill), and a
+ * content column (padding 24 px / 32 px, gap 24 px) with the 40 px avatar aligned to
+ * the right above the 36 px title. No account card: the account lives in the menu.
+ */
+function RailShell({
+  role,
+  children,
+}: {
+  role: Exclude<AppRole, "admin">;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("relative isolate flex min-h-dvh flex-1", shellBackground)}>
+      <aside
+        aria-label="Navegación lateral"
+        className={cn(
+          "sticky top-0 hidden h-dvh w-26 shrink-0 flex-col gap-6 rounded-r-[1.75rem] bg-secondary/28 px-3 py-6 md:flex xl:w-68",
+          shellGlass,
+        )}
+      >
+        <Image
+          src="/brand/latinpro-icon.webp"
+          alt={siteName}
+          width={192}
+          height={192}
+          className="mx-auto block size-10 xl:mx-0"
+        />
+        <RailNav role={role} />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col md:gap-6 md:p-6 xl:p-8">
+        <header className="flex h-18 shrink-0 items-center justify-between gap-6 px-5 md:h-auto md:flex-col-reverse md:items-stretch md:px-0">
+          <ShellTitle role={role} variant="rail" />
+          <div className="flex justify-end">
+            <Suspense fallback={<AvatarPlaceholder trigger="rail" />}>
+              <HeaderUserMenu role={role} trigger="rail" />
+            </Suspense>
+          </div>
+        </header>
+        <main
+          id="contenido"
+          className="flex flex-1 flex-col gap-4 px-5 pt-2 pb-30 md:px-0 md:pt-0 md:pb-0"
+        >
+          {children}
+        </main>
+      </div>
+
+      <BottomNav role={role} />
+    </div>
+  );
+}
+
+/**
+ * Authenticated structure. Coach and athlete use {@link RailShell} (S5). Admin keeps
+ * the "Estructura movil/tablet/escritorio admin" artboards:
  *
  * - móvil (< md): header (title + "Menú de usuario"), content, floating bottom bar;
  * - tablet (md): 88 px glass rail with the icon, icon-only navigation and avatar;
@@ -79,6 +156,7 @@ async function SidebarAccount({ role }: { role: AppRole }) {
  * The content area renders only `children` (each home is built in a later task).
  */
 export function AppShell({ role, children }: { role: AppRole; children: React.ReactNode }) {
+  if (role !== "admin") return <RailShell role={role}>{children}</RailShell>;
   return (
     <div className={cn("relative isolate flex min-h-dvh flex-1", shellBackground)}>
       <aside

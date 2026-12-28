@@ -27,6 +27,22 @@ export const shellDangerText =
 export const shellAvatar =
   "flex shrink-0 items-center justify-center rounded-full border bg-primary/25 border-[color-mix(in_srgb,color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))_40%,transparent)] text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]";
 
+/**
+ * Avatar of the header "Menú de usuario" button. "default" (mobile, admin): the cyan
+ * avatar of the Estructura artboards. "rail" from md up: the 40 px neutral glass circle
+ * of the coach/athlete "· inicio" artboards (border white 18 %, fill white 6 %,
+ * foreground icon of 18 px).
+ */
+export const shellTriggerAvatar = {
+  default: `${shellAvatar} size-10 md:size-11`,
+  rail: `${shellAvatar} size-10 md:border-primary-foreground/18 md:bg-primary-foreground/6 md:text-foreground`,
+} as const;
+
+export const shellTriggerIcon = {
+  default: "size-5 md:size-5.5",
+  rail: "size-5 md:size-4.5",
+} as const;
+
 export const shellCyanText =
   "text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]";
 
