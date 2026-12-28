@@ -17,6 +17,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:migration": "supabase migration new",
+    "db:test": "supabase test db",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "db:types": "supabase gen types --lang typescript --local > src/lib/supabase/database.types.ts"
   },
