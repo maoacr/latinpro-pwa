@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The page imports the login server action, whose modules are marked server-only.
+vi.mock("server-only", () => ({}));
 
 import { metadata as loginMetadata } from "@/app/login/page";
 import robots from "@/app/robots";
@@ -12,7 +15,7 @@ describe("SEO metadata routes (ADR-0029), browserless", () => {
 
     expect(rules.userAgent).toBe("*");
     expect(rules.allow).toBe("/");
-    expect(rules.disallow).toEqual(["/login", "/app", "/admin"]);
+    expect(rules.disallow).toEqual(["/login", "/admin", "/entrenador", "/deportista", "/sesion-expirada"]);
     expect(result.sitemap).toBe(`${siteUrl}/sitemap.xml`);
   });
 

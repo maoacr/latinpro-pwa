@@ -4,6 +4,7 @@ import {
   generateUsername,
   internalEmailFor,
   normalizeNamePart,
+  normalizeUsername,
 } from "./username";
 
 /** `isTaken` that reports the given usernames as already in use. */
@@ -179,4 +180,14 @@ describe("internalEmailFor", () => {
       expect(() => internalEmailFor(username)).toThrow("Usuario inválido");
     },
   );
+});
+
+describe("normalizeUsername (S4)", () => {
+  it("trims and lowercases what the user typed", () => {
+    expect(normalizeUsername("  MariaGomezP ")).toBe("mariagomezp");
+  });
+
+  it("keeps other characters so invalid usernames stay invalid", () => {
+    expect(normalizeUsername("Maria.Gomez")).toBe("maria.gomez");
+  });
 });

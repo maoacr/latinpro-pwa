@@ -1,12 +1,80 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { login } from "@/app/login/actions";
+/*
+ * The login action with every collaborator mocked: Supabase clients, the
+ * login_attempts repository, the profile lookup, request headers and redirect.
+ */
 
-describe("login placeholder action (S10)", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+const mocks = vi.hoisted(() => {
+  const serverClient = {
+    auth: {
+      signInWithPassword: vi.fn(),
+      signOut: vi.fn(),
+    },
+  };
+  const adminClient = { tag: "service-role" };
+  return {
+    serverClient,
+    adminClient,
+    createServerClient: vi.fn(async () => serverClient),
+    createAdminClient: vi.fn(() => adminClient),
+    fetchRecentAttempts: vi.fn(),
+    recordAttempt: vi.fn(),
+    fetchAccountState: vi.fn(),
+    headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })),
+    redirect: vi.fn((to: string) => {
+      throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;${to}` });
+    }),
+  };
+});
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createServerClient }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mocks.createAdminClient }));
+vi.mock("@/lib/auth/login-attempts", () => ({
+  fetchRecentAttempts: mocks.fetchRecentAttempts,
+  recordAttempt: mocks.recordAttempt,
+}));
+vi.mock("@/lib/auth/account", () => ({ fetchAccountState: mocks.fetchAccountState }));
+vi.mock("next/headers", () => ({ headers: mocks.headers }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+
+import { login, logout } from "@/app/login/actions";
+
+const PASSWORD = "SECRET-1234567890";
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+
+function recent(minutesAgo: number[], success = false) {
+  const now = Date.now();
+  return minutesAgo.map((m) => ({ at: new Date(now - m * 60_000).toISOString(), success }));
+}
+
+function signInOk() {
+  mocks.serverClient.auth.signInWithPassword.mockResolvedValue({
+    data: { user: { id: USER_ID } },
+    error: null,
   });
+}
 
+function signInInvalid() {
+  mocks.serverClient.auth.signInWithPassword.mockResolvedValue({
+    data: { user: null },
+    error: { status: 400, code: "invalid_credentials", message: "Invalid login credentials" },
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.fetchRecentAttempts.mockResolvedValue({ usernameAttempts: [], ipAttempts: [] });
+  mocks.recordAttempt.mockResolvedValue(undefined);
+  mocks.serverClient.auth.signOut.mockResolvedValue({ error: null });
+  mocks.headers.mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.9" }));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("login action (S4)", () => {
   it.each([
     ["missing fields", {}],
     ["empty username", { username: "", password: "1234567890" }],
@@ -16,27 +84,235 @@ describe("login placeholder action (S10)", () => {
     ["non-string values", { username: 42, password: ["x"] }],
     ["not an object", "mariagomezp:1234567890"],
     ["null", null],
-  ])("rejects %s as invalid", async (_case, input) => {
+  ])("rejects %s as invalid without touching Supabase", async (_case, input) => {
     await expect(login(input)).resolves.toEqual({ status: "invalid" });
+    expect(mocks.fetchRecentAttempts).not.toHaveBeenCalled();
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.recordAttempt).not.toHaveBeenCalled();
   });
 
-  it("reports the service as unavailable for well-formed input until auth is wired", async () => {
+  it("normalizes the username, signs in with the internal email and redirects by role", async () => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue({ role: "coach", status: "active" });
+
     await expect(
-      login({ username: "  mariagomezp ", password: " 1234567890 " }),
-    ).resolves.toEqual({ status: "unavailable" });
+      login({ username: "  AnaPrueba ", password: " 1234567890 " }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "anaprueba",
+      ip: "203.0.113.9",
+      since: expect.any(Date),
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "anaprueba@usuarios.somoslatinpro.com",
+      password: "1234567890",
+    });
+    expect(mocks.fetchAccountState).toHaveBeenCalledWith(mocks.serverClient, USER_ID);
+    expect(mocks.recordAttempt).toHaveBeenCalledTimes(1);
+    expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "anaprueba",
+      ip: "203.0.113.9",
+      success: true,
+    });
+    expect(mocks.redirect).toHaveBeenCalledWith("/entrenador");
+    expect(mocks.serverClient.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["admin", "/admin"],
+    ["coach", "/entrenador"],
+    ["athlete", "/deportista"],
+  ] as const)("redirects %s to %s", async (role, home) => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue({ role, status: "active" });
+    await expect(login({ username: "ana", password: "1234567890" })).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+    expect(mocks.redirect).toHaveBeenCalledWith(home);
+  });
+
+  it("returns the generic invalid message and records a failure on wrong credentials", async () => {
+    signInInvalid();
+    await expect(login({ username: "mariagomezp", password: PASSWORD })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "mariagomezp",
+      ip: "203.0.113.9",
+      success: false,
+    });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("treats a username outside the username format as invalid without calling Supabase Auth", async () => {
+    await expect(login({ username: "maria.gomez", password: PASSWORD })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "maria.gomez",
+      ip: "203.0.113.9",
+      success: false,
+    });
+  });
+
+  it("returns locked with minutes before calling Supabase Auth when the username is locked", async () => {
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: recent([0, 0, 0, 0, 0]),
+      ipAttempts: [],
+    });
+    await expect(login({ username: "mariagomezp", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 15,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "mariagomezp",
+      ip: "203.0.113.9",
+      success: false,
+    });
+  });
+
+  it("returns locked when the IP is locked", async () => {
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: [],
+      ipAttempts: recent([0, 1, 2, 3, 4]),
+    });
+    await expect(login({ username: "otra", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 11,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("returns locked on the failure that reaches the limit (5th wrong password)", async () => {
+    mocks.fetchRecentAttempts.mockResolvedValue({
+      usernameAttempts: recent([0, 0, 0, 0]),
+      ipAttempts: [],
+    });
+    signInInvalid();
+    await expect(login({ username: "mariagomezp", password: PASSWORD })).resolves.toEqual({
+      status: "locked",
+      minutes: 15,
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["inactive", "retired"] as const)(
+    "signs out a %s account, records a failure and returns inactive",
+    async (status) => {
+      signInOk();
+      mocks.fetchAccountState.mockResolvedValue({ role: "athlete", status });
+      await expect(login({ username: "ana", password: "1234567890" })).resolves.toEqual({
+        status: "inactive",
+      });
+      expect(mocks.serverClient.auth.signOut).toHaveBeenCalledTimes(1);
+      expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+        username: "ana",
+        ip: "203.0.113.9",
+        success: false,
+      });
+      expect(mocks.redirect).not.toHaveBeenCalled();
+    },
+  );
+
+  it("signs out and returns invalid when the account has no profile", async () => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue(null);
+    await expect(login({ username: "ana", password: "1234567890" })).resolves.toEqual({
+      status: "invalid",
+    });
+    expect(mocks.serverClient.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("records a null IP when the request has none", async () => {
+    mocks.headers.mockResolvedValue(new Headers());
+    signInInvalid();
+    await login({ username: "ana", password: PASSWORD });
+    expect(mocks.fetchRecentAttempts).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "ana",
+      ip: null,
+      since: expect.any(Date),
+    });
+    expect(mocks.recordAttempt).toHaveBeenCalledWith(mocks.adminClient, {
+      username: "ana",
+      ip: null,
+      success: false,
+    });
+  });
+
+  it("returns unavailable when the Supabase env is missing", async () => {
+    mocks.createAdminClient.mockImplementationOnce(() => {
+      throw new Error("Missing environment variable SUPABASE_SERVICE_ROLE_KEY");
+    });
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("fails closed (unavailable) when the attempts cannot be read", async () => {
+    mocks.fetchRecentAttempts.mockRejectedValue(new Error("db down"));
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(mocks.serverClient.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("returns unavailable without recording when Supabase Auth fails (not a credential error)", async () => {
+    mocks.serverClient.auth.signInWithPassword.mockResolvedValue({
+      data: { user: null },
+      error: { status: 503, message: "Service unavailable" },
+    });
+    await expect(login({ username: "ana", password: PASSWORD })).resolves.toEqual({
+      status: "unavailable",
+    });
+    expect(mocks.recordAttempt).not.toHaveBeenCalled();
+  });
+
+  it("still redirects when recording a success fails", async () => {
+    signInOk();
+    mocks.fetchAccountState.mockResolvedValue({ role: "admin", status: "active" });
+    mocks.recordAttempt.mockRejectedValue(new Error("insert failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(login({ username: "ana", password: PASSWORD })).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/admin");
   });
 
   it("never logs the password", async () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
-      (method) => vi.spyOn(console, method).mockImplementation(() => {}),
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => {}),
     );
-    await login({ username: "mariagomezp", password: "SECRET-1234567890" });
-    await login({ username: "", password: "SECRET-1234567890" });
+    signInInvalid();
+    mocks.recordAttempt.mockRejectedValue(new Error("insert failed"));
+    await login({ username: "mariagomezp", password: PASSWORD });
+    await login({ username: "", password: PASSWORD });
+    mocks.fetchRecentAttempts.mockRejectedValue(new Error("db down"));
+    await login({ username: "mariagomezp", password: PASSWORD });
 
     for (const spy of spies) {
       for (const call of spy.mock.calls) {
-        expect(JSON.stringify(call)).not.toContain("SECRET-1234567890");
+        expect(JSON.stringify(call)).not.toContain(PASSWORD);
       }
     }
+    for (const call of mocks.recordAttempt.mock.calls) {
+      expect(JSON.stringify(call)).not.toContain(PASSWORD);
+    }
+  });
+});
+
+describe("logout action (S4)", () => {
+  it("signs out and redirects to /login", async () => {
+    await expect(logout()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.serverClient.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.redirect).toHaveBeenCalledWith("/login");
+  });
+
+  it("still redirects to /login when the session is already gone", async () => {
+    mocks.serverClient.auth.signOut.mockRejectedValue(new Error("no session"));
+    await expect(logout()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/login");
   });
 });

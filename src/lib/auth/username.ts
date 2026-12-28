@@ -81,6 +81,14 @@ export async function generateUsername(
   throw new Error(`No se encontró un usuario libre para "${last}".`);
 }
 
+/**
+ * Normalizes what the user typed in the login form: trim and lowercase. Nothing else
+ * is removed, so a username outside the `a-z0-9` format stays invalid.
+ */
+export function normalizeUsername(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 /** Internal email of an account, on the reserved domain (ADR-0015). */
 export function internalEmailFor(username: string): string {
   if (!USERNAME_PATTERN.test(username)) {

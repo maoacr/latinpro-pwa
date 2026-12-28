@@ -40,7 +40,7 @@ test.describe("SEO metadata routes", () => {
 
     const body = await response.text();
     expect(body).toContain("Allow: /");
-    for (const path of ["/login", "/app", "/admin"]) {
+    for (const path of ["/login", "/admin", "/entrenador", "/deportista", "/sesion-expirada"]) {
       expect(body).toContain(`Disallow: ${path}`);
     }
     expect(body).toMatch(/Sitemap: .+\/sitemap\.xml/);

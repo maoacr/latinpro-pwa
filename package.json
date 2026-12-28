@@ -18,7 +18,7 @@
     "db:reset": "supabase db reset",
     "db:migration": "supabase migration new",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
-    "db:types": "supabase gen types --lang typescript > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types --lang typescript --local > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

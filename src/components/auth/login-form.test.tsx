@@ -175,6 +175,11 @@ describe("LoginForm (S10)", () => {
       { status: "unavailable" },
       "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.",
     ],
+    [
+      "inactive",
+      { status: "inactive" },
+      "Tu cuenta no está activa. Escríbenos por WhatsApp.",
+    ],
   ])("maps %s to an alert that receives focus", async (_s, result, message) => {
     const { username, password, submit } = setup(vi.fn(async () => result));
 

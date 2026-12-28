@@ -22,4 +22,4 @@ export const whatsappUrl = "https://wa.me/573232940600";
 export const socialHandle = "@somoslatinpro";
 
 /** Private areas that must never be indexed (ADR-0029). */
-export const privatePaths = ["/login", "/app", "/admin"] as const;
+export const privatePaths = ["/login", "/admin", "/entrenador", "/deportista", "/sesion-expirada"] as const;

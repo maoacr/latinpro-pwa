@@ -1,5 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The page imports the login server action, whose modules are marked server-only.
+vi.mock("server-only", () => ({}));
 
 import LoginPage, { metadata } from "@/app/login/page";
 

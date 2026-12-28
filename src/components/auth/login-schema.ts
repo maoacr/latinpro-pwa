@@ -17,6 +17,7 @@ export type LoginResult =
   | { status: "ok" }
   | { status: "invalid" }
   | { status: "locked"; minutes: number }
+  | { status: "inactive" }
   | { status: "unavailable" };
 
 export type LoginAction = (input: LoginInput) => Promise<LoginResult>;
@@ -39,6 +40,8 @@ export function loginResultMessage(result: LoginResult): string | null {
       return "Usuario o contraseña incorrectos.";
     case "locked":
       return `Demasiados intentos. Intenta de nuevo en ${result.minutes} minutos.`;
+    case "inactive":
+      return "Tu cuenta no está activa. Escríbenos por WhatsApp.";
     case "unavailable":
       return "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.";
   }

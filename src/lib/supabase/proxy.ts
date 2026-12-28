@@ -1,0 +1,99 @@
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+
+import { fetchAccountState } from "@/lib/auth/account";
+import { type SessionState, resolveAccess } from "@/lib/auth/access";
+import { LOGIN_PATH, isPrivatePath } from "@/lib/auth/roles";
+import { getPublicEnv } from "@/lib/env";
+
+import type { Database } from "./database.types";
+
+/** Supabase Auth session cookies: `sb-<ref>-auth-token` (and its `.0`, `.1` chunks). */
+function hasAuthCookie(request: NextRequest) {
+  return request.cookies
+    .getAll()
+    .some(({ name }) => name.startsWith("sb-") && name.includes("-auth-token"));
+}
+
+/** Redirect that keeps the cookies Supabase refreshed or cleared on `response`. */
+function redirectTo(request: NextRequest, response: NextResponse, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+  return redirect;
+}
+
+/**
+ * Proxy step (S4) for the private role areas and /login: refreshes the Supabase
+ * session cookies with @supabase/ssr and applies the route protection of
+ * `resolveAccess`.
+ *
+ * Without session cookies there is nothing to refresh and no network call: private
+ * routes go to /login. With cookies, the user is validated against Supabase Auth
+ * (`getUser`) and the role/status read from `profiles`; a cookie that no longer
+ * yields a user means the session expired mid-use.
+ */
+export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  let response = NextResponse.next({ request });
+
+  // Public pages (landing, session expired) need no session work.
+  if (!isPrivatePath(pathname) && pathname !== LOGIN_PATH) return response;
+
+  let session: SessionState = { kind: "none" };
+  let signOut: (() => Promise<unknown>) | null = null;
+
+  if (hasAuthCookie(request)) {
+    try {
+      const env = getPublicEnv();
+      const supabase = createServerClient<Database>(
+        env.NEXT_PUBLIC_SUPABASE_URL,
+        env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        {
+          cookies: {
+            getAll() {
+              return request.cookies.getAll();
+            },
+            setAll(cookiesToSet) {
+              for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+              response = NextResponse.next({ request });
+              for (const { name, value, options } of cookiesToSet) {
+                response.cookies.set(name, value, options);
+              }
+            },
+          },
+        },
+      );
+      signOut = () => supabase.auth.signOut({ scope: "local" });
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        session = { kind: "expired" };
+      } else {
+        const account = await fetchAccountState(supabase, user.id);
+        session = account
+          ? { kind: "user", role: account.role, active: account.status === "active" }
+          : { kind: "user", role: "athlete", active: false };
+      }
+    } catch {
+      // Missing env or Supabase unreachable: treat the session as expired.
+      session = { kind: "expired" };
+    }
+  }
+
+  const decision = resolveAccess({ pathname, session });
+  if (decision.signOut && signOut) {
+    try {
+      await signOut();
+    } catch {
+      // Cookies may already be gone.
+    }
+  }
+  return decision.action === "redirect"
+    ? redirectTo(request, response, decision.to)
+    : response;
+}

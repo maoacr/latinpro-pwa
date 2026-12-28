@@ -1,20 +1,174 @@
 "use server";
 
-import {
-  loginInputSchema,
-  type LoginResult,
-} from "@/components/auth/login-schema";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
-/**
- * Login server action (S10). Placeholder: it validates the input shape and
- * reports the service as unavailable. Authentication (Supabase Auth with the
- * username mapping and per-username lockout, ADR-0007, ADR-0015) is wired in a
- * later task. Credentials are never logged.
+import { loginInputSchema, type LoginResult } from "@/components/auth/login-schema";
+import { fetchAccountState } from "@/lib/auth/account";
+import { clientIpFrom } from "@/lib/auth/client-ip";
+import { evaluateLockout, lockoutWindowStart, type LoginAttempt } from "@/lib/auth/lockout";
+import {
+  fetchRecentAttempts,
+  recordAttempt,
+  type RecentAttempts,
+} from "@/lib/auth/login-attempts";
+import { LOGIN_PATH, homeForRole } from "@/lib/auth/roles";
+import { internalEmailFor, normalizeUsername } from "@/lib/auth/username";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Database } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+/*
+ * Login and logout server actions (S4; ADR-0006, ADR-0007, ADR-0015).
+ *
+ * Login flow: validate -> normalize username -> lockout check (service role) ->
+ * Supabase Auth with the internal email (SSR client, sets the session cookies) ->
+ * record the attempt -> reject inactive/retired accounts -> redirect by role.
+ * The password is only passed to Supabase Auth: never stored, returned or logged.
  */
+
+type Client = SupabaseClient<Database>;
+
+type SignInOutcome =
+  | { kind: "ok"; userId: string }
+  | { kind: "invalid" }
+  | { kind: "unavailable" };
+
+const UNAVAILABLE: LoginResult = { status: "unavailable" };
+const INVALID: LoginResult = { status: "invalid" };
+
+function isCredentialError(error: { status?: number; code?: string }) {
+  return error.code === "invalid_credentials" || error.status === 400;
+}
+
+async function signIn(
+  supabase: Client,
+  username: string,
+  password: string,
+): Promise<SignInOutcome> {
+  let email: string;
+  try {
+    email = internalEmailFor(username);
+  } catch {
+    // Not a possible username: fail like a wrong password, without calling Auth.
+    return { kind: "invalid" };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return isCredentialError(error) ? { kind: "invalid" } : { kind: "unavailable" };
+    if (!data.user) return { kind: "unavailable" };
+    return { kind: "ok", userId: data.user.id };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function signOutQuietly(supabase: Client) {
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // The session cookies are cleared by the next proxy pass anyway.
+  }
+}
+
 export async function login(input: unknown): Promise<LoginResult> {
   const parsed = loginInputSchema.safeParse(input);
-  if (!parsed.success) return { status: "invalid" };
+  if (!parsed.success) return INVALID;
 
-  // Auth wired in a later task (ADR-0015).
-  return { status: "unavailable" };
+  const username = normalizeUsername(parsed.data.username);
+  const { password } = parsed.data;
+  const ip = clientIpFrom(await headers());
+  const now = new Date();
+
+  let admin: Client;
+  let supabase: Client;
+  try {
+    admin = createAdminClient();
+    supabase = await createClient();
+  } catch (error) {
+    console.error(`login: Supabase is not configured: ${errorMessage(error)}`);
+    return UNAVAILABLE;
+  }
+
+  let recent: RecentAttempts;
+  try {
+    recent = await fetchRecentAttempts(admin, {
+      username,
+      ip,
+      since: lockoutWindowStart(now),
+    });
+  } catch (error) {
+    // Fail closed: without the attempts the lockout cannot be enforced.
+    console.error(`login: ${errorMessage(error)}`);
+    return UNAVAILABLE;
+  }
+
+  async function record(success: boolean) {
+    try {
+      await recordAttempt(admin, { username, ip, success });
+    } catch (error) {
+      console.error(`login: ${errorMessage(error)}`);
+    }
+  }
+
+  const before = evaluateLockout({ ...recent, now });
+  if (before.locked) {
+    await record(false);
+    return { status: "locked", minutes: before.minutes };
+  }
+
+  const outcome = await signIn(supabase, username, password);
+  if (outcome.kind === "unavailable") return UNAVAILABLE;
+
+  if (outcome.kind === "invalid") {
+    await record(false);
+    const failure: LoginAttempt = { at: now, success: false };
+    const after = evaluateLockout({
+      usernameAttempts: [...recent.usernameAttempts, failure],
+      ipAttempts: ip ? [...recent.ipAttempts, failure] : recent.ipAttempts,
+      now,
+    });
+    return after.locked ? { status: "locked", minutes: after.minutes } : INVALID;
+  }
+
+  let account: Awaited<ReturnType<typeof fetchAccountState>>;
+  try {
+    account = await fetchAccountState(supabase, outcome.userId);
+  } catch (error) {
+    console.error(`login: ${errorMessage(error)}`);
+    await signOutQuietly(supabase);
+    return UNAVAILABLE;
+  }
+
+  if (!account) {
+    await signOutQuietly(supabase);
+    await record(false);
+    return INVALID;
+  }
+
+  if (account.status !== "active") {
+    await signOutQuietly(supabase);
+    await record(false);
+    return { status: "inactive" };
+  }
+
+  await record(true);
+  redirect(homeForRole(account.role));
+}
+
+/** "Cerrar sesión" confirmation: ends the session and goes back to /login. */
+export async function logout(): Promise<void> {
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Already signed out or unreachable: the cookies are cleared by the proxy.
+  }
+  redirect(LOGIN_PATH);
 }
