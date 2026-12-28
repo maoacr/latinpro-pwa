@@ -1,0 +1,112 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { parseAthleteFilters } from "@/lib/athletes/filters";
+import type { AthleteListItem } from "@/lib/athletes/list";
+
+import { AthleteList, EMPTY_TITLE, NO_MATCHES } from "./athlete-list";
+import { AthleteListError, AthleteListLoading } from "./athlete-list-states";
+
+const athletes: AthleteListItem[] = [
+  {
+    id: "1",
+    username: "sofiaramirezg",
+    name: "Sofía Ramírez",
+    enrollments: [{ discipline: "Gimnasia artística", modality: "competitive", level: 2 }],
+  },
+  {
+    id: "2",
+    username: "mateogomez",
+    name: "Mateo Gómez",
+    enrollments: [
+      { discipline: "Gimnasia artística", modality: "competitive", level: 1 },
+      { discipline: "Gimnasia artística", modality: "recreational", level: null },
+    ],
+  },
+  { id: "3", username: "anaperez", name: "Ana Pérez", enrollments: [] },
+];
+
+describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
+  it("lists the athletes with their enrollments", () => {
+    render(<AthleteList filters={parseAthleteFilters({})} athletes={athletes} />);
+    const items = within(screen.getByRole("region", { name: "Lista de deportistas" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Sofía RamírezNivel 2 · Gimnasia artística",
+      "Mateo GómezNivel 1 · Gimnasia artística, Recreativo · Gimnasia artística",
+      "Ana PérezSin disciplina asignada",
+    ]);
+    expect(screen.getByRole("link", { name: "Nueva deportista" })).toHaveAttribute(
+      "href",
+      "/admin/deportistas/nueva",
+    );
+  });
+
+  it("renders the search and the status, modality and level filters as links", () => {
+    render(
+      <AthleteList filters={parseAthleteFilters({ q: "sofi", nivel: "2" })} athletes={athletes} />,
+    );
+    expect(screen.getByRole("searchbox", { name: "Buscar por nombre o usuario" })).toHaveValue("sofi");
+
+    const status = screen.getByRole("group", { name: "Estado" });
+    expect(within(status).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Activas",
+      "Inactivas",
+      "Retiradas",
+    ]);
+    expect(within(status).getByRole("link", { name: "Activas" })).toHaveAttribute("aria-current", "true");
+    expect(within(status).getByRole("link", { name: "Retiradas" })).toHaveAttribute(
+      "href",
+      "/admin/deportistas?q=sofi&estado=retired&nivel=2",
+    );
+
+    const level = screen.getByRole("group", { name: "Nivel" });
+    expect(within(level).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Todos los niveles",
+      "Nivel 1",
+      "Nivel 2",
+      "Nivel 3",
+      "Nivel 4",
+      "Nivel 5",
+    ]);
+    expect(within(level).getByRole("link", { name: "Nivel 2" })).toHaveAttribute("aria-current", "true");
+
+    const modality = screen.getByRole("group", { name: "Modalidad" });
+    expect(within(modality).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Todas las modalidades",
+      "Competitivo",
+      "Recreativo",
+    ]);
+  });
+
+  it("shows the empty state with 'Nueva deportista' when the academy has no athletes", () => {
+    render(<AthleteList filters={parseAthleteFilters({})} athletes={[]} />);
+    expect(screen.getByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Nueva deportista" })).toHaveLength(1);
+  });
+
+  it("says nothing matches when filters hide everyone", () => {
+    render(<AthleteList filters={parseAthleteFilters({ estado: "retired" })} athletes={[]} />);
+    expect(screen.getByText(NO_MATCHES)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: EMPTY_TITLE })).toBeNull();
+  });
+});
+
+describe("list states ('deportistas cargando / error carga')", () => {
+  it("announces the loading skeleton", () => {
+    render(<AthleteListLoading />);
+    expect(screen.getByRole("status", { name: "Cargando" })).toBeInTheDocument();
+  });
+
+  it("shows the designed error with Reintentar", () => {
+    const retry = vi.fn();
+    render(<AthleteListError onRetry={retry} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("No pudimos cargar esta sección");
+    expect(alert).toHaveTextContent("Revisa tu conexión e inténtalo de nuevo.");
+    expect(alert).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+});

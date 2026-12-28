@@ -1,0 +1,72 @@
+import { LEVELS, MODALITIES, type Modality } from "./schema";
+
+/*
+ * Filters of the admin athlete list (S7, "Admin · … · deportistas"): search by name or
+ * username, status (Activas / Inactivas / Retiradas), modality and level. They live in
+ * the URL (`q`, `estado`, `modalidad`, `nivel`) so the list renders on the server.
+ */
+
+export const ATHLETES_PATH = "/admin/deportistas";
+export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
+
+export const STATUSES = ["active", "inactive", "retired"] as const;
+export type AthleteStatus = (typeof STATUSES)[number];
+
+export const STATUS_FILTER_LABEL: Record<AthleteStatus, string> = {
+  active: "Activas",
+  inactive: "Inactivas",
+  retired: "Retiradas",
+};
+
+export type AthleteFilters = {
+  q: string;
+  status: AthleteStatus;
+  modality: Modality | null;
+  level: number | null;
+};
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+const MAX_QUERY = 64;
+
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+export function parseAthleteFilters(params: SearchParams): AthleteFilters {
+  const status = first(params.estado);
+  const modality = first(params.modalidad);
+  const level = Number(first(params.nivel));
+  return {
+    q: first(params.q).trim().slice(0, MAX_QUERY),
+    status: (STATUSES as readonly string[]).includes(status) ? (status as AthleteStatus) : "active",
+    modality: (MODALITIES as readonly string[]).includes(modality) ? (modality as Modality) : null,
+    level: (LEVELS as readonly number[]).includes(level) ? level : null,
+  };
+}
+
+/**
+ * Search words safe to embed in a PostgREST filter: letters and digits only, so
+ * commas, parentheses, wildcards and quotes can never change the query.
+ */
+export function searchTerms(q: string): string[] {
+  return q
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean);
+}
+
+/** URL of the list with some filters changed; defaults are left out. */
+export function athleteFiltersHref(
+  current: AthleteFilters,
+  change: Partial<AthleteFilters>,
+): string {
+  const next = { ...current, ...change };
+  const params = new URLSearchParams();
+  if (next.q) params.set("q", next.q);
+  if (next.status !== "active") params.set("estado", next.status);
+  if (next.modality) params.set("modalidad", next.modality);
+  if (next.level !== null) params.set("nivel", String(next.level));
+  const query = params.toString();
+  return query ? `${ATHLETES_PATH}?${query}` : ATHLETES_PATH;
+}

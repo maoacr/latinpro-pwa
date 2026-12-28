@@ -1,0 +1,104 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/lib/supabase/database.types";
+
+import { type AthleteFilters, searchTerms } from "./filters";
+import type { Modality } from "./schema";
+
+/*
+ * Reads for the admin athlete screens with the signed-in admin's client: RLS lets an
+ * active admin read every profile, enrollment and discipline (S2, S6).
+ */
+
+type Client = SupabaseClient<Database>;
+
+export type AthleteListEnrollment = {
+  discipline: string;
+  modality: Modality;
+  level: number | null;
+};
+
+export type AthleteListItem = {
+  id: string;
+  username: string;
+  name: string;
+  enrollments: AthleteListEnrollment[];
+};
+
+export type DisciplineOption = { id: string; name: string };
+
+/** Lowercase without accents, keeping digits: how usernames are stored (ADR-0006). */
+function fold(term: string) {
+  return term
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ñ/g, "n");
+}
+
+export async function listAthletes(
+  client: Client,
+  filters: AthleteFilters,
+): Promise<AthleteListItem[]> {
+  // `matching` is a second embed of enrollments used only to filter by modality/level;
+  // `enrollments` keeps every enrollment for display.
+  let query = client
+    .from("profiles")
+    .select(
+      "id, username, first_name, first_surname, enrollments(modality, level, disciplines(name)), matching:enrollments(id)",
+    )
+    .eq("role", "athlete")
+    .eq("status", filters.status);
+
+  for (const term of searchTerms(filters.q)) {
+    const like = `%${term}%`;
+    query = query.or(
+      [
+        `first_name.ilike.${like}`,
+        `second_name.ilike.${like}`,
+        `first_surname.ilike.${like}`,
+        `second_surname.ilike.${like}`,
+        `username.ilike.%${fold(term)}%`,
+      ].join(","),
+    );
+  }
+
+  if (filters.modality || filters.level !== null) {
+    if (filters.modality) query = query.eq("matching.modality", filters.modality);
+    if (filters.level !== null) {
+      query = query.eq("matching.modality", "competitive").eq("matching.level", filters.level);
+    }
+    query = query.not("matching", "is", null);
+  }
+
+  const { data, error } = await query
+    .order("first_name", { ascending: true })
+    .order("first_surname", { ascending: true });
+  if (error) throw new Error(`profiles: ${error.message}`);
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    username: row.username,
+    name: `${row.first_name} ${row.first_surname}`,
+    enrollments: row.enrollments
+      .map((enrollment) => ({
+        discipline: enrollment.disciplines?.name ?? "",
+        modality: enrollment.modality,
+        level: enrollment.level,
+      }))
+      .sort((a, b) => a.modality.localeCompare(b.modality)),
+  }));
+}
+
+/** Disciplines offered when creating an athlete: only active ones (ADR-0008, S6). */
+export async function listActiveDisciplines(client: Client): Promise<DisciplineOption[]> {
+  const { data, error } = await client
+    .from("disciplines")
+    .select("id, name")
+    .eq("active", true)
+    .order("name", { ascending: true });
+  if (error) throw new Error(`disciplines: ${error.message}`);
+  return data ?? [];
+}

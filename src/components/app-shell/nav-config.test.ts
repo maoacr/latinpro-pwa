@@ -45,8 +45,11 @@ describe("navigation per role (Estructura artboards, S4)", () => {
     expect(torneos?.href).toBeUndefined();
   });
 
-  it("links only Inicio, to each role home", () => {
-    expect(NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual(["/admin"]);
+  it("links Inicio to each role home and admin Deportistas to its list", () => {
+    expect(NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
+      "/admin",
+      "/admin/deportistas",
+    ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual(["/deportista"]);
   });

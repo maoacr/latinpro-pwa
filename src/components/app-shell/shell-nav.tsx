@@ -16,8 +16,13 @@ import {
   shellSoonText,
 } from "./shell-styles";
 
+const ROLE_HOMES = new Set(["/admin", "/entrenador", "/deportista"]);
+
+/** Exact match; non-home sections also stay current on their nested pages (e.g. /nueva). */
 function isCurrent(item: NavItem, pathname: string) {
-  return item.href !== undefined && pathname === item.href;
+  if (item.href === undefined) return false;
+  if (pathname === item.href) return true;
+  return !ROLE_HOMES.has(item.href) && pathname.startsWith(`${item.href}/`);
 }
 
 /**

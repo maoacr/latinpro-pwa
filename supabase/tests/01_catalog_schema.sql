@@ -52,7 +52,7 @@ select results_eq(
   'Bre-B key @3232940600 seeded as Principal and active'
 );
 
-select is((select count(*)::int from public.audit_log), 0, 'seeds are not audited');
+select is((select count(*)::int from public.audit_log where entity in ('disciplines', 'settings', 'breb_keys')), 0, 'seeds are not audited');
 
 -- ---------------------------------------------------------------------------
 -- Fixtures

@@ -1,0 +1,200 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", async (original) => ({ ...(await original<object>()), toast }));
+
+import type { CreateAthleteAction } from "@/lib/athletes/schema";
+
+import { AthleteForm, SERVER_ERROR } from "./athlete-form";
+
+// The Radix checkbox measures itself; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística" };
+
+function setup(action: CreateAthleteAction = vi.fn()) {
+  render(<AthleteForm disciplines={[GYM]} action={action} />);
+  return action;
+}
+
+const field = (label: string) => screen.getByLabelText(label, { exact: true });
+
+function fill(label: string, value: string) {
+  fireEvent.change(field(label), { target: { value } });
+}
+
+async function submit() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Crear deportista" }));
+  });
+}
+
+function fillRequired() {
+  fill("Primer nombre", "Sofía");
+  fill("Primer apellido", "Ramírez");
+  fill("Número de documento", "1023456789");
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
+  it("asks only for the ADR fields: no email, no date of birth, second surname optional", () => {
+    setup();
+    for (const label of [
+      "Primer nombre",
+      "Segundo nombre",
+      "Primer apellido",
+      "Segundo apellido",
+      "Tipo de documento",
+      "Número de documento",
+      "Usuario de acceso",
+      "Es adulta",
+      "Disciplina",
+      "Modalidad",
+    ]) {
+      expect(field(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByLabelText(/correo|fecha de nacimiento|celular/i)).toBeNull();
+    expect(screen.queryByText(/@/)).toBeNull();
+    expect(field("Primer nombre")).toHaveAttribute("aria-required", "true");
+    expect(field("Segundo apellido")).not.toHaveAttribute("aria-required");
+    expect(screen.getAllByText("Obligatorio")).toHaveLength(4);
+  });
+
+  it("offers CC and TI and only the given (active) disciplines", () => {
+    setup();
+    expect(
+      within(field("Tipo de documento")).getAllByRole("option").map((o) => o.textContent),
+    ).toEqual(["CC · Cédula de ciudadanía", "TI · Tarjeta de identidad"]);
+    expect(
+      within(field("Disciplina")).getAllByRole("option").map((o) => o.textContent),
+    ).toEqual(["Elige la disciplina", "Gimnasia artística"]);
+  });
+
+  it("starts with Es adulta unchecked", () => {
+    setup();
+    expect(field("Es adulta")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("previews the generated username", async () => {
+    setup();
+    fill("Primer nombre", "María");
+    fill("Primer apellido", "De la Cruz");
+    fill("Segundo apellido", "Peña");
+    await waitFor(() => expect(field("Usuario de acceso")).toHaveValue("mariadelacruzp"));
+  });
+
+  it("shows inline errors and a linked summary on submit, without calling the action", async () => {
+    const action = setup();
+    await submit();
+
+    const summary = screen.getByRole("alert");
+    expect(summary).toHaveTextContent("Revisa los campos marcados:");
+    expect(within(summary).getByRole("link", { name: /Primer nombre: Escribe el primer nombre\./ }))
+      .toHaveAttribute("href", `#${field("Primer nombre").id}`);
+    expect(field("Primer apellido")).toHaveAttribute("aria-invalid", "true");
+    expect(field("Primer apellido")).toHaveAccessibleDescription("Escribe el primer apellido.");
+    expect(field("Número de documento")).toHaveAccessibleDescription(
+      "Escribe el número de documento.",
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("requires the level for competitive", async () => {
+    const action = setup();
+    fillRequired();
+    fill("Disciplina", GYM.id);
+    fill("Modalidad", "competitive");
+    await submit();
+    expect(field("Nivel")).toHaveAccessibleDescription("Elige el nivel.");
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("sends the values and shows the credentials once on success", async () => {
+    const action = vi.fn<CreateAthleteAction>(async () => ({
+      status: "created",
+      username: "sofiaramirez",
+    }));
+    setup(action);
+    fillRequired();
+    fireEvent.click(field("Es adulta"));
+    fill("Disciplina", GYM.id);
+    fill("Modalidad", "competitive");
+    fill("Nivel", "2");
+    await submit();
+
+    expect(action).toHaveBeenCalledExactlyOnceWith({
+      firstName: "Sofía",
+      secondName: "",
+      firstSurname: "Ramírez",
+      secondSurname: "",
+      docType: "TI",
+      docNumber: "1023456789",
+      isAdult: true,
+      disciplineId: GYM.id,
+      modality: "competitive",
+      level: "2",
+    });
+    expect(screen.getByRole("heading", { name: "Deportista creada" })).toHaveFocus();
+    expect(screen.getByText("sofiaramirez")).toBeInTheDocument();
+    expect(screen.getByText("La contraseña es el número de documento.")).toBeInTheDocument();
+    expect(screen.queryByText("1023456789")).toBeNull();
+    expect(screen.queryByRole("button", { name: /contraseña/i })).toBeNull();
+    expect(screen.getByRole("link", { name: "Volver a deportistas" })).toHaveAttribute(
+      "href",
+      "/admin/deportistas",
+    );
+  });
+
+  it("copies the username with the 'Usuario copiado' toast", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    setup(vi.fn(async () => ({ status: "created" as const, username: "sofiaramirez" })));
+    fillRequired();
+    await submit();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copiar usuario" }));
+    });
+    expect(writeText).toHaveBeenCalledWith("sofiaramirez");
+    expect(toast.success).toHaveBeenCalledWith("Usuario copiado");
+  });
+
+  it("shows the duplicate document error under the number", async () => {
+    setup(vi.fn(async () => ({ status: "duplicate" as const })));
+    fillRequired();
+    await submit();
+    expect(field("Número de documento")).toHaveAccessibleDescription(
+      "Ya existe una deportista con este tipo y número de documento.",
+    );
+  });
+
+  it("shows the server error alert and keeps the values", async () => {
+    setup(vi.fn(async () => ({ status: "error" as const })));
+    fillRequired();
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent(SERVER_ERROR);
+    expect(field("Primer nombre")).toHaveValue("Sofía");
+  });
+
+  it("marks the submit busy while saving", async () => {
+    let resolve: (value: { status: "error" }) => void = () => {};
+    setup(() => new Promise((r) => (resolve = r)));
+    fillRequired();
+    await submit();
+    expect(screen.getByRole("button", { name: "Crear deportista" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await act(async () => resolve({ status: "error" }));
+    expect(screen.getByRole("button", { name: "Crear deportista" })).not.toHaveAttribute(
+      "aria-busy",
+    );
+  });
+});

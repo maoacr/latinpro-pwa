@@ -25,7 +25,7 @@ export type NavItem = {
 export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
-    { label: "Deportistas", icon: "users" },
+    { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card" },
     { label: "Horarios", icon: "clock" },
     { label: "Más", icon: "target", show: "compact" },
