@@ -59,7 +59,8 @@ function logError(context: string, error: unknown, secret: string) {
   console.error(`createAthlete: ${context}${code}: ${message.replaceAll(secret, "***")}`);
 }
 
-async function callerIsActiveAdmin(session: Client): Promise<string | null> {
+/** Id of the signed-in user when she is an active admin (her own row, RLS); else null. */
+export async function callerIsActiveAdmin(session: Client): Promise<string | null> {
   const {
     data: { user },
   } = await session.auth.getUser();
@@ -68,7 +69,8 @@ async function callerIsActiveAdmin(session: Client): Promise<string | null> {
   return account?.role === "admin" && account.status === "active" ? user.id : null;
 }
 
-async function disciplinesAreActive(admin: Client, ids: string[]): Promise<boolean> {
+/** Whether every given discipline exists and is active (ADR-0008). */
+export async function disciplinesAreActive(admin: Client, ids: string[]): Promise<boolean> {
   const { data, error } = await admin
     .from("disciplines")
     .select("id")

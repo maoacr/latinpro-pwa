@@ -64,3 +64,43 @@ export async function cleanupDocuments(
     await client.auth.admin.deleteUser(athlete.id);
   }
 }
+
+/* Admin athlete profile suite (S8). */
+
+export type StoredProfile = {
+  first_name: string;
+  is_minor: boolean;
+  status: string;
+  status_reason: string | null;
+  enrollments: Array<{ id: string; modality: string; level: number | null }>;
+};
+
+export async function readProfile(client: SupabaseClient, id: string): Promise<StoredProfile> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("first_name, is_minor, status, status_reason, enrollments(id, modality, level)")
+    .eq("id", id)
+    .single();
+  if (error) throw new Error(`profiles: ${error.message}`);
+  return data as StoredProfile;
+}
+
+/** Active "Gimnasia artística" enrollment for a test athlete (service role). */
+export async function enrollAthlete(
+  client: SupabaseClient,
+  athleteId: string,
+  enrollment: { modality: "competitive" | "recreational"; level: number | null },
+) {
+  const discipline = await client
+    .from("disciplines")
+    .select("id")
+    .eq("name", "Gimnasia artística")
+    .single();
+  if (discipline.error) throw new Error(`disciplines: ${discipline.error.message}`);
+  const { error } = await client.from("enrollments").insert({
+    athlete_id: athleteId,
+    discipline_id: discipline.data.id,
+    ...enrollment,
+  });
+  if (error) throw new Error(`enrollments: ${error.message}`);
+}

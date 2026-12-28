@@ -43,6 +43,20 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
     );
   });
 
+  it("links every row to the athlete profile (S8)", () => {
+    render(<AthleteList filters={parseAthleteFilters({})} athletes={athletes} />);
+    const list = screen.getByRole("region", { name: "Lista de deportistas" });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/admin/deportistas/1", "/admin/deportistas/2", "/admin/deportistas/3"]);
+    expect(within(list).getByRole("link", { name: /Sofía Ramírez/ })).toHaveAttribute(
+      "href",
+      "/admin/deportistas/1",
+    );
+  });
+
   it("renders the search and the status, modality and level filters as links", () => {
     render(
       <AthleteList filters={parseAthleteFilters({ q: "sofi", nivel: "2" })} athletes={athletes} />,

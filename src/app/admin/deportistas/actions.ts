@@ -1,23 +1,97 @@
 "use server";
 
-import { createAthlete } from "@/lib/athletes/create-athlete";
+import { type AthleteClients, createAthlete } from "@/lib/athletes/create-athlete";
+import {
+  addEnrollment,
+  changeEnrollment,
+  inactivateAthlete,
+  reactivateAthlete,
+  retireAthlete,
+  updateAthleteDetails,
+} from "@/lib/athletes/manage-athlete";
+import type {
+  DetailsFormValues,
+  EnrollmentChangeValues,
+  EnrollmentFormValues,
+  InactivateFormValues,
+  ProfileActionResult,
+  RetireFormValues,
+} from "@/lib/athletes/profile-schema";
 import type { AthleteFormValues, CreateAthleteResult } from "@/lib/athletes/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-/**
- * Server action of "Nueva deportista" (S7). The caller is checked inside
- * `createAthlete` (active admin), so calling the action directly is safe too.
+/*
+ * Server actions of the admin athlete screens (S7, S8). The caller is checked inside
+ * each operation (active admin, never her own row), so calling an action directly is
+ * safe too.
  */
-export async function createAthleteAction(values: AthleteFormValues): Promise<CreateAthleteResult> {
-  let clients;
+
+async function clients(context: string): Promise<AthleteClients | null> {
   try {
-    clients = { session: await createClient(), admin: createAdminClient() };
+    return { session: await createClient(), admin: createAdminClient() };
   } catch (error) {
     console.error(
-      `createAthlete: Supabase is not configured: ${error instanceof Error ? error.message : String(error)}`,
+      `${context}: Supabase is not configured: ${error instanceof Error ? error.message : String(error)}`,
     );
-    return { status: "error" };
+    return null;
   }
-  return createAthlete(values, clients);
+}
+
+/** "Nueva deportista" (S7). */
+export async function createAthleteAction(values: AthleteFormValues): Promise<CreateAthleteResult> {
+  const supabase = await clients("createAthlete");
+  return supabase ? createAthlete(values, supabase) : { status: "error" };
+}
+
+/** Profile "Datos": names and "Es adulta" (S8). */
+export async function updateAthleteDetailsAction(
+  athleteId: string,
+  values: DetailsFormValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? updateAthleteDetails(athleteId, values, supabase) : { status: "error" };
+}
+
+/** Profile "Plan y nivel": add a modality (S8). */
+export async function addEnrollmentAction(
+  athleteId: string,
+  values: EnrollmentFormValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? addEnrollment(athleteId, values, supabase) : { status: "error" };
+}
+
+/** "Cambiar nivel" (S8). */
+export async function changeEnrollmentAction(
+  athleteId: string,
+  enrollmentId: string,
+  values: EnrollmentChangeValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? changeEnrollment(athleteId, enrollmentId, values, supabase) : { status: "error" };
+}
+
+/** "Pasar a Inactiva" (S8). */
+export async function inactivateAthleteAction(
+  athleteId: string,
+  values: InactivateFormValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? inactivateAthlete(athleteId, values, supabase) : { status: "error" };
+}
+
+/** "Retirar deportista" (S8). */
+export async function retireAthleteAction(
+  athleteId: string,
+  values: RetireFormValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? retireAthlete(athleteId, values, supabase) : { status: "error" };
+}
+
+/** "Reactivar deportista" (S8). */
+export async function reactivateAthleteAction(athleteId: string): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? reactivateAthlete(athleteId, supabase) : { status: "error" };
 }

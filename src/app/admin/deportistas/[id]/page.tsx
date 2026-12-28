@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import {
+  addEnrollmentAction,
+  updateAthleteDetailsAction,
+} from "@/app/admin/deportistas/actions";
+import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { AthleteProfileView } from "@/components/admin/athletes/athlete-profile";
+import { listActiveDisciplines } from "@/lib/athletes/list";
+import { athleteDisplayName } from "@/lib/athletes/profile";
+
+import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "./load";
+
+export const metadata: Metadata = {
+  title: "Perfil",
+  robots: { index: false },
+};
+
+async function Profile({
+  params,
+  searchParams,
+}: {
+  params: ProfileParams;
+  searchParams: ProfileSearchParams;
+}) {
+  const { profile, supabase } = await loadProfile(params);
+  const tab = firstParam((await searchParams).tab) === "plan" ? "plan" : "datos";
+  const disciplines = tab === "plan" ? await listActiveDisciplines(supabase) : [];
+  return (
+    <AthleteProfileView
+      profile={profile}
+      name={athleteDisplayName(profile)}
+      tab={tab}
+      disciplines={disciplines}
+      updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
+      addEnrollment={addEnrollmentAction.bind(null, profile.id)}
+    />
+  );
+}
+
+/** "Admin · … · deportista perfil" (S8): tabs "Datos" and "Plan y nivel". */
+export default function AthleteProfilePage({
+  params,
+  searchParams,
+}: {
+  params: ProfileParams;
+  searchParams: ProfileSearchParams;
+}) {
+  return (
+    <Suspense fallback={<AthleteListLoading />}>
+      <Profile params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}

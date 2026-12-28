@@ -67,7 +67,8 @@ export type AthleteFieldErrors = Partial<Record<AthleteField, string>>;
 
 const MAX_NAME = 60;
 
-function requiredName(requiredMessage: string) {
+/** Required name part: trimmed, 1-60 characters, at least one letter. */
+export function requiredName(requiredMessage: string) {
   return z
     .string({ error: requiredMessage })
     .trim()
@@ -76,14 +77,15 @@ function requiredName(requiredMessage: string) {
     .refine((value) => normalizeNamePart(value) !== "", { error: ATHLETE_MESSAGES.nameLetters });
 }
 
-const optionalName = z
+/** Optional name part: trimmed, up to 60 characters; empty becomes null. */
+export const optionalName = z
   .string()
   .trim()
   .max(MAX_NAME, { error: ATHLETE_MESSAGES.nameTooLong })
   .optional()
   .transform((value) => (value ? value : null));
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const athleteSchema = z
   .object({

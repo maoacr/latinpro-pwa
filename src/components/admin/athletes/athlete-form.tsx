@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronDownIcon, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -27,9 +27,9 @@ import {
 import { generateUsername } from "@/lib/auth/username";
 
 import { CredentialsCard } from "./credentials-card";
+import { Field, SUMMARY_TITLE, SelectControl } from "./form-parts";
 import {
   fieldControl,
-  fieldError,
   fieldLabel,
   loadErrorCard,
   loadErrorTitle,
@@ -38,7 +38,6 @@ import {
   pageSubtitle,
   pageTitle,
   primaryButton,
-  requiredTag,
   secondaryButton,
   sectionCard,
 } from "./styles";
@@ -58,7 +57,7 @@ export const FORM_SUBTITLE =
   "Solo son obligatorios el primer nombre, el primer apellido y el documento.";
 export const USERNAME_NOTE =
   "El sistema genera el usuario y la contraseña de acceso. Si el usuario ya existe, se agregan más letras del segundo apellido o un número.";
-export const SUMMARY_TITLE = "Revisa los campos marcados:";
+export { SUMMARY_TITLE };
 export const SERVER_ERROR = "No pudimos crear la deportista. Inténtalo de nuevo.";
 export const FORBIDDEN_ERROR = "No tienes permiso para crear deportistas.";
 
@@ -98,51 +97,6 @@ const FIELD_LABEL: Partial<Record<AthleteField, string>> = {
   modality: "Modalidad",
   level: "Nivel",
 };
-
-function Field({
-  id,
-  label,
-  required,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  required: boolean;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className={fieldLabel}>
-          {label}
-        </label>
-        <span aria-hidden="true" className={required ? requiredTag : optionalTag}>
-          {required ? "Obligatorio" : "Opcional"}
-        </span>
-      </div>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className={fieldError}>
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function SelectControl(props: React.ComponentProps<"select">) {
-  return (
-    <span className="relative block">
-      <select {...props} className={cn(fieldControl, "appearance-none pr-10")} />
-      <ChevronDownIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-    </span>
-  );
-}
 
 export function AthleteForm({
   disciplines,

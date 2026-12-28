@@ -9,6 +9,25 @@ import { LEVELS, MODALITIES, type Modality } from "./schema";
 export const ATHLETES_PATH = "/admin/deportistas";
 export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
 
+/** Profile tabs available today (S8): "Datos" and "Plan y nivel". */
+export type ProfileTab = "datos" | "plan";
+
+/** `/admin/deportistas/<id>` (Datos) or `?tab=plan` (Plan y nivel). */
+export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): string {
+  const base = `${ATHLETES_PATH}/${id}`;
+  return tab === "plan" ? `${base}?tab=plan` : base;
+}
+
+/** Profile sub-screens: change level, pass to Inactiva, retire, reactivate. */
+export function athleteActionPath(
+  id: string,
+  action: "nivel" | "inactivar" | "retirar" | "reactivar",
+  enrollmentId?: string,
+): string {
+  const base = `${ATHLETES_PATH}/${id}/${action}`;
+  return enrollmentId ? `${base}?inscripcion=${enrollmentId}` : base;
+}
+
 export const STATUSES = ["active", "inactive", "retired"] as const;
 export type AthleteStatus = (typeof STATUSES)[number];
 

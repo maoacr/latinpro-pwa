@@ -10,11 +10,13 @@ import {
   STATUSES,
   STATUS_FILTER_LABEL,
   athleteFiltersHref,
+  athleteProfilePath,
 } from "@/lib/athletes/filters";
 import type { AthleteListEnrollment, AthleteListItem } from "@/lib/athletes/list";
 import { LEVELS, MODALITIES, MODALITY_LABEL } from "@/lib/athletes/schema";
 
 import {
+  adminFocus,
   listDivider,
   pageTitle,
   primaryButton,
@@ -189,10 +191,21 @@ export function AthleteList({
               {athletes.map((athlete) => (
                 <li
                   key={athlete.id}
-                  className={cn("flex flex-col gap-1 py-4 first:pt-0 last:pb-0 md:first:pt-4 md:last:pb-4", listDivider)}
+                  className={cn(
+                    "first:[&>a]:pt-0 last:[&>a]:pb-0 md:first:[&>a]:pt-4 md:last:[&>a]:pb-4",
+                    listDivider,
+                  )}
                 >
-                  <p className={rowName}>{athlete.name}</p>
-                  <p className={rowMeta}>{athleteMeta(athlete)}</p>
+                  <Link
+                    href={athleteProfilePath(athlete.id)}
+                    className={cn(
+                      "flex flex-col gap-1 rounded-lg py-4 text-foreground no-underline",
+                      adminFocus,
+                    )}
+                  >
+                    <span className={cn(rowName, "block")}>{athlete.name}</span>
+                    <span className={cn(rowMeta, "block")}>{athleteMeta(athlete)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
