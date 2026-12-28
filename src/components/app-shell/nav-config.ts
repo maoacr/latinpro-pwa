@@ -52,27 +52,24 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
 };
 
 /**
- * Mobile bottom bar ("Estructura movil admin | entrenador | deportista"). Admin shows
- * four sections and "Más"; coach and athlete show the same items as their side rail.
+ * Mobile bottom bar. Admin: the four sections and "Más" of the "Admin · movil · *"
+ * artboards (owner decision L53; Horarios with the calendar icon). Coach and athlete
+ * ("Estructura movil entrenador | deportista"): the same items as their side rail.
  */
 export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card" },
-    { label: "Horarios", icon: "clock" },
+    { label: "Horarios", icon: "calendar" },
     { label: "Más", icon: "target" },
   ],
   coach: NAV_ITEMS.coach,
   athlete: NAV_ITEMS.athlete,
 };
 
-/** "Rol: …" line of the desktop account card. */
-export const ROLE_LABEL: Record<AppRole, string> = {
-  admin: "admin",
-  coach: "entrenador",
-  athlete: "deportista",
-};
+/** Label of the admin bottom bar item that stands for the sections outside the bar. */
+export const MORE_LABEL = "Más";
 
 /** Label shown for items that are not available yet (ADR-0031). */
 export const SOON_LABEL = "Próximamente";

@@ -24,19 +24,23 @@ export const shellAvatar =
   "flex shrink-0 items-center justify-center rounded-full border bg-primary/25 border-[color-mix(in_srgb,color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))_40%,transparent)] text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]";
 
 /**
- * Avatar of the header "Menú de usuario" button. "default" (mobile, admin): the cyan
- * avatar of the Estructura artboards. "rail" from md up: the 40 px neutral glass circle
- * of the coach/athlete "· inicio" artboards (border white 18 %, fill white 6 %,
- * foreground icon of 18 px).
+ * Avatar of the header "Menú de usuario" button. "default": the cyan avatar of the
+ * Estructura artboards. "rail" (coach, athlete): that cyan avatar on mobile and, from md
+ * up, the 40 px neutral glass circle of the "· inicio" artboards (border white 18 %,
+ * fill white 6 %, foreground icon of 18 px). "board" (admin, "Admin · movil|tablet|
+ * escritorio · *"): that neutral 40 px circle at every size.
  */
 export const shellTriggerAvatar = {
   default: `${shellAvatar} size-10 md:size-11`,
   rail: `${shellAvatar} size-10 md:border-primary-foreground/18 md:bg-primary-foreground/6 md:text-foreground`,
+  board:
+    "flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
 } as const;
 
 export const shellTriggerIcon = {
   default: "size-5 md:size-5.5",
   rail: "size-5 md:size-4.5",
+  board: "size-4.5",
 } as const;
 
 export const shellCyanText =
@@ -46,7 +50,7 @@ export const shellCyanText =
 export const shellGlass =
   "border border-primary-foreground/14 inset-shadow-2xs inset-shadow-primary-foreground/16 backdrop-blur-[24px] backdrop-saturate-160";
 
-/** Lighter card surface (desktop account card). */
+/** Lighter card surface (cards of the content area). */
 export const shellCard =
   "border border-primary-foreground/12 bg-primary-foreground/5 inset-shadow-2xs inset-shadow-primary-foreground/14 backdrop-blur-[22px]";
 

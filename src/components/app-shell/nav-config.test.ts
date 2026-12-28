@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOTTOM_NAV_ITEMS, NAV_ITEMS, ROLE_LABEL } from "./nav-config";
+import { BOTTOM_NAV_ITEMS, NAV_ITEMS } from "./nav-config";
 
 const labels = (items: readonly { label: string }[]) => items.map((item) => item.label);
 const icons = (items: readonly { label: string; icon: string }[]) =>
@@ -55,13 +55,13 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
   });
 });
 
-describe("mobile bottom bar per role ('Estructura movil …', unchanged)", () => {
-  it("admin: Inicio, Deportistas, Pagos, Horarios and Más", () => {
+describe("mobile bottom bar per role", () => {
+  it("admin: Inicio, Deportistas, Pagos, Horarios (calendar) and Más of 'Admin · movil · *'", () => {
     expect(icons(BOTTOM_NAV_ITEMS.admin)).toEqual([
       ["Inicio", "home"],
       ["Deportistas", "users"],
       ["Pagos", "card"],
-      ["Horarios", "clock"],
+      ["Horarios", "calendar"],
       ["Más", "target"],
     ]);
     expect(BOTTOM_NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
@@ -73,11 +73,5 @@ describe("mobile bottom bar per role ('Estructura movil …', unchanged)", () =>
   it("coach and athlete: the same items as their side rail", () => {
     expect(BOTTOM_NAV_ITEMS.coach).toBe(NAV_ITEMS.coach);
     expect(BOTTOM_NAV_ITEMS.athlete).toBe(NAV_ITEMS.athlete);
-  });
-});
-
-describe("account card", () => {
-  it("labels the role in the desktop account card", () => {
-    expect(ROLE_LABEL).toEqual({ admin: "admin", coach: "entrenador", athlete: "deportista" });
   });
 });
