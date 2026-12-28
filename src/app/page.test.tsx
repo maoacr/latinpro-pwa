@@ -10,8 +10,13 @@ describe("landing page (S9)", () => {
     render(<Home />);
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent(/^Competencia con cuidado$/);
-    expect(screen.getByText("Gimnasia artística en Fusagasugá")).toBeVisible();
+    expect(headings[0]).toHaveTextContent(/^Cada uno tiene un propósito$/);
+    expect(
+      screen.getByText("Gimnasia artística y porrismo en Fusagasugá"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("¡Aprende, crece y supera tus propios límites!"),
+    ).toBeVisible();
   });
 
   it("links every WhatsApp call to action to the academy number", () => {
@@ -37,34 +42,61 @@ describe("landing page (S9)", () => {
     );
   });
 
-  it("renders the history, programs and families sections as navbar anchors", () => {
+  it("renders the programs, history and families sections as navbar anchors", () => {
     render(<Home />);
+    const programas = screen.getByRole("region", { name: "Nuestros programas" });
+    expect(programas).toHaveAttribute("id", "programas");
+    expect(
+      within(programas).getByText(/Ofrecemos formación recreativa y competitiva/),
+    ).toBeInTheDocument();
+    for (const name of ["Polimotor", "Gimnasia artística", "Porrismo"]) {
+      expect(
+        within(programas).getByRole("heading", { level: 3, name }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      within(programas).getByText(/viga, suelo, barras asimétricas y salto/),
+    ).toBeInTheDocument();
+
     const historia = screen.getByRole("region", {
-      name: "Una academia hecha en familia",
+      name: "Una academia que trasciende generaciones y construye historia",
     });
     expect(historia).toHaveAttribute("id", "historia");
-    for (const text of ["2017", "Hoy", "2027"]) {
-      expect(within(historia).getByText(text)).toBeInTheDocument();
-    }
-
-    const programas = screen.getByRole("region", { name: "Dos formas de entrenar" });
-    expect(programas).toHaveAttribute("id", "programas");
-    for (const text of [
-      "Competitivo",
-      "Niveles 1 a 5",
-      "Recreativo",
-      "Sin presión",
-      "Pedagogía UPN",
-    ]) {
-      expect(within(programas).getByText(text)).toBeInTheDocument();
-    }
-    expect(within(programas).getByText(/reglamento USAG/)).toBeInTheDocument();
-
     expect(
-      screen.getByRole("region", {
-        name: "Tu hija puede empezar desde los 5 o 6 años",
-      }),
-    ).toHaveAttribute("id", "familias");
+      within(historia).getByText(/Milena Díaz Rodríguez y José Luis Peñuela/),
+    ).toBeInTheDocument();
+    expect(
+      within(historia).getByText(/Dálida Isabella y Jossimar/),
+    ).toBeInTheDocument();
+
+    const trayectoria = screen.getByRole("region", {
+      name: "Trayectoria deportiva y competitiva",
+    });
+    expect(
+      within(trayectoria).getByText(/niveles 1, 2, 3 y 4/),
+    ).toBeInTheDocument();
+
+    const proposito = screen.getByRole("region", { name: "Misión y visión" });
+    for (const name of ["Misión", "Visión"]) {
+      expect(
+        within(proposito).getByRole("heading", { level: 3, name }),
+      ).toBeInTheDocument();
+    }
+
+    const familias = screen.getByRole("region", {
+      name: "Más que un deporte, una oportunidad para crecer",
+    });
+    expect(familias).toHaveAttribute("id", "familias");
+    expect(
+      within(familias).getByText("¡Cada uno tiene un propósito!"),
+    ).toBeInTheDocument();
+  });
+
+  it("drops claims the new copy no longer makes", () => {
+    render(<Home />);
+    for (const text of [/USAG/, /Pedagogía UPN/, /Lima, Perú/, /5 o 6 años/]) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
   });
 
   it("shows location, phone and social handles in the footer", () => {

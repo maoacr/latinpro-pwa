@@ -9,7 +9,7 @@ export const siteUrl = (
 export const siteName = "Latin Pro";
 
 export const siteDescription =
-  "Academia de gimnasia artística en Fusagasugá, Cundinamarca, desde 2017. Para niñas desde los 5 años: entrenamiento competitivo de niveles 1 a 5 (USAG) y recreativo.";
+  "Academia de gimnasia artística y porrismo en Fusagasugá, Cundinamarca, desde 2017. Formación recreativa y competitiva desde edades tempranas: polimotor, gimnasia artística y porrismo.";
 
 /** Contact phone in E.164 and as shown on the design. */
 export const phoneE164 = "+573232940600";

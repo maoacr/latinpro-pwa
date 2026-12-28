@@ -19,9 +19,9 @@ for (const viewport of viewports) {
       await page.goto("/");
 
       await expect(
-        page.getByRole("heading", { level: 1, name: /competencia con cuidado/i }),
+        page.getByRole("heading", { level: 1, name: /cada uno tiene un propósito/i }),
       ).toBeVisible();
-      await expect(page.getByText("Gimnasia artística en Fusagasugá")).toBeVisible();
+      await expect(page.getByText("Gimnasia artística y porrismo en Fusagasugá")).toBeVisible();
 
       const cta = page.getByRole("link", { name: /Escríbenos por WhatsApp/ });
       await expect(cta).toBeVisible();

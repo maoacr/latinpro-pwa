@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 const sectionLinks = [
-  { href: "/#historia", label: "Historia" },
   { href: "/#programas", label: "Programas" },
+  { href: "/#historia", label: "Historia" },
   { href: "/#familias", label: "Familias" },
 ] as const;
 

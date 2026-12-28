@@ -25,43 +25,57 @@ const milestones = [
   {
     year: "2017",
     tone: "text-accent",
-    card: glassCard,
-    text: "Nace Latin Pro en Fusagasugá, de la mano de José Luis Peñuela y su esposa, la profesora Milena.",
+    text: "Latin Pro nace en Fusagasugá, de la mano de Milena Díaz Rodríguez y José Luis Peñuela, junto a su familia, sus hijos Dálida Isabella y Jossimar.",
   },
   {
     year: "Hoy",
-    tone: "text-foreground",
-    card: glassCard,
-    text: "Entrenamos suelo, barra, viga y salto, y competimos en torneos municipales, departamentales y nacionales.",
-  },
-  {
-    year: "2027",
     tone: "text-award",
-    card: `${glassCard} border-accent/30 bg-primary/15`,
-    text: "La meta: el primer evento internacional de la academia, en Lima, Perú.",
+    text: "Promovemos el deporte a través de una formación integral, física, técnica y psicológica, preparando a nuestros deportistas para afrontar nuevos retos y alcanzar una proyección deportiva en escenarios municipales, departamentales, nacionales e internacionales.",
   },
 ] as const;
 
 const programs = [
   {
-    chip: "Niveles 1 a 5",
-    chipTone: "bg-accent/12 text-accent",
-    title: "Competitivo",
-    text: "Preparación para torneos con el reglamento USAG y una progresión clara de nivel.",
-  },
-  {
-    chip: "Sin presión",
+    chip: "Desde edades tempranas",
     chipTone: "bg-award/15 text-award",
-    title: "Recreativo",
-    text: "Movimiento, coordinación y confianza, al ritmo de cada niña.",
+    title: "Polimotor",
+    text: "A través de experiencias gimnásticas y actividades motrices, los niños desde edades tempranas desarrollan su coordinación, equilibrio, agilidad y control corporal, fortaleciendo las bases necesarias para su crecimiento y aprendizaje deportivo.",
   },
   {
-    chip: "Pedagogía UPN",
+    chip: "Competencia individual",
+    chipTone: "bg-accent/12 text-accent",
+    title: "Gimnasia artística",
+    text: "Una oportunidad para conocer el mundo de la competencia individual, desarrollando habilidades y destrezas en los cuatro aparatos: viga, suelo, barras asimétricas y salto. Aquí cada deportista aprende a superar retos, fortalecer sus capacidades y proyectarse deportivamente.",
+  },
+  {
+    chip: "Deporte en equipo",
     chipTone: "bg-foreground/8 text-foreground/90",
-    title: "Con respaldo",
-    text: "Un enfoque pedagógico de la Universidad Pedagógica Nacional, con atención a cada deportista.",
+    title: "Porrismo",
+    text: "Una experiencia deportiva grupal que integra la acrobacia, la gimnasia y el baile. Los niños aprenden a trabajar en equipo, desarrollar sus habilidades, confiar en sus compañeros y compartir objetivos a través de la práctica deportiva.",
   },
 ] as const;
+
+const achievements = [
+  "Somos una de las primeras academias dedicadas a la formación y promoción de la gimnasia artística femenina en el municipio, consolidando un proceso deportivo orientado al desarrollo técnico, físico y competitivo de nuestras deportistas.",
+  "Durante los últimos cinco años hemos alcanzado importantes resultados en competencias departamentales y nacionales, destacándonos por nuestra participación constante y por la obtención de reconocimientos individuales y colectivos.",
+  "Contamos con deportistas medallistas en los niveles 1, 2, 3 y 4, quienes han obtenido preseas de oro, plata y bronce en diferentes modalidades de competencia. Asimismo, nuestro club ha conseguido de manera consecutiva reconocimientos y trofeos por equipos, alcanzando primeros y segundos lugares en diferentes encuentros deportivos.",
+] as const;
+
+const purpose = [
+  {
+    title: "Misión",
+    tone: "text-accent",
+    text: "Formar deportistas y personas integrales a través de la gimnasia artística y el porrismo, promoviendo el desarrollo de habilidades motrices, capacidades físicas y valores como la disciplina, el respeto, la responsabilidad y la perseverancia, mediante procesos de formación deportiva y competitiva.",
+  },
+  {
+    title: "Visión",
+    tone: "text-award",
+    text: "Consolidarnos como un club deportivo referente a nivel regional y nacional por la calidad de nuestros procesos de formación, nuestros resultados competitivos y la proyección de deportistas con alto nivel técnico, humano y deportivo.",
+  },
+] as const;
+
+const cardText =
+  "text-base leading-[1.55] text-foreground/80 md:text-[1.0625rem] md:leading-relaxed";
 
 export default function Home() {
   return (
@@ -72,8 +86,13 @@ export default function Home() {
       >
         <div className="absolute top-[420px] -left-[140px] size-[340px] rounded-full bg-primary opacity-30 blur-[90px] md:top-[600px] md:size-[520px] md:blur-[120px]" />
         <div className="absolute top-[1000px] -right-[100px] size-[260px] rounded-full bg-secondary opacity-80 blur-[90px] md:top-[940px] md:-right-[80px] md:size-[460px] md:opacity-70" />
-        <div className="absolute top-[1700px] -left-[80px] size-[300px] rounded-full bg-accent opacity-10 blur-[90px] md:left-[260px] md:top-[1800px] md:size-[380px]" />
-        <div className="absolute top-[2200px] -right-[120px] size-[320px] rounded-full bg-primary opacity-15 blur-[100px] md:top-[2300px] md:right-auto md:-left-[160px] md:size-[560px]" />
+        {/* Below the first screens, blobs sit at percentages of the page height so the glow follows the page however long the copy gets. */}
+        <div className="absolute top-[28%] -left-[80px] size-[300px] rounded-full bg-accent opacity-10 blur-[90px] md:left-[260px] md:size-[380px]" />
+        <div className="absolute top-[38%] -right-[120px] size-[320px] rounded-full bg-primary opacity-25 blur-[100px] md:size-[560px]" />
+        <div className="absolute top-[50%] -left-[120px] size-[300px] rounded-full bg-secondary opacity-80 blur-[90px] md:size-[500px] md:opacity-70" />
+        <div className="absolute top-[62%] -right-[100px] size-[280px] rounded-full bg-accent opacity-15 blur-[90px] md:right-[180px] md:size-[400px]" />
+        <div className="absolute top-[72%] -left-[140px] size-[340px] rounded-full bg-primary opacity-30 blur-[100px] md:size-[560px] md:blur-[120px]" />
+        <div className="absolute top-[84%] -right-[120px] size-[300px] rounded-full bg-secondary opacity-80 blur-[90px] md:size-[480px] md:opacity-70" />
         <div className="absolute top-[120px] right-[140px] hidden size-[300px] rounded-full bg-accent opacity-15 blur-[90px] md:block" />
       </div>
 
@@ -83,52 +102,27 @@ export default function Home() {
         <Hero />
 
         <section
-          id="historia"
-          aria-labelledby="historia-titulo"
+          id="programas"
+          aria-labelledby="programas-titulo"
           className="mx-auto w-full max-w-[90rem] px-6 pt-18 text-center md:px-24 md:pt-24"
         >
           <Reveal>
-            <h2 id="historia-titulo" className={sectionTitle}>
-              Una academia hecha en familia
-            </h2>
-          </Reveal>
-          <ol className="mt-7 grid gap-3.5 md:mt-14 md:grid-cols-3 md:gap-5">
-            {milestones.map((item) => (
-              <li key={item.year}>
-                <Reveal className={`${item.card} h-full p-5.5 md:p-7.5`}>
-                  <h3
-                    className={`font-display text-[1.875rem] leading-none italic md:text-[2.5rem] ${item.tone}`}
-                  >
-                    {item.year}
-                  </h3>
-                  <p className="mt-2.5 text-base leading-[1.55] text-foreground/80 md:mt-4.5 md:text-[1.0625rem] md:leading-relaxed">
-                    {item.text}
-                  </p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          id="programas"
-          aria-labelledby="programas-titulo"
-          className="mx-auto w-full max-w-[90rem] px-6 pt-18 text-center md:px-24 md:pt-40"
-        >
-          <Reveal>
             <h2 id="programas-titulo" className={sectionTitle}>
-              Dos formas de entrenar
+              Nuestros programas
             </h2>
-            <p className="mx-auto mt-4 max-w-[330px] text-base leading-[1.55] text-foreground/80 md:mt-4.5 md:max-w-[640px] md:text-lg md:leading-relaxed">
-              Cada niña avanza a su ritmo, con el objetivo que elijas: competir o
-              disfrutar del movimiento.
+            <p className="mx-auto mt-4 max-w-[330px] text-base leading-[1.55] text-foreground/80 md:mt-4.5 md:max-w-[760px] md:text-lg md:leading-relaxed">
+              Ofrecemos formación recreativa y competitiva, enfocada en el
+              desarrollo motor desde edades tempranas. Potenciamos las
+              habilidades, fortalecemos las capacidades físicas y descubrimos
+              talentos, brindando oportunidades de crecimiento y proyección
+              deportiva hacia la competencia.
             </p>
           </Reveal>
           <ul className="mt-7 grid gap-3.5 md:mt-12 md:grid-cols-3 md:gap-5">
             {programs.map((program) => (
               <li key={program.title}>
                 <Reveal
-                  className={`${glassCard} flex h-full flex-col items-center p-6 md:min-h-[280px] md:p-8`}
+                  className={`${glassCard} flex h-full flex-col items-center p-6 md:p-8`}
                 >
                   <Badge
                     variant="muted"
@@ -136,12 +130,85 @@ export default function Home() {
                   >
                     {program.chip}
                   </Badge>
-                  <h3 className="mt-3.5 mb-2 font-display text-[1.625rem] leading-[1.1] uppercase italic md:mt-auto md:mb-2.5 md:pt-6 md:text-[1.875rem]">
+                  <h3 className="mt-3.5 mb-2 font-display text-[1.625rem] leading-[1.1] uppercase italic md:mt-5 md:mb-2.5 md:text-[1.875rem]">
                     {program.title}
                   </h3>
                   <p className="text-[0.9375rem] leading-relaxed text-foreground/80 md:text-base">
                     {program.text}
                   </p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          id="historia"
+          aria-labelledby="historia-titulo"
+          className="mx-auto w-full max-w-[90rem] px-6 pt-18 text-center md:px-24 md:pt-40"
+        >
+          <Reveal>
+            <h2 id="historia-titulo" className={sectionTitle}>
+              Una academia que trasciende generaciones y construye historia
+            </h2>
+          </Reveal>
+          <ol className="mt-7 grid gap-3.5 md:mt-14 md:grid-cols-2 md:gap-5">
+            {milestones.map((item) => (
+              <li key={item.year}>
+                <Reveal className={`${glassCard} h-full p-5.5 md:p-7.5`}>
+                  <h3
+                    className={`font-display text-[1.875rem] leading-none italic md:text-[2.5rem] ${item.tone}`}
+                  >
+                    {item.year}
+                  </h3>
+                  <p className={`mt-2.5 md:mt-4.5 ${cardText}`}>{item.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          aria-labelledby="trayectoria-titulo"
+          className="mx-auto w-full max-w-[90rem] px-6 pt-18 text-center md:px-24 md:pt-24"
+        >
+          <Reveal>
+            <h2 id="trayectoria-titulo" className={sectionTitle}>
+              Trayectoria deportiva y competitiva
+            </h2>
+          </Reveal>
+          <ul className="mt-7 grid gap-3.5 md:mt-14 md:grid-cols-3 md:gap-5">
+            {achievements.map((text) => (
+              <li key={text}>
+                <Reveal className={`${glassCard} h-full p-5.5 md:p-7.5`}>
+                  <p className={cardText}>{text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          aria-labelledby="proposito-titulo"
+          className="mx-auto w-full max-w-[90rem] px-6 pt-18 text-center md:px-24 md:pt-24"
+        >
+          <Reveal>
+            <h2 id="proposito-titulo" className={sectionTitle}>
+              Misión y visión
+            </h2>
+          </Reveal>
+          <ul className="mt-7 grid gap-3.5 md:mt-14 md:grid-cols-2 md:gap-5">
+            {purpose.map((item) => (
+              <li key={item.title}>
+                <Reveal
+                  className={`${glassCard} h-full border-accent/30 bg-primary/15 p-5.5 md:p-7.5`}
+                >
+                  <h3
+                    className={`font-display text-[1.875rem] leading-none uppercase italic md:text-[2.5rem] ${item.tone}`}
+                  >
+                    {item.title}
+                  </h3>
+                  <p className={`mt-2.5 md:mt-4.5 ${cardText}`}>{item.text}</p>
                 </Reveal>
               </li>
             ))}
@@ -158,11 +225,16 @@ export default function Home() {
               id="familias-titulo"
               className="font-display text-[2.125rem] leading-[1.05] uppercase italic md:text-5xl"
             >
-              Tu hija puede empezar desde los 5 o 6 años
+              Más que un deporte, una oportunidad para crecer
             </h2>
             <p className="mx-auto mt-4 text-base leading-relaxed text-foreground/80 md:mt-5 md:max-w-[680px] md:text-lg">
-              Cuéntanos su edad y qué la motiva. Te orientamos sobre el nivel
-              adecuado y te contamos cómo es la primera clase.
+              En Latin Pro transformamos el tiempo libre en experiencias de
+              aprendizaje, movimiento y formación. Acompañamos a cada niño a
+              descubrir sus habilidades, superar sus propios límites y construir
+              su camino deportivo y personal.
+            </p>
+            <p className="mt-4 font-display text-2xl uppercase italic text-accent md:mt-5 md:text-3xl">
+              ¡Cada uno tiene un propósito!
             </p>
             <WhatsAppLink className="mt-6 flex h-14 w-full text-base md:mt-8 md:inline-flex md:h-15 md:w-auto md:px-8.5 md:text-lg">
               Escribir por WhatsApp
