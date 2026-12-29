@@ -17,7 +17,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | --- | --- | --- | --- |
 | P1 | S1 | worker | eb882af, df16789, 009bb68 |
 | P2 | S2 | worker | c78c7e7 |
-| P3 | S3 | worker | — |
+| P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d |
 | P4 | S4 | worker | — |
 | P5 | S5 | worker | — |
 
@@ -27,3 +27,4 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 - L2 — Owner (L59): system computes the first-month amount from the group's schedule and the chosen package; admin sets the group; admin may adjust with reason.
 - L3 — Owner (L60), verbatim choices: "Fecha del pago" y "Referencia de la transferencia" — "Agregarlas como opcionales (migración)"; "Titular" — "Agregar titular a cada llave"; "Contactar a la academia" — "WhatsApp de la academia"; "Vencido" — "a que se refeeriria con vencido ?" → "Sí, solo como etiqueta".
 - L4 — Design evidence: the design bundle is not greppable; P3 uses the mobile screenshots `/tmp/latinpro-mob-design-Deportista-movil-pagos*.png` (pagos, pagos-bre-b, pagos-subir-comprobante, pagos-historial, pagos-rechazado, pagos-detalle, pagos-vacio); athlete screens are identical across widths except navigation (odd/design/phase1-design-review.md:14). ADR overrides from phase1-design-review.md: "Confirmado" not "Pagado"; rejection returns to Pendiente with the reason visible (the "Rechazados" history tab comes from payment_events); every active key with label and its own copy button.
+- L5 — P3 slice boundary: 8f3c0ee (migration, pgTAP, types; Risk: item 2, SECURITY DEFINER overload + receipts uploads) is its own commit; 7d6613d (screens, ~1,970 lines incl. tests) exceeds the ~400-line slice — delivery shape (single PR or chained PRs split screens/e2e) is the owner's choice when publishing. Migration applied only to local Supabase; latin-dev pending owner OK.
