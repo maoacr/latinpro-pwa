@@ -6,6 +6,8 @@ import type { Database } from "@/lib/supabase/database.types";
 
 import type { AdminFilters, RowKind } from "./admin";
 import { isOverdue } from "./athlete";
+import type { ChargeAdjustment, ChargeInput } from "./charge-form";
+import type { PackagePrice } from "./first-month";
 import type { PaymentStatus } from "./status";
 
 /*
@@ -116,6 +118,13 @@ export type AdminPayment = {
   receiptPath: string | null;
   receiptMimeType: string | null;
   receiptDeleted: boolean;
+  chargeId: string;
+  /** Classes of a first-month charge; null for a monthly plan. */
+  classesIncluded: number | null;
+  /** Package frozen on the charge; null when the admin wrote it by hand. */
+  plan: (PackagePrice & { name: string }) | null;
+  /** Corrections of a first-month charge, oldest first (ADR-0037 L59). */
+  adjustments: Array<ChargeAdjustment & { id: number }>;
 };
 
 /** One payment for the receipt viewer, or null. */
@@ -123,18 +132,39 @@ export async function loadAdminPayment(client: Client, id: string): Promise<Admi
   const { data, error } = await client
     .from("payments")
     .select(
-      `id, athlete_id, status, manual, manual_note, rejection_reason, submitted_at, paid_on, transfer_reference, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(period, total_cop), ${ATHLETE}`,
+      `id, athlete_id, status, manual, manual_note, rejection_reason, submitted_at, paid_on, transfer_reference, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(id, period, total_cop, classes_included, package_name, package_price_cop, package_classes_per_month, charge_adjustments(id, previous_classes, previous_total_cop, new_classes, new_total_cop, reason)), ${ATHLETE}`,
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`payments: ${error.code}`);
   if (!data) return null;
+  const charge = data.monthly_charges;
   return {
     id: data.id,
+    chargeId: charge.id,
+    classesIncluded: charge.classes_included,
+    plan:
+      charge.package_name !== null && charge.package_price_cop !== null && charge.package_classes_per_month !== null
+        ? {
+            name: charge.package_name,
+            priceCop: charge.package_price_cop,
+            classesPerMonth: charge.package_classes_per_month,
+          }
+        : null,
+    adjustments: charge.charge_adjustments
+      .toSorted((a, b) => a.id - b.id)
+      .map((row) => ({
+        id: row.id,
+        previousClasses: row.previous_classes,
+        previousTotalCop: row.previous_total_cop,
+        newClasses: row.new_classes,
+        newTotalCop: row.new_total_cop,
+        reason: row.reason,
+      })),
     athleteId: data.athlete_id,
     athleteName: athleteName(data.profiles as AthleteName),
-    period: data.monthly_charges.period,
-    totalCop: data.monthly_charges.total_cop,
+    period: charge.period,
+    totalCop: charge.total_cop,
     status: data.status,
     manual: data.manual,
     manualNote: data.manual_note,
@@ -167,12 +197,60 @@ export async function runPaymentRpc(
       : rpc === "reject_payment"
         ? await client.rpc("reject_payment", { p_payment_id: args.p_payment_id, p_reason: args.p_reason ?? "" })
         : await client.rpc("confirm_manual_payment", { p_payment_id: args.p_payment_id, p_note: args.p_note ?? "" });
+  return rpcResult(rpc, error);
+}
+
+function rpcResult(rpc: string, error: { code: string } | null): AdminPaymentResult {
   if (!error) return { status: "saved" };
   console.error(`${rpc}: ${error.code}`);
-  if (error.code === "23514") return { status: "invalid" };
+  // 23505: the athlete already has a charge for that month.
+  if (error.code === "23514" || error.code === "23505") return { status: "invalid" };
   if (error.code === "42501") return { status: "forbidden" };
   if (error.code === "P0002") return { status: "not_found" };
   return { status: "error" };
+}
+
+/** Corrects a first-month charge that is still pending (ADR-0037 L59). */
+export async function adjustFirstMonthCharge(
+  client: Client,
+  chargeId: string,
+  input: ChargeInput,
+): Promise<AdminPaymentResult> {
+  const { error } = await client.rpc("adjust_first_month_charge", {
+    p_charge_id: chargeId,
+    p_classes: input.classes,
+    p_amount_cop: input.amountCop,
+    p_reason: input.reason,
+  });
+  return rpcResult("adjust_first_month_charge", error);
+}
+
+/** Writes the first-month charge the system could not compute (ADR-0037 L58). */
+export async function createFirstMonthCharge(
+  client: Client,
+  athleteId: string,
+  period: string,
+  input: ChargeInput,
+): Promise<AdminPaymentResult> {
+  const { error } = await client.rpc("create_manual_first_month_charge", {
+    p_athlete_id: athleteId,
+    p_period: period,
+    p_classes_included: input.classes,
+    p_amount_cop: input.amountCop,
+    p_note: input.reason,
+  });
+  return rpcResult("create_manual_first_month_charge", error);
+}
+
+/** Whether the athlete already had a plan in the month (then it is not her first one). */
+export async function hasPlanInForce(client: Client, athleteId: string, month: string): Promise<boolean> {
+  const { count, error } = await client
+    .from("plan_selections")
+    .select("id", { count: "exact", head: true })
+    .eq("athlete_id", athleteId)
+    .lte("effective_month", month);
+  if (error) throw new Error(`plan_selections: ${error.code}`);
+  return (count ?? 0) > 0;
 }
 
 export type ProfilePayment = {
