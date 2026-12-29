@@ -18,7 +18,7 @@ import { type SupabaseClient, createClient } from "@supabase/supabase-js";
  * `.env*` files, so the app under test talks to the same local stack).
  */
 
-const INTERNAL_EMAIL_DOMAIN = "usuarios.somoslatinpro.com";
+export const INTERNAL_EMAIL_DOMAIN = "usuarios.somoslatinpro.com";
 
 export type Role = "admin" | "coach" | "athlete";
 
