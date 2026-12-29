@@ -160,12 +160,12 @@ describe("getGroup", () => {
 });
 
 describe("countGroupAthletes", () => {
-  it("matches a null level with IS NULL and counts only active athletes", async () => {
-    const { client, calls } = fakeClient({ count: 12 });
-    expect(
-      await countGroupAthletes(client, { disciplineId: DISCIPLINE, modality: "recreational", level: null }),
-    ).toBe(12);
-    expect(calls).toContainEqual(["is", "level", null]);
+  it("counts the active athletes who are in the group today", async () => {
+    const { client, calls, from } = fakeClient({ count: 12 });
+    expect(await countGroupAthletes(client, ID)).toBe(12);
+    expect(from).toHaveBeenCalledWith("athlete_group_memberships");
+    expect(calls).toContainEqual(["eq", "group_id", ID]);
+    expect(calls).toContainEqual(["is", "to_date", null]);
     expect(calls).toContainEqual(["eq", "profiles.status", "active"]);
   });
 });

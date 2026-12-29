@@ -10,7 +10,10 @@ vi.mock("sonner", () => ({ toast: { success: (message: string) => success(messag
 import type { AthleteProfile } from "@/lib/athletes/profile";
 import { PROFILE_MESSAGES, type ProfileActionResult } from "@/lib/athletes/profile-schema";
 
+import type { GroupOption } from "@/lib/groups/options";
+
 import { AthleteProfileView } from "./athlete-profile";
+import { AthleteGroupForm, GROUP_SAVED } from "./group-form";
 import { ChangeEnrollmentForm } from "./profile-forms";
 import { InactivateForm, ReactivateForm, RetireForm } from "./status-forms";
 import { PROFILE_CONFLICT } from "./use-profile-form";
@@ -92,12 +95,29 @@ beforeEach(() => {
   cancelChange.mockImplementation(async () => ({ status: "saved" }));
 });
 
-function renderProfile(overrides: Partial<AthleteProfile> = {}, tab: "datos" | "plan" = "datos") {
+const group: GroupOption = {
+  id: "g1",
+  name: "Nivel 2 tarde",
+  disciplineId: "d1",
+  modality: "competitive",
+  level: 2,
+  slots: [
+    { weekday: 2, startsAt: "16:00", endsAt: "17:30" },
+    { weekday: 4, startsAt: "16:00", endsAt: "17:30" },
+  ],
+};
+
+function renderProfile(
+  overrides: Partial<AthleteProfile> = {},
+  tab: "datos" | "plan" = "datos",
+  groups: GroupOption[] = [],
+) {
   return render(
     <AthleteProfileView
       profile={{ ...profile, ...overrides }}
       name="Sofía Ramírez"
       tab={tab}
+      groups={groups}
       disciplines={[{ id: "d1", name: "Gimnasia artística" }]}
       updateDetails={noop}
       addEnrollment={noop}
@@ -375,5 +395,51 @@ describe("ChangeEnrollmentForm ('deportista cambiar nivel', S10 'Aplica desde')"
       expect(screen.getByLabelText("Modalidad")).toHaveAccessibleDescription(PROFILE_MESSAGES.enrollmentDuplicate),
     );
     expect(action).toHaveBeenCalledWith({ modality: "recreational", level: "", effectiveFrom: "2999-01-01" });
+  });
+});
+
+describe("Group of an athlete (ADR-0037 L59)", () => {
+  const ASSIGN = "/admin/deportistas/00000000-0000-4000-8000-0000000000bb/grupo?inscripcion=e1";
+
+  it("shows the designed Grupo row in Datos", () => {
+    renderProfile({}, "datos", [group]);
+    expect(screen.getByText("Nivel 2 tarde · Martes y jueves · 16:00")).toBeInTheDocument();
+  });
+
+  it("changes it from Plan y nivel, or assigns one when she has none", () => {
+    const { unmount } = renderProfile({}, "plan", [group]);
+    expect(screen.getByRole("link", { name: "Cambiar grupo de Nivel 2 · Gimnasia artística" })).toHaveAttribute(
+      "href",
+      ASSIGN,
+    );
+    unmount();
+    renderProfile({}, "plan", [{ ...group, level: 3 }]);
+    expect(screen.getByText("Sin grupo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Asignar grupo de Nivel 2 · Gimnasia artística" })).toHaveAttribute(
+      "href",
+      ASSIGN,
+    );
+  });
+
+  it("asks for a group, saves it and goes back to the profile", async () => {
+    const GROUP_ID = "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
+    const action = vi.fn(async (): Promise<ProfileActionResult> => ({ status: "saved" }));
+    render(
+      <AthleteGroupForm
+        athleteId={ID}
+        scope={{ disciplineId: "d1", modality: "competitive", level: 2 }}
+        groups={[{ ...group, id: GROUP_ID }]}
+        currentGroupId=""
+        action={action}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Guardar grupo" }));
+    expect(screen.getByLabelText("Grupo", { selector: "select" })).toHaveAccessibleDescription(/^Elige el grupo\./);
+    expect(action).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Grupo", { selector: "select" }), { target: { value: GROUP_ID } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar grupo" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith(GROUP_SAVED));
+    expect(action).toHaveBeenCalledExactlyOnceWith({ groupId: GROUP_ID });
+    expect(push).toHaveBeenCalledWith(`/admin/deportistas/${ID}?tab=plan`);
   });
 });

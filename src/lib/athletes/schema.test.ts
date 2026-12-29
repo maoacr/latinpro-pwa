@@ -21,6 +21,7 @@ function values(overrides: Partial<AthleteFormValues> = {}): AthleteFormValues {
     disciplineId: "",
     modality: "",
     level: "",
+    groupId: "",
     ...overrides,
   };
 }
@@ -46,7 +47,21 @@ describe("athlete create schema (S7; ADR-0006, ADR-0036)", () => {
       docNumber: "1023456789",
       isAdult: false,
       enrollments: [],
+      groupId: null,
     });
+  });
+
+  it("keeps the group only with a discipline, and refuses one that is not an id", () => {
+    const group = "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
+    const enrolled = { disciplineId: DISCIPLINE, modality: "recreational" };
+    const groupOf = (input: AthleteFormValues) => {
+      const result = parseAthleteForm(input);
+      return result.success ? result.data.groupId : undefined;
+    };
+    expect(groupOf(values({ ...enrolled, groupId: group }))).toBe(group);
+    expect(groupOf(values(enrolled))).toBeNull();
+    expect(groupOf(values({ groupId: group }))).toBeNull();
+    expect(errorsOf(values({ ...enrolled, groupId: "g2" }))).toEqual({ groupId: ATHLETE_MESSAGES.groupMismatch });
   });
 
   it("trims every text and keeps the optional second name and surname", () => {

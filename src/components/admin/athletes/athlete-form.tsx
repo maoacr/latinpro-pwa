@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Toaster } from "@/components/ui/sonner";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
 import type { DisciplineOption } from "@/lib/athletes/list";
+import type { GroupOption } from "@/lib/groups/options";
 import {
   ATHLETE_MESSAGES,
   type AthleteField,
@@ -30,6 +31,7 @@ import {
 import { generateUsername } from "@/lib/auth/username";
 
 import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
+import { GroupField } from "./group-field";
 import { Field, SUMMARY_TITLE, SelectControl } from "./form-parts";
 import {
   fieldLabel,
@@ -48,7 +50,8 @@ import {
  * "Admin · movil|tablet|escritorio · deportista crear" with the ADR overrides (S7):
  * no email fields; second surname optional; document type CC | TI; "Es adulta"
  * (default no, ADR-0021); enrollment = discipline (active only), modality and level
- * (required for competitive, ADR-0009) styled like the designed fields. Date of birth
+ * (required for competitive, ADR-0009) and its group (ADR-0037 L59) styled like the
+ * designed fields. Date of birth
  * and the guardian's contact data are not asked here (ADR-0021, ADR-0022).
  *
  * Errors show under each field (design rule) and, on submit, in a summary at the top
@@ -74,15 +77,17 @@ const INITIAL: AthleteFormValues = {
   disciplineId: "",
   modality: "",
   level: "",
+  groupId: "",
 };
 
-const FIELD_ORDER: AthleteField[] = [...IDENTITY_FIELD_ORDER, "disciplineId", "modality", "level"];
+const FIELD_ORDER: AthleteField[] = [...IDENTITY_FIELD_ORDER, "disciplineId", "modality", "level", "groupId"];
 
 const FIELD_LABEL: Partial<Record<AthleteField, string>> = {
   ...IDENTITY_FIELD_LABEL,
   disciplineId: "Disciplina",
   modality: "Modalidad",
   level: "Nivel",
+  groupId: "Grupo",
 };
 
 /** "deportista credencial": a minor's credentials go to her guardian (ADR-0006). */
@@ -95,9 +100,11 @@ const CREDENTIALS_COPY: CredentialsCopy = {
 
 export function AthleteForm({
   disciplines,
+  groups,
   action,
 }: {
   disciplines: DisciplineOption[];
+  groups: readonly GroupOption[];
   action: CreateAthleteAction;
 }) {
   const [values, setValues] = useState<AthleteFormValues>(INITIAL);
@@ -143,6 +150,7 @@ export function AthleteForm({
     setValues((current) => {
       const next = { ...current, [field]: value };
       if (field === "modality" && value !== "competitive") next.level = "";
+      if (field === "disciplineId" || field === "modality" || field === "level") next.groupId = "";
       return next;
     });
     if (errors[field as AthleteField]) {
@@ -208,6 +216,7 @@ export function AthleteForm({
   const describedBy = (field: AthleteField) => (errors[field] ? `${idOf(field)}-error` : undefined);
   const invalid = (field: AthleteField) => (errors[field] ? true : undefined);
   const competitive = values.modality === "competitive";
+  const scopeReady = values.disciplineId !== "" && (competitive ? values.level !== "" : values.modality !== "");
 
   return (
     <div className="flex flex-col gap-6">
@@ -328,6 +337,21 @@ export function AthleteForm({
                   ))}
                 </SelectControl>
               </Field>
+            ) : null}
+            {scopeReady ? (
+              <GroupField
+                id={idOf("groupId")}
+                groups={groups}
+                scope={{
+                  disciplineId: values.disciplineId,
+                  modality: values.modality,
+                  level: competitive ? Number(values.level) : null,
+                }}
+                value={values.groupId}
+                onChange={(groupId) => update("groupId", groupId)}
+                required={false}
+                error={errors.groupId}
+              />
             ) : null}
           </div>
         </section>

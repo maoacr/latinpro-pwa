@@ -31,7 +31,7 @@ async function EditGroupSection({ params }: { params: Params }) {
     listActiveDisciplines(supabase),
     listActiveCoaches(supabase),
     listGroups(supabase),
-    countGroupAthletes(supabase, group),
+    countGroupAthletes(supabase, group.id),
   ]);
 
   return (

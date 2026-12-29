@@ -14,6 +14,7 @@ import {
   parseDetailsForm,
   parseEnrollmentChange,
   parseEnrollmentForm,
+  parseGroupForm,
   parseInactivateForm,
   parseRetireForm,
   profileFieldErrors,
@@ -440,6 +441,30 @@ export function cancelScheduledLevelChange(
       }
     }
     return SAVED;
+  });
+}
+
+/**
+ * Puts the athlete in a group from today (ADR-0037 L59) through
+ * public.set_athlete_group() with the admin's own session: it checks that the group is
+ * of one of her enrollments, ends the previous one and is audited by trigger.
+ */
+export function setAthleteGroup(athleteId: string, values: unknown, clients: AthleteClients): Promise<Result> {
+  return guarded("set group", clients, athleteId, async () => {
+    const parsed = parseGroupForm(values);
+    if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
+    const { error } = await clients.session.rpc("set_athlete_group", {
+      p_athlete_id: athleteId,
+      p_group_id: parsed.data.groupId,
+    });
+    if (!error) return SAVED;
+    if (error.code === "42501") return FORBIDDEN;
+    // Deleted meanwhile, or of another level: either way she cannot be in it.
+    if (error.code === "P0002" || error.code === "23514") {
+      return { status: "invalid", fieldErrors: { groupId: ATHLETE_MESSAGES.groupMismatch } };
+    }
+    logError("set group", error);
+    return ERROR;
   });
 }
 

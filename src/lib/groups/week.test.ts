@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type Slot, bogotaWeekday, classesOn, isWeekday, slotsOverlap } from "./week";
+import { type Slot, bogotaWeekday, classesOn, isWeekday, scheduleLabel, slotsOverlap } from "./week";
 
 const slot = (weekday: Slot["weekday"], startsAt: string, endsAt: string): Slot => ({
   weekday,
@@ -53,5 +53,15 @@ describe("classesOn", () => {
       "18:00 C",
     ]);
     expect(classesOn(groups, 7)).toEqual([]);
+  });
+});
+
+describe("scheduleLabel", () => {
+  it("joins the days with the same start time, as the profile artboard writes it", () => {
+    expect(scheduleLabel([slot(4, "16:00", "17:30"), slot(2, "16:00", "17:30")])).toBe("Martes y jueves · 16:00");
+    expect(
+      scheduleLabel([slot(1, "16:00", "17:00"), slot(3, "16:00", "17:00"), slot(5, "16:00", "17:00"), slot(6, "09:00", "10:00")]),
+    ).toBe("Lunes, miércoles y viernes · 16:00, sábado · 09:00");
+    expect(scheduleLabel([])).toBe("");
   });
 });

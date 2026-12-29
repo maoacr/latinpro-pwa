@@ -100,24 +100,26 @@ export async function listActiveCoaches(client: Client): Promise<CoachOption[]> 
   return (data ?? []).map((row) => ({ id: row.id, name: fullName(row) }));
 }
 
-/**
- * Active athletes who see this group's classes: the ones enrolled in its discipline,
- * modality and level, which is how the database relates athletes and groups (ADR-0010).
- */
-export async function countGroupAthletes(
-  client: Client,
-  group: Pick<Group, "disciplineId" | "modality" | "level">,
-): Promise<number> {
-  const query = client
-    .from("enrollments")
-    .select("id, profiles!inner(status)", { count: "exact", head: true })
-    .eq("discipline_id", group.disciplineId)
-    .eq("modality", group.modality)
+/** Groups an athlete is in today, one per discipline and modality (ADR-0037 L59). */
+export async function listAthleteGroups(client: Client, athleteId: string): Promise<Group[]> {
+  const { data, error } = await client
+    .from("athlete_group_memberships")
+    .select(`groups(${COLUMNS})`)
+    .eq("athlete_id", athleteId)
+    .is("to_date", null);
+  if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
+  return (data ?? []).map((row) => toGroup(row.groups));
+}
+
+/** Active athletes who are in the group today. */
+export async function countGroupAthletes(client: Client, groupId: string): Promise<number> {
+  const { count, error } = await client
+    .from("athlete_group_memberships")
+    .select("id, profiles!athlete_group_memberships_athlete_id_fkey!inner(status)", { count: "exact", head: true })
+    .eq("group_id", groupId)
+    .is("to_date", null)
     .eq("profiles.status", "active");
-  const { count, error } = await (group.level === null
-    ? query.is("level", null)
-    : query.eq("level", group.level));
-  if (error) throw new Error(`enrollments: ${error.message}`);
+  if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
   return count ?? 0;
 }
 

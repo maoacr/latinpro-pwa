@@ -63,3 +63,15 @@ export function classesOn<G extends { name: string; slots: readonly Slot[] }>(
     .flatMap((group) => group.slots.filter((slot) => slot.weekday === weekday).map((slot) => ({ group, slot })))
     .sort((a, b) => compareSlots(a.slot, b.slot) || a.group.name.localeCompare(b.group.name, "es"));
 }
+
+const LIST = new Intl.ListFormat("es", { type: "conjunction" });
+
+/** "Martes y jueves · 16:00": days with the same start time together, in week order. */
+export function scheduleLabel(slots: readonly Slot[]): string {
+  const daysByStart = new Map<string, string[]>();
+  for (const slot of slots.toSorted(compareSlots)) {
+    daysByStart.set(slot.startsAt, [...(daysByStart.get(slot.startsAt) ?? []), weekdayName(slot.weekday).toLowerCase()]);
+  }
+  const text = [...daysByStart].map(([startsAt, days]) => `${LIST.format(days)} · ${startsAt}`).join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

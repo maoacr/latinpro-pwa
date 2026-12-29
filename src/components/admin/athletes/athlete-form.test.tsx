@@ -6,7 +6,10 @@ vi.mock("sonner", async (original) => ({ ...(await original<object>()), toast })
 
 import type { CreateAthleteAction } from "@/lib/athletes/schema";
 
+import type { GroupOption } from "@/lib/groups/options";
+
 import { AthleteForm, SERVER_ERROR } from "./athlete-form";
+import { NO_GROUPS_HINT, NO_GROUP_HINT } from "./group-field";
 
 // The Radix checkbox measures itself; jsdom has no ResizeObserver.
 globalThis.ResizeObserver ??= class {
@@ -17,8 +20,23 @@ globalThis.ResizeObserver ??= class {
 
 const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística" };
 
+const GROUPS: GroupOption[] = [
+  {
+    id: "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d",
+    name: "Nivel 2 tarde",
+    disciplineId: GYM.id,
+    modality: "competitive",
+    level: 2,
+    slots: [
+      { weekday: 2, startsAt: "16:00", endsAt: "17:30" },
+      { weekday: 4, startsAt: "16:00", endsAt: "17:30" },
+    ],
+  },
+  { id: "g3", name: "Nivel 3", disciplineId: GYM.id, modality: "competitive", level: 3, slots: [] },
+];
+
 function setup(action: CreateAthleteAction = vi.fn()) {
-  render(<AthleteForm disciplines={[GYM]} action={action} />);
+  render(<AthleteForm disciplines={[GYM]} groups={GROUPS} action={action} />);
   return action;
 }
 
@@ -117,6 +135,24 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it("offers the groups of the chosen level with their schedule, and forgets one of another level", () => {
+    setup();
+    fill("Disciplina", GYM.id);
+    fill("Modalidad", "competitive");
+    expect(screen.queryByLabelText("Grupo")).toBeNull();
+    fill("Nivel", "2");
+    expect(
+      within(field("Grupo")).getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Elige el grupo", "Nivel 2 tarde · Martes y jueves · 16:00"]);
+    expect(field("Grupo")).toHaveAccessibleDescription(NO_GROUP_HINT);
+    fill("Grupo", "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d");
+    expect(field("Grupo")).not.toHaveAccessibleDescription();
+    fill("Nivel", "3");
+    expect(field("Grupo")).toHaveValue("");
+    fill("Nivel", "4");
+    expect(field("Grupo")).toHaveAccessibleDescription(NO_GROUPS_HINT);
+  });
+
   it("sends the values and shows the credentials once on success", async () => {
     const action = vi.fn<CreateAthleteAction>(async () => ({
       status: "created",
@@ -128,6 +164,7 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     fill("Disciplina", GYM.id);
     fill("Modalidad", "competitive");
     fill("Nivel", "2");
+    fill("Grupo", "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d");
     await submit();
 
     expect(action).toHaveBeenCalledExactlyOnceWith({
@@ -141,6 +178,7 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
       disciplineId: GYM.id,
       modality: "competitive",
       level: "2",
+      groupId: "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d",
     });
     expect(screen.getByRole("heading", { name: "Deportista creada" })).toHaveFocus();
     expect(screen.getByText("sofiaramirez")).toBeInTheDocument();

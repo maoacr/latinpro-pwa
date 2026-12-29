@@ -16,6 +16,8 @@ import {
   type ProfileActionResult,
   STATUS_LABEL,
 } from "@/lib/athletes/profile-schema";
+import { type GroupOption, sameScope } from "@/lib/groups/options";
+import { scheduleLabel } from "@/lib/groups/week";
 import { MODALITY_LABEL } from "@/lib/athletes/schema";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
 
@@ -39,7 +41,7 @@ import {
  * name, status, level and discipline chips), tabs and the "Datos" rows. Only the tabs
  * whose data exists today are rendered: "Datos" and "Plan y nivel" (Pagos, Asistencia,
  * Salud, Documentos, Términos and Personalizados come with their modules). The
- * designed "Acudiente", "Grupo" and health rows are left out for the same reason.
+ * designed "Acudiente" and health rows are left out for the same reason.
  *
  * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
  * nivel" shows each enrollment's current level and the "Historial de nivel" (no
@@ -47,6 +49,9 @@ import {
  * "Programado".
  *
  * S11: each "Programado" entry offers "Cancelar cambio" with a confirmation.
+ *
+ * P5: "Datos" has the designed "Grupo" row and "Plan y nivel" assigns or changes the
+ * group of each enrollment (ADR-0037 L59).
  */
 
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
@@ -59,8 +64,14 @@ export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
 export const INACTIVATE_ROW_TEXT = "Desactiva el acceso hasta que la reactives";
 export const REACTIVATE_ROW_TEXT = "Se restablece el acceso";
 export const NO_ENROLLMENTS = "Sin disciplina asignada";
+export const NO_GROUP = "Sin grupo";
 export const SCHEDULED = "Programado";
 export const INITIAL_ENTRY = "Registro inicial";
+
+/** "Nivel 2 tarde · Martes y jueves · 16:00". */
+function groupText(group: GroupOption): string {
+  return [group.name, scheduleLabel(group.slots)].filter(Boolean).join(" · ");
+}
 
 function initials(profile: AthleteProfile) {
   return `${profile.firstName.charAt(0)}${profile.firstSurname.charAt(0)}`.toUpperCase();
@@ -186,9 +197,11 @@ function ActionRow({
 
 function DatosTab({
   profile,
+  groups,
   updateDetails,
 }: {
   profile: AthleteProfile;
+  groups: readonly GroupOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
 }) {
   const { status } = profile;
@@ -202,6 +215,9 @@ function DatosTab({
             value={`${DOC_TYPE_NAME[profile.docType]} · ${profile.docNumber}`}
           />
           <InfoRow label="Usuario" tag="Generado automáticamente" value={profile.username} />
+          {groups.map((group) => (
+            <InfoRow key={group.id} label="Grupo" tag="Cargado por el club" value={groupText(group)} />
+          ))}
           {status !== "active" ? (
             <InfoRow
               label={status === "retired" ? "Motivo del retiro" : "Motivo de la inactivación"}
@@ -308,13 +324,46 @@ function LevelHistory({
   );
 }
 
+/** The level of an enrollment and, under it, its group. */
+function EnrollmentRows({
+  profileId,
+  enrollment,
+  group,
+}: {
+  profileId: string;
+  enrollment: ProfileEnrollment;
+  group: GroupOption | undefined;
+}) {
+  const title = `${enrollmentTitle(enrollment)} · ${enrollment.discipline}`;
+  return (
+    <>
+      <ActionRow
+        title={title}
+        meta={MODALITY_LABEL[enrollment.modality]}
+        action={{ href: athleteActionPath(profileId, "nivel", enrollment.id), label: "Cambiar", hint: title }}
+      />
+      <ActionRow
+        title="Grupo"
+        meta={group ? groupText(group) : NO_GROUP}
+        action={{
+          href: athleteActionPath(profileId, "grupo", enrollment.id),
+          label: group ? "Cambiar" : "Asignar",
+          hint: `grupo de ${title}`,
+        }}
+      />
+    </>
+  );
+}
+
 function PlanTab({
   profile,
+  groups,
   disciplines,
   addEnrollment,
   cancelScheduledChange,
 }: {
   profile: AthleteProfile;
+  groups: readonly GroupOption[];
   disciplines: DisciplineOption[];
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
   cancelScheduledChange: CancelScheduled;
@@ -325,15 +374,11 @@ function PlanTab({
         {profile.enrollments.length ? (
           <ul className="m-0 list-none p-0">
             {profile.enrollments.map((enrollment) => (
-              <ActionRow
+              <EnrollmentRows
                 key={enrollment.id}
-                title={`${enrollmentTitle(enrollment)} · ${enrollment.discipline}`}
-                meta={MODALITY_LABEL[enrollment.modality]}
-                action={{
-                  href: athleteActionPath(profile.id, "nivel", enrollment.id),
-                  label: "Cambiar",
-                  hint: `${enrollmentTitle(enrollment)} · ${enrollment.discipline}`,
-                }}
+                profileId={profile.id}
+                enrollment={enrollment}
+                group={groups.find((group) => sameScope(group, enrollment))}
               />
             ))}
           </ul>
@@ -351,6 +396,7 @@ export function AthleteProfileView({
   profile,
   name,
   tab,
+  groups,
   disciplines,
   updateDetails,
   addEnrollment,
@@ -361,6 +407,8 @@ export function AthleteProfileView({
   profile: AthleteProfile;
   name: string;
   tab: ProfileTab;
+  /** Groups she is in today. */
+  groups: readonly GroupOption[];
   disciplines: DisciplineOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
@@ -376,12 +424,13 @@ export function AthleteProfileView({
       ) : tab === "plan" ? (
         <PlanTab
           profile={profile}
+          groups={groups}
           disciplines={disciplines}
           addEnrollment={addEnrollment}
           cancelScheduledChange={cancelScheduledChange}
         />
       ) : (
-        <DatosTab profile={profile} updateDetails={updateDetails} />
+        <DatosTab profile={profile} groups={groups} updateDetails={updateDetails} />
       )}
     </div>
   );

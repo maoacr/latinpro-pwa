@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { createAthleteAction } from "@/app/admin/deportistas/actions";
 import { AthleteForm } from "@/components/admin/athletes/athlete-form";
 import { listActiveDisciplines } from "@/lib/athletes/list";
+import { listGroups } from "@/lib/groups/groups";
+import { toGroupOption } from "@/lib/groups/options";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,8 +19,8 @@ async function NewAthleteForm() {
   // prerender (same as getCurrentAccount).
   await io();
   const supabase = await createClient();
-  const disciplines = await listActiveDisciplines(supabase);
-  return <AthleteForm disciplines={disciplines} action={createAthleteAction} />;
+  const [disciplines, groups] = await Promise.all([listActiveDisciplines(supabase), listGroups(supabase)]);
+  return <AthleteForm disciplines={disciplines} groups={groups.map(toGroupOption)} action={createAthleteAction} />;
 }
 
 /** "Admin · … · deportista crear" and, after saving, "deportista credencial" (S7). */

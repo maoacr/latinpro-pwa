@@ -8,6 +8,7 @@ import {
   logAccountError,
   provisionAccount,
 } from "@/lib/accounts/provision-account";
+import { type TrainingScope, sameScope } from "@/lib/groups/options";
 import type { Database } from "@/lib/supabase/database.types";
 
 import {
@@ -22,9 +23,11 @@ import {
  *
  * 1. The caller must be an active admin: session user (SSR client) + her own
  *    profiles row (RLS).
- * 2. Validate the input (same schema as the form) and that the discipline is active.
+ * 2. Validate the input (same schema as the form), that the discipline is active and
+ *    that the group, when given, is of that discipline, modality and level.
  * 3. `provisionAccount` creates the account (role athlete, is_minor = !isAdult) with
- *    its enrollments and an `athlete.created` audit row, or nothing at all.
+ *    its enrollments, her group from today (ADR-0037 L59) and an `athlete.created` audit
+ *    row, or nothing at all.
  */
 
 type Client = SupabaseClient<Database>;
@@ -48,6 +51,17 @@ export async function disciplinesAreActive(admin: Client, ids: string[]): Promis
   return new Set((data ?? []).map((row) => row.id)).size === new Set(ids).size;
 }
 
+/** Whether the group exists and trains exactly that discipline, modality and level. */
+async function groupMatches(admin: Client, groupId: string, scope: TrainingScope): Promise<boolean> {
+  const { data, error } = await admin
+    .from("groups")
+    .select("discipline_id, modality, level")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data && sameScope({ disciplineId: data.discipline_id, modality: data.modality, level: data.level }, scope);
+}
+
 export async function createAthlete(
   values: unknown,
   { session, admin }: AthleteClients,
@@ -65,7 +79,7 @@ export async function createAthlete(
   if (!parsed.success) {
     return { status: "invalid", fieldErrors: athleteFieldErrors(parsed.error) };
   }
-  const { enrollments, isAdult, ...identity } = parsed.data;
+  const { enrollments, groupId, isAdult, ...identity } = parsed.data;
 
   try {
     const disciplineIds = enrollments.map((enrollment) => enrollment.disciplineId);
@@ -75,8 +89,11 @@ export async function createAthlete(
         fieldErrors: { disciplineId: ATHLETE_MESSAGES.disciplineInactive },
       };
     }
+    if (groupId && !(await groupMatches(admin, groupId, enrollments[0]))) {
+      return { status: "invalid", fieldErrors: { groupId: ATHLETE_MESSAGES.groupMismatch } };
+    }
   } catch (error) {
-    logAccountError(LOG_PREFIX, "disciplines", error, identity.docNumber);
+    logAccountError(LOG_PREFIX, "discipline and group", error, identity.docNumber);
     return ERROR;
   }
 
@@ -92,13 +109,17 @@ export async function createAthlete(
     identity,
     actorId,
     logPrefix: LOG_PREFIX,
-    audit: { action: "athlete.created", details: { enrollments: rows } },
+    audit: { action: "athlete.created", details: { enrollments: rows, ...(groupId ? { group_id: groupId } : {}) } },
     insertRelated: async (userId) => {
       if (!rows.length) return null;
       const { error } = await admin
         .from("enrollments")
         .insert(rows.map((row) => ({ athlete_id: userId, ...row })));
-      return error ? { context: "enrollments", error } : null;
+      if (error) return { context: "enrollments", error };
+      if (!groupId) return null;
+      // With the admin's own session: the function checks her role and records who did it.
+      const assigned = await session.rpc("set_athlete_group", { p_athlete_id: userId, p_group_id: groupId });
+      return assigned.error ? { context: "group", error: assigned.error } : null;
     },
   });
 }

@@ -13,6 +13,7 @@ import { confirmManualPaymentAction } from "@/app/admin/pagos/actions";
 import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
 import { type ProfileTab, athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
 import { loadProfilePayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
@@ -34,7 +35,10 @@ async function Profile({
   const { profile, supabase } = await loadProfile(params);
   const tabParam = firstParam((await searchParams).tab);
   const tab: ProfileTab = tabParam === "plan" || tabParam === "pagos" ? tabParam : "datos";
-  const disciplines = tab === "plan" ? await listActiveDisciplines(supabase) : [];
+  const [disciplines, groups] = await Promise.all([
+    tab === "plan" ? listActiveDisciplines(supabase) : [],
+    tab === "pagos" ? [] : listAthleteGroups(supabase, profile.id),
+  ]);
   let payments: React.ReactNode = null;
   if (tab === "pagos") {
     const [rows, settings] = await Promise.all([
@@ -56,6 +60,7 @@ async function Profile({
       profile={profile}
       name={athleteDisplayName(profile)}
       tab={tab}
+      groups={groups}
       disciplines={disciplines}
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}

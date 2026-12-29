@@ -23,6 +23,7 @@ import { type StatusReasonKind, isStatusReasonKind } from "./status-reasons";
  *   recreational, ADR-0009).
  * - Level change: modality + level and the "Aplica desde" date, past or future
  *   (S10, ADR-0036), never earlier than the athlete's registration date (S11).
+ * - Group: one of the enrollment's discipline, modality and level (ADR-0037 L59).
  * - Status: "Inactiva" and "Retirada" pick a reason from the list; "Otro" needs its
  *   free text (S10, ADR-0036); "Retirar" also needs the typed confirmation
  *   (destructive, ADR-0014/ADR-0033).
@@ -68,6 +69,7 @@ export type DetailsFormValues = {
 export type EnrollmentFormValues = { disciplineId: string; modality: string; level: string };
 export type EnrollmentChangeValues = { modality: string; level: string; effectiveFrom: string };
 export type InactivateFormValues = { reasonKind: string; reasonText: string };
+export type GroupFormValues = { groupId: string };
 export type RetireFormValues = { reasonKind: string; reasonText: string; confirmation: string };
 
 export type ProfileFieldErrors = Partial<Record<string, string>>;
@@ -136,6 +138,10 @@ const enrollmentChangeSchema = z
     }
   })
   .transform((value) => ({ ...modalityAndLevel.parse(value), effectiveFrom: value.effectiveFrom }));
+
+const groupSchema = z.object({
+  groupId: z.string({ error: ATHLETE_MESSAGES.groupRequired }).regex(UUID, { error: ATHLETE_MESSAGES.groupRequired }),
+});
 
 const text = z.string().optional().default("");
 
@@ -214,6 +220,10 @@ export function parseEnrollmentChange(values: unknown, registeredOn?: string) {
       }
     })
     .safeParse(values);
+}
+
+export function parseGroupForm(values: unknown) {
+  return groupSchema.safeParse(values);
 }
 
 export function parseInactivateForm(values: unknown) {
