@@ -555,6 +555,9 @@ isOneToOne: false
 "bogota_month":
 { Args: { "p_at": string }; Returns: string
                            },
+"cancel_plan_change":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "cancel_scheduled_level_change":
 { Args: { "p_entry_id": string }; Returns: undefined
                            },
@@ -655,6 +658,34 @@ isOneToOne: false
       } },
 "create_manual_first_month_charge":
 { Args: { "p_amount_cop": number,"p_athlete_id": string,"p_classes_included": number,"p_group_id"?: string,"p_note"?: string,"p_period": string }; Returns: {
+              "athlete_id": string,
+"classes_included": number | null,
+"created_at": string,
+"created_by": string | null,
+"group_id": string | null,
+"id": string,
+"kind": Database["public"]['Enums']["charge_kind"],
+"note": string | null,
+"package_classes_per_month": number | null,
+"package_id": string | null,
+"package_name": string | null,
+"package_price_cop": number | null,
+"period": string,
+"personalized_amount_cop": number,
+"personalized_qty": number,
+"personalized_tier_id": string | null,
+"personalized_unit_price_cop": number | null,
+"plan_selection_id": string | null,
+"total_cop": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "monthly_charges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_manual_first_month_charge_at":
+{ Args: { "p_amount_cop": number,"p_at": string,"p_athlete_id": string,"p_classes_included": number,"p_group_id": string,"p_note": string,"p_period": string }; Returns: {
               "athlete_id": string,
 "classes_included": number | null,
 "created_at": string,

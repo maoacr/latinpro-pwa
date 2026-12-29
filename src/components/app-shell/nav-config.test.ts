@@ -52,7 +52,10 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/paquetes",
     ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
-    expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual(["/deportista"]);
+    expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
+      "/deportista",
+      "/deportista/plan",
+    ]);
   });
 });
 

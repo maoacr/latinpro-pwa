@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { type SessionState, resolveAccess } from "./access";
 
-/** Active user who finished the onboarding (consents current, personal data done). */
+/** Active user who finished the onboarding (consents current, personal data done, plan chosen). */
 function user(
   role: "admin" | "coach" | "athlete",
-  onboarding: { consentsOk: boolean; personalDataDone: boolean } = {
+  onboarding: { consentsOk: boolean; personalDataDone: boolean; planPending?: boolean } = {
     consentsOk: true,
     personalDataDone: true,
   },
 ): Extract<SessionState, { kind: "user" }> {
-  return { kind: "user", role, active: true, ...onboarding };
+  return { kind: "user", role, active: true, planPending: false, ...onboarding };
 }
 
 describe("resolveAccess (S4 route protection)", () => {
@@ -175,6 +175,60 @@ describe("resolveAccess (S9 first-login gate)", () => {
         session: { ...user("athlete", noConsents), active: false },
       }),
     ).toEqual({ action: "redirect", to: "/login", signOut: true });
+  });
+
+  it("sends an athlete with her data but without a plan to the plan step, from any private route or /login", () => {
+    const noPlan = { consentsOk: true, personalDataDone: true, planPending: true };
+    for (const pathname of [
+      "/deportista",
+      "/deportista/plan",
+      "/login",
+      "/bienvenida",
+      "/bienvenida/terminos",
+      "/bienvenida/datos",
+      "/admin",
+    ]) {
+      expect(resolveAccess({ pathname, session: user("athlete", noPlan) })).toEqual({
+        action: "redirect",
+        to: "/bienvenida/plan",
+      });
+    }
+    expect(resolveAccess({ pathname: "/bienvenida/plan", session: user("athlete", noPlan) })).toEqual({
+      action: "allow",
+    });
+  });
+
+  it("asks for the plan only after the consents and the personal data", () => {
+    expect(
+      resolveAccess({
+        pathname: "/bienvenida/plan",
+        session: user("athlete", { consentsOk: false, personalDataDone: false, planPending: true }),
+      }),
+    ).toEqual({ action: "redirect", to: "/bienvenida/terminos" });
+    expect(
+      resolveAccess({
+        pathname: "/bienvenida/plan",
+        session: user("athlete", { consentsOk: true, personalDataDone: false, planPending: true }),
+      }),
+    ).toEqual({ action: "redirect", to: "/bienvenida/datos" });
+  });
+
+  it("sends an athlete with a plan (or nothing to choose) away from the plan step", () => {
+    expect(resolveAccess({ pathname: "/bienvenida/plan", session: user("athlete") })).toEqual({
+      action: "redirect",
+      to: "/deportista",
+    });
+  });
+
+  it("does not ask coaches and admins for a plan", () => {
+    const noPlan = { consentsOk: true, personalDataDone: false, planPending: true };
+    expect(resolveAccess({ pathname: "/entrenador", session: user("coach", noPlan) })).toEqual({
+      action: "allow",
+    });
+    expect(resolveAccess({ pathname: "/bienvenida/plan", session: user("admin", noPlan) })).toEqual({
+      action: "redirect",
+      to: "/admin",
+    });
   });
 
   it("leaves public pages alone during the onboarding", () => {

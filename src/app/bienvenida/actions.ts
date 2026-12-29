@@ -17,6 +17,8 @@ import {
   parseStep,
 } from "@/lib/onboarding/schema";
 import { fetchOnboardingState } from "@/lib/onboarding/state";
+import { choosePlan } from "@/lib/plans/data";
+import { type PlanResult, parsePlanChoice } from "@/lib/plans/plan-choice";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -103,6 +105,28 @@ export async function saveDataStepAction(step: unknown, values: unknown): Promis
     logError(`saveDataStep ${step}`, error);
     return { status: "error" };
   }
+}
+
+/**
+ * "Elige tu plan" · "Continuar" (S2, ADR-0013): saves the athlete's first plan through
+ * choose_plan() (current month when chosen on days 1..payment_due_end_day, else next
+ * month) and goes on.
+ */
+export async function choosePlanAction(values: unknown): Promise<PlanResult> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    const parsed = parsePlanChoice(values);
+    if (!parsed.success) return { status: "invalid" };
+    const result = await choosePlan(session.supabase, parsed.data);
+    if (result.status !== "saved") return result;
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("choosePlan", error);
+    return { status: "error" };
+  }
+  redirect(destination);
 }
 
 /** "Confirmar datos": completes the personal data and goes to the role home. */

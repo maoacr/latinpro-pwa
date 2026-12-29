@@ -1,0 +1,274 @@
+"use client";
+
+import { cn } from "cn";
+import { Loader2Icon, MinusIcon, PlusIcon, SquareCheckIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
+
+import type { PersonalizedTier } from "@/lib/payments/pricing";
+import {
+  NO_AMOUNT,
+  PERSONALIZED_MAX,
+  PERSONALIZED_MIN,
+  type PlanChoiceValues,
+  type PlanOption,
+  type PlanResult,
+  formatCop,
+  levelLabel,
+  monthTotalCop,
+} from "@/lib/plans/plan-choice";
+
+import { card, errorCard, errorTitle, fieldError, pageLead, pageTitle, primaryButton, secondaryButton } from "../onboarding/styles";
+import {
+  buttonRow,
+  glassRow,
+  indicatorChosen,
+  indicatorIdle,
+  optionChosen,
+  optionIdle,
+  optionMeta,
+  optionRow,
+  optionTitle,
+  rowLabel,
+  stepButton,
+  stepValue,
+  switchThumb,
+  switchTrack,
+  totalAmount,
+  totalRow,
+} from "./styles";
+
+/*
+ * "Primer ingreso · movil|tablet|escritorio · elegir plan" (S2; ADR-0013, ADR-0037 L57):
+ * the packages RLS lets her see (active, of her enrollments' modality and level), each
+ * with its monthly price (the design's "pendiente de tarifas" placeholder); the
+ * "Plan personalizado" switch opens "Clases al mes"; "Total del mes" = package price +
+ * personalized price (tier of exactly that quantity, else unit price × quantity). No
+ * discipline choice (ADR-0036). Also used by "Mi plan" to change the plan.
+ */
+
+export const PLAN_REQUIRED = "Elige un paquete.";
+export const PLAN_SERVER_ERROR = "No pudimos guardar tu plan. Inténtalo de nuevo.";
+export const PLAN_UNAVAILABLE = "Ese paquete ya no está disponible. Elige otro.";
+
+export type PlanChooserProps = {
+  heading: "h1" | "h2";
+  lead: string;
+  packages: readonly PlanOption[];
+  unitPriceCop: number;
+  tiers: readonly PersonalizedTier[];
+  initial?: { packageId: string; personalizedQty: number } | null;
+  submitAction: (values: PlanChoiceValues) => Promise<PlanResult | undefined>;
+  /** "Atrás": disabled when there is no previous step (first login). */
+  onBack?: () => void;
+  onSaved?: () => void;
+};
+
+type Problem = "required" | "error" | "unavailable" | null;
+
+export function PlanChooser({
+  heading,
+  lead,
+  packages,
+  unitPriceCop,
+  tiers,
+  initial,
+  submitAction,
+  onBack,
+  onSaved,
+}: PlanChooserProps) {
+  const id = useId();
+  const groupRef = useRef<HTMLDivElement>(null);
+  const [packageId, setPackageId] = useState(initial?.packageId ?? "");
+  const [personalized, setPersonalized] = useState((initial?.personalizedQty ?? 0) > 0);
+  const [quantity, setQuantity] = useState(Math.max(initial?.personalizedQty ?? 0, PERSONALIZED_MIN));
+  const [problem, setProblem] = useState<Problem>(null);
+  const [pending, setPending] = useState(false);
+
+  const chosen = packages.find((option) => option.id === packageId) ?? null;
+  const total = monthTotalCop({
+    packagePriceCop: chosen?.priceCop ?? null,
+    personalized,
+    quantity,
+    unitPriceCop,
+    tiers,
+  });
+
+  async function submit() {
+    if (!chosen) {
+      setProblem("required");
+      groupRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+      return;
+    }
+    setProblem(null);
+    setPending(true);
+    try {
+      const result = await submitAction({ packageId: chosen.id, personalized, quantity });
+      if (!result || result.status === "saved") {
+        onSaved?.();
+        return;
+      }
+      setProblem(result.status === "unavailable" ? "unavailable" : "error");
+    } catch {
+      setProblem("error");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const Heading = heading;
+  const errorId = `${id}-error`;
+  const switchLabel = `${id}-switch`;
+  const switchHint = `${id}-switch-hint`;
+  const quantityLabel = `${id}-quantity`;
+
+  return (
+    <section aria-labelledby={`${id}-title`} className={card}>
+      <div>
+        <Heading id={`${id}-title`} className={pageTitle}>
+          Elige tu plan
+        </Heading>
+        <p className={pageLead}>{lead}</p>
+      </div>
+
+      {problem === "error" || problem === "unavailable" ? (
+        <div role="alert" className={cn(errorCard, "mt-6")}>
+          <p className={errorTitle}>{problem === "error" ? PLAN_SERVER_ERROR : PLAN_UNAVAILABLE}</p>
+        </div>
+      ) : null}
+
+      <div className="mt-6 flex flex-col gap-4">
+        <div
+          ref={groupRef}
+          role="radiogroup"
+          aria-label="Paquete"
+          aria-describedby={problem === "required" ? errorId : undefined}
+          aria-invalid={problem === "required" || undefined}
+          className="flex flex-col gap-4"
+        >
+          {packages.map((option) => {
+            const selected = option.id === packageId;
+            const nameId = `${id}-${option.id}-name`;
+            const metaId = `${id}-${option.id}-meta`;
+            return (
+              <label key={option.id} className={cn(optionRow, selected ? optionChosen : optionIdle)}>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span id={nameId} className={optionTitle}>
+                    {option.name}
+                  </span>
+                  <span id={metaId} className={optionMeta}>
+                    {`${formatCop(option.priceCop)} por mes · ${levelLabel(option.modality, option.level)}`}
+                  </span>
+                </span>
+                <input
+                  type="radio"
+                  name={`${id}-package`}
+                  value={option.id}
+                  checked={selected}
+                  onChange={() => {
+                    setPackageId(option.id);
+                    if (problem === "required") setProblem(null);
+                  }}
+                  aria-labelledby={nameId}
+                  aria-describedby={metaId}
+                  className="sr-only"
+                />
+                {selected ? (
+                  <span aria-hidden="true" className={indicatorChosen}>
+                    <SquareCheckIcon className="size-3.5" strokeWidth={2.5} />
+                  </span>
+                ) : (
+                  <span aria-hidden="true" className={indicatorIdle} />
+                )}
+              </label>
+            );
+          })}
+        </div>
+        {problem === "required" ? (
+          <p id={errorId} role="alert" className={fieldError}>
+            {PLAN_REQUIRED}
+          </p>
+        ) : null}
+
+        <div className={glassRow}>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span id={switchLabel} className={optionTitle}>
+              Plan personalizado
+            </span>
+            <span id={switchHint} className={optionMeta}>
+              Elige cuántas clases al mes
+            </span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={personalized}
+            aria-labelledby={switchLabel}
+            aria-describedby={switchHint}
+            onClick={() => setPersonalized((on) => !on)}
+            className={switchTrack}
+          >
+            <span aria-hidden="true" className={cn(switchThumb, personalized && "translate-x-5")} />
+          </button>
+        </div>
+
+        {personalized ? (
+          <div role="group" aria-labelledby={quantityLabel} className={glassRow}>
+            <p id={quantityLabel} className={rowLabel}>
+              Clases al mes
+            </p>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                aria-label="Quitar una clase"
+                disabled={quantity <= PERSONALIZED_MIN}
+                onClick={() => setQuantity((value) => Math.max(PERSONALIZED_MIN, value - 1))}
+                className={stepButton}
+              >
+                <MinusIcon aria-hidden="true" className="size-4.5" />
+              </button>
+              <span data-testid="plan-quantity" aria-live="polite" className={stepValue}>
+                {quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="Agregar una clase"
+                disabled={quantity >= PERSONALIZED_MAX}
+                onClick={() => setQuantity((value) => Math.min(PERSONALIZED_MAX, value + 1))}
+                className={stepButton}
+              >
+                <PlusIcon aria-hidden="true" className="size-4.5" />
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className={totalRow}>
+          <p className={rowLabel}>Total del mes</p>
+          <p data-testid="plan-total" aria-live="polite" className={totalAmount}>
+            {total === null ? NO_AMOUNT : formatCop(total)}
+          </p>
+        </div>
+      </div>
+
+      <div className={cn(buttonRow, "mt-6")}>
+        <button
+          type="button"
+          disabled={!onBack || pending}
+          onClick={onBack}
+          className={cn(secondaryButton, "w-full disabled:cursor-default md:w-auto")}
+        >
+          Atrás
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={submit}
+          className={cn(primaryButton, "w-full md:w-auto")}
+        >
+          {pending ? <Loader2Icon aria-hidden="true" className="size-5 animate-spin" /> : null}
+          Continuar
+        </button>
+      </div>
+    </section>
+  );
+}

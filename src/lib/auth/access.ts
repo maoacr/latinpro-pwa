@@ -1,5 +1,6 @@
 import {
   ONBOARDING_DATA_PATH,
+  ONBOARDING_PLAN_PATH,
   ONBOARDING_TERMS_PATH,
   isOnboardingPath,
 } from "@/lib/onboarding/paths";
@@ -14,7 +15,8 @@ import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeFo
  * - inactive/retired account (or no profile) -> signed out, private routes -> /login
  * - first-login gate (S9, ADR-0021, ADR-0022): without the current consents (every
  *   role) -> /bienvenida/terminos; athlete without completed personal data ->
- *   /bienvenida/datos; /bienvenida once done -> the user's home
+ *   /bienvenida/datos; athlete without a plan (S2, ADR-0013) -> /bienvenida/plan;
+ *   /bienvenida once done -> the user's home
  * - another role's area                     -> the user's own home
  * - /login while signed in                  -> the user's home
  *
@@ -32,6 +34,11 @@ export type SessionState =
       consentsOk: boolean;
       /** personal_data.completed_at is set (only required for athletes). */
       personalDataDone: boolean;
+      /**
+       * Athlete without any plan selection while active packages of her enrollments
+       * exist to choose from (S2); only athletes are asked.
+       */
+      planPending: boolean;
     };
 
 export type AccessDecision =
@@ -43,9 +50,12 @@ export function pendingOnboardingPath(session: {
   role: AppRole;
   consentsOk: boolean;
   personalDataDone: boolean;
+  planPending?: boolean;
 }): string | null {
   if (!session.consentsOk) return ONBOARDING_TERMS_PATH;
-  if (session.role === "athlete" && !session.personalDataDone) return ONBOARDING_DATA_PATH;
+  if (session.role !== "athlete") return null;
+  if (!session.personalDataDone) return ONBOARDING_DATA_PATH;
+  if (session.planPending) return ONBOARDING_PLAN_PATH;
   return null;
 }
 

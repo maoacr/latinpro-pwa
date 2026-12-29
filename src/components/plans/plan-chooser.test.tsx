@@ -1,0 +1,102 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { PLAN_REQUIRED, PLAN_SERVER_ERROR, PLAN_UNAVAILABLE, PlanChooser, type PlanChooserProps } from "./plan-chooser";
+
+const P8 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
+const P12 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f61";
+
+function setup(props: Partial<PlanChooserProps> = {}) {
+  const submitAction = vi.fn<PlanChooserProps["submitAction"]>().mockResolvedValue({ status: "saved" });
+  render(
+    <PlanChooser
+      heading="h1"
+      lead="Puedes cambiarlo el mes siguiente desde Mi plan."
+      packages={[
+        { id: P8, name: "Paquete de 8 clases", modality: "competitive", level: 2, priceCop: 180000 },
+        { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
+      ]}
+      unitPriceCop={45000}
+      tiers={[{ id: "t4", quantity: 4, priceCop: 160000, active: true }]}
+      submitAction={submitAction}
+      {...props}
+    />,
+  );
+  return { submitAction };
+}
+
+const total = () => screen.getByTestId("plan-total");
+
+describe("PlanChooser (Primer ingreso · elegir plan)", () => {
+  it("shows the designed heading, every package with its monthly price and level", () => {
+    setup();
+    expect(screen.getByRole("heading", { level: 1, name: "Elige tu plan" })).toBeInTheDocument();
+    expect(screen.getByText("Puedes cambiarlo el mes siguiente desde Mi plan.")).toBeInTheDocument();
+    const p8 = screen.getByRole("radio", { name: "Paquete de 8 clases" });
+    expect(p8).toHaveAccessibleDescription("$180.000 COP por mes · Nivel 2");
+    expect(p8).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /Paquete de 12 clases/ })).not.toBeChecked();
+    expect(total()).toHaveTextContent("$ — COP");
+  });
+
+  it("totals the package and the personalized classes (tier price for an exact quantity)", () => {
+    setup();
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(total()).toHaveTextContent("$180.000 COP");
+    expect(screen.queryByRole("button", { name: "Agregar una clase" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Plan personalizado" }));
+    expect(screen.getByRole("switch", { name: "Plan personalizado" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("plan-quantity")).toHaveTextContent("1");
+    expect(screen.getByRole("button", { name: "Quitar una clase" })).toBeDisabled();
+    expect(total()).toHaveTextContent("$225.000 COP");
+
+    fireEvent.click(screen.getByRole("button", { name: "Agregar una clase" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar una clase" }));
+    expect(total()).toHaveTextContent("$315.000 COP");
+    fireEvent.click(screen.getByRole("button", { name: "Agregar una clase" }));
+    expect(screen.getByTestId("plan-quantity")).toHaveTextContent("4");
+    expect(total()).toHaveTextContent("$340.000 COP");
+  });
+
+  it("sends the chosen package and quantity", async () => {
+    const { submitAction } = setup();
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 12 clases/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "Plan personalizado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar una clase" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(submitAction).toHaveBeenCalledWith({ packageId: P12, personalized: true, quantity: 2 });
+  });
+
+  it("asks for a package before sending", async () => {
+    const { submitAction } = setup();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(submitAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(PLAN_REQUIRED);
+    expect(screen.getByRole("radiogroup", { name: "Paquete" })).toHaveAccessibleDescription(PLAN_REQUIRED);
+  });
+
+  it("shows the server failures", async () => {
+    const { submitAction } = setup({ initial: { packageId: P8, personalizedQty: 0 } });
+    expect(screen.getByRole("radio", { name: /Paquete de 8 clases/ })).toBeChecked();
+    submitAction.mockResolvedValueOnce({ status: "error" });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(PLAN_SERVER_ERROR);
+    submitAction.mockResolvedValueOnce({ status: "unavailable" });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(PLAN_UNAVAILABLE);
+  });
+
+  it("keeps Atrás disabled without a previous step and calls it otherwise", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Atrás" })).toBeDisabled();
+  });
+
+  it("goes back when there is a previous step", () => {
+    const onBack = vi.fn();
+    setup({ onBack, heading: "h2" });
+    expect(screen.getByRole("heading", { level: 2, name: "Elige tu plan" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Atrás" }));
+    expect(onBack).toHaveBeenCalled();
+  });
+});
