@@ -8,8 +8,9 @@
  * - Env: loaded like Next.js does (`.env*` via @next/env); shell variables win.
  * - Guard: a remote target needs --project-ref and the configured URL must be that
  *   project (never run it with the production URL); a local Supabase needs nothing.
- * - Idempotent: packages are matched by name and athletes by username; existing ones
- *   are reused, never changed.
+ * - Idempotent: packages are matched by catalog slot (discipline, modality, level, size:
+ *   one active package each) and athletes by username; existing ones are reused, never
+ *   changed.
  * - Charges come from public.create_monthly_charges (the day-1 job) for this month: any
  *   other athlete of the project with a plan in force and no charge yet also gets hers.
  * - Passwords are the document numbers (ADR-0007); keys are never printed.
@@ -44,10 +45,21 @@ async function packageIds(client: SupabaseClient): Promise<Map<string, string>> 
   if (discipline.error) fail(`disciplines: ${discipline.error.code}`);
   const ids = new Map<string, string>();
   for (const pkg of DEMO_PACKAGES) {
-    const found = await client.from("packages").select("id").eq("name", pkg.name).maybeSingle();
+    // One active package per discipline, modality, level and size (packages_active_catalog_unique):
+    // reuse the one that already holds this slot, whatever its name.
+    let slot = client
+      .from("packages")
+      .select("id, name")
+      .eq("discipline_id", discipline.data.id)
+      .eq("modality", pkg.modality)
+      .eq("classes_per_month", pkg.classes)
+      .eq("active", true);
+    slot = pkg.level === null ? slot.is("level", null) : slot.eq("level", pkg.level);
+    const found = await slot.maybeSingle();
     if (found.error) fail(`packages: ${found.error.code}`);
     if (found.data) {
       ids.set(pkg.name, found.data.id);
+      if (found.data.name !== pkg.name) console.log(`  Paquete existente reutilizado: ${found.data.name}`);
       continue;
     }
     const created = await client
