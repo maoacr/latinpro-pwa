@@ -3,6 +3,7 @@ import { SearchIcon } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 
+import { SegmentedLinks } from "@/components/admin/segmented-links";
 import {
   ATHLETES_PATH,
   type AthleteFilters,
@@ -23,8 +24,6 @@ import {
   rowMeta,
   rowName,
   sectionCard,
-  segmentItem,
-  segmentTrack,
 } from "./styles";
 
 /*
@@ -50,29 +49,6 @@ export function athleteMeta(athlete: AthleteListItem) {
   return athlete.enrollments.length
     ? athlete.enrollments.map(enrollmentLabel).join(", ")
     : NO_ENROLLMENT;
-}
-
-function Segment({
-  label,
-  items,
-}: {
-  label: string;
-  items: Array<{ label: string; href: string; current: boolean }>;
-}) {
-  return (
-    <div role="group" aria-label={label} className={segmentTrack}>
-      {items.map((item) => (
-        <Link
-          key={item.label}
-          href={item.href}
-          aria-current={item.current ? "true" : undefined}
-          className={segmentItem(item.current)}
-        >
-          {item.label}
-        </Link>
-      ))}
-    </div>
-  );
 }
 
 export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
@@ -107,7 +83,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
       </Form>
 
       <div className="flex flex-col gap-2">
-        <Segment
+        <SegmentedLinks
           label="Estado"
           items={STATUSES.map((status) => ({
             label: STATUS_FILTER_LABEL[status],
@@ -115,7 +91,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
             current: filters.status === status,
           }))}
         />
-        <Segment
+        <SegmentedLinks
           label="Modalidad"
           items={[
             {
@@ -130,7 +106,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
             })),
           ]}
         />
-        <Segment
+        <SegmentedLinks
           label="Nivel"
           items={[
             {

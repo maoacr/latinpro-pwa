@@ -15,7 +15,7 @@ Admin screens that P5 (prorated first month, `payments.md` S5) needs, following 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
 | G1 | G1 | inline | see git log of feat/admin-coaches |
-| G2 | G2 | inline | — |
+| G2 | G2 | inline | see git log of feat/admin-groups |
 | G3 | G3 | inline | — |
 
 ## Design vs ADR
@@ -25,13 +25,23 @@ Admin screens that P5 (prorated first month, `payments.md` S5) needs, following 
 | entrenador alta | "Segundo apellido · Obligatorio" | Optional | ADR-0006 |
 | entrenadores | "Ver" on each row | Not shown | The profile has no artboard (ADR-0030) |
 | entrenadores | "Porras" | Only disciplines of real groups | ADR-0023 |
+| horarios, grupo nuevo | Rooms ("Sala principal", "Sala 2") | No rooms; the row shows level, coach and end time | ADR-0036 |
+| grupo nuevo | "Disciplina · Porras" | Active disciplines only | ADR-0008, ADR-0023 |
+| grupo nuevo | No modality or level | Both asked; level only for competitive | ADR-0009, ADR-0010 |
+| grupo nuevo | One day, start time only | One or more weekdays, each with start and end time | ADR-0010; `schedules.ends_at` is required |
+| horarios | Lun-Vie | Lun-Dom | ADR-0010 sets no closed days; `schedules.weekday` is 1-7 |
+| grupo nuevo | "Guardar grupo" disabled while something is missing | Always enabled, with the error summary | Brief (form rules), as in the other forms |
 
 ## Log
 
 - L1 — Owner (Dec 29): "De ahora en adelante tu estas a cargo del proyecto, como Softfware Engineer y Product owner, y Forware Deploy Engineer , arranquemos a trabajar."
 - L2 — G1: `createAthlete` was split so both roles share `src/lib/accounts/provision-account.ts` (username, Auth user, profile, rollback, audit) and `identity-schema.ts`; the athlete tests pass unchanged. Copy without artboard: credentials card "Entrenador creado", "Entrega el usuario y la contraseña a la entrenadora.", "Entrega las credenciales por un canal seguro.", "Volver a entrenadores"; duplicate "Ya existe una cuenta con este tipo y número de documento." (the document may be an athlete's); errors "No pudimos crear el entrenador. Inténtalo de nuevo." and "No tienes permiso para crear entrenadores."; status "Activo / Inactivo / Retirado" (the artboard genders it per person, which the system does not know).
+- L3 — G2: migration `20261230120000_groups_name_and_save.sql` (only applied to the local stack; the owner applies it to latin-dev and, once merged, to latin-prod before deploying). It adds `groups.name`, `save_group` and a fix found while testing the delete: `monthly_charges_frozen` refused the "on delete set null" of `group_id`, so a group with a first-month charge could never be deleted. Seven pgTAP inserts now pass a name.
+- L4 — G2: the number of athletes in "¿Borrar el grupo…?" counts active athletes enrolled in the group's discipline, modality and level, which is how RLS relates athletes and groups today. When P5 assigns a group to each athlete, `countGroupAthletes` should count memberships instead.
+- L5 — G2: copy without artboard: "Editar grupo", "Editar", "Borrar grupo" (opens the designed dialog), "Días", "Hora de fin", "Hasta las 17:30", "No hay clases este día.", the 0 and 1 athlete variants of the dialog, and the validation and error messages in `src/lib/groups/schema.ts`. With no active coach, "Nuevo grupo" shows the designed "Aún no hay entrenadores".
 
 ## Open questions (owner)
 
 - Deactivating a coach who still has groups: the artboard says "Tiene 2 grupos asignados. Quedarán sin entrenador.", but `groups.coach_id` is required (design review R2.4).
 - Coach profile: needs an artboard.
+- For P5: changing the discipline, modality or level of a group leaves its memberships as they are.

@@ -50,6 +50,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin",
       "/admin/deportistas",
       "/admin/pagos",
+      "/admin/horarios",
       "/admin/entrenadores",
       "/admin/paquetes",
       "/admin/configuracion",
@@ -77,6 +78,10 @@ describe("page titles of the athlete Pagos screens (S3)", () => {
     expect(subpageTitle("/admin/pagos/no-es-uuid")).toBeNull();
   });
 
+  it("titles the admin schedule as its artboard, not as the 'Horarios' item", () => {
+    expect(subpageTitle("/admin/horarios")).toBe("Grupos y horarios");
+  });
+
   it("leaves every other route to its navigation item", () => {
     expect(subpageTitle("/deportista/pagos")).toBeNull();
     expect(subpageTitle("/deportista/plan")).toBeNull();
@@ -98,6 +103,7 @@ describe("mobile bottom bar per role", () => {
       "/admin",
       "/admin/deportistas",
       "/admin/pagos",
+      "/admin/horarios",
       "/admin/mas",
     ]);
     expect(MORE_HREF).toBe("/admin/mas");
