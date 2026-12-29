@@ -59,15 +59,3 @@ export async function submitReceiptAction(values: SubmitReceiptInput): Promise<S
     }
   }
 }
-
-/** The submission never answered: remove her uploaded file if no payment references it. */
-export async function discardReceiptAction(value: string): Promise<void> {
-  try {
-    const session = await athleteSession({ redirectAway: false });
-    const parsed = path.safeParse(value);
-    if (!session || !parsed.success) return;
-    await discardUnlinkedReceipt(session.userId, parsed.data);
-  } catch (error) {
-    logError("discardReceipt", error);
-  }
-}

@@ -45,8 +45,6 @@ export type ReceiptUploadProps = {
   /** Bogotá date YYYY-MM-DD: the latest payment date she can give. */
   today: string;
   submitAction: (input: SubmitReceiptInput) => Promise<SubmitReceiptResult>;
-  /** Removes an uploaded file that no payment references (the submission never answered). */
-  discardAction?: (path: string) => Promise<void>;
   upload?: (path: string, file: Blob, type: string) => Promise<"ok" | "error">;
   compress?: (file: Blob) => Promise<Blob>;
   onSubmitted?: () => void;
@@ -100,7 +98,6 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
     }
     setSending(true);
     setError(null);
-    let uploaded: string | null = null;
     try {
       const isImage = file.type !== "application/pdf";
       const body = isImage ? await (props.compress ?? compressImage)(file) : file;
@@ -115,8 +112,9 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
         setError(RECEIPT_SUBMIT_ERROR);
         return;
       }
-      uploaded = path;
-      // On a "invalid" or "error" answer the server action already removed the file.
+      // On a "invalid" or "error" answer the server action removes the file. A submission
+      // that never answers may leave it: discarding from here could race the in-flight
+      // submission and delete a receipt the payment then references.
       const result = await props.submitAction({
         period: props.period,
         path,
@@ -135,9 +133,6 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
     } catch (caught) {
       console.error(`receipt: ${caught instanceof Error ? caught.name : "unknown error"}`);
       setError(RECEIPT_SUBMIT_ERROR);
-      // The submission never answered: ask the server to remove the file unless a payment
-      // already references it (best effort; a lost response after success keeps it).
-      if (uploaded && props.discardAction) await props.discardAction(uploaded).catch(() => undefined);
     } finally {
       setSending(false);
     }

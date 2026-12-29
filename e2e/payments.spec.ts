@@ -172,6 +172,12 @@ for (const [width, height] of [
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(holderKey);
       await expectNoAxeViolations(page, `bre-b-${width}`);
 
+      // No receipt yet, or a month that is not hers: the receipt route answers 404.
+      for (const month of [segment(), "1999-01", "historial"]) {
+        const missing = await page.request.get(`/deportista/pagos/${month}/recibo`, { maxRedirects: 0 });
+        expect(missing.status()).toBe(404);
+      }
+
       await page.getByRole("link", { name: "Subir comprobante" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Subir comprobante" })).toBeVisible();
       await expect(page.getByLabel(/Monto a pagar/)).toHaveValue(cop(180000));

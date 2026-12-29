@@ -18,7 +18,7 @@ import {
   timelineItem,
 } from "@/components/payments/styles";
 import { dateTime, dueDateLabel, paymentBadge, shortDate } from "@/lib/payments/athlete";
-import { type AthletePayment, loadPaymentEvents } from "@/lib/payments/athlete-data";
+import { type AthletePayment, loadPaymentEvents, receiptUrl } from "@/lib/payments/athlete-data";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
 import { whatsappUrl } from "@/lib/site";
 
@@ -47,8 +47,18 @@ function Timeline({ steps }: { steps: readonly Step[] }) {
   );
 }
 
-function Receipt({ payment, segment }: { payment: AthletePayment; segment: string }) {
+async function Receipt({
+  payment,
+  segment,
+  client,
+}: {
+  payment: AthletePayment;
+  segment: string;
+  client: Awaited<ReturnType<typeof loadMonth>>["supabase"];
+}) {
   if (!payment.receiptPath || payment.receiptDeleted) return null;
+  // The object can be gone (retention) or unsignable: show nothing rather than a dead link.
+  if (!(await receiptUrl(client, payment.receiptPath))) return null;
   // Signed when opened (./recibo), so the link never points to an expired token.
   const href = `/deportista/pagos/${segment}/recibo`;
   return (
@@ -128,7 +138,7 @@ async function Payment({ params }: { params: MonthParams }) {
         </h2>
         <Timeline steps={steps} />
       </section>
-      <Receipt payment={payment} segment={segment} />
+      <Receipt payment={payment} segment={segment} client={supabase} />
       {payment.status === "pending" && (
         <Link href={`/deportista/pagos/${segment}/bre-b`} className={cn(primaryButton, "mt-4")}>
           Pagar con Bre-B

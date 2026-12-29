@@ -21,7 +21,6 @@ function setup(props: Partial<ReceiptUploadProps> = {}) {
   const submitAction = vi.fn<ReceiptUploadProps["submitAction"]>().mockResolvedValue({ status: "submitted" });
   const compress = vi.fn<NonNullable<ReceiptUploadProps["compress"]>>(async () => new Blob(["webp"], { type: "image/webp" }));
   const onSubmitted = vi.fn();
-  const discardAction = vi.fn<NonNullable<ReceiptUploadProps["discardAction"]>>().mockResolvedValue(undefined);
   render(
     <ReceiptUpload
       userId="u1"
@@ -33,11 +32,10 @@ function setup(props: Partial<ReceiptUploadProps> = {}) {
       compress={compress}
       submitAction={submitAction}
       onSubmitted={onSubmitted}
-      discardAction={discardAction}
       {...props}
     />,
   );
-  return { upload, submitAction, compress, onSubmitted, discardAction };
+  return { upload, submitAction, compress, onSubmitted };
 }
 
 const fileOf = (name: string, type: string, size: number) => {
@@ -183,14 +181,10 @@ describe("ReceiptUpload (Deportista · movil · pagos subir comprobante)", () =>
     expect(screen.getByText(RECEIPT_INVALID)).toBeInTheDocument();
   });
 
-  it("asks the server to discard the uploaded file when the submission never answers", async () => {
-    const { upload, discardAction } = setup({
-      submitAction: vi.fn<ReceiptUploadProps["submitAction"]>().mockRejectedValue(new TypeError("Failed to fetch")),
-    });
+  it("shows an error when the submission never answers", async () => {
+    setup({ submitAction: vi.fn<ReceiptUploadProps["submitAction"]>().mockRejectedValue(new TypeError("Failed to fetch")) });
     choose(fileOf("c.pdf", "application/pdf", 1000));
     await send();
-    const [path] = upload.mock.calls[0];
-    expect(discardAction).toHaveBeenCalledWith(path);
     expect(screen.getByText(RECEIPT_SUBMIT_ERROR)).toBeInTheDocument();
   });
 });

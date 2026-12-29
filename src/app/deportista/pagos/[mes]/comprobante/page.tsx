@@ -7,7 +7,7 @@ import { pageLead } from "@/components/onboarding/styles";
 import { ReceiptUpload } from "@/components/payments/receipt-upload";
 import { bogotaToday } from "@/lib/payments/athlete";
 
-import { discardReceiptAction, submitReceiptAction } from "../../actions";
+import { submitReceiptAction } from "../../actions";
 import { type MonthParams, loadMonth } from "../load";
 
 export const metadata: Metadata = {
@@ -28,7 +28,6 @@ async function Upload({ params }: { params: MonthParams }) {
         maxBytes={settings.receiptMaxBytes}
         today={bogotaToday()}
         submitAction={submitReceiptAction}
-        discardAction={discardReceiptAction}
       />
     </>
   );
