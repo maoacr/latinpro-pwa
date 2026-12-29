@@ -27,14 +27,14 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
-    { label: "Pagos", icon: "card" },
+    { label: "Pagos", icon: "card", href: "/admin/pagos" },
     { label: "Horarios", icon: "calendar" },
     { label: "Entrenadores", icon: "user" },
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
     { label: "Personalizados", icon: "list" },
     { label: "Documentos", icon: "file" },
     { label: "Asistencia", icon: "check" },
-    { label: "Configuración", icon: "gear" },
+    { label: "Configuración", icon: "gear", href: "/admin/configuracion" },
   ],
   coach: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
@@ -67,7 +67,7 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
-    { label: "Pagos", icon: "card" },
+    { label: "Pagos", icon: "card", href: "/admin/pagos" },
     { label: "Horarios", icon: "calendar" },
     { label: MORE_LABEL, icon: "target", href: MORE_HREF },
   ],
@@ -104,6 +104,8 @@ export const SOON_LABEL = "Próximamente";
 
 const MONTH_NAME = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
 
+const ADMIN_PAYMENT = /^\/admin\/pagos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
 
 /**
@@ -112,6 +114,7 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
+  if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   const match = PAYMENT_MONTH.exec(pathname);
   if (!match) return null;

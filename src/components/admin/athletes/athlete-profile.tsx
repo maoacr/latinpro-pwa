@@ -52,6 +52,7 @@ import {
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "datos", label: "Datos" },
   { tab: "plan", label: "Plan y nivel" },
+  { tab: "pagos", label: "Pagos" },
 ];
 
 export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
@@ -354,7 +355,9 @@ export function AthleteProfileView({
   updateDetails,
   addEnrollment,
   cancelScheduledChange,
+  payments,
 }: {
+  payments?: React.ReactNode;
   profile: AthleteProfile;
   name: string;
   tab: ProfileTab;
@@ -368,7 +371,9 @@ export function AthleteProfileView({
       <h2 className={pageTitle}>Perfil</h2>
       <ProfileHeader profile={profile} name={name} />
       <ProfileTabs id={profile.id} current={tab} />
-      {tab === "plan" ? (
+      {tab === "pagos" ? (
+        payments
+      ) : tab === "plan" ? (
         <PlanTab
           profile={profile}
           disciplines={disciplines}

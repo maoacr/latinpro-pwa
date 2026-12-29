@@ -504,12 +504,14 @@ test.describe("mobile structure at 390px", () => {
       "Mi cuenta",
       "Cerrar sesión",
     ]);
+    const built: Record<string, string> = { Paquetes: "/admin/paquetes", "Configuración": "/admin/configuracion" };
     for (let index = 0; index < 7; index += 1) {
       const row = rows.nth(index).getByRole("link");
-      if ((await rows.nth(index).textContent())?.trim() === "Paquetes") {
-        // The only one of these screens that exists (S12); the rest are still designed
+      const href = built[(await rows.nth(index).textContent())?.trim() ?? ""];
+      if (href) {
+        // The screens of these rows that exist (S12, P4c); the rest are still designed
         // rows without a destination.
-        await expect(row).toHaveAttribute("href", "/admin/paquetes");
+        await expect(row).toHaveAttribute("href", href);
         await expect(row).not.toHaveAttribute("aria-disabled");
       } else {
         await expect(row).toHaveAttribute("aria-disabled", "true");

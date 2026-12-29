@@ -19,6 +19,8 @@ export async function createCharge(client: SupabaseClient, athleteId: string, pe
 
 export type StoredPayment = {
   status: string;
+  manual?: boolean;
+  manual_note?: string | null;
   receipt_path: string | null;
   receipt_mime_type: string | null;
   paid_on: string | null;
@@ -29,7 +31,7 @@ export type StoredPayment = {
 export async function paymentOf(client: SupabaseClient, paymentId: string): Promise<StoredPayment> {
   const { data, error } = await client
     .from("payments")
-    .select("status, receipt_path, receipt_mime_type, paid_on, transfer_reference, rejection_reason")
+    .select("status, receipt_path, receipt_mime_type, paid_on, transfer_reference, rejection_reason, manual, manual_note")
     .eq("id", paymentId)
     .single();
   if (error) throw new Error(`payments: ${error.message}`);
@@ -50,19 +52,43 @@ export async function removeReceipts(client: SupabaseClient, athleteIds: readonl
   }
 }
 
-/** reject_payment as the given admin (it checks the admin session). */
-export async function rejectPayment(admin: TestAccount, paymentId: string, reason: string) {
+/** A client signed in as the given account (anon key + password). */
+async function signedIn(account: TestAccount): Promise<SupabaseClient> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
-  const signedIn = await client.auth.signInWithPassword({
-    email: `${admin.username}@${INTERNAL_EMAIL_DOMAIN}`,
-    password: admin.password,
+  const result = await client.auth.signInWithPassword({
+    email: `${account.username}@${INTERNAL_EMAIL_DOMAIN}`,
+    password: account.password,
   });
-  if (signedIn.error) throw new Error(`admin sign-in: ${signedIn.error.message}`);
+  if (result.error) throw new Error(`sign-in ${account.username}: ${result.error.message}`);
+  return client;
+}
+
+/** reject_payment as the given admin (it checks the admin session). */
+export async function rejectPayment(admin: TestAccount, paymentId: string, reason: string) {
+  const client = await signedIn(admin);
   const { error } = await client.rpc("reject_payment", { p_payment_id: paymentId, p_reason: reason });
   if (error) throw new Error(`reject_payment: ${error.message}`);
   await client.auth.signOut();
+}
+
+/** The athlete uploads a PDF receipt and submits it with a reference, as the app does. */
+export async function submitReceiptAs(athlete: TestAccount, paymentId: string, reference: string): Promise<string> {
+  const client = await signedIn(athlete);
+  const path = `${athlete.id}/e2e-${Date.now()}.pdf`;
+  const pdf = new Blob(["%PDF-1.4\n%%EOF\n"], { type: "application/pdf" });
+  const uploaded = await client.storage.from("receipts").upload(path, pdf, { contentType: "application/pdf" });
+  if (uploaded.error) throw new Error(`receipts upload: ${uploaded.error.message}`);
+  const { error } = await client.rpc("submit_payment_receipt", {
+    p_payment_id: paymentId,
+    p_receipt_path: path,
+    p_paid_on: null,
+    p_transfer_reference: reference,
+  });
+  if (error) throw new Error(`submit_payment_receipt: ${error.message}`);
+  await client.auth.signOut();
+  return path;
 }
 
 /** Bre-B key with an account holder (L60); returns its id for cleanup. */
