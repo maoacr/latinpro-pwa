@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOTTOM_NAV_ITEMS, MORE_HREF, MORE_ITEMS, NAV_ITEMS } from "./nav-config";
+import { BOTTOM_NAV_ITEMS, MORE_HREF, MORE_ITEMS, NAV_ITEMS, subpageTitle } from "./nav-config";
 
 const labels = (items: readonly { label: string }[]) => items.map((item) => item.label);
 const icons = (items: readonly { label: string; icon: string }[]) =>
@@ -54,8 +54,25 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/deportista",
+      "/deportista/pagos",
       "/deportista/plan",
     ]);
+  });
+});
+
+describe("page titles of the athlete Pagos screens (S3)", () => {
+  it("titles each Pagos screen as its artboard", () => {
+    expect(subpageTitle("/deportista/pagos/historial")).toBe("Historial");
+    expect(subpageTitle("/deportista/pagos/2031-03")).toBe("Pago de marzo");
+    expect(subpageTitle("/deportista/pagos/2031-01/bre-b")).toBe("Pagar con Bre-B");
+    expect(subpageTitle("/deportista/pagos/2031-01/comprobante")).toBe("Subir comprobante");
+  });
+
+  it("leaves every other route to its navigation item", () => {
+    expect(subpageTitle("/deportista/pagos")).toBeNull();
+    expect(subpageTitle("/deportista/plan")).toBeNull();
+    expect(subpageTitle("/deportista/pagos/2031-13")).toBeNull();
+    expect(subpageTitle("/deportista/pagos/abc/bre-b")).toBeNull();
   });
 });
 

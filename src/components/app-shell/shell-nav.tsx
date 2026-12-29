@@ -13,6 +13,7 @@ import {
   NAV_ITEMS,
   type NavItem,
   SOON_LABEL,
+  subpageTitle,
 } from "./nav-config";
 import { shellFocus, shellGlass, shellSoftText } from "./shell-styles";
 
@@ -174,7 +175,7 @@ export function ShellTitle({ role }: { role: AppRole }) {
   );
   return (
     <h1 className="m-0 font-display text-[1.75rem] leading-[1.1] uppercase italic md:text-[2.25rem]">
-      {item?.label ?? NAV_ITEMS[role][0].label}
+      {subpageTitle(pathname) ?? item?.label ?? NAV_ITEMS[role][0].label}
     </h1>
   );
 }

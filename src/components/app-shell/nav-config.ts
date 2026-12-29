@@ -45,7 +45,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   athlete: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.athlete },
     { label: "Mis clases", icon: "calendar" },
-    { label: "Pagos", icon: "card" },
+    { label: "Pagos", icon: "card", href: "/deportista/pagos" },
     { label: "Mi plan", icon: "list", href: "/deportista/plan" },
     { label: "Torneos", icon: "trophy", soon: true },
   ],
@@ -101,3 +101,21 @@ export const MORE_ITEMS: readonly NavItem[] = (
 
 /** Label shown for items that are not available yet (ADR-0031). */
 export const SOON_LABEL = "Próximamente";
+
+const MONTH_NAME = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
+
+const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
+
+/**
+ * Title of a screen below a navigation item, when its artboard has its own (S3): the
+ * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante".
+ * Null keeps the navigation item's label.
+ */
+export function subpageTitle(pathname: string): string | null {
+  if (pathname === "/deportista/pagos/historial") return "Historial";
+  const match = PAYMENT_MONTH.exec(pathname);
+  if (!match) return null;
+  if (match[3] === "/bre-b") return "Pagar con Bre-B";
+  if (match[3] === "/comprobante") return "Subir comprobante";
+  return `Pago de ${MONTH_NAME.format(new Date(`${match[1]}-${match[2]}-01T00:00:00Z`))}`;
+}
