@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { normalizeNamePart } from "@/lib/auth/username";
+import {
+  IDENTITY_MESSAGES,
+  type IdentityFormValues,
+  firstErrors,
+  identityShape,
+} from "@/lib/accounts/identity-schema";
 
 /*
  * Create-athlete form (S7; ADR-0006, ADR-0009, ADR-0021, ADR-0036).
@@ -13,13 +18,13 @@ import { normalizeNamePart } from "@/lib/auth/username";
  * validation) and the server (the source of truth).
  */
 
-export const DOC_TYPES = ["CC", "TI"] as const;
-export type DocType = (typeof DOC_TYPES)[number];
-
-export const DOC_TYPE_LABEL: Record<DocType, string> = {
-  CC: "CC · Cédula de ciudadanía",
-  TI: "TI · Tarjeta de identidad",
-};
+export {
+  DOC_TYPES,
+  DOC_TYPE_LABEL,
+  type DocType,
+  optionalName,
+  requiredName,
+} from "@/lib/accounts/identity-schema";
 
 export const MODALITIES = ["competitive", "recreational"] as const;
 export type Modality = (typeof MODALITIES)[number];
@@ -32,15 +37,7 @@ export const MODALITY_LABEL: Record<Modality, string> = {
 export const LEVELS = [1, 2, 3, 4, 5] as const;
 
 export const ATHLETE_MESSAGES = {
-  firstNameRequired: "Escribe el primer nombre.",
-  firstSurnameRequired: "Escribe el primer apellido.",
-  nameLetters: "Escribe al menos una letra.",
-  nameTooLong: "Escribe máximo 60 caracteres.",
-  docTypeRequired: "Elige el tipo de documento.",
-  docNumberRequired: "Escribe el número de documento.",
-  docNumberDigits: "Escribe solo números, sin puntos ni espacios.",
-  docNumberTooShort: "Revisa el número: tiene menos dígitos de los requeridos.",
-  docNumberTooLong: "Revisa el número: tiene más dígitos de los permitidos.",
+  ...IDENTITY_MESSAGES,
   disciplineRequired: "Elige la disciplina.",
   disciplineInactive: "Elige una disciplina activa.",
   modalityRequired: "Elige la modalidad.",
@@ -49,13 +46,7 @@ export const ATHLETE_MESSAGES = {
 } as const;
 
 /** Raw values of the form (strings from the inputs, boolean from the checkbox). */
-export type AthleteFormValues = {
-  firstName: string;
-  secondName: string;
-  firstSurname: string;
-  secondSurname: string;
-  docType: string;
-  docNumber: string;
+export type AthleteFormValues = IdentityFormValues & {
   isAdult: boolean;
   disciplineId: string;
   modality: string;
@@ -65,44 +56,11 @@ export type AthleteFormValues = {
 export type AthleteField = keyof AthleteFormValues;
 export type AthleteFieldErrors = Partial<Record<AthleteField, string>>;
 
-const MAX_NAME = 60;
-
-/** Required name part: trimmed, 1-60 characters, at least one letter. */
-export function requiredName(requiredMessage: string) {
-  return z
-    .string({ error: requiredMessage })
-    .trim()
-    .min(1, { error: requiredMessage })
-    .max(MAX_NAME, { error: ATHLETE_MESSAGES.nameTooLong })
-    .refine((value) => normalizeNamePart(value) !== "", { error: ATHLETE_MESSAGES.nameLetters });
-}
-
-/** Optional name part: trimmed, up to 60 characters; empty becomes null. */
-export const optionalName = z
-  .string()
-  .trim()
-  .max(MAX_NAME, { error: ATHLETE_MESSAGES.nameTooLong })
-  .optional()
-  .transform((value) => (value ? value : null));
-
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const athleteSchema = z
   .object({
-    firstName: requiredName(ATHLETE_MESSAGES.firstNameRequired),
-    secondName: optionalName,
-    firstSurname: requiredName(ATHLETE_MESSAGES.firstSurnameRequired),
-    secondSurname: optionalName,
-    docType: z.enum(DOC_TYPES, { error: ATHLETE_MESSAGES.docTypeRequired }),
-    // Digits only, 6 to 15: it is also the password (ADR-0007) and Supabase Auth
-    // rejects passwords under 6 characters (same rule as scripts/bootstrap-admin).
-    docNumber: z
-      .string({ error: ATHLETE_MESSAGES.docNumberRequired })
-      .trim()
-      .min(1, { error: ATHLETE_MESSAGES.docNumberRequired })
-      .regex(/^\d+$/, { error: ATHLETE_MESSAGES.docNumberDigits })
-      .min(6, { error: ATHLETE_MESSAGES.docNumberTooShort })
-      .max(15, { error: ATHLETE_MESSAGES.docNumberTooLong }),
+    ...identityShape,
     isAdult: z.boolean().optional().default(false),
     disciplineId: z.string().trim().optional().default(""),
     modality: z.string().trim().optional().default(""),
@@ -166,10 +124,5 @@ export function parseAthleteForm(values: unknown) {
 
 /** First message per field, keyed by the form field name. */
 export function athleteFieldErrors(error: z.ZodError): AthleteFieldErrors {
-  const errors: AthleteFieldErrors = {};
-  for (const issue of error.issues) {
-    const field = issue.path[0] as AthleteField | undefined;
-    if (field && !errors[field]) errors[field] = issue.message;
-  }
-  return errors;
+  return firstErrors<AthleteField>(error);
 }
