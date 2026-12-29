@@ -30,7 +30,8 @@ import { useProfileForm } from "./use-profile-form";
  * - "Agregar modalidad" on "Plan y nivel" (one enrollment per discipline + modality);
  * - "Cambiar nivel" ("Admin · … · deportista cambiar nivel") with the designed
  *   "Aplica desde" date (past or future, S10): the change is recorded in the level
- *   history and is current from that date.
+ *   history and is current from that date. It cannot be earlier than the athlete's
+ *   registration date (S11).
  */
 
 export const DETAILS_SAVED = "Datos guardados";
@@ -281,10 +282,13 @@ const CHANGE_FIELDS = [
 export function ChangeEnrollmentForm({
   athleteId,
   current,
+  registeredOn,
   action,
 }: {
   athleteId: string;
   current: { modality: Modality; level: number | null };
+  /** Registration date (YYYY-MM-DD): "Aplica desde" is never earlier (S11). */
+  registeredOn?: string;
   action: (values: EnrollmentChangeValues) => Promise<ProfileActionResult>;
 }) {
   const router = useRouter();
@@ -297,7 +301,7 @@ export function ChangeEnrollmentForm({
   const form = useProfileForm<EnrollmentChangeValues>({
     baseId: useId(),
     fields: CHANGE_FIELDS,
-    parse: parseEnrollmentChange,
+    parse: (input) => parseEnrollmentChange(input, registeredOn),
     action,
     duplicateField: "modality",
     onSaved: () => {
@@ -378,6 +382,7 @@ export function ChangeEnrollmentForm({
             <input
               id={form.idOf("effectiveFrom")}
               type="date"
+              min={registeredOn}
               value={values.effectiveFrom}
               onChange={(event) => update("effectiveFrom", event.target.value)}
               aria-required="true"

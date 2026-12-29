@@ -3,6 +3,7 @@
 import { type AthleteClients, createAthlete } from "@/lib/athletes/create-athlete";
 import {
   addEnrollment,
+  cancelScheduledLevelChange,
   changeEnrollment,
   inactivateAthlete,
   reactivateAthlete,
@@ -70,6 +71,15 @@ export async function changeEnrollmentAction(
 ): Promise<ProfileActionResult> {
   const supabase = await clients("manageAthlete");
   return supabase ? changeEnrollment(athleteId, enrollmentId, values, supabase) : { status: "error" };
+}
+
+/** "Historial de nivel" → "Cancelar cambio" on a "Programado" entry (S11). */
+export async function cancelScheduledLevelChangeAction(
+  athleteId: string,
+  entryId: string,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? cancelScheduledLevelChange(athleteId, entryId, supabase) : { status: "error" };
 }
 
 /** "Pasar a Inactiva" (S8). */

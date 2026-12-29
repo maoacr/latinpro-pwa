@@ -133,10 +133,17 @@ export async function readLevelHistory(client: SupabaseClient, athleteId: string
 }
 
 /**
- * Moves the initial history entry of the athlete's enrollments back to `date`, as if
- * she had been enrolled then, so a backdated change after it becomes current.
+ * Moves the athlete's registration (profile created_at) and the initial history entry
+ * of her enrollments back to `date`, as if she had been registered and enrolled then,
+ * so a backdated change after it becomes current ("Aplica desde" is never earlier than
+ * the registration date, S11).
  */
 export async function backdateEnrollment(client: SupabaseClient, athleteId: string, date: string) {
+  const registered = await client
+    .from("profiles")
+    .update({ created_at: `${date}T12:00:00-05:00` })
+    .eq("id", athleteId);
+  if (registered.error) throw new Error(`profiles: ${registered.error.message}`);
   const enrollments = await client.from("enrollments").select("id").eq("athlete_id", athleteId);
   if (enrollments.error) throw new Error(`enrollments: ${enrollments.error.message}`);
   const ids = (enrollments.data ?? []).map((row) => row.id as string);
@@ -146,6 +153,39 @@ export async function backdateEnrollment(client: SupabaseClient, athleteId: stri
     .in("enrollment_id", ids)
     .is("created_by", null);
   if (error) throw new Error(`enrollment_level_history: ${error.message}`);
+}
+
+/** Scheduled ("Programado") level entry recorded by `adminId` (service role, S11). */
+export async function scheduleLevel(
+  client: SupabaseClient,
+  athleteId: string,
+  entry: { level: number; effectiveFrom: string; adminId: string },
+) {
+  const enrollment = await client
+    .from("enrollments")
+    .select("id")
+    .eq("athlete_id", athleteId)
+    .eq("modality", "competitive")
+    .single();
+  if (enrollment.error) throw new Error(`enrollments: ${enrollment.error.message}`);
+  const { error } = await client.from("enrollment_level_history").insert({
+    enrollment_id: enrollment.data.id,
+    modality: "competitive",
+    level: entry.level,
+    effective_from: entry.effectiveFrom,
+    created_by: entry.adminId,
+  });
+  if (error) throw new Error(`enrollment_level_history: ${error.message}`);
+}
+
+/** "15 de enero de 2020" for YYYY-MM-DD, as the profile writes dates. */
+export function spanishDate(isoDate: string): string {
+  return new Intl.DateTimeFormat("es-CO", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 /** Puts the athlete back to Activa without a reason (service role). */

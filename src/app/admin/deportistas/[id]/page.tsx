@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import {
   addEnrollmentAction,
+  cancelScheduledLevelChangeAction,
   updateAthleteDetailsAction,
 } from "@/app/admin/deportistas/actions";
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
@@ -35,6 +36,7 @@ async function Profile({
       disciplines={disciplines}
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}
+      cancelScheduledChange={cancelScheduledLevelChangeAction.bind(null, profile.id)}
     />
   );
 }

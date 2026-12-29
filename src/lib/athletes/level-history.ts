@@ -3,6 +3,8 @@
  * level/modality change with an "Aplica desde" date, past (backdating) or future
  * (scheduled). The current entry is the latest one effective on or before today in
  * America/Bogota (ADR-0011): the same rule as public.current_enrollment_level().
+ * S11: a daily job applies scheduled entries on their date, the effective date is never
+ * earlier than the registration date, and a scheduled entry can be cancelled.
  */
 
 const ZONE = "America/Bogota";
@@ -17,6 +19,14 @@ export function bogotaToday(now: Date = new Date()): string {
     month: "2-digit",
     day: "2-digit",
   }).format(now);
+}
+
+/**
+ * Registration date of an athlete (S11): the Bogotá day her profile was created.
+ * "Aplica desde" is never earlier (same rule as the database trigger).
+ */
+export function registrationDate(createdAt: string): string {
+  return bogotaToday(new Date(createdAt));
 }
 
 /** Newest first: effective date, then creation time, then id (database order). */

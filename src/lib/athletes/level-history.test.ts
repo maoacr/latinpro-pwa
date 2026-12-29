@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { bogotaToday, currentEntry, formatEffectiveDate, isScheduled, newestFirst } from "./level-history";
+import {
+  bogotaToday,
+  currentEntry,
+  formatEffectiveDate,
+  isScheduled,
+  newestFirst,
+  registrationDate,
+} from "./level-history";
 
 const entry = (id: string, effectiveFrom: string, createdAt = "2026-01-01T00:00:00Z") => ({
   id,
@@ -46,5 +53,13 @@ describe("level history (S10: current = latest entry effective on or before toda
     const entries = [entry("a", "2025-01-10"), entry("b", "2027-01-01"), entry("c", "2026-03-01")];
     expect(newestFirst(entries).map((item) => item.id)).toEqual(["b", "c", "a"]);
     expect(formatEffectiveDate("2020-01-15")).toBe("15 de enero de 2020");
+  });
+});
+
+describe("registration date (S11: 'Aplica desde' is never earlier)", () => {
+  it("is the America/Bogota day the profile was created", () => {
+    expect(registrationDate("2026-01-01T03:00:00Z")).toBe("2025-12-31");
+    expect(registrationDate("2026-01-01T05:00:00Z")).toBe("2026-01-01");
+    expect(registrationDate("2026-01-01T05:00:00+00:00")).toBe("2026-01-01");
   });
 });
