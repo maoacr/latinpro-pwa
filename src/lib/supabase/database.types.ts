@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"],"updated_at": string
+                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"level"?: number | null,"modality": Database["public"]['Enums']["modality"],"updated_at"?: string
+                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"level"?: number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"level"?: number | null,"modality"?: Database["public"]['Enums']["modality"],"updated_at"?: string
+                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"level"?: number | null,"modality"?: Database["public"]['Enums']["modality"],"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -806,6 +806,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_group":
+{ Args: { "p_coach_id": string,"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: string
+                           },
 "submit_payment_receipt":
 { Args: { "p_payment_id": string,"p_receipt_path": string }; Returns: {
               "athlete_id": string,

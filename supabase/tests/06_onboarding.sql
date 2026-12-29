@@ -42,8 +42,8 @@ cross join (values
 ) as v (athlete_id, modality, level)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (discipline_id, modality, level, coach_id)
-select d.id, v.modality::public.modality, v.level::smallint, v.coach_id::uuid
+insert into public.groups (name, discipline_id, modality, level, coach_id)
+select 'Grupo', d.id, v.modality::public.modality, v.level::smallint, v.coach_id::uuid
 from public.disciplines d
 cross join (values
   ('competitive', 3, '00000000-0000-0000-0000-0000000000c1'),

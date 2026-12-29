@@ -184,28 +184,28 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000b1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000b1' from fx$$,
   '23514', null, 'group: coach must have role coach'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000c3' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000c3' from fx$$,
   '23514', null, 'group: coach must be active'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', null, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', null, '00000000-0000-0000-0000-0000000000c1' from fx$$,
   '23514', null, 'group: competitive requires a level'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'recreational', 3, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'recreational', 3, '00000000-0000-0000-0000-0000000000c1' from fx$$,
   '23514', null, 'group: recreational must not have a level'
 );
 select lives_ok(
-  $$insert into public.groups (id, discipline_id, modality, level, coach_id)
-    select '00000000-0000-0000-0000-0000000000f1', gym, 'competitive', 1,
+  $$insert into public.groups (name, id, discipline_id, modality, level, coach_id)
+    select 'Grupo', '00000000-0000-0000-0000-0000000000f1', gym, 'competitive', 1,
            '00000000-0000-0000-0000-0000000000c1' from fx$$,
   'group: valid group accepted'
 );
