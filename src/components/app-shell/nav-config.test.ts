@@ -45,10 +45,11 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
     expect(torneos?.href).toBeUndefined();
   });
 
-  it("links Inicio to each role home and admin Deportistas to its list", () => {
+  it("links Inicio to each role home and admin Deportistas and Paquetes to their screens", () => {
     expect(NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/admin",
       "/admin/deportistas",
+      "/admin/paquetes",
     ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual(["/deportista"]);
@@ -82,8 +83,8 @@ describe("mobile bottom bar per role", () => {
       ["Configuración", "target"],
       ["Mi cuenta", "user"],
     ]);
-    // None of these screens exists yet: shown as designed, not links.
-    expect(MORE_ITEMS.filter((item) => item.href)).toEqual([]);
+    // Only the screens that exist are links; the rest are shown as designed.
+    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual(["Paquetes"]);
   });
 
   it("coach and athlete: the same items as their side rail", () => {

@@ -506,7 +506,14 @@ test.describe("mobile structure at 390px", () => {
     ]);
     for (let index = 0; index < 7; index += 1) {
       const row = rows.nth(index).getByRole("link");
-      await expect(row).toHaveAttribute("aria-disabled", "true");
+      if ((await rows.nth(index).textContent())?.trim() === "Paquetes") {
+        // The only one of these screens that exists (S12); the rest are still designed
+        // rows without a destination.
+        await expect(row).toHaveAttribute("href", "/admin/paquetes");
+        await expect(row).not.toHaveAttribute("aria-disabled");
+      } else {
+        await expect(row).toHaveAttribute("aria-disabled", "true");
+      }
       expect((await row.boundingBox())?.height).toBe(60);
       await expect(row).toHaveCSS("font-size", "16px");
     }

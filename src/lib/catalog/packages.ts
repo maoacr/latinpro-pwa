@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { callerIsActiveAdmin, disciplinesAreActive } from "@/lib/athletes/create-athlete";
+import { UUID } from "@/lib/athletes/schema";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { Modality, PackageInput } from "./packages-schema";
@@ -74,6 +75,10 @@ export async function listPackages(client: Client): Promise<PackageListItem[]> {
 }
 
 export async function getPackage(client: Client, id: string): Promise<PackageDetail | null> {
+  // An id that is not a uuid is a wrong address, not a database error (same as the
+  // athlete profile): the screen shows the designed 404.
+  if (!UUID.test(id)) return null;
+
   const { data, error } = await client.from("packages").select(COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`packages: ${error.message}`);
   return data ? toDetail(data as unknown as Row) : null;

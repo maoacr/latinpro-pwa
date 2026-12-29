@@ -72,7 +72,6 @@ describe("MoreList", () => {
     setup();
     for (const label of [
       "Entrenadores",
-      "Paquetes",
       "Personalizados",
       "Documentos",
       "Asistencia",
@@ -83,6 +82,13 @@ describe("MoreList", () => {
       expect(row).toHaveAttribute("aria-disabled", "true");
       expect(row).not.toHaveAttribute("href");
     }
+  });
+
+  it("'Paquetes' is a real link now that the screen exists (S12)", () => {
+    setup();
+    const row = screen.getByRole("link", { name: "Paquetes" });
+    expect(row).toHaveAttribute("href", "/admin/paquetes");
+    expect(row).not.toHaveAttribute("aria-disabled");
   });
 
   it("'Cerrar sesión' (danger color, no chevron) opens the designed confirmation", async () => {

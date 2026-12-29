@@ -148,3 +148,36 @@ export function duplicatePackageMessage(pkg: {
   const scope = pkg.level === null ? MODALITY_LABEL[pkg.modality] : `Nivel ${pkg.level}`;
   return `Ya existe un paquete de ${classes} para ${scope} en ${pkg.disciplineName}.`;
 }
+
+/** Routes of the admin package screens (S12). */
+export const PACKAGES_PATH = "/admin/paquetes";
+export const NEW_PACKAGE_PATH = `${PACKAGES_PATH}/nuevo`;
+export const packagePath = (id: string) => `${PACKAGES_PATH}/${id}`;
+
+/* Colombian pesos, no decimals (ADR-0011): "$180.000". */
+const PRICE_FORMAT = new Intl.NumberFormat("es-CO", {
+  style: "currency",
+  currency: "COP",
+  maximumFractionDigits: 0,
+});
+
+export function formatPriceCop(value: number): string {
+  // es-CO renders a non-breaking space after the symbol; the design writes "$180.000".
+  return PRICE_FORMAT.format(value).replace(/\s/g, "");
+}
+
+/** Designed row subtitle of "Admin · … · paquetes", with the ADR-0009 fields. */
+export function packageMeta(pkg: {
+  priceCop: number;
+  discipline: string;
+  modality: Modality;
+  level: number | null;
+}): string {
+  const parts = [
+    `${formatPriceCop(pkg.priceCop)} COP al mes`,
+    pkg.discipline,
+    MODALITY_LABEL[pkg.modality],
+  ];
+  if (pkg.level !== null) parts.push(`Nivel ${pkg.level}`);
+  return parts.join(" · ");
+}

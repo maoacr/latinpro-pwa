@@ -4,7 +4,9 @@ import {
   PACKAGE_MESSAGES,
   type PackageFormValues,
   duplicatePackageMessage,
+  formatPriceCop,
   packageFieldErrors,
+  packageMeta,
   parsePackageForm,
 } from "./packages-schema";
 
@@ -124,5 +126,40 @@ describe("duplicatePackageMessage (S12)", () => {
         disciplineName: "Porras",
       }),
     ).toBe("Ya existe un paquete de 1 clase para Nivel 5 en Porras.");
+  });
+});
+
+describe("packageMeta (S12)", () => {
+  it("reads as the designed row: price, discipline, modality and level", () => {
+    expect(
+      packageMeta({
+        priceCop: 180000,
+        discipline: "Gimnasia artística",
+        modality: "competitive",
+        level: 2,
+      }),
+    ).toBe("$180.000 COP al mes · Gimnasia artística · Competitivo · Nivel 2");
+  });
+
+  it("names the modality alone when there is no level", () => {
+    expect(
+      packageMeta({
+        priceCop: 90000,
+        discipline: "Gimnasia artística",
+        modality: "recreational",
+        level: null,
+      }),
+    ).toBe("$90.000 COP al mes · Gimnasia artística · Recreativo");
+  });
+});
+
+describe("formatPriceCop (S12, ADR-0011)", () => {
+  it.each([
+    [180000, "$180.000"],
+    [45000, "$45.000"],
+    [1500000, "$1.500.000"],
+    [900, "$900"],
+  ])("writes %s with Colombian thousand separators", (value, expected) => {
+    expect(formatPriceCop(value)).toBe(expected);
   });
 });
