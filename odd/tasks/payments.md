@@ -14,7 +14,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| P1 | S1 | worker | — |
+| P1 | S1 | worker | eb882af |
 | P2 | S2 | worker | — |
 | P3 | S3 | worker | — |
 | P4 | S4 | worker | — |
