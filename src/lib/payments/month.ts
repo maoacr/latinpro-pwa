@@ -44,7 +44,11 @@ export function bogotaDay(now: Date = new Date()): number {
   return Number(day);
 }
 
-/** Last day of the month on which a first plan still applies to the current month (ADR-0037 L58). */
+/**
+ * Default last day of the month on which a first plan still applies to the current month
+ * (ADR-0037 L58). The real cutoff is the admin setting payment_due_end_day (ADR-0036);
+ * this is only its fallback when the setting is missing, as in public.choose_plan_at.
+ */
 export const FIRST_PLAN_LAST_DAY = 5;
 
 export type PlanChoiceTiming = {
@@ -56,16 +60,26 @@ export type PlanChoiceTiming = {
 
 /**
  * When an athlete's plan choice applies (same rule as public.choose_plan_at, ADR-0037 L58):
- * her first plan chosen on days 1-5 (Bogotá) of a month for which she has no charge
- * applies to that month and is charged right away; any other choice applies from next
- * month (first charge on day 1 of the next month).
+ * her first plan chosen on days 1 to payment_due_end_day (Bogotá; default 5) of a month
+ * for which she has no charge applies to that month and is charged right away; any other
+ * choice applies from next month (first charge on day 1 of the next month).
  */
 export function planChoiceTiming(
   now: Date,
-  { firstPlan, hasChargeThisMonth }: { firstPlan: boolean; hasChargeThisMonth: boolean },
+  {
+    firstPlan,
+    hasChargeThisMonth,
+    paymentDueEndDay,
+  }: {
+    firstPlan: boolean;
+    hasChargeThisMonth: boolean;
+    /** The setting payment_due_end_day; null/undefined falls back to FIRST_PLAN_LAST_DAY. */
+    paymentDueEndDay?: number | null;
+  },
 ): PlanChoiceTiming {
   const current = bogotaMonth(now);
-  if (firstPlan && !hasChargeThisMonth && bogotaDay(now) <= FIRST_PLAN_LAST_DAY) {
+  const lastDay = paymentDueEndDay ?? FIRST_PLAN_LAST_DAY;
+  if (firstPlan && !hasChargeThisMonth && bogotaDay(now) <= lastDay) {
     return { effectiveMonth: current, chargeNow: true };
   }
   return { effectiveMonth: addMonths(current, 1), chargeNow: false };

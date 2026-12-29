@@ -24,12 +24,14 @@
 --           credits are written only when the payment is confirmed (normal or manual), for
 --           the charge month; the admin may confirm manually from pending or to_confirm;
 --           file limits are settings (receipt_max_bytes 5 MB, document_max_bytes 10 MB).
--- ADR-0037 L58 (joining mid-month): an athlete's first plan chosen on days 1-5 (Bogotá) of
---           a month without a charge applies to that month and is charged right away; after
---           day 5 it applies from next month. For an athlete joining after day 5 the admin
---           creates a manual first-month charge (classes left, amount and group set by
---           hand, kind manual_prorated); from next month the normal day-1 flow applies.
---           athlete_group_memberships records the group she joins.
+-- ADR-0037 L58 (joining mid-month): an athlete's first plan chosen on days 1 to
+--           payment_due_end_day (Bogotá; setting, default 5, ADR-0036) of a month without a
+--           charge applies to that month and is charged right away; later it applies from
+--           next month. For an athlete joining after that day the admin creates a manual
+--           first-month charge for the current or next month (classes left, amount and a
+--           group matching one of her enrollments set by hand, kind manual_prorated); from
+--           next month the normal day-1 flow applies. athlete_group_memberships records
+--           the group she joins.
 --
 -- Writes to charges and payments go only through the SECURITY DEFINER functions below;
 -- clients only read (RLS: athlete own rows, admin all, coach none).
@@ -48,7 +50,7 @@ create type public.charge_kind as enum ('plan', 'manual_prorated');
 
 comment on type public.charge_kind is
   'Monthly charge origin: plan = from the plan in force with a frozen package snapshot; '
-  'manual_prorated = manual first-month charge of an athlete joining after day 5 (ADR-0037 L58), '
+  'manual_prorated = manual first-month charge of an athlete joining after payment_due_end_day (ADR-0037 L58), '
   'classes and amount set by the admin.';
 
 create type public.credit_entry_kind as enum ('purchased', 'scheduled', 'returned', 'absence_lost', 'expired');
@@ -149,9 +151,9 @@ grant execute on function public.plan_in_force(uuid, date) to authenticated, ser
 
 -- The athlete (her session) picks a package of her modality/level and a personalized
 -- quantity at the instant p_at (ADR-0037 L58):
---   * her first plan (no selection yet), chosen on days 1-5 (Bogotá) of a month for which
---     she has no charge, applies to that month and its charge (+ pending payment) is
---     created right away;
+--   * her first plan (no selection yet), chosen on days 1 to payment_due_end_day (Bogotá;
+--     the setting, default 5 when missing) of a month for which she has no charge,
+--     applies to that month and its charge (+ pending payment) is created right away;
 --   * any other choice applies from next month (first charge on day 1 of the next month)
 --     and replaces a choice already scheduled for next month.
 -- choose_plan() calls it with now(); it is not callable by clients (tests use it to pick
@@ -170,6 +172,7 @@ declare
   v_effective date;
   v_package public.packages;
   v_row public.plan_selections;
+  v_last_day integer;
 begin
   if public.current_app_role() is distinct from 'athlete' then
     raise exception 'choose_plan: only an active athlete can choose her plan' using errcode = '42501';
@@ -191,7 +194,9 @@ begin
   -- Same lock as create_manual_first_month_charge: the first-plan rule reads her charges.
   perform pg_advisory_xact_lock(hashtext('plan_selections:' || v_uid::text));
 
-  if extract(day from p_at at time zone 'America/Bogota') <= 5
+  select (s.value)::integer into v_last_day from public.settings s where s.key = 'payment_due_end_day';
+
+  if extract(day from p_at at time zone 'America/Bogota') <= coalesce(v_last_day, 5)
      and not exists (select 1 from public.plan_selections s where s.athlete_id = v_uid)
      and not exists (
        select 1 from public.monthly_charges c where c.athlete_id = v_uid and c.period = v_month
@@ -235,7 +240,8 @@ end;
 $$;
 
 comment on function public.choose_plan(uuid, integer) is
-  'Athlete chooses package + personalized quantity (ADR-0013): a first plan chosen on days 1-5 '
+  'Athlete chooses package + personalized quantity (ADR-0013): a first plan chosen on days 1 to '
+  'payment_due_end_day (setting, default 5) '
   'applies to the current month and is charged right away, any other choice applies from next '
   'month (ADR-0037 L57, L58). Audited through the plan_selections audit trigger.';
 
@@ -1210,22 +1216,30 @@ grant execute on function public.coach_leads_group(uuid) to authenticated, servi
 -- Manual first-month charge (ADR-0037 L58)
 -- ---------------------------------------------------------------------------
 
--- The admin creates the first-month charge of an athlete joining after day 5: classes left
--- in the month and amount written by hand (no package snapshot), optional note and group.
--- Creates the charge (kind manual_prorated), its pending payment with its creation event,
--- an audit entry and, with a group, her active membership from max(today, period). At most
--- one charge per athlete and month (create_monthly_charges skips her for that month).
+-- The admin creates the first-month charge of an athlete joining after payment_due_end_day:
+-- classes left in the month and amount written by hand (no package snapshot, no
+-- personalized credits), optional note and group, at the instant p_at. The period is the
+-- current or the next month (Bogotá); the athlete is active; the group matches the
+-- discipline, modality and level of one of her enrollments. Creates the charge (kind
+-- manual_prorated), its pending payment with its creation event, an audit entry and, with
+-- a group, her active membership from max(today, period). At most one charge per athlete
+-- and month (create_monthly_charges skips her for that month).
+-- create_manual_first_month_charge() calls it with now(); it is not callable by clients
+-- (tests use it to pick the month).
 --   42501  caller is not an active admin
 --   22023  period is not the first day of a month
---   23514  classes or amount not more than 0, not an athlete, or unknown group
+--   23514  period not the current or next month, classes or amount not more than 0, not an
+--          athlete, athlete not active, unknown group, or group matching none of her
+--          enrollments
 --   23505  the athlete already has a charge for the period
-create function public.create_manual_first_month_charge(
+create function public.create_manual_first_month_charge_at(
   p_athlete_id uuid,
   p_period date,
   p_classes_included integer,
   p_amount_cop integer,
-  p_note text default null,
-  p_group_id uuid default null
+  p_note text,
+  p_group_id uuid,
+  p_at timestamptz
 )
 returns public.monthly_charges
 language plpgsql
@@ -1235,6 +1249,9 @@ as $$
 declare
   v_uid uuid := (select auth.uid());
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_month date := public.bogota_month(p_at);
+  v_next_month date := (public.bogota_month(p_at) + interval '1 month')::date;
+  v_group public.groups;
   v_charge public.monthly_charges;
   v_payment public.payments;
 begin
@@ -1248,6 +1265,12 @@ begin
       using errcode = '22023';
   end if;
 
+  if p_period not in (v_month, v_next_month) then
+    raise exception 'create_manual_first_month_charge: period % must be the current month (%) or the next month (%)',
+      p_period, v_month, v_next_month
+      using errcode = '23514';
+  end if;
+
   if p_classes_included is null or p_classes_included < 1 then
     raise exception 'create_manual_first_month_charge: the number of classes must be more than 0'
       using errcode = '23514';
@@ -1259,8 +1282,29 @@ begin
 
   perform public.assert_profile_role(p_athlete_id, 'athlete', false, 'create_manual_first_month_charge');
 
-  if p_group_id is not null and not exists (select 1 from public.groups g where g.id = p_group_id) then
-    raise exception 'create_manual_first_month_charge: group % not found', p_group_id using errcode = '23514';
+  if not exists (select 1 from public.profiles p where p.id = p_athlete_id and p.status = 'active') then
+    raise exception 'create_manual_first_month_charge: athlete % is not active', p_athlete_id
+      using errcode = '23514';
+  end if;
+
+  if p_group_id is not null then
+    select g.* into v_group from public.groups g where g.id = p_group_id;
+
+    if v_group.id is null then
+      raise exception 'create_manual_first_month_charge: group % not found', p_group_id using errcode = '23514';
+    end if;
+
+    if not exists (
+      select 1 from public.enrollments e
+      where e.athlete_id = p_athlete_id
+        and e.discipline_id = v_group.discipline_id
+        and e.modality = v_group.modality
+        and e.level is not distinct from v_group.level
+    ) then
+      raise exception 'create_manual_first_month_charge: group % does not match the discipline, modality and level '
+        'of any enrollment of athlete %', p_group_id, p_athlete_id
+        using errcode = '23514';
+    end if;
   end if;
 
   -- Same lock as choose_plan_at, which may create her first-plan charge.
@@ -1303,7 +1347,7 @@ begin
     insert into public.athlete_group_memberships (athlete_id, group_id, from_date, created_by)
     values (
       p_athlete_id, p_group_id,
-      greatest((now() at time zone 'America/Bogota')::date, p_period),
+      greatest((p_at at time zone 'America/Bogota')::date, p_period),
       v_uid
     )
     on conflict (athlete_id, group_id) where to_date is null do nothing;
@@ -1313,9 +1357,37 @@ begin
 end;
 $$;
 
+comment on function public.create_manual_first_month_charge_at(uuid, date, integer, integer, text, uuid, timestamptz) is
+  'create_manual_first_month_charge at a given instant (current/next month rule). Internal: not callable by clients.';
+
+revoke all on function public.create_manual_first_month_charge_at(uuid, date, integer, integer, text, uuid, timestamptz)
+  from public, anon, authenticated;
+
+create function public.create_manual_first_month_charge(
+  p_athlete_id uuid,
+  p_period date,
+  p_classes_included integer,
+  p_amount_cop integer,
+  p_note text default null,
+  p_group_id uuid default null
+)
+returns public.monthly_charges
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return public.create_manual_first_month_charge_at(
+    p_athlete_id, p_period, p_classes_included, p_amount_cop, p_note, p_group_id, now()
+  );
+end;
+$$;
+
 comment on function public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid) is
-  'Admin: manual first-month charge of an athlete joining after day 5 (ADR-0037 L58): classes and '
-  'amount set by hand, optional note and group; pending payment, audited, one charge per month.';
+  'Admin: manual first-month charge of an athlete joining after payment_due_end_day (ADR-0037 L58) '
+  'for the current or next month (Bogotá): classes and amount set by hand, optional note, optional '
+  'group matching one of her enrollments; active athletes only; pending payment, audited, one '
+  'charge per month.';
 
 revoke all on function public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid)
   from public, anon;

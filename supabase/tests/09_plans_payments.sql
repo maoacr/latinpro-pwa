@@ -12,7 +12,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(175);
+select plan(182);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
@@ -22,6 +22,7 @@ select plan(175);
 --   W = inactive athlete, competitive level 3 ...b3
 --   X, Y, Z = new athletes (no plan yet), competitive level 3 ...b4, ...b5, ...b6
 --   C2 = coach ...c2    G1 = C's group ...f1    G2 = C2's group ...f2
+--   G3 = C's recreational group ...f3 (matches no enrollment of Z)
 --   P3 = competitive level 3 package ...d3     PR = recreational package ...d4
 --   T4 = active tier of 4 classes ...e4        T6 = inactive tier of 6 classes ...e6
 -- ---------------------------------------------------------------------------
@@ -80,6 +81,11 @@ cross join (values
   ('00000000-0000-0000-0000-0000000000f1'::uuid, '00000000-0000-0000-0000-0000000000c1'::uuid),
   ('00000000-0000-0000-0000-0000000000f2'::uuid, '00000000-0000-0000-0000-0000000000c2'::uuid)
 ) as g (id, coach_id)
+where d.name = 'Gimnasia artística';
+
+insert into public.groups (id, discipline_id, modality, level, coach_id)
+select '00000000-0000-0000-0000-0000000000f3', d.id, 'recreational', null, '00000000-0000-0000-0000-0000000000c1'
+from public.disciplines d
 where d.name = 'Gimnasia artística';
 
 insert into public.personalized_tiers (id, quantity, price_cop, active) values
@@ -166,8 +172,12 @@ select ok(
   not has_function_privilege('authenticated', 'public.choose_plan_at(uuid, integer, timestamptz)', 'execute')
   and not has_function_privilege('anon', 'public.choose_plan_at(uuid, integer, timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'public.create_plan_charge(uuid, date)', 'execute')
-  and not has_function_privilege('anon', 'public.create_plan_charge(uuid, date)', 'execute'),
-  'the internal choose_plan_at and create_plan_charge are not callable by clients'
+  and not has_function_privilege('anon', 'public.create_plan_charge(uuid, date)', 'execute')
+  and not has_function_privilege('authenticated',
+    'public.create_manual_first_month_charge_at(uuid, date, integer, integer, text, uuid, timestamptz)', 'execute')
+  and not has_function_privilege('anon',
+    'public.create_manual_first_month_charge_at(uuid, date, integer, integer, text, uuid, timestamptz)', 'execute'),
+  'the internal choose_plan_at, create_plan_charge and create_manual_first_month_charge_at are not callable by clients'
 );
 select results_eq(
   $$select schedule, command, active from cron.job where jobname = 'create-monthly-charges'$$,
@@ -880,71 +890,126 @@ select results_eq(
             '00000000-0000-0000-0000-0000000000b4'::uuid)$$,
   'X: her current-month charge (frozen prices) and pending payment are created right away'
 );
+-- The first-plan cutoff is the setting payment_due_end_day (ADR-0036), not a fixed day 5.
+update public.settings set value = '4' where key = 'payment_due_end_day';
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b5","role":"authenticated"}';
 select is(
-  (public.choose_plan_at('00000000-0000-0000-0000-0000000000d3', 0, '2031-05-06 05:10:00+00')).effective_month,
-  '2031-06-01'::date, 'Y: a first plan chosen on day 6 (00:10 Bogotá) applies from next month'
+  (public.choose_plan_at('00000000-0000-0000-0000-0000000000d3', 0, '2031-05-06 04:30:00+00')).effective_month,
+  '2031-06-01'::date, 'Y: with payment_due_end_day = 4, a first plan chosen on day 5 (23:30 Bogotá) applies from next month'
 );
+update public.settings set value = '5' where key = 'payment_due_end_day';
 select is_empty(
   $$select id from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b5'$$,
   'Y: no charge until day 1 of next month'
 );
 
+-- create_manual_first_month_charge_at is create_manual_first_month_charge at a given
+-- instant (owner only, like choose_plan_at): here May 10, 2031 at 12:00 Bogotá.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, 'Ingresó el 10', null)$$,
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', (select this_month from fx), 5, 90000, 'Ingresó el 10', null)$$,
   '42501', null, 'U: an athlete cannot create a manual charge'
 );
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, 'Ingresó el 10', null)$$,
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', (select this_month from fx), 5, 90000, 'Ingresó el 10', null)$$,
   '42501', null, 'C: a coach cannot create a manual charge'
 );
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-10', 5, 90000, null, null)$$,
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6',
+      ((select next_month from fx) + interval '1 month')::date, 5, 90000, null, null)$$,
+  '23514', null, 'A: the period cannot be after next month (Bogotá, now)'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6',
+      ((select this_month from fx) - interval '1 month')::date, 5, 90000, null, null)$$,
+  '23514', null, 'A: the period cannot be before the current month (Bogotá, now)'
+);
+reset role;
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-10', 5, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '22023', null, 'A: the period must be the first day of a month'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 0, 90000, null, null)$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-04-01', 5, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
+  '23514', 'create_manual_first_month_charge: period 2031-04-01 must be the current month (2031-05-01) or the next month (2031-06-01)',
+  'A: a past month is rejected'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-07-01', 5, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
+  '23514', 'create_manual_first_month_charge: period 2031-07-01 must be the current month (2031-05-01) or the next month (2031-06-01)',
+  'A: a month after next month is rejected'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-06-01', 5, 0, null, null,
+      '2031-05-10 12:00:00-05')$$,
+  '23514', 'create_manual_first_month_charge: the amount must be more than 0',
+  'A: next month is an allowed period (the call only fails on its amount)'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 0, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '23514', 'create_manual_first_month_charge: the number of classes must be more than 0',
   'A: the classes must be more than 0'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 0, null, null)$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 0, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '23514', 'create_manual_first_month_charge: the amount must be more than 0',
   'A: the amount must be more than 0'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000c1', '2031-05-01', 5, 90000, null, null)$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000c1', '2031-05-01', 5, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '23514', null, 'A: a manual charge is only for an athlete'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, null,
-      '00000000-0000-0000-0000-0000000000ff')$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b3', '2031-05-01', 5, 90000, null, null,
+      '2031-05-10 12:00:00-05')$$,
+  '23514', 'create_manual_first_month_charge: athlete 00000000-0000-0000-0000-0000000000b3 is not active',
+  'A: a manual charge is only for an active athlete'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, null,
+      '00000000-0000-0000-0000-0000000000ff', '2031-05-10 12:00:00-05')$$,
   '23514', 'create_manual_first_month_charge: group 00000000-0000-0000-0000-0000000000ff not found',
   'A: the group must exist'
 );
+select throws_ok(
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, null,
+      '00000000-0000-0000-0000-0000000000f3', '2031-05-10 12:00:00-05')$$,
+  '23514', 'create_manual_first_month_charge: group 00000000-0000-0000-0000-0000000000f3 does not match the discipline, '
+    'modality and level of any enrollment of athlete 00000000-0000-0000-0000-0000000000b6',
+  'A: the group must match one of the athlete''s enrollments'
+);
 select is_empty(
-  $$select id from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
-  'rejected manual charges leave no charge'
+  $$select id from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b6'
+       or (athlete_id = '00000000-0000-0000-0000-0000000000b3' and period = '2031-05-01')
+    union all
+    select id from public.athlete_group_memberships where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  'rejected manual charges leave no charge and no membership'
 );
 select lives_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000,
-      '  Ingresó el 10  ', '00000000-0000-0000-0000-0000000000f1')$$,
-  'A: creates Z''s manual first-month charge (5 classes, 90.000, group G1)'
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000,
+      '  Ingresó el 10  ', '00000000-0000-0000-0000-0000000000f1', '2031-05-10 12:00:00-05')$$,
+  'A: creates Z''s manual first-month charge for the current month (5 classes, 90.000, group G1)'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 3, 50000, null, null)$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 3, 50000, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '23505', 'create_manual_first_month_charge: athlete 00000000-0000-0000-0000-0000000000b6 already has a charge for 2031-05-01',
   'A: at most one charge per athlete and month'
 );
 select throws_ok(
-  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b4', '2031-05-01', 3, 50000, null, null)$$,
+  $$select public.create_manual_first_month_charge_at('00000000-0000-0000-0000-0000000000b4', '2031-05-01', 3, 50000, null, null,
+      '2031-05-10 12:00:00-05')$$,
   '23505', null, 'A: not even when the month already has a plan charge'
 );
-reset role;
 
 select results_eq(
   $$select kind::text, package_id, package_name, personalized_qty, classes_included, total_cop, note, group_id, created_by
@@ -971,9 +1036,9 @@ select results_eq(
 select results_eq(
   $$select group_id, from_date, to_date, created_by from public.athlete_group_memberships
     where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
-  $$values ('00000000-0000-0000-0000-0000000000f1'::uuid, '2031-05-01'::date, null::date,
+  $$values ('00000000-0000-0000-0000-0000000000f1'::uuid, '2031-05-10'::date, null::date,
             '00000000-0000-0000-0000-00000000000a'::uuid)$$,
-  'the manual charge adds Z to the chosen group'
+  'the manual charge adds Z to the chosen group from the day it was created'
 );
 select throws_ok(
   $$insert into public.monthly_charges (athlete_id, period, kind, package_id, package_name, package_classes_per_month,
