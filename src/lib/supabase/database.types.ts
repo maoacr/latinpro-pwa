@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"breb_keys": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"key": string,"label": string | null,"updated_at": string
+                    "account_holder": string | null,"active": boolean,"created_at": string,"id": string,"key": string,"label": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"key": string,"label"?: string | null,"updated_at"?: string
+                    "account_holder"?: string | null,"active"?: boolean,"created_at"?: string,"id"?: string,"key": string,"label"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"key"?: string,"label"?: string | null,"updated_at"?: string
+                    "account_holder"?: string | null,"active"?: boolean,"created_at"?: string,"id"?: string,"key"?: string,"label"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -361,14 +361,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "athlete_id": string,"charge_id": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"id": string,"manual": boolean,"manual_note": string | null,"receipt_checksum": string | null,"receipt_deleted_at": string | null,"receipt_expires_at": string | null,"receipt_mime_type": string | null,"receipt_path": string | null,"receipt_size_bytes": number | null,"rejection_reason": string | null,"status": Database["public"]['Enums']["payment_status"],"submitted_at": string | null,"updated_at": string,"payment_grant_purchased_credits": undefined | null
+                    "athlete_id": string,"charge_id": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"id": string,"manual": boolean,"manual_note": string | null,"paid_on": string | null,"receipt_checksum": string | null,"receipt_deleted_at": string | null,"receipt_expires_at": string | null,"receipt_mime_type": string | null,"receipt_path": string | null,"receipt_size_bytes": number | null,"rejection_reason": string | null,"status": Database["public"]['Enums']["payment_status"],"submitted_at": string | null,"transfer_reference": string | null,"updated_at": string,"payment_grant_purchased_credits": undefined | null
                   }
                   ComputedFields: "payment_grant_purchased_credits"
                   Insert: {
-                    "athlete_id": string,"charge_id": string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"id"?: string,"manual"?: boolean,"manual_note"?: string | null,"receipt_checksum"?: string | null,"receipt_deleted_at"?: string | null,"receipt_expires_at"?: string | null,"receipt_mime_type"?: string | null,"receipt_path"?: string | null,"receipt_size_bytes"?: number | null,"rejection_reason"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"submitted_at"?: string | null,"updated_at"?: string
+                    "athlete_id": string,"charge_id": string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"id"?: string,"manual"?: boolean,"manual_note"?: string | null,"paid_on"?: string | null,"receipt_checksum"?: string | null,"receipt_deleted_at"?: string | null,"receipt_expires_at"?: string | null,"receipt_mime_type"?: string | null,"receipt_path"?: string | null,"receipt_size_bytes"?: number | null,"rejection_reason"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"submitted_at"?: string | null,"transfer_reference"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "athlete_id"?: string,"charge_id"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"id"?: string,"manual"?: boolean,"manual_note"?: string | null,"receipt_checksum"?: string | null,"receipt_deleted_at"?: string | null,"receipt_expires_at"?: string | null,"receipt_mime_type"?: string | null,"receipt_path"?: string | null,"receipt_size_bytes"?: number | null,"rejection_reason"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"submitted_at"?: string | null,"updated_at"?: string
+                    "athlete_id"?: string,"charge_id"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"id"?: string,"manual"?: boolean,"manual_note"?: string | null,"paid_on"?: string | null,"receipt_checksum"?: string | null,"receipt_deleted_at"?: string | null,"receipt_expires_at"?: string | null,"receipt_mime_type"?: string | null,"receipt_path"?: string | null,"receipt_size_bytes"?: number | null,"rejection_reason"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"submitted_at"?: string | null,"transfer_reference"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -612,6 +612,7 @@ isOneToOne: false
 "id": string,
 "manual": boolean,
 "manual_note": string | null,
+"paid_on": string | null,
 "receipt_checksum": string | null,
 "receipt_deleted_at": string | null,
 "receipt_expires_at": string | null,
@@ -621,6 +622,7 @@ isOneToOne: false
 "rejection_reason": string | null,
 "status": Database["public"]['Enums']["payment_status"],
 "submitted_at": string | null,
+"transfer_reference": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -639,6 +641,7 @@ isOneToOne: false
 "id": string,
 "manual": boolean,
 "manual_note": string | null,
+"paid_on": string | null,
 "receipt_checksum": string | null,
 "receipt_deleted_at": string | null,
 "receipt_expires_at": string | null,
@@ -648,6 +651,7 @@ isOneToOne: false
 "rejection_reason": string | null,
 "status": Database["public"]['Enums']["payment_status"],
 "submitted_at": string | null,
+"transfer_reference": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -783,6 +787,7 @@ isOneToOne: false
 "id": string,
 "manual": boolean,
 "manual_note": string | null,
+"paid_on": string | null,
 "receipt_checksum": string | null,
 "receipt_deleted_at": string | null,
 "receipt_expires_at": string | null,
@@ -792,6 +797,7 @@ isOneToOne: false
 "rejection_reason": string | null,
 "status": Database["public"]['Enums']["payment_status"],
 "submitted_at": string | null,
+"transfer_reference": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -810,6 +816,7 @@ isOneToOne: false
 "id": string,
 "manual": boolean,
 "manual_note": string | null,
+"paid_on": string | null,
 "receipt_checksum": string | null,
 "receipt_deleted_at": string | null,
 "receipt_expires_at": string | null,
@@ -819,6 +826,35 @@ isOneToOne: false
 "rejection_reason": string | null,
 "status": Database["public"]['Enums']["payment_status"],
 "submitted_at": string | null,
+"transfer_reference": string | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "payments"
+        isOneToOne: true
+        isSetofReturn: false
+      } } |
+{ Args: { "p_paid_on": string,"p_payment_id": string,"p_receipt_path": string,"p_transfer_reference": string }; Returns: {
+              "athlete_id": string,
+"charge_id": string,
+"confirmed_at": string | null,
+"confirmed_by": string | null,
+"created_at": string,
+"id": string,
+"manual": boolean,
+"manual_note": string | null,
+"paid_on": string | null,
+"receipt_checksum": string | null,
+"receipt_deleted_at": string | null,
+"receipt_expires_at": string | null,
+"receipt_mime_type": string | null,
+"receipt_path": string | null,
+"receipt_size_bytes": number | null,
+"rejection_reason": string | null,
+"status": Database["public"]['Enums']["payment_status"],
+"submitted_at": string | null,
+"transfer_reference": string | null,
 "updated_at": string
             }
                           SetofOptions: {
