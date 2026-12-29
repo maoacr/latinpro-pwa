@@ -34,7 +34,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Personalizados", icon: "list" },
     { label: "Documentos", icon: "file" },
     { label: "Asistencia", icon: "check" },
-    { label: "Configuración", icon: "gear" },
+    { label: "Configuración", icon: "gear", href: "/admin/configuracion" },
   ],
   coach: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },

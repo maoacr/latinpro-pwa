@@ -68,6 +68,11 @@ describe("MoreList", () => {
     expect(list.parentElement).toHaveClass("rounded-[1.5rem]", "overflow-hidden", "md:hidden");
   });
 
+  it("links Configuración to the settings screen (P4c)", () => {
+    setup();
+    expect(screen.getByRole("link", { name: "Configuración" })).toHaveAttribute("href", "/admin/configuracion");
+  });
+
   it("destinations without a screen yet are inactive (no link, aria-disabled)", () => {
     setup();
     for (const label of [
@@ -75,7 +80,6 @@ describe("MoreList", () => {
       "Personalizados",
       "Documentos",
       "Asistencia",
-      "Configuración",
       "Mi cuenta",
     ]) {
       const row = screen.getByRole("link", { name: label });

@@ -51,6 +51,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/deportistas",
       "/admin/pagos",
       "/admin/paquetes",
+      "/admin/configuracion",
     ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
@@ -112,7 +113,7 @@ describe("mobile bottom bar per role", () => {
       ["Mi cuenta", "user"],
     ]);
     // Only the screens that exist are links; the rest are shown as designed.
-    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual(["Paquetes"]);
+    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual(["Paquetes", "Configuración"]);
   });
 
   it("coach and athlete: the same items as their side rail", () => {
