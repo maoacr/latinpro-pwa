@@ -29,7 +29,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card", href: "/admin/pagos" },
     { label: "Horarios", icon: "calendar" },
-    { label: "Entrenadores", icon: "user" },
+    { label: "Entrenadores", icon: "user", href: "/admin/entrenadores" },
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
     { label: "Personalizados", icon: "list" },
     { label: "Documentos", icon: "file" },

@@ -5,6 +5,11 @@ import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import {
+  IDENTITY_FIELD_LABEL,
+  IDENTITY_FIELD_ORDER,
+  IdentityFields,
+} from "@/components/admin/accounts/identity-fields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toaster } from "@/components/ui/sonner";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
@@ -16,8 +21,6 @@ import {
   type AthleteFormValues,
   type CreateAthleteAction,
   type CreateAthleteResult,
-  DOC_TYPES,
-  DOC_TYPE_LABEL,
   LEVELS,
   MODALITIES,
   MODALITY_LABEL,
@@ -26,10 +29,9 @@ import {
 } from "@/lib/athletes/schema";
 import { generateUsername } from "@/lib/auth/username";
 
-import { CredentialsCard } from "./credentials-card";
+import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
 import { Field, SUMMARY_TITLE, SelectControl } from "./form-parts";
 import {
-  fieldControl,
   fieldLabel,
   loadErrorCard,
   loadErrorTitle,
@@ -74,28 +76,21 @@ const INITIAL: AthleteFormValues = {
   level: "",
 };
 
-const FIELD_ORDER: AthleteField[] = [
-  "firstName",
-  "secondName",
-  "firstSurname",
-  "secondSurname",
-  "docType",
-  "docNumber",
-  "disciplineId",
-  "modality",
-  "level",
-];
+const FIELD_ORDER: AthleteField[] = [...IDENTITY_FIELD_ORDER, "disciplineId", "modality", "level"];
 
 const FIELD_LABEL: Partial<Record<AthleteField, string>> = {
-  firstName: "Primer nombre",
-  secondName: "Segundo nombre",
-  firstSurname: "Primer apellido",
-  secondSurname: "Segundo apellido",
-  docType: "Tipo de documento",
-  docNumber: "Número de documento",
+  ...IDENTITY_FIELD_LABEL,
   disciplineId: "Disciplina",
   modality: "Modalidad",
   level: "Nivel",
+};
+
+/** "deportista credencial": a minor's credentials go to her guardian (ADR-0006). */
+const CREDENTIALS_COPY: CredentialsCopy = {
+  title: "Deportista creada",
+  text: "Entrega el usuario y la contraseña al acudiente.",
+  note: "Entrega las credenciales al acudiente por un canal seguro.",
+  back: { href: ATHLETES_PATH, label: "Volver a deportistas" },
 };
 
 export function AthleteForm({
@@ -203,7 +198,7 @@ export function AthleteForm({
   if (created) {
     return (
       <>
-        <CredentialsCard username={created} />
+        <CredentialsCard username={created} copy={CREDENTIALS_COPY} />
         <Toaster position="top-center" />
       </>
     );
@@ -256,96 +251,7 @@ export function AthleteForm({
       <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-6">
         <section className={sectionCard}>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field id={idOf("firstName")} label="Primer nombre" required error={errors.firstName}>
-              <input
-                id={idOf("firstName")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el primer nombre"
-                value={values.firstName}
-                onChange={(event) => update("firstName", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("firstName")}
-                aria-describedby={describedBy("firstName")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("secondName")} label="Segundo nombre" required={false} error={errors.secondName}>
-              <input
-                id={idOf("secondName")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el segundo nombre"
-                value={values.secondName}
-                onChange={(event) => update("secondName", event.target.value)}
-                aria-invalid={invalid("secondName")}
-                aria-describedby={describedBy("secondName")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("firstSurname")} label="Primer apellido" required error={errors.firstSurname}>
-              <input
-                id={idOf("firstSurname")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el primer apellido"
-                value={values.firstSurname}
-                onChange={(event) => update("firstSurname", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("firstSurname")}
-                aria-describedby={describedBy("firstSurname")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field
-              id={idOf("secondSurname")}
-              label="Segundo apellido"
-              required={false}
-              error={errors.secondSurname}
-            >
-              <input
-                id={idOf("secondSurname")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el segundo apellido"
-                value={values.secondSurname}
-                onChange={(event) => update("secondSurname", event.target.value)}
-                aria-invalid={invalid("secondSurname")}
-                aria-describedby={describedBy("secondSurname")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("docType")} label="Tipo de documento" required error={errors.docType}>
-              <SelectControl
-                id={idOf("docType")}
-                value={values.docType}
-                onChange={(event) => update("docType", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("docType")}
-                aria-describedby={describedBy("docType")}
-              >
-                {DOC_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {DOC_TYPE_LABEL[type]}
-                  </option>
-                ))}
-              </SelectControl>
-            </Field>
-            <Field id={idOf("docNumber")} label="Número de documento" required error={errors.docNumber}>
-              <input
-                id={idOf("docNumber")}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="Escribe el número"
-                value={values.docNumber}
-                onChange={(event) => update("docNumber", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("docNumber")}
-                aria-describedby={describedBy("docNumber")}
-                className={fieldControl}
-              />
-            </Field>
+            <IdentityFields values={values} errors={errors} idOf={idOf} onChange={update} />
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">

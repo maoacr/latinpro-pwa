@@ -6,8 +6,6 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { shellGlass } from "@/components/app-shell/shell-styles";
-import { ATHLETES_PATH } from "@/lib/athletes/filters";
-
 import {
   iconButton,
   note,
@@ -20,7 +18,7 @@ import {
 
 /*
  * "Admin · movil|tablet|escritorio · deportista credencial", shown once right after
- * the athlete is created. Business overrides (ADR-0006, ADR-0007, ADR-0036): the
+ * an account is created (athletes and coaches). Business overrides (ADR-0006, ADR-0007, ADR-0036): the
  * password is never shown, copied or shared; the card states that it is the document
  * number. Copying the username confirms with the "Usuario copiado" toast.
  */
@@ -65,7 +63,15 @@ function CopyIcon() {
   );
 }
 
-export function CredentialsCard({ username }: { username: string }) {
+/** What each role says on its card, and where the admin goes next. */
+export type CredentialsCopy = {
+  title: string;
+  text: string;
+  note: string;
+  back: { href: string; label: string };
+};
+
+export function CredentialsCard({ username, copy }: { username: string; copy: CredentialsCopy }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -102,9 +108,9 @@ export function CredentialsCard({ username }: { username: string }) {
               tabIndex={-1}
               className="m-0 font-display text-[1.75rem] leading-[1.1] font-normal uppercase italic outline-none"
             >
-              Deportista creada
+              {copy.title}
             </h3>
-            <p className={pageSubtitle}>Entrega el usuario y la contraseña al acudiente.</p>
+            <p className={pageSubtitle}>{copy.text}</p>
           </div>
         </div>
       </section>
@@ -135,12 +141,12 @@ export function CredentialsCard({ username }: { username: string }) {
       </section>
 
       <div role="note" className={note}>
-        Entrega las credenciales al acudiente por un canal seguro.
+        {copy.note}
       </div>
 
       <div className="mt-6 flex flex-col gap-4 md:flex-row">
-        <Link href={ATHLETES_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
-          Volver a deportistas
+        <Link href={copy.back.href} className={cn(secondaryButton, "w-full md:w-auto")}>
+          {copy.back.label}
         </Link>
       </div>
     </div>

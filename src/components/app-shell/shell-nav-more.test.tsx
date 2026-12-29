@@ -7,22 +7,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 /*
  * On the "Admin · movil · entrenadores | paquetes | documentos | asistencia | …"
  * artboards the current section is not in the bottom bar, so "Más" is the current pill.
- * The admin sections outside the bar have no screen yet, so this simulates one with a
- * destination (Entrenadores) to check the rule.
  */
-vi.mock("./nav-config", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./nav-config")>();
-  return {
-    ...actual,
-    NAV_ITEMS: {
-      ...actual.NAV_ITEMS,
-      admin: actual.NAV_ITEMS.admin.map((item) =>
-        item.label === "Entrenadores" ? { ...item, href: "/admin/entrenadores" } : item,
-      ),
-    },
-  };
-});
-
 import { BottomNav } from "./shell-nav";
 
 describe("BottomNav · Más (admin)", () => {
