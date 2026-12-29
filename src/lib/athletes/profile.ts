@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { AthleteStatus } from "./filters";
-import { bogotaToday, currentEntry, isScheduled, newestFirst } from "./level-history";
+import { bogotaToday, currentEntry, isScheduled, newestFirst, registrationDate } from "./level-history";
 import { type DocType, type Modality, UUID } from "./schema";
 import type { StatusReasonKind } from "./status-reasons";
 
@@ -45,6 +45,7 @@ type ProfileRow = {
   status: AthleteStatus;
   status_reason: string | null;
   status_reason_kind: StatusReasonKind | null;
+  created_at: string;
   enrollments: EnrollmentRow[];
 };
 
@@ -93,6 +94,8 @@ export type AthleteProfile = {
   status: AthleteStatus;
   statusReason: string | null;
   statusReasonKind: StatusReasonKind | null;
+  /** Registration date (Bogotá, YYYY-MM-DD): "Aplica desde" is never earlier (S11). */
+  registeredOn: string;
   enrollments: ProfileEnrollment[];
   /** Every enrollment's history, newest first. */
   levelHistory: LevelHistoryEntry[];
@@ -118,7 +121,7 @@ export async function getAthleteProfile(
   const { data, error } = await db
     .from("profiles")
     .select(
-      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, enrollments(id, discipline_id, modality, level, created_at, disciplines(name))",
+      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name))",
     )
     .eq("id", id)
     .eq("role", "athlete")
@@ -148,6 +151,7 @@ export async function getAthleteProfile(
     status: row.status,
     statusReason: row.status_reason,
     statusReasonKind: row.status_reason_kind,
+    registeredOn: registrationDate(row.created_at),
     enrollments: enrollmentRows.map((enrollment) => {
       const current = currentEntry(
         history.filter((entry) => entry.enrollment_id === enrollment.id),

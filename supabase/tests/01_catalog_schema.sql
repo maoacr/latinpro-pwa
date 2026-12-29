@@ -63,10 +63,10 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'coach1@test.local'),
   ('00000000-0000-0000-0000-0000000000c3', 'coach3@test.local');
 
-insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number, status) values
-  ('00000000-0000-0000-0000-0000000000b1', 'athlete', 'athleteone', 'Ana', 'Uno', 'TI', '9001', 'active'),
-  ('00000000-0000-0000-0000-0000000000c1', 'coach', 'coachone', 'Carla', 'Uno', 'CC', '8001', 'active'),
-  ('00000000-0000-0000-0000-0000000000c3', 'coach', 'coachthree', 'Celia', 'Tres', 'CC', '8003', 'inactive');
+insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number, status, status_reason) values
+  ('00000000-0000-0000-0000-0000000000b1', 'athlete', 'athleteone', 'Ana', 'Uno', 'TI', '9001', 'active', null),
+  ('00000000-0000-0000-0000-0000000000c1', 'coach', 'coachone', 'Carla', 'Uno', 'CC', '8001', 'active', null),
+  ('00000000-0000-0000-0000-0000000000c3', 'coach', 'coachthree', 'Celia', 'Tres', 'CC', '8003', 'inactive', 'Prueba');
 
 create temp table fx as
 select id as gym from public.disciplines where name = 'Gimnasia artística';

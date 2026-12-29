@@ -26,6 +26,10 @@ insert into public.profiles (id, role, username, first_name, first_surname, doc_
   ('00000000-0000-0000-0000-0000000000b1', 'athlete', 'srlathleteone', 'Ana', 'Uno', 'TI', '9201'),
   ('00000000-0000-0000-0000-0000000000b2', 'athlete', 'srlathletetwo', 'Bea', 'Dos', 'TI', '9202');
 
+-- Registered long ago, so the backdated entries below are after the registration date (S11).
+update public.profiles set created_at = now() - interval '1000 days'
+where id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2');
+
 insert into public.enrollments (id, athlete_id, discipline_id, modality, level)
 select v.id::uuid, v.athlete_id::uuid, d.id, v.modality::public.modality, v.level::smallint
 from public.disciplines d

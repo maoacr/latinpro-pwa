@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { AthleteStatus } from "./filters";
-import { isIsoDate } from "./level-history";
+import { formatEffectiveDate, isIsoDate } from "./level-history";
 import {
   ATHLETE_MESSAGES,
   type DocType,
@@ -22,7 +22,7 @@ import { type StatusReasonKind, isStatusReasonKind } from "./status-reasons";
  * - Enrollment: discipline + modality + level (1-5 for competitive, none for
  *   recreational, ADR-0009).
  * - Level change: modality + level and the "Aplica desde" date, past or future
- *   (S10, ADR-0036).
+ *   (S10, ADR-0036), never earlier than the athlete's registration date (S11).
  * - Status: "Inactiva" and "Retirada" pick a reason from the list; "Otro" needs its
  *   free text (S10, ADR-0036); "Retirar" also needs the typed confirmation
  *   (destructive, ADR-0014/ADR-0033).
@@ -51,6 +51,11 @@ export const PROFILE_MESSAGES = {
   enrollmentDuplicate: "La deportista ya tiene esta modalidad en esta disciplina.",
   effectiveFromRequired: "Elige desde qué fecha aplica el cambio.",
 } as const;
+
+/** "Aplica desde" earlier than the registration date (S11, ADR-0036 L56). */
+export function effectiveFromBeforeRegistration(registeredOn: string): string {
+  return `La fecha no puede ser anterior al alta de la deportista: ${formatEffectiveDate(registeredOn)}.`;
+}
 
 export type DetailsFormValues = {
   firstName: string;
@@ -192,8 +197,23 @@ export function parseEnrollmentForm(values: unknown) {
   return enrollmentSchema.safeParse(values);
 }
 
-export function parseEnrollmentChange(values: unknown) {
-  return enrollmentChangeSchema.safeParse(values);
+/**
+ * Level change; with `registeredOn` (YYYY-MM-DD) the "Aplica desde" date cannot be
+ * earlier than the athlete's registration date (S11).
+ */
+export function parseEnrollmentChange(values: unknown, registeredOn?: string) {
+  if (!registeredOn) return enrollmentChangeSchema.safeParse(values);
+  return enrollmentChangeSchema
+    .superRefine((value, ctx) => {
+      if (value.effectiveFrom < registeredOn) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["effectiveFrom"],
+          message: effectiveFromBeforeRegistration(registeredOn),
+        });
+      }
+    })
+    .safeParse(values);
 }
 
 export function parseInactivateForm(values: unknown) {

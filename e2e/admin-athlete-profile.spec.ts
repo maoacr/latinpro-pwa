@@ -10,6 +10,8 @@ import {
   reactivate,
   readLevelHistory,
   readProfile,
+  scheduleLevel,
+  spanishDate,
 } from "./support/athletes";
 import {
   type TestAccount,
@@ -27,7 +29,8 @@ import {
  * Reactivar -> login works, Retirar with the typed confirmation, role protection,
  * unknown ids and axe (WCAG 2.2 AA) at 390 and 1440. S10: each status reason, "Otro"
  * with its text, and "Aplica desde" past (current) and future ("Programado", current
- * level kept). Skipped when the local env is
+ * level kept). S11: "Aplica desde" before the registration date is rejected, and a
+ * "Programado" entry is cancelled with its confirmation. Skipped when the local env is
  * not set (see support/local-supabase.ts). Set E2E_SCREENSHOT_DIR to save the
  * implementation screenshots.
  */
@@ -42,7 +45,7 @@ const skipReason = localSupabaseSkipReason();
 test.skip(skipReason !== null, skipReason ?? "");
 test.describe.configure({ mode: "default" });
 
-type Key = "admin" | "coach" | "edit" | "plan" | "status" | "retire" | "inactive" | "reasons";
+type Key = "admin" | "coach" | "edit" | "plan" | "status" | "retire" | "inactive" | "reasons" | "schedule";
 let accounts: Record<Key, TestAccount>;
 
 test.beforeAll(async () => {
@@ -56,6 +59,7 @@ test.beforeAll(async () => {
     status: await createAccount(client, { username: `e2eprofstatus${own}`, role: "athlete" }),
     retire: await createAccount(client, { username: `e2eprofretire${own}`, role: "athlete" }),
     reasons: await createAccount(client, { username: `e2eprofreasons${own}`, role: "athlete" }),
+    schedule: await createAccount(client, { username: `e2eprofschedule${own}`, role: "athlete" }),
     inactive: await createAccount(client, {
       username: `e2eprofinactive${own}`,
       role: "athlete",
@@ -64,8 +68,11 @@ test.beforeAll(async () => {
   };
   await enrollAthlete(client, accounts.plan.id, { modality: "competitive", level: 2 });
   await enrollAthlete(client, accounts.edit.id, { modality: "competitive", level: 2 });
+  await enrollAthlete(client, accounts.schedule.id, { modality: "competitive", level: 2 });
   // Enrolled long ago, so a backdated change after that date becomes current (S10).
   await backdateEnrollment(client, accounts.plan.id, "2019-01-01");
+  // A "Programado" entry for the axe checks of the cancel confirmation (S11).
+  await scheduleLevel(client, accounts.plan.id, { level: 5, effectiveFrom: bogotaDate(60), adminId: accounts.admin.id });
 });
 
 test.afterAll(async () => {
@@ -241,6 +248,71 @@ test("a future 'Aplica desde' is Programado and keeps the current level (S10)", 
     { level: 2, effective_from: bogotaDate(0) },
     { level: 5, effective_from: future },
   ]);
+});
+
+test("'Aplica desde' cannot be earlier than the registration date (S11)", async ({ page }) => {
+  const athlete = accounts.schedule;
+  await loginAsAdmin(page);
+  const [enrollment] = (await readProfile(serviceClient(), athlete.id)).enrollments;
+  await page.goto(`${profilePath(athlete)}/nivel?inscripcion=${enrollment.id}`);
+  await field(page, "Nuevo nivel").selectOption("3");
+  await field(page, "Aplica desde").fill(bogotaDate(-1));
+  await page.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(field(page, "Aplica desde")).toHaveAccessibleDescription(
+    `La fecha no puede ser anterior al alta de la deportista: ${spanishDate(bogotaDate(0))}.`,
+  );
+  await expect(page).toHaveURL(/\/nivel\?/);
+  const entries = await readLevelHistory(serviceClient(), athlete.id);
+  expect(entries.map(({ level, effective_from }) => ({ level, effective_from }))).toEqual([
+    { level: 2, effective_from: bogotaDate(0) },
+  ]);
+});
+
+test("the admin cancels a 'Programado' change after confirming it (S11)", async ({ page }) => {
+  const athlete = accounts.schedule;
+  const future = bogotaDate(20);
+  await loginAsAdmin(page);
+  const [enrollment] = (await readProfile(serviceClient(), athlete.id)).enrollments;
+  await page.goto(`${profilePath(athlete)}/nivel?inscripcion=${enrollment.id}`);
+  await field(page, "Nuevo nivel").selectOption("4");
+  await field(page, "Aplica desde").fill(future);
+  await page.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(page.getByText("Cambio guardado")).toBeVisible();
+
+  const history = page.getByRole("region", { name: "Historial de nivel" });
+  await expect(history.getByRole("listitem").first()).toContainText("Programado");
+  // Past and current entries cannot be cancelled: only the scheduled one has the action.
+  await expect(history.getByRole("button", { name: /^Cancelar cambio/ })).toHaveCount(1);
+  const trigger = history.getByRole("button", {
+    name: `Cancelar cambio Nivel 4 · Gimnasia artística desde ${spanishDate(future)}`,
+  });
+
+  // "Volver" keeps the change.
+  await trigger.click();
+  let dialog = page.getByRole("alertdialog", { name: "¿Cancelar el cambio programado?" });
+  await expect(dialog).toContainText(
+    `El cambio a Nivel 4 · Gimnasia artística desde el ${spanishDate(future)} se elimina del historial.`,
+  );
+  await dialog.getByRole("button", { name: "Volver" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await readLevelHistory(serviceClient(), athlete.id)).toHaveLength(2);
+
+  await trigger.click();
+  dialog = page.getByRole("alertdialog", { name: "¿Cancelar el cambio programado?" });
+  await dialog.getByRole("button", { name: "Cancelar cambio" }).click();
+  await expect(page.getByText("Cambio programado cancelado")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(history.getByRole("listitem")).toHaveCount(1);
+  await expect(history).not.toContainText("Programado");
+  await expect(page.getByRole("region", { name: "Plan y nivel" }).getByRole("listitem")).toHaveText([
+    /Nivel 2 · Gimnasia artística/,
+  ]);
+
+  const entries = await readLevelHistory(serviceClient(), athlete.id);
+  expect(entries.map(({ level, effective_from }) => ({ level, effective_from }))).toEqual([
+    { level: 2, effective_from: bogotaDate(0) },
+  ]);
+  expect(await auditActions(serviceClient(), athlete.id)).toContain("level.scheduled_cancelled");
 });
 
 test("each listed reason passes the athlete to Inactiva and reads back (S10)", async ({ page }) => {
@@ -426,6 +498,18 @@ for (const [width, height] of [
       await expect(page.getByRole("form", { name: "Agregar modalidad" }).getByRole("alert")).toBeVisible();
       await screenshot(page, `deportista-plan-${width}`);
       await expectNoAxeViolations(page);
+
+      // S11: the "Cancelar cambio" confirmation of a "Programado" entry.
+      await page
+        .getByRole("region", { name: "Historial de nivel" })
+        .getByRole("button", { name: /^Cancelar cambio Nivel 5/ })
+        .click();
+      const confirm = page.getByRole("alertdialog", { name: "¿Cancelar el cambio programado?" });
+      await expect(confirm).toBeVisible();
+      await screenshot(page, `deportista-cancelar-cambio-${width}`);
+      await expectNoAxeViolations(page);
+      await confirm.getByRole("button", { name: "Volver" }).click();
+      await expect(confirm).toHaveCount(0);
 
       await expect(page.getByRole("region", { name: "Historial de nivel" })).toBeVisible();
       await page.getByRole("link", { name: /^Cambiar Nivel/ }).click();

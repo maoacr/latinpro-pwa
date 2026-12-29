@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROFILE_MESSAGES,
   RETIRE_CONFIRMATION,
+  effectiveFromBeforeRegistration,
   parseDetailsForm,
   parseEnrollmentChange,
   parseEnrollmentForm,
@@ -117,6 +118,19 @@ describe("enrollment forms (ADR-0009: level 1-5 for competitive, none for recrea
     expect(
       errors(parseEnrollmentChange({ modality: "competitive", level: "", effectiveFrom: "2020-01-15" })),
     ).toEqual({ level: ATHLETE_MESSAGES.levelRequired });
+  });
+
+  it("rejects an 'Aplica desde' earlier than the registration date with its message (S11)", () => {
+    expect(
+      errors(parseEnrollmentChange({ modality: "competitive", level: "3", effectiveFrom: "2020-01-14" }, "2020-01-15")),
+    ).toEqual({ effectiveFrom: "La fecha no puede ser anterior al alta de la deportista: 15 de enero de 2020." });
+    expect(effectiveFromBeforeRegistration("2020-01-15")).toBe(
+      "La fecha no puede ser anterior al alta de la deportista: 15 de enero de 2020.",
+    );
+    const sameDay = parseEnrollmentChange({ modality: "competitive", level: "3", effectiveFrom: "2020-01-15" }, "2020-01-15");
+    expect(sameDay.success && sameDay.data.effectiveFrom).toBe("2020-01-15");
+    const future = parseEnrollmentChange({ modality: "competitive", level: "3", effectiveFrom: "2999-01-01" }, "2020-01-15");
+    expect(future.success).toBe(true);
   });
 
   it("requires a real 'Aplica desde' date (past and future allowed)", () => {

@@ -21,6 +21,7 @@ import { statusReasonText } from "@/lib/athletes/status-reasons";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
 
+import { CancelScheduledChange } from "./cancel-scheduled-change";
 import { AddEnrollmentForm, DetailsForm } from "./profile-forms";
 import {
   adminFocus,
@@ -44,6 +45,8 @@ import {
  * nivel" shows each enrollment's current level and the "Historial de nivel" (no
  * artboard: built from the profile's row pattern) with scheduled entries labelled
  * "Programado".
+ *
+ * S11: each "Programado" entry offers "Cancelar cambio" with a confirmation.
  */
 
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
@@ -258,8 +261,19 @@ function DatosTab({
   );
 }
 
-/** "Historial de nivel": date, modality, level and who; future entries "Programado". */
-function LevelHistory({ entries }: { entries: LevelHistoryEntry[] }) {
+type CancelScheduled = (entryId: string) => Promise<ProfileActionResult>;
+
+/**
+ * "Historial de nivel": date, modality, level and who; future entries "Programado"
+ * with "Cancelar cambio" (S11).
+ */
+function LevelHistory({
+  entries,
+  cancelScheduledChange,
+}: {
+  entries: LevelHistoryEntry[];
+  cancelScheduledChange: CancelScheduled;
+}) {
   if (!entries.length) return null;
   return (
     <section className={sectionCard} aria-labelledby="historial-de-nivel">
@@ -275,7 +289,17 @@ function LevelHistory({ entries }: { entries: LevelHistoryEntry[] }) {
                 {`${MODALITY_LABEL[entry.modality]} · Desde ${formatEffectiveDate(entry.effectiveFrom)} · ${entry.author ?? INITIAL_ENTRY}`}
               </p>
             </div>
-            {entry.scheduled ? <span className={cn(chip, "shrink-0")}>{SCHEDULED}</span> : null}
+            {entry.scheduled ? (
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <span className={chip}>{SCHEDULED}</span>
+                <CancelScheduledChange
+                  entryId={entry.id}
+                  label={`${enrollmentTitle(entry)} · ${entry.discipline}`}
+                  date={formatEffectiveDate(entry.effectiveFrom)}
+                  action={cancelScheduledChange}
+                />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -287,10 +311,12 @@ function PlanTab({
   profile,
   disciplines,
   addEnrollment,
+  cancelScheduledChange,
 }: {
   profile: AthleteProfile;
   disciplines: DisciplineOption[];
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
+  cancelScheduledChange: CancelScheduled;
 }) {
   return (
     <>
@@ -314,7 +340,7 @@ function PlanTab({
           <p className={cn(rowMeta, "text-center")}>{NO_ENROLLMENTS}</p>
         )}
       </section>
-      <LevelHistory entries={profile.levelHistory} />
+      <LevelHistory entries={profile.levelHistory} cancelScheduledChange={cancelScheduledChange} />
       <AddEnrollmentForm disciplines={disciplines} action={addEnrollment} />
     </>
   );
@@ -327,6 +353,7 @@ export function AthleteProfileView({
   disciplines,
   updateDetails,
   addEnrollment,
+  cancelScheduledChange,
 }: {
   profile: AthleteProfile;
   name: string;
@@ -334,6 +361,7 @@ export function AthleteProfileView({
   disciplines: DisciplineOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
+  cancelScheduledChange: CancelScheduled;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -341,7 +369,12 @@ export function AthleteProfileView({
       <ProfileHeader profile={profile} name={name} />
       <ProfileTabs id={profile.id} current={tab} />
       {tab === "plan" ? (
-        <PlanTab profile={profile} disciplines={disciplines} addEnrollment={addEnrollment} />
+        <PlanTab
+          profile={profile}
+          disciplines={disciplines}
+          addEnrollment={addEnrollment}
+          cancelScheduledChange={cancelScheduledChange}
+        />
       ) : (
         <DatosTab profile={profile} updateDetails={updateDetails} />
       )}

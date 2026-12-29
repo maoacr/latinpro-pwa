@@ -8,7 +8,7 @@ const success = vi.fn();
 vi.mock("sonner", () => ({ toast: { success: (message: string) => success(message) } }));
 
 import type { AthleteProfile } from "@/lib/athletes/profile";
-import { PROFILE_MESSAGES } from "@/lib/athletes/profile-schema";
+import { PROFILE_MESSAGES, type ProfileActionResult } from "@/lib/athletes/profile-schema";
 
 import { AthleteProfileView } from "./athlete-profile";
 import { ChangeEnrollmentForm } from "./profile-forms";
@@ -37,6 +37,7 @@ const profile: AthleteProfile = {
   status: "active",
   statusReason: null,
   statusReasonKind: null,
+  registeredOn: "2019-06-01",
   enrollments: [
     {
       id: "e1",
@@ -81,11 +82,14 @@ const profile: AthleteProfile = {
 };
 
 const noop = vi.fn(async () => ({ status: "saved" as const }));
+const cancelChange = vi.fn<(entryId: string) => Promise<ProfileActionResult>>(async () => ({ status: "saved" }));
 
 beforeEach(() => {
   push.mockReset();
   refresh.mockReset();
   success.mockReset();
+  cancelChange.mockReset();
+  cancelChange.mockImplementation(async () => ({ status: "saved" }));
 });
 
 function renderProfile(overrides: Partial<AthleteProfile> = {}, tab: "datos" | "plan" = "datos") {
@@ -97,6 +101,7 @@ function renderProfile(overrides: Partial<AthleteProfile> = {}, tab: "datos" | "
       disciplines={[{ id: "d1", name: "Gimnasia artística" }]}
       updateDetails={noop}
       addEnrollment={noop}
+      cancelScheduledChange={cancelChange}
     />,
   );
 }
@@ -169,10 +174,51 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     const history = screen.getByRole("region", { name: "Historial de nivel" });
     const items = within(history).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "Nivel 5 · Gimnasia artísticaCompetitivo · Desde 1 de marzo de 2999 · Ada AdminProgramado",
+      "Nivel 5 · Gimnasia artísticaCompetitivo · Desde 1 de marzo de 2999 · Ada AdminProgramadoCancelar cambio",
       "Nivel 2 · Gimnasia artísticaCompetitivo · Desde 15 de enero de 2020 · Ada Admin",
       "Recreativo · Gimnasia artísticaRecreativo · Desde 1 de junio de 2019 · Registro inicial",
     ]);
+  });
+
+  it("offers 'Cancelar cambio' only on Programado entries and confirms before cancelling (S11)", async () => {
+    renderProfile({}, "plan");
+    const history = screen.getByRole("region", { name: "Historial de nivel" });
+    const buttons = within(history).getAllByRole("button", { name: /^Cancelar cambio/ });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName("Cancelar cambio Nivel 5 · Gimnasia artística desde 1 de marzo de 2999");
+
+    fireEvent.click(buttons[0]);
+    const dialog = await screen.findByRole("alertdialog", { name: "¿Cancelar el cambio programado?" });
+    expect(dialog).toHaveAccessibleDescription(
+      "El cambio a Nivel 5 · Gimnasia artística desde el 1 de marzo de 2999 se elimina del historial. El nivel actual no cambia.",
+    );
+    expect(cancelChange).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar cambio" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("Cambio programado cancelado"));
+    expect(cancelChange).toHaveBeenCalledWith("h3");
+    expect(refresh).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("'Volver' closes the confirmation without cancelling", async () => {
+    renderProfile({}, "plan");
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar cambio Nivel 5/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Volver" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(cancelChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the confirmation open with the error when cancelling fails", async () => {
+    cancelChange.mockImplementation(async () => ({ status: "conflict" }));
+    renderProfile({}, "plan");
+    fireEvent.click(screen.getByRole("button", { name: /^Cancelar cambio Nivel 5/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar cambio" }));
+    await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent(PROFILE_CONFLICT));
+    expect(success).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("saves the names and refreshes with a toast", async () => {
@@ -293,6 +339,25 @@ describe("ChangeEnrollmentForm ('deportista cambiar nivel', S10 'Aplica desde')"
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambio" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/deportistas/${ID}?tab=plan`));
     expect(action).toHaveBeenCalledWith({ modality: "competitive", level: "4", effectiveFrom: "2020-01-15" });
+  });
+
+  it("rejects a date before the registration date with its message (S11)", () => {
+    const action = vi.fn(async () => ({ status: "saved" as const }));
+    render(
+      <ChangeEnrollmentForm
+        athleteId={ID}
+        current={{ modality: "competitive", level: 2 }}
+        registeredOn="2019-06-01"
+        action={action}
+      />,
+    );
+    const date = screen.getByLabelText("Aplica desde");
+    expect(date).toHaveAttribute("min", "2019-06-01");
+    fireEvent.change(screen.getByLabelText("Nuevo nivel"), { target: { value: "4" } });
+    fireEvent.change(date, { target: { value: "2019-05-31" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambio" }));
+    expect(date).toHaveAccessibleDescription("La fecha no puede ser anterior al alta de la deportista: 1 de junio de 2019.");
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("maps duplicate to the modality field", async () => {

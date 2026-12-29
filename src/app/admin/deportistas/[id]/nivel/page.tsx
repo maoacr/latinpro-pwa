@@ -34,6 +34,7 @@ async function ChangeLevel({
       <ChangeEnrollmentForm
         athleteId={profile.id}
         current={{ modality: enrollment.modality, level: enrollment.level }}
+        registeredOn={profile.registeredOn}
         action={changeEnrollmentAction.bind(null, profile.id, enrollment.id)}
       />
     </div>

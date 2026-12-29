@@ -6,10 +6,11 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 
 import { type AthleteClients, callerIsActiveAdmin, disciplinesAreActive } from "./create-athlete";
 import type { AthleteStatus } from "./filters";
-import { bogotaToday, currentEntry } from "./level-history";
+import { bogotaToday, currentEntry, isScheduled, registrationDate } from "./level-history";
 import {
   type ProfileActionResult,
   type StatusReasonInput,
+  effectiveFromBeforeRegistration,
   parseDetailsForm,
   parseEnrollmentChange,
   parseEnrollmentForm,
@@ -43,6 +44,11 @@ import type { StatusReasonKind } from "./status-reasons";
  * entry (latest effective on or before today), so a future entry is a scheduled
  * change that leaves the current level as it is.
  *
+ * S11: "Aplica desde" is never earlier than the athlete's registration date (the day
+ * her profile was created; the database enforces it too), and a scheduled entry
+ * ("Programado") is cancelled through public.cancel_scheduled_level_change() with the
+ * admin's own session, which checks the admin, deletes the entry and audits it.
+ *
  * Status reasons (S10) are `status_reason_kind` plus the free text of "Otro".
  *
  * `status_reason_kind` and `enrollment_level_history` are not in the generated
@@ -72,7 +78,7 @@ const CONFLICT: Result = { status: "conflict" };
 const SAVED: Result = { status: "saved" };
 
 const TARGET_COLUMNS =
-  "id, role, status, status_reason, status_reason_kind, first_name, second_name, first_surname, second_surname, is_minor";
+  "id, role, status, status_reason, status_reason_kind, first_name, second_name, first_surname, second_surname, is_minor, created_at";
 
 type Target = {
   id: string;
@@ -85,6 +91,7 @@ type Target = {
   first_surname: string;
   second_surname: string | null;
   is_minor: boolean;
+  created_at?: string;
 };
 
 type Allowed = { actorId: string; target: Target };
@@ -101,6 +108,11 @@ function logError(context: string, error: unknown) {
 
 function isUniqueViolation(error: { code?: string; message: string }, constraint: string) {
   return error.code === "23505" && error.message.includes(constraint);
+}
+
+/** The database rule of S11: "Aplica desde" earlier than the registration date. */
+function isRegistrationViolation(error: { code?: string; message: string }) {
+  return error.code === "23514" && error.message.includes("registration date");
 }
 
 /** Caller is an active admin acting on another account that is an athlete. */
@@ -323,9 +335,10 @@ export function changeEnrollment(
   values: unknown,
   clients: AthleteClients,
 ): Promise<Result> {
-  return guarded("change enrollment", clients, athleteId, async ({ actorId }) => {
+  return guarded("change enrollment", clients, athleteId, async ({ actorId, target }) => {
     if (!UUID.test(enrollmentId)) return NOT_FOUND;
-    const parsed = parseEnrollmentChange(values);
+    const registeredOn = target.created_at ? registrationDate(target.created_at) : undefined;
+    const parsed = parseEnrollmentChange(values, registeredOn);
     if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
     const next = parsed.data;
 
@@ -362,6 +375,9 @@ export function changeEnrollment(
       if (inserted.error && isUniqueViolation(inserted.error, "enrollments_unique")) {
         return { status: "duplicate" };
       }
+      if (registeredOn && inserted.error && isRegistrationViolation(inserted.error)) {
+        return { status: "invalid", fieldErrors: { effectiveFrom: effectiveFromBeforeRegistration(registeredOn) } };
+      }
       logError("level history insert", inserted.error ?? "no row");
       return ERROR;
     }
@@ -379,6 +395,49 @@ export function changeEnrollment(
       const removed = await untyped(clients.admin).from("enrollment_level_history").delete().eq("id", historyId);
       if (removed.error) logError(`undo level history ${historyId}`, removed.error);
       return ERROR;
+    }
+    return SAVED;
+  });
+}
+
+/**
+ * Cancels a scheduled ("Programado") level history entry of the athlete (S11). The
+ * database function runs with the admin's session (it checks the admin, refuses past
+ * and current entries, deletes the entry and writes the audit row with her as actor).
+ */
+export function cancelScheduledLevelChange(
+  athleteId: string,
+  entryId: string,
+  clients: AthleteClients,
+): Promise<Result> {
+  return guarded("cancel scheduled level change", clients, athleteId, async () => {
+    if (!UUID.test(entryId)) return NOT_FOUND;
+    const { data, error } = await untyped(clients.admin)
+      .from("enrollment_level_history")
+      .select("id, effective_from, enrollments!inner(athlete_id)")
+      .eq("id", entryId)
+      .eq("enrollments.athlete_id", athleteId)
+      .maybeSingle();
+    if (error) throw error;
+    const entry = data as { id: string; effective_from: string } | null;
+    if (!entry) return NOT_FOUND;
+    if (!isScheduled({ effectiveFrom: entry.effective_from }, bogotaToday())) return CONFLICT;
+
+    const cancelled = await untyped(clients.session).rpc("cancel_scheduled_level_change", {
+      p_entry_id: entryId,
+    });
+    if (cancelled.error) {
+      switch (cancelled.error.code) {
+        case "42501":
+          return FORBIDDEN;
+        case "P0002":
+          return NOT_FOUND;
+        case "23514":
+          return CONFLICT;
+        default:
+          logError("cancel scheduled level change", cancelled.error);
+          return ERROR;
+      }
     }
     return SAVED;
   });

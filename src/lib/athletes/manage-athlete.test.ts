@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 import type { AthleteClients } from "./create-athlete";
 import {
   addEnrollment,
+  cancelScheduledLevelChange,
   changeEnrollment,
   inactivateAthlete,
   reactivateAthlete,
@@ -105,9 +106,11 @@ type Target = {
   first_surname: string;
   second_surname: string | null;
   is_minor: boolean;
+  created_at?: string;
 };
 
 let ops: Op[];
+let rpc: ReturnType<typeof vi.fn>;
 let state: {
   user: { id: string } | null;
   caller: { role: string; status: string } | null;
@@ -121,6 +124,7 @@ let state: {
   enrollmentInsert: Answer;
   enrollmentUpdate: Answer[];
   auditInsert: Answer;
+  rpcAnswer: Answer;
 };
 let clients: AthleteClients;
 
@@ -158,9 +162,12 @@ beforeEach(() => {
     enrollmentInsert: { data: { id: NEW_ENROLLMENT_ID } },
     enrollmentUpdate: [],
     auditInsert: {},
+    rpcAnswer: {},
   };
+  rpc = vi.fn(async () => ({ data: null, error: state.rpcAnswer.error ?? null }));
   const session = {
     auth: { getUser: vi.fn(async () => ({ data: { user: state.user }, error: null })) },
+    rpc,
     ...fakeClient({ profiles: () => ({ data: state.caller }) }, ops),
   };
   const admin = {
@@ -482,6 +489,82 @@ describe("changeEnrollment (S10: level history with 'Aplica desde')", () => {
     expect(await change({ modality: "recreational", level: "" })).toEqual({ status: "error" });
     expect(writes("enrollment_level_history", "delete")[0].filters).toEqual({ id: HISTORY_ID });
   });
+
+  it("rejects an 'Aplica desde' before the registration date without writing (S11)", async () => {
+    state.target = { ...state.target!, created_at: "2020-01-15T15:00:00+00:00" };
+    expect(await change({ modality: "competitive", level: "3", effectiveFrom: "2020-01-14" })).toEqual({
+      status: "invalid",
+      fieldErrors: { effectiveFrom: "La fecha no puede ser anterior al alta de la deportista: 15 de enero de 2020." },
+    });
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
+    // The registration day itself is allowed.
+    expect(await change({ modality: "competitive", level: "3", effectiveFrom: "2020-01-15" })).toEqual({
+      status: "saved",
+    });
+  });
+
+  it("maps the database registration-date rule to the same field error (S11)", async () => {
+    state.target = { ...state.target!, created_at: "2020-01-15T15:00:00+00:00" };
+    state.historyInsert = {
+      error: {
+        code: "23514",
+        message: "enrollment_level_history: effective_from 2020-01-10 cannot be earlier than the athlete registration date 2020-01-15",
+      },
+    };
+    expect(await change({ modality: "competitive", level: "3", effectiveFrom: "2020-02-01" })).toEqual({
+      status: "invalid",
+      fieldErrors: { effectiveFrom: "La fecha no puede ser anterior al alta de la deportista: 15 de enero de 2020." },
+    });
+    expect(writes("audit_log", "insert")).toEqual([]);
+  });
+});
+
+describe("cancelScheduledLevelChange (S11: only 'Programado' entries, admin session)", () => {
+  const ENTRY_ID = "00000000-0000-4000-8000-0000000000ef";
+  const cancel = (entryId = ENTRY_ID) => cancelScheduledLevelChange(ATHLETE_ID, entryId, clients);
+
+  it("cancels a scheduled entry of the athlete through the admin's session", async () => {
+    // The lookup answers a single row.
+    state.history = { id: ENTRY_ID, effective_from: "2999-03-01" } as unknown as typeof state.history;
+    expect(await cancel()).toEqual({ status: "saved" });
+    expect(rpc).toHaveBeenCalledWith("cancel_scheduled_level_change", { p_entry_id: ENTRY_ID });
+    const lookup = ops.find((op) => op.table === "enrollment_level_history");
+    expect(lookup?.filters).toEqual({ id: ENTRY_ID, "enrollments.athlete_id": ATHLETE_ID });
+    // The database function deletes and audits; nothing is written with the service role.
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
+  });
+
+  it("answers conflict for an entry that is no longer scheduled, without cancelling", async () => {
+    state.history = { id: ENTRY_ID, effective_from: "2020-01-15" } as unknown as typeof state.history;
+    expect(await cancel()).toEqual({ status: "conflict" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("answers not-found for an unknown entry or one of another athlete", async () => {
+    state.history = null as unknown as typeof state.history;
+    expect(await cancel()).toEqual({ status: "not-found" });
+    expect(await cancel("nada")).toEqual({ status: "not-found" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refuses a caller who is not an active admin without cancelling", async () => {
+    state.caller = { role: "coach", status: "active" };
+    expect(await cancel()).toEqual({ status: "forbidden" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  for (const [code, status] of [
+    ["42501", "forbidden"],
+    ["P0002", "not-found"],
+    ["23514", "conflict"],
+    ["XX000", "error"],
+  ] as const) {
+    it(`maps the database error ${code} to ${status}`, async () => {
+      state.history = { id: ENTRY_ID, effective_from: "2999-03-01" } as unknown as typeof state.history;
+      state.rpcAnswer = { error: { code, message: "denied" } };
+      expect(await cancel()).toEqual({ status });
+    });
+  }
 });
 
 describe("status changes (S10, ADR-0036: listed reasons, 'Otro' with text)", () => {
