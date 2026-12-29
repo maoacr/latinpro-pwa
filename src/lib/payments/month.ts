@@ -1,0 +1,49 @@
+/*
+ * Month math for plans and charges (P1 / S1). Periods are the first day of a month,
+ * "YYYY-MM-01", in America/Bogota (ADR-0011; UTC-5 all year). Mirrors
+ * public.bogota_month() and the period checks of the payments migration.
+ */
+
+export const PAYMENTS_TIME_ZONE = "America/Bogota";
+
+/** First day of the Bogotá month containing `now`, as YYYY-MM-01. */
+export function bogotaMonth(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: PAYMENTS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  return `${year}-${month}-01`;
+}
+
+/** A real first-of-month date written as YYYY-MM-01. */
+export function isMonth(value: string): boolean {
+  if (!/^\d{4}-\d{2}-01$/.test(value)) return false;
+  const month = Number(value.slice(5, 7));
+  return month >= 1 && month <= 12;
+}
+
+/** The month (YYYY-MM-01) of a date YYYY-MM-DD. */
+export function toMonth(isoDate: string): string {
+  return `${isoDate.slice(0, 7)}-01`;
+}
+
+/** `month` plus `count` months (negative goes back). */
+export function addMonths(month: string, count: number): string {
+  const index = Number(month.slice(0, 4)) * 12 + (Number(month.slice(5, 7)) - 1) + count;
+  const year = Math.floor(index / 12);
+  const monthNumber = (index % 12) + 1;
+  return `${String(year).padStart(4, "0")}-${String(monthNumber).padStart(2, "0")}-01`;
+}
+
+/**
+ * Month from which an athlete's plan choice applies (same rule as public.choose_plan):
+ * a change applies from next month; her first plan, with none in force yet, from the
+ * current month.
+ */
+export function planChangeEffectiveMonth(now: Date, hasPlanInForce: boolean): string {
+  const current = bogotaMonth(now);
+  return hasPlanInForce ? addMonths(current, 1) : current;
+}

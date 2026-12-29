@@ -1,0 +1,71 @@
+/*
+ * Personalized-class credits (ADR-0013, ADR-0037). Same computation as
+ * public.personalized_credit_balance(): purchased credits are usable only in their
+ * month; credits returned by an admin cancellation in month M are usable in M and M+1.
+ * Credits are consumed earliest-expiry first; absence_lost and expired entries do not
+ * change availability.
+ */
+
+import { addMonths } from "./month";
+
+export type CreditKind = "purchased" | "scheduled" | "returned" | "absence_lost" | "expired";
+
+export type CreditEntry = { period: string; kind: CreditKind; quantity: number };
+
+export type CreditBalance = {
+  period: string;
+  purchased: number;
+  scheduled: number;
+  returned: number;
+  absenceLost: number;
+  carriedIn: number;
+  available: number;
+};
+
+type Totals = { purchased: number; scheduled: number; returned: number; absenceLost: number };
+
+function totalsFor(entries: readonly CreditEntry[], period: string): Totals {
+  const totals: Totals = { purchased: 0, scheduled: 0, returned: 0, absenceLost: 0 };
+  for (const entry of entries) {
+    if (entry.period !== period) continue;
+    if (entry.kind === "purchased") totals.purchased += entry.quantity;
+    else if (entry.kind === "scheduled") totals.scheduled += entry.quantity;
+    else if (entry.kind === "returned") totals.returned += entry.quantity;
+    else if (entry.kind === "absence_lost") totals.absenceLost += entry.quantity;
+  }
+  return totals;
+}
+
+/** Credit balance of `month` (YYYY-MM-01). */
+export function creditBalance(entries: readonly CreditEntry[], month: string): CreditBalance {
+  const periods = entries.map((entry) => entry.period).filter((period) => period <= month);
+  const empty: CreditBalance = {
+    period: month,
+    purchased: 0,
+    scheduled: 0,
+    returned: 0,
+    absenceLost: 0,
+    carriedIn: 0,
+    available: 0,
+  };
+  if (periods.length === 0) return empty;
+
+  let period = periods.reduce((first, candidate) => (candidate < first ? candidate : first));
+  let carriedIn = 0;
+  for (;;) {
+    const totals = totalsFor(entries, period);
+    const expiring = carriedIn + totals.purchased;
+    const returnedLeft =
+      totals.returned - Math.min(totals.returned, Math.max(totals.scheduled - expiring, 0));
+    if (period === month) {
+      return {
+        period,
+        ...totals,
+        carriedIn,
+        available: Math.max(expiring - totals.scheduled, 0) + returnedLeft,
+      };
+    }
+    carriedIn = returnedLeft;
+    period = addMonths(period, 1);
+  }
+}
