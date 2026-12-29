@@ -157,8 +157,14 @@ export function PackageForm({
     }
 
     // Navigating here instead of redirecting from the action keeps the redirect out of
-    // the try/catch above, which would swallow it. Stay busy until the list is shown.
+    // the try/catch above, which would swallow it.
     router.push(PACKAGES_PATH);
+    // Next keeps visited routes alive (Activity), so this form's state survives the
+    // navigation: without a reset, "Nuevo paquete" reopens with the previous values
+    // and a busy "Guardar" that never ends. A new package always starts empty.
+    setPending(false);
+    setSubmits(0);
+    if (pkg === null) setValues(initialValues(null));
   }
 
   const summaryItems = FIELD_ORDER.filter((field) => errors[field]).map((field) => ({

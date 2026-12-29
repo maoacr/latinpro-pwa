@@ -67,6 +67,21 @@ describe("PackageForm (S12, 'Admin · … · paquete editar')", () => {
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/admin/paquetes"));
   });
 
+  it("resets 'Nuevo paquete' after saving so the next package starts empty and not busy", async () => {
+    // Next keeps visited routes alive, so the same form instance is shown again.
+    const action = vi.fn(async () => ({ status: "saved" as const }));
+    setup({ action });
+
+    fillValidPackage();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/admin/paquetes"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Guardar" })).not.toHaveAttribute("aria-busy", "true"),
+    );
+    expect(screen.getByLabelText(/Nombre/)).toHaveValue("");
+  });
+
   it("stays on the form when the server rejects the package", async () => {
     const action = vi.fn(async () => ({ status: "error" as const }));
     setup({ action });
