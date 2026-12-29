@@ -19,7 +19,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | P2 | S2 | worker | c78c7e7 |
 | P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d, 1c4409e, 3181456, ff587ca |
 | P4a | S4 inbox, viewer, confirm/reject/manual | inline | 83f7f30 |
-| P4b | S4 athlete profile Pagos tab + manual payment | inline | — |
+| P4b | S4 athlete profile Pagos tab + manual payment | inline | a04611f |
 | P4c | S4 Settings › Bre-B keys | inline | — |
 | P5 | S5 | worker | — |
 
@@ -36,3 +36,4 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 - L9 — Owner applied migration 20261230090000_payment_receipt_details to latin-dev ("ya quedo"); privilege check on latin-dev: authenticated = t, anon = f (as expected).
 - L10 — Owner (L61), verbatim choices: Bre-B keys "Sí, en P4"; "Registrar pago manual" "En la ficha y en el visor"; manual payment warning "Sí, esa propuesta"; tabs and filters "Pestañas + mes + vencidos". Admin designs: /tmp/latinpro-mob-design-Admin-movil-{pagos,pagos-comprobante,pagos-confirmar,pagos-rechazar,pagos-vacio,deportista-ficha-pagos,configuracion,configuracion-llave-eliminar}.png and /tmp/latinpro-adm-design-{movil,tablet,escritorio}-pagos.png, /tmp/latinpro-adm-design-tablet-configuracion.png. "Monto reportado" of the viewer is dropped (no column, phase1-design-review:113).
 - L11 — P4a (83f7f30): copy without artboard — tab "Confirmados" (design "Pagados", ADR-0036), "Vencidos" filter link, "Mes" select with "Todos los meses", empty "No hay pagos en esta lista", "Sin comprobante", "Sin referencia", "Sin fecha", "Abrir el comprobante (PDF)", "Último rechazo: …", "Pago manual: …", toasts "Pago confirmado" / "Comprobante rechazado" / "Pago manual registrado", errors "Este pago ya cambió de estado. Vuelve a la bandeja." / "No tienes permiso para cambiar este pago." / "No pudimos guardar el cambio. Inténtalo de nuevo.", "Escribe el motivo del pago manual.". Rejection reason stored as "<quick reason>: <text>" ("Otro" keeps only the text). Viewer shows "Fecha del pago" (L60) instead of "Monto reportado".
+- L12 — P4b (a04611f): profile tabs are Datos / Plan y nivel / Pagos (the design's "Asistencia" tab is not built yet). "Registrar pago manual" applies to the oldest open month (pending or to confirm) and names it ("Pago de <mes>") above the L61 warning; each month opens the receipt viewer. Copy without artboard: "Esta deportista todavía no tiene pagos."
