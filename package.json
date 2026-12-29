@@ -19,6 +19,7 @@
     "db:migration": "supabase migration new",
     "db:test": "supabase test db",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
+    "seed:dev-demo": "tsx scripts/seed-dev-demo.ts",
     "db:types": "supabase gen types --lang typescript --local > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
