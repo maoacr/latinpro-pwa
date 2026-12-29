@@ -21,7 +21,28 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | P4a | S4 inbox, viewer, confirm/reject/manual | inline | 83f7f30 |
 | P4b | S4 athlete profile Pagos tab + manual payment | inline | a04611f |
 | P4c | S4 Settings › Bre-B keys | inline | 7f928ae |
-| P5 | S5 | worker | — |
+| P5 | S5 | inline | see git log of feat/first-month-charge |
+
+## P5 decisions
+
+Where ADR-0037 is silent, the choice that is easiest to change, each in one place. SQL is the authority (`20261230150100_first_month_charge.sql`); `src/lib/payments/first-month.ts` mirrors it with the same test cases. "Owner" marks the ones waiting for the owner (docs, Open topics).
+
+| Case | Built | Where |
+| --- | --- | --- |
+| Join date | First day in a group of the package's discipline, modality and level, that day's classes included | `first_month_attendance` |
+| Joined on the due days, chose later in the month | Full package of that month (L58) | `choose_plan_at` |
+| Joined in an earlier month and chose after the due days (Owner) | Nothing automatic, as before; the admin can create the charge | `choose_plan_at` |
+| No group (athletes from before P5), group without schedule, no classes left | Nothing automatic; plan from next month; the admin can create the charge | `choose_plan_at` |
+| Rounding | Nearest whole peso, once, at the end | `prorated_amount_cop` |
+| Two modalities | The group of the chosen package's modality and level | `first_month_attendance` |
+| Change of group in the month | Each group counts for its own days | `first_month_attendance` |
+| Change of level before the first plan | Counts from the day she entered the group of the new level | `first_month_attendance` |
+| A group whose level changes later | Its members no longer match their package: no automatic charge until the admin assigns a group | `first_month_attendance` |
+| Personalized classes chosen with the first plan (Owner) | Not in the prorated charge; they start with the full plan | `create_prorated_charge` |
+| Choosing again in the same month | Changes next month's plan, never the first-month charge | `choose_plan_at` |
+| Adjusting a frozen charge | Only while Pendiente; `charge_adjustments` keeps before, after, reason and actor; the freeze trigger accepts only that change | `adjust_first_month_charge`, `monthly_charges_frozen` |
+| Due day of a first-month charge (Owner) | None: "Vencido" once its month ends; the screens show the classes instead | `isOverdue`, `chargeDetailLabel` |
+| Holidays (Owner) | Counted as classes; the admin adjusts | `group_sessions_between` |
 
 ## Log
 
@@ -40,3 +61,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 - L13 — P4c (7f928ae): /admin/configuracion shows only the Bre-B keys card (reminders, data retention and terms of the artboard are later tasks); multi-select delete with the designed dialog; form fields Etiqueta (opcional), Llave Bre-B (obligatorio, ≤80), Titular (opcional, ≤120). Copy without artboard: "Agregar llave", "Editar", "Guardar llave", "Llaves Bre-B de la academia", "Titular: …", "Inactiva", errors "Escribe la llave Bre-B.", "Esa llave ya está registrada.", length messages, toasts "Llave guardada" / "Llave eliminada" / "Llaves eliminadas".
 - L14 — P4 verification: independent verify found no blockers (admin checks before every action and the receipt route; SQL refuses athlete, coach and inactive admin). Native review lineage review-5a4924c97cd6820e approved with 11 informational findings. 4f7d118 fixes R3-001 (manual payment dialog closes and clears after saving; the profile button then targets the next open month), R3-004 (editing a key deleted meanwhile reports "Esta llave ya no existe. Recarga la página."), R2-001/R3-003 ("invalid_input" with "Revisa el motivo: puede tener hasta 500 caracteres.", limit includes the quick-reason prefix), R2-002 (shared ADMIN_TEXT_MAX), R2-005, R3-005; adds action unit tests and pgTAP 13_admin_payments_keys.sql. Follow-ups: R2-003 (two COP formatters in the viewer), R2-004/R2-006 (duplicated month helpers), R3-002 (no server-side order/limit for the inbox lists), deleting a missing key reports success, Rechazados month filter not covered by e2e.
 - L15 — Owner: "Si,cierra P4". P3 and P4 merged to main with merge commits: PR #1 09a74e9 (P3 schema), #2 77d11f1 (P3 screens), #3 5880a77 (P4); feature branches deleted, single worktree on main. Open follow-ups: orphan receipt when the connection drops mid-submission; payment date/reference not in audit_log; R2-003, R2-004/R2-006, R3-002 (no server-side order/limit for the admin lists); deleting a missing key reports success; Rechazados month filter not in e2e; admin notification on receipt upload deferred (no notification infrastructure). Next: P5 after the groups and schedules admin UI.
+- L16 — P5: two migrations, `20261230150000_charge_kind_prorated.sql` (the enum value needs its own transaction) and `20261230150100_first_month_charge.sql`, applied only to the local stack; the owner applies them, after `20261230120000`, to latin-dev and, once merged, to latin-prod before deploying. The branch sits on `feat/admin-schedules`.
+- L17 — P5 copy and screens without artboard. Athlete: "Este mes · 5 clases de enero", "Total del mes desde febrero", "5 clases de enero" (Mi plan, Pagos). Admin, registration and profile: "Grupo", "Elige el grupo", "Sin grupo", "Asignar", "Guardar grupo", "Grupo guardado", the two hints of `group-field.tsx`, the note of `group-form.tsx` and the group errors of `athletes/schema.ts`; the "Grupo" row of Datos is designed ("Martes y jueves · 16:00"). Admin, Pagos: rows "Clases" and "Paquete", "Ajustado de … a …. Motivo: …", and the sheets "Ajustar cobro del primer mes" and "Crear cobro del primer mes" (`first-month-charge.tsx`), on the "pagos rechazar" sheet.
+- L18 — P5 also closes the note left in `admin-groups.md` L4: `countGroupAthletes` counts the active members of the group. Coaches still see athletes by level (RLS), not by group: unchanged.
+- L19 — P5 verification: lint, typecheck, 834 unit, 662 pgTAP on a database rebuilt from zero, build, and 31 checks over HTTP of the built app against the local Supabase as admin, coach and athlete (pages and server actions; the amount shown equals the amount charged). The Playwright specs (`first-month`, and the updated `admin-groups` and `admin-athlete-profile`) are written but have NOT been run: the agent's environment has no browser. Run them on a machine with Chromium before merging; the charge test needs a day after `payment_due_end_day`.
