@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { MANUAL_NOTE_REQUIRED, MANUAL_WARNING, REJECT_REASON_REQUIRED } from "@/lib/payments/admin";
 
-import { PAYMENT_ACTION_STALE, ReviewActions, type ReviewActionsProps } from "./review-actions";
+import { PAYMENT_ACTION_INPUT, PAYMENT_ACTION_STALE, ReviewActions, type ReviewActionsProps } from "./review-actions";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
@@ -40,12 +40,36 @@ describe("ReviewActions (Admin · pagos comprobante / confirmar / rechazar)", ()
     expect(screen.getByRole("button", { name: "Registrar pago manual" })).toBeInTheDocument();
   });
 
-  it("offers only the manual payment for a pending payment, and nothing once confirmed", () => {
-    const { unmount } = render(<div />);
-    unmount();
+  it("offers only the manual payment for a pending payment", () => {
     setup({ status: "pending" });
     expect(screen.queryByRole("button", { name: "Confirmar pago" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rechazar" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Registrar pago manual" })).toBeInTheDocument();
+  });
+
+  it("offers nothing once the payment is confirmed", () => {
+    setup({ status: "confirmed" });
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("closes the manual payment dialog and clears the note after saving (another open month may follow)", async () => {
+    setup({ status: "pending" });
+    await click("Registrar pago manual");
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.change(within(dialog).getByLabelText(/Motivo del pago manual/), { target: { value: "Efectivo" } });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Registrar pago manual" })));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await click("Registrar pago manual");
+    expect(within(screen.getByRole("alertdialog")).getByLabelText(/Motivo del pago manual/)).toHaveValue("");
+  });
+
+  it("explains a rejected input instead of a state change", async () => {
+    setup({ rejectAction: vi.fn<ReviewActionsProps["rejectAction"]>().mockResolvedValue({ status: "invalid_input" }) });
+    await click("Rechazar");
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.change(within(dialog).getByLabelText(/Motivo del rechazo/), { target: { value: "x" } });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Rechazar pago" })));
+    expect(within(dialog).getByText(PAYMENT_ACTION_INPUT)).toBeInTheDocument();
   });
 
   it("confirms after the designed confirmation and returns to the inbox", async () => {

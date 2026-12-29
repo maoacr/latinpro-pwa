@@ -147,7 +147,10 @@ export async function loadAdminPayment(client: Client, id: string): Promise<Admi
   };
 }
 
-export type AdminPaymentResult = { status: "saved" } | { status: "invalid" | "forbidden" | "not_found" | "error" };
+/** "invalid_input": the text failed validation; "invalid": the SQL refused the change (23514). */
+export type AdminPaymentResult =
+  | { status: "saved" }
+  | { status: "invalid" | "invalid_input" | "forbidden" | "not_found" | "error" };
 
 type Rpc = "confirm_payment" | "reject_payment" | "confirm_manual_payment";
 

@@ -65,6 +65,9 @@ export function rowDetail(row: { kind: RowKind; period: string; at: string | nul
 export const QUICK_REASONS = ["Monto incorrecto", "Ilegible", "No llegó", "Otro"] as const;
 export type QuickReason = (typeof QUICK_REASONS)[number];
 
+/** Longest rejection reason or manual payment note, including the quick-reason prefix. */
+export const ADMIN_TEXT_MAX = 500;
+
 export const REJECT_REASON_REQUIRED = "Escribe un motivo para rechazar el pago.";
 export const MANUAL_NOTE_REQUIRED = "Escribe el motivo del pago manual.";
 

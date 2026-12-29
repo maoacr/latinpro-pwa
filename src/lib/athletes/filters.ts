@@ -9,7 +9,7 @@ import { LEVELS, MODALITIES, type Modality } from "./schema";
 export const ATHLETES_PATH = "/admin/deportistas";
 export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
 
-/** Profile tabs available today (S8): "Datos" and "Plan y nivel". */
+/** Profile tabs available today: "Datos" and "Plan y nivel" (S8), "Pagos" (P4b). */
 export type ProfileTab = "datos" | "plan" | "pagos";
 
 /** `/admin/deportistas/<id>` (Datos), `?tab=plan` (Plan y nivel) or `?tab=pagos` (Pagos). */

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { callerIsActiveAdmin } from "@/lib/athletes/create-athlete";
 import {
   ADMIN_PAYMENTS_PATH,
+  ADMIN_TEXT_MAX,
   QUICK_REASONS,
   composeRejectReason,
   manualNoteError,
@@ -56,15 +57,16 @@ export async function rejectPaymentAction(
 ): Promise<AdminPaymentResult> {
   const quick = QUICK_REASONS.find((reason) => reason === values?.quick) ?? null;
   const text = typeof values?.text === "string" ? values.text : "";
-  if (rejectReasonError(text) || text.length > 500) return { status: "invalid" };
+  const reason = composeRejectReason(quick, text);
+  if (rejectReasonError(text) || reason.length > ADMIN_TEXT_MAX) return { status: "invalid_input" };
   return run(paymentId, (client, payment) =>
-    runPaymentRpc(client, "reject_payment", { p_payment_id: payment, p_reason: composeRejectReason(quick, text) }),
+    runPaymentRpc(client, "reject_payment", { p_payment_id: payment, p_reason: reason }),
   );
 }
 
 export async function confirmManualPaymentAction(paymentId: string, note: string): Promise<AdminPaymentResult> {
   const text = typeof note === "string" ? note.trim() : "";
-  if (manualNoteError(text) || text.length > 500) return { status: "invalid" };
+  if (manualNoteError(text) || text.length > ADMIN_TEXT_MAX) return { status: "invalid_input" };
   return run(paymentId, (client, payment) =>
     runPaymentRpc(client, "confirm_manual_payment", { p_payment_id: payment, p_note: text }),
   );

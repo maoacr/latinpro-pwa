@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 export type SaveBrebKeyResult =
   | { status: "saved" }
   | { status: "invalid"; errors: BrebKeyErrors }
-  | { status: "duplicate" | "forbidden" | "error" };
+  | { status: "duplicate" | "missing" | "forbidden" | "error" };
 
 export type DeleteBrebKeysResult = { status: "saved" | "last_key" | "forbidden" | "error" };
 
@@ -34,15 +34,17 @@ export async function saveBrebKeyAction(id: string | null, values: BrebKeyFormVa
     const client = await adminClient();
     if (!client) return { status: "forbidden" };
     const row = { label: parsed.value.label, key: parsed.value.key, account_holder: parsed.value.accountHolder };
-    const { error } = id
-      ? await client.from("breb_keys").update(row).eq("id", id)
-      : await client.from("breb_keys").insert(row);
+    const { data, error } = id
+      ? await client.from("breb_keys").update(row).eq("id", id).select("id")
+      : await client.from("breb_keys").insert(row).select("id");
     if (error) {
       console.error(`saveBrebKey: ${error.code}`);
       if (error.code === "23505") return { status: "duplicate" };
       if (error.code === "42501") return { status: "forbidden" };
       return { status: "error" };
     }
+    // An edit of a key deleted meanwhile matches no row: nothing was stored.
+    if (!data?.length) return { status: "missing" };
     revalidatePath(SETTINGS_PATH);
     return { status: "saved" };
   } catch (error) {

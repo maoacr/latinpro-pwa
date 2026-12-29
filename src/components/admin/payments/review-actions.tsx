@@ -10,6 +10,7 @@ import { shellDangerText, shellFocus, shellGlass, shellSoftText } from "@/compon
 import { fieldControl, fieldError, fieldLabel, linkButton, primaryButton, secondaryButton } from "@/components/onboarding/styles";
 import { reasonBox } from "@/components/payments/styles";
 import {
+  ADMIN_TEXT_MAX,
   MANUAL_WARNING,
   QUICK_REASONS,
   type QuickReason,
@@ -26,6 +27,7 @@ import type { PaymentStatus } from "@/lib/payments/status";
  * (warning and mandatory note, L61). A pending payment only allows the manual payment.
  */
 
+export const PAYMENT_ACTION_INPUT = `Revisa el motivo: puede tener hasta ${ADMIN_TEXT_MAX} caracteres.`;
 export const PAYMENT_ACTION_STALE = "Este pago ya cambió de estado. Vuelve a la bandeja.";
 export const PAYMENT_ACTION_FORBIDDEN = "No tienes permiso para cambiar este pago.";
 export const PAYMENT_ACTION_ERROR = "No pudimos guardar el cambio. Inténtalo de nuevo.";
@@ -50,6 +52,7 @@ export type ReviewActionsProps = {
 };
 
 function errorFor(result: AdminPaymentResult): string {
+  if (result.status === "invalid_input") return PAYMENT_ACTION_INPUT;
   if (result.status === "invalid" || result.status === "not_found") return PAYMENT_ACTION_STALE;
   if (result.status === "forbidden") return PAYMENT_ACTION_FORBIDDEN;
   return PAYMENT_ACTION_ERROR;
@@ -64,7 +67,7 @@ const sheetText = cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText);
 
 type Kind = keyof typeof SUCCESS;
 
-function useSubmit(kind: Kind, returnHref: string) {
+function useSubmit(kind: Kind, returnHref: string, onSaved: () => void) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +83,8 @@ function useSubmit(kind: Kind, returnHref: string) {
     }
     setPending(false);
     if (result.status === "saved") {
+      // Close and clear: in the athlete profile the same button stays for the next open month.
+      onSaved();
       toast.success(SUCCESS[kind]);
       router.push(returnHref);
       router.refresh();
@@ -141,7 +146,7 @@ function ErrorText({ id, text }: { id?: string; text: string | null }) {
 
 function ConfirmPayment(props: ReviewActionsProps) {
   const [open, setOpen] = useState(false);
-  const { pending, error, setError, submit } = useSubmit("confirm", props.returnHref);
+  const { pending, error, setError, submit } = useSubmit("confirm", props.returnHref, () => setOpen(false));
   return (
     <Sheet
       open={open}
@@ -172,7 +177,10 @@ function RejectPayment(props: ReviewActionsProps) {
   const [quick, setQuick] = useState<QuickReason | null>(null);
   const [text, setText] = useState("");
   const [fieldProblem, setFieldProblem] = useState<string | null>(null);
-  const { pending, error, setError, submit } = useSubmit("reject", props.returnHref);
+  const { pending, error, setError, submit } = useSubmit("reject", props.returnHref, () => {
+    setOpen(false);
+    reset();
+  });
   function reset() {
     setQuick(null);
     setText("");
@@ -221,7 +229,7 @@ function RejectPayment(props: ReviewActionsProps) {
         <textarea
           id={ids.text}
           value={text}
-          maxLength={500}
+          maxLength={ADMIN_TEXT_MAX}
           placeholder="Escribe el motivo"
           aria-invalid={fieldProblem ? true : undefined}
           aria-describedby={fieldProblem ? ids.error : undefined}
@@ -259,7 +267,11 @@ export function ManualPaymentButton(props: ManualPaymentButtonProps) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [fieldProblem, setFieldProblem] = useState<string | null>(null);
-  const { pending, error, setError, submit } = useSubmit("manual", props.returnHref);
+  const { pending, error, setError, submit } = useSubmit("manual", props.returnHref, () => {
+    setOpen(false);
+    setNote("");
+    setFieldProblem(null);
+  });
   return (
     <Sheet
       open={open}
@@ -288,7 +300,7 @@ export function ManualPaymentButton(props: ManualPaymentButtonProps) {
         <textarea
           id={ids.text}
           value={note}
-          maxLength={500}
+          maxLength={ADMIN_TEXT_MAX}
           aria-invalid={fieldProblem ? true : undefined}
           aria-describedby={fieldProblem ? ids.error : undefined}
           onChange={(event) => setNote(event.target.value)}

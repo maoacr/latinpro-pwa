@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BREB_KEY_MESSAGES } from "@/lib/catalog/breb-keys";
 
-import { BrebKeysManager, type BrebKeysManagerProps } from "./breb-keys-manager";
+import { BrebKeysManager, type BrebKeysManagerProps, KEY_MISSING } from "./breb-keys-manager";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -63,6 +63,13 @@ describe("BrebKeysManager (Configuración › llaves Bre-B)", () => {
     fireEvent.change(screen.getByLabelText(/^Llave Bre-B/), { target: { value: "@otra" } });
     await click("Guardar llave");
     expect(screen.getByText(BREB_KEY_MESSAGES.duplicate)).toBeInTheDocument();
+  });
+
+  it("says when the edited key no longer exists", async () => {
+    setup({ saveAction: vi.fn<BrebKeysManagerProps["saveAction"]>().mockResolvedValue({ status: "missing" }) });
+    await click("Editar @otra");
+    await click("Guardar llave");
+    expect(screen.getByRole("alert")).toHaveTextContent(KEY_MISSING);
   });
 
   it("deletes the selected keys after the designed confirmation", async () => {

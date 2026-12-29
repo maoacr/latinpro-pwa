@@ -52,6 +52,7 @@ export type BrebKeysManagerProps = {
 const SAVE_ERROR = "No pudimos guardar la llave. Inténtalo de nuevo.";
 const DELETE_ERROR = "No pudimos eliminar las llaves. Inténtalo de nuevo.";
 const FORBIDDEN = "No tienes permiso para cambiar las llaves.";
+export const KEY_MISSING = "Esta llave ya no existe. Recarga la página.";
 
 function KeyForm({
   initial,
@@ -86,6 +87,7 @@ function KeyForm({
     if (result.status === "invalid") setErrors(result.errors);
     else if (result.status === "duplicate") setErrors({ key: BREB_KEY_MESSAGES.duplicate });
     else if (result.status === "forbidden") setFormError(FORBIDDEN);
+    else if (result.status === "missing") setFormError(KEY_MISSING);
     else if (result.status === "error") setFormError(SAVE_ERROR);
   }
 
