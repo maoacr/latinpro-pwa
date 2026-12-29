@@ -14,9 +14,12 @@ permissions:
 
 jobs:
   ci:
-    name: Lint, typecheck, unit and E2E
+    name: Lint, typecheck and unit
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    env:
+      # Blank on purpose: the @no-supabase E2E tests need an app without Supabase.
+      NEXT_PUBLIC_SUPABASE_URL: ""
     steps:
       - uses: actions/checkout@v4
 
@@ -39,14 +42,71 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Build
+        run: pnpm build
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E tests without Supabase
+        run: pnpm test:e2e --grep @no-supabase
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-no-supabase
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # Everything here talks to a Supabase that lives and dies with the job. The repository is
+  # public: never give this job a secret, a GitHub environment or a remote database.
+  database-e2e:
+    name: Database and E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start local Supabase
+        # Only what the app uses: database, Auth, Data API and Storage.
+        run: >-
+          pnpm exec supabase start
+          --exclude edge-runtime,imgproxy,logflare,mailpit,postgres-meta,realtime,studio,supavisor,vector
+
+      # Before the E2E: some pgTAP fixtures expect a database without E2E leftovers.
+      - name: Database tests (pgTAP)
+        run: pnpm db:test
+
+      - name: Point the app to the local Supabase
+        # These are the demo keys that the CLI gives to every local stack.
+        run: |
+          set -o pipefail
+          pnpm exec supabase status -o json | jq -er '
+            "NEXT_PUBLIC_SUPABASE_URL=" + .API_URL,
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY=" + .ANON_KEY,
+            "SUPABASE_SERVICE_ROLE_KEY=" + .SERVICE_ROLE_KEY' >> "$GITHUB_ENV"
 
       - name: Build
         run: pnpm build
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: E2E tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e --grep-invert @no-supabase
 
       - name: Upload Playwright report
         if: failure()

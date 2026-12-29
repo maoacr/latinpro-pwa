@@ -9,8 +9,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [["github"], ["list"]] : "list",
+  workers: process.env.CI ? 2 : undefined,
+  reporter: process.env.CI
+    ? [
+        ["github"],
+        ["list"],
+        ["html", { open: "never" }],
+        ["./scripts/no-skipped-tests-reporter.ts"],
+      ]
+    : "list",
   use: {
     baseURL,
     locale: "es-CO",
@@ -32,7 +39,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm build && pnpm start --port ${PORT}`,
+    // CI builds in its own step, so a build error is not reported as an E2E failure.
+    command: `${process.env.CI ? "" : "pnpm build && "}pnpm start --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
