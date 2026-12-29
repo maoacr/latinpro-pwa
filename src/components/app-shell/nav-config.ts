@@ -51,10 +51,17 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   ],
 };
 
+/** Label of the admin bottom bar item that stands for the sections outside the bar. */
+export const MORE_LABEL = "Más";
+
+/** Admin "Más" list (mobile only; owner decision L55). */
+export const MORE_HREF = "/admin/mas";
+
 /**
  * Mobile bottom bar. Admin: the four sections and "Más" of the "Admin · movil · *"
  * artboards (owner decision L53; Horarios with the calendar icon). Coach and athlete
- * ("Estructura movil entrenador | deportista"): the same items as their side rail.
+ * ("Entrenador | Deportista · movil · *", owner decision L55): the same items as their
+ * side rail.
  */
 export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
@@ -62,14 +69,35 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card" },
     { label: "Horarios", icon: "calendar" },
-    { label: "Más", icon: "target" },
+    { label: MORE_LABEL, icon: "target", href: MORE_HREF },
   ],
   coach: NAV_ITEMS.coach,
   athlete: NAV_ITEMS.athlete,
 };
 
-/** Label of the admin bottom bar item that stands for the sections outside the bar. */
-export const MORE_LABEL = "Más";
+/** Destination of an admin section, from the side navigation (one source of truth). */
+const adminHref = (label: string) => NAV_ITEMS.admin.find((item) => item.label === label)?.href;
+
+/**
+ * Rows of the admin "Más" list, with the icons of the "Estructura movil mas" artboard
+ * (owner decision L55). "Cerrar sesión" closes the list and is not a destination.
+ * "Mi cuenta" (ADR-0035) is built in a later task.
+ */
+export const MORE_ITEMS: readonly NavItem[] = (
+  [
+    ["Entrenadores", "user"],
+    ["Paquetes", "list"],
+    ["Personalizados", "calendar"],
+    ["Documentos", "list"],
+    ["Asistencia", "check"],
+    ["Configuración", "target"],
+  ] as const
+)
+  .map(([label, icon]): NavItem => {
+    const href = adminHref(label);
+    return href ? { label, icon, href } : { label, icon };
+  })
+  .concat({ label: "Mi cuenta", icon: "user" });
 
 /** Label shown for items that are not available yet (ADR-0031). */
 export const SOON_LABEL = "Próximamente";

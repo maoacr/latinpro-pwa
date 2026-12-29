@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOTTOM_NAV_ITEMS, NAV_ITEMS } from "./nav-config";
+import { BOTTOM_NAV_ITEMS, MORE_HREF, MORE_ITEMS, NAV_ITEMS } from "./nav-config";
 
 const labels = (items: readonly { label: string }[]) => items.map((item) => item.label);
 const icons = (items: readonly { label: string; icon: string }[]) =>
@@ -67,7 +67,23 @@ describe("mobile bottom bar per role", () => {
     expect(BOTTOM_NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/admin",
       "/admin/deportistas",
+      "/admin/mas",
     ]);
+    expect(MORE_HREF).toBe("/admin/mas");
+  });
+
+  it("admin 'Más': the list and icons of 'Estructura movil mas' (owner decision L55)", () => {
+    expect(icons(MORE_ITEMS)).toEqual([
+      ["Entrenadores", "user"],
+      ["Paquetes", "list"],
+      ["Personalizados", "calendar"],
+      ["Documentos", "list"],
+      ["Asistencia", "check"],
+      ["Configuración", "target"],
+      ["Mi cuenta", "user"],
+    ]);
+    // None of these screens exists yet: shown as designed, not links.
+    expect(MORE_ITEMS.filter((item) => item.href)).toEqual([]);
   });
 
   it("coach and athlete: the same items as their side rail", () => {

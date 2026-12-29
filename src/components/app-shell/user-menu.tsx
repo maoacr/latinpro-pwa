@@ -20,7 +20,7 @@ type UserMenuProps = {
   name: string;
   username: string;
   logoutAction: () => Promise<void>;
-  /** "rail": tablet/desktop avatar of the coach/athlete "· inicio" artboards. */
+  /** "board": the neutral avatar of the "· movil|tablet|escritorio · *" artboards. */
   trigger?: keyof typeof shellTriggerAvatar;
 };
 
@@ -48,6 +48,57 @@ function ConfirmLogoutButton() {
     >
       Cerrar sesión
     </button>
+  );
+}
+
+/**
+ * "Cerrar sesión" confirmation of the "Cerrar sesion movil/tablet/escritorio" artboards,
+ * shared by the user menu and the admin "Más" list.
+ */
+export function LogoutConfirm({
+  open,
+  onOpenChange,
+  logoutAction,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  logoutAction: () => Promise<void>;
+}) {
+  return (
+    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
+        <AlertDialog.Content
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card/82 p-7 text-foreground md:w-110",
+            shellGlass,
+          )}
+        >
+          <AlertDialog.Title className="m-0 font-display text-[1.625rem] leading-[1.1] font-normal uppercase italic">
+            ¿Cerrar sesión?
+          </AlertDialog.Title>
+          <AlertDialog.Description
+            className={cn("m-0 mt-3 text-[0.9375rem] leading-[1.55]", shellSoftText)}
+          >
+            Tendrás que volver a ingresar con tu usuario para ver tu información.
+          </AlertDialog.Description>
+          <form
+            action={logoutAction}
+            className="mt-6.5 flex flex-col-reverse gap-2.5 md:flex-row md:justify-end md:gap-3"
+          >
+            <AlertDialog.Cancel
+              className={cn(
+                pillClass,
+                "border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
+              )}
+            >
+              Cancelar
+            </AlertDialog.Cancel>
+            <ConfirmLogoutButton />
+          </form>
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }
 
@@ -125,40 +176,11 @@ export function UserMenu({ name, username, logoutAction, trigger = "default" }: 
         </Dialog.Portal>
       </Dialog.Root>
 
-      <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialog.Portal>
-          <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
-          <AlertDialog.Content
-            className={cn(
-              "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card/82 p-7 text-foreground md:w-110",
-              shellGlass,
-            )}
-          >
-            <AlertDialog.Title className="m-0 font-display text-[1.625rem] leading-[1.1] font-normal uppercase italic">
-              ¿Cerrar sesión?
-            </AlertDialog.Title>
-            <AlertDialog.Description
-              className={cn("m-0 mt-3 text-[0.9375rem] leading-[1.55]", shellSoftText)}
-            >
-              Tendrás que volver a ingresar con tu usuario para ver tu información.
-            </AlertDialog.Description>
-            <form
-              action={logoutAction}
-              className="mt-6.5 flex flex-col-reverse gap-2.5 md:flex-row md:justify-end md:gap-3"
-            >
-              <AlertDialog.Cancel
-                className={cn(
-                  pillClass,
-                  "border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
-                )}
-              >
-                Cancelar
-              </AlertDialog.Cancel>
-              <ConfirmLogoutButton />
-            </form>
-          </AlertDialog.Content>
-        </AlertDialog.Portal>
-      </AlertDialog.Root>
+      <LogoutConfirm
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        logoutAction={logoutAction}
+      />
     </>
   );
 }

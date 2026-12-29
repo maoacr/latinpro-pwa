@@ -134,10 +134,10 @@ describe("RailNav", () => {
 });
 
 /*
- * Mobile bottom bar. Admin follows the "Admin · movil · *" artboards (owner decision
- * L53): bar inset 16 px with 0 × 8 px padding and items spaced around, 22 px icon over a
- * 12 px label, the current item as the blue-filled pill (primary 30 %, white). Coach and
- * athlete keep the "Estructura movil …" bar (cyan current item).
+ * Mobile bottom bar. Every role follows its "Admin | Entrenador | Deportista · movil · *"
+ * artboards (owner decisions L53, L55): bar inset 16 px with 0 × 8 px padding and items
+ * spaced around, 22 px icon over a 12 px label, the current item as the blue-filled pill
+ * (primary 30 %, white).
  */
 describe("BottomNav", () => {
   beforeEach(() => {
@@ -192,38 +192,91 @@ describe("BottomNav", () => {
     );
   });
 
-  it("coach keeps the 'Estructura movil entrenador' bar (cyan current item, 11 px labels)", () => {
+  it("admin: Más links to the 'Más' list and is the current pill there", () => {
+    mocks.pathname = "/admin/mas";
+    render(<BottomNav role="admin" />);
+    const { nav } = bar();
+
+    const mas = within(nav).getByRole("link", { name: "Más" });
+    expect(mas).toHaveAttribute("href", "/admin/mas");
+    expect(mas).toHaveAttribute("aria-current", "page");
+    expect(mas).toHaveClass("bg-primary/30", "text-primary-foreground");
+    expect(within(nav).getByRole("link", { name: "Inicio" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("coach: the 'Entrenador · movil · *' bar (blue pill, 12 px labels, no Pagos)", () => {
     mocks.pathname = "/entrenador";
     render(<BottomNav role="coach" />);
     const { nav, items } = bar();
 
-    expect(nav).toHaveClass("inset-x-3.5", "bottom-3.5", "p-2");
+    expect(nav).toHaveClass("inset-x-4", "bottom-4", "px-2", "md:hidden");
+    expect(within(nav).getByRole("list")).toHaveClass("justify-around");
     expect(items.map((item) => item.textContent)).toEqual([
       "Inicio",
       "Asistencia",
       "Deportistas",
       "Agenda",
     ]);
+    for (const item of items) {
+      expect(item.querySelector("svg")).toHaveClass("size-5.5");
+      expect(within(item).getByText(item.textContent ?? "")).toHaveClass("text-xs");
+    }
+    const inicio = within(nav).getByRole("link", { name: "Inicio" });
+    expect(inicio).toHaveAttribute("href", "/entrenador");
+    expect(inicio).toHaveAttribute("aria-current", "page");
+    expect(inicio).toHaveClass("p-2", "rounded-[1rem]", "bg-primary/30", "text-primary-foreground");
+    expect(inicio).not.toHaveClass("text-accent");
+    expect(nav).not.toHaveTextContent("Pagos");
+  });
+
+  it("athlete: the 'Deportista · movil · *' bar with Torneos disabled as Próximamente", () => {
+    mocks.pathname = "/deportista";
+    render(<BottomNav role="athlete" />);
+    const { nav, items } = bar();
+
+    expect(nav).toHaveClass("inset-x-4", "bottom-4", "px-2");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Inicio",
+      "Mis clases",
+      "Pagos",
+      "Mi plan",
+      "TorneosPróximamente",
+    ]);
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("aria-current", "page");
-    expect(inicio).toHaveClass("text-accent");
-    expect(inicio).not.toHaveClass("bg-primary/30");
-    expect(within(inicio).getByText("Inicio")).toHaveClass("text-[0.6875rem]");
+    expect(inicio).toHaveClass("bg-primary/30", "text-primary-foreground");
+    const torneos = within(nav).getByRole("link", { name: "Torneos, Próximamente" });
+    expect(torneos).toHaveAttribute("aria-disabled", "true");
+    expect(torneos).not.toHaveAttribute("href");
+    expect(torneos).toHaveClass("p-2", "opacity-40");
+    expect(within(torneos).getByText("Próximamente")).toHaveClass(
+      "text-[0.625rem]",
+      "font-medium",
+      "text-muted-foreground",
+    );
   });
 });
 
 describe("ShellTitle", () => {
-  it("admin: the 28 px / 1.1 title of 'Admin · movil · *', 36 px from tablet up", () => {
+  it("the 28 px / 1.1 title of the '· movil · *' artboards, 36 px from tablet up", () => {
     mocks.pathname = "/admin/deportistas";
-    render(<ShellTitle role="admin" variant="board" />);
+    render(<ShellTitle role="admin" />);
     const title = screen.getByRole("heading", { level: 1, name: "Deportistas" });
     expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
   });
 
-  it("coach keeps the rail title (28 px header title on mobile, 36 px from tablet up)", () => {
+  it("coach: same title as admin", () => {
     mocks.pathname = "/entrenador";
-    render(<ShellTitle role="coach" variant="rail" />);
+    render(<ShellTitle role="coach" />);
     const title = screen.getByRole("heading", { level: 1, name: "Inicio" });
-    expect(title).toHaveClass("text-[1.75rem]", "leading-none", "md:text-[2.25rem]");
+    expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
+  });
+
+  it("admin: 'Más' on the 'Más' list", () => {
+    mocks.pathname = "/admin/mas";
+    render(<ShellTitle role="admin" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Más" })).toBeVisible();
   });
 });

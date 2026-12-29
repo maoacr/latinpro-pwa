@@ -6,11 +6,16 @@
  * - "Pronto" text #6B7C9C -> muted-foreground 61 % + muted
  * - danger text #FF8A95   -> destructive-text 79 % + primary-foreground
  * - avatar cyan #7FF3FF   -> accent 50 % + primary-foreground (same as the login link)
+ * - list icon #C3D0E6   -> foreground 45 % + muted-foreground (≈ #C5D0E3)
  * - glass white rgba(255,255,255,a) -> primary-foreground with alpha
  */
 
 export const shellSoftText =
   "text-[color-mix(in_srgb,var(--foreground)_31%,var(--muted-foreground))]";
+
+/** Row icons of the "Más" list ("Estructura movil mas"). */
+export const shellListIcon =
+  "text-[color-mix(in_srgb,var(--foreground)_45%,var(--muted-foreground))]";
 
 export const shellSoonText =
   "text-[color-mix(in_srgb,var(--muted-foreground)_61%,var(--muted))]";
@@ -25,21 +30,18 @@ export const shellAvatar =
 
 /**
  * Avatar of the header "Menú de usuario" button. "default": the cyan avatar of the
- * Estructura artboards. "rail" (coach, athlete): that cyan avatar on mobile and, from md
- * up, the 40 px neutral glass circle of the "· inicio" artboards (border white 18 %,
- * fill white 6 %, foreground icon of 18 px). "board" (admin, "Admin · movil|tablet|
- * escritorio · *"): that neutral 40 px circle at every size.
+ * Estructura artboards. "board" (every role, "Admin | Entrenador | Deportista · movil|
+ * tablet|escritorio · *"): the 40 px neutral glass circle (border white 18 %, fill
+ * white 6 %, foreground icon of 18 px) at every size.
  */
 export const shellTriggerAvatar = {
   default: `${shellAvatar} size-10 md:size-11`,
-  rail: `${shellAvatar} size-10 md:border-primary-foreground/18 md:bg-primary-foreground/6 md:text-foreground`,
   board:
     "flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
 } as const;
 
 export const shellTriggerIcon = {
   default: "size-5 md:size-5.5",
-  rail: "size-5 md:size-4.5",
   board: "size-4.5",
 } as const;
 

@@ -14,7 +14,7 @@ import {
   type NavItem,
   SOON_LABEL,
 } from "./nav-config";
-import { shellFocus, shellGlass, shellSoftText, shellSoonText } from "./shell-styles";
+import { shellFocus, shellGlass, shellSoftText } from "./shell-styles";
 
 const ROLE_HOMES = new Set(["/admin", "/entrenador", "/deportista"]);
 
@@ -32,69 +32,52 @@ function isMoreCurrent(pathname: string) {
 }
 
 /**
- * Mobile bottom bar, floating glass bar of 72 px hidden from md up.
- *
- * - admin ("Admin · movil · *", owner decision L53): inset 16 px, padding 0 × 8 px,
- *   items spaced around, 22 px icon over a 12 px label, the current item as the
- *   blue-filled pill (primary 30 %, white); "Más" is current on the sections outside
- *   the bar.
- * - coach and athlete ("Estructura movil …"): inset 14 px, icon over a 11 px label,
- *   cyan when current.
+ * Mobile bottom bar of the "Admin | Entrenador | Deportista · movil · *" artboards
+ * (owner decisions L53, L55), hidden from md up: floating glass bar of 72 px, inset
+ * 16 px, padding 0 × 8 px, items spaced around, 22 px icon over a 12 px label, the
+ * current item as the blue-filled pill (primary 30 %, white). Admin: "Más" is current on
+ * its list and on the sections outside the bar. Athlete: Torneos at 40 % with the 10 px
+ * "Próximamente" line ("Pronto" in the artboards; business override ADR-0031).
  */
 export function BottomNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
   const items = BOTTOM_NAV_ITEMS[role];
-  const board = role === "admin";
-  const moreCurrent = board && isMoreCurrent(pathname);
+  const moreCurrent = role === "admin" && isMoreCurrent(pathname);
 
   return (
     <nav
       aria-label="Navegación principal"
       className={cn(
-        "fixed z-40 h-18 rounded-[1.75rem] bg-secondary/28 md:hidden",
-        board ? "inset-x-4 bottom-4 px-2" : "inset-x-3.5 bottom-3.5 p-2",
+        "fixed inset-x-4 bottom-4 z-40 h-18 rounded-[1.75rem] bg-secondary/28 px-2 md:hidden",
         shellGlass,
       )}
     >
-      <ul className={cn("flex h-full items-center", board && "justify-around")}>
+      <ul className="flex h-full items-center justify-around">
         {items.map((item) => {
           const current =
             isCurrent(item, pathname) || (moreCurrent && item.label === MORE_LABEL);
           const body = (
             <>
               <Icon name={item.icon} className="size-5.5" />
-              <span
-                className={cn(
-                  "leading-[normal] font-semibold",
-                  board ? "text-xs" : "text-[0.6875rem]",
-                )}
-              >
-                {item.label}
-              </span>
+              <span className="text-xs leading-[normal] font-semibold">{item.label}</span>
               {item.soon ? (
-                <span
-                  className={cn("text-[0.5625rem] leading-[normal] font-semibold", shellSoonText)}
-                >
+                <span className="text-[0.625rem] leading-[normal] font-medium text-muted-foreground">
                   {SOON_LABEL}
                 </span>
               ) : null}
             </>
           );
           const base = cn(
-            "flex flex-col items-center gap-1 rounded-[1rem] no-underline",
-            board
-              ? cn("p-2", current ? "bg-primary/30 text-primary-foreground" : shellSoftText)
-              : current
-                ? "text-accent"
-                : "text-muted-foreground",
+            "flex flex-col items-center gap-1 rounded-[1rem] p-2 no-underline",
+            current ? "bg-primary/30 text-primary-foreground" : shellSoftText,
           );
           return (
-            <li key={item.label} className={cn("flex", !board && "flex-1 justify-center")}>
+            <li key={item.label} className="flex">
               {item.href ? (
                 <Link
                   href={item.href}
                   aria-current={current ? "page" : undefined}
-                  className={cn(base, !board && "px-1.5 py-0.5", shellFocus)}
+                  className={cn(base, shellFocus)}
                 >
                   {body}
                 </Link>
@@ -103,7 +86,8 @@ export function BottomNav({ role }: { role: AppRole }) {
                   role="link"
                   aria-disabled="true"
                   aria-current={current ? "page" : undefined}
-                  className={cn(base, item.soon && "opacity-55")}
+                  aria-label={item.soon ? `${item.label}, ${SOON_LABEL}` : undefined}
+                  className={cn(base, item.soon && "opacity-40")}
                 >
                   {body}
                 </span>
@@ -178,21 +162,18 @@ export function RailNav({ role }: { role: AppRole }) {
 }
 
 /**
- * Page title (h1), from the navigation item of the current route. On tablet and
- * desktop it sits under the avatar row at 36 px / 1.1, as in the "· inicio" artboards.
- * On mobile, "rail" (coach, athlete) is the 28 px header title of "Estructura movil …";
- * "board" (admin) is the 28 px / 1.1 title under the header of "Admin · movil · *".
+ * Page title (h1), from the navigation item of the current route (the side navigation
+ * first, then the bottom bar, so the admin "Más" list is titled "Más"). 28 px / 1.1
+ * under the mobile header of the "· movil · *" artboards; 36 px / 1.1 under the avatar
+ * row on tablet and desktop, as in the "· inicio" artboards.
  */
-export function ShellTitle({ role, variant }: { role: AppRole; variant: "rail" | "board" }) {
+export function ShellTitle({ role }: { role: AppRole }) {
   const pathname = usePathname();
-  const item = NAV_ITEMS[role].find((entry) => isCurrent(entry, pathname));
+  const item = [...NAV_ITEMS[role], ...BOTTOM_NAV_ITEMS[role]].find((entry) =>
+    isCurrent(entry, pathname),
+  );
   return (
-    <h1
-      className={cn(
-        "m-0 font-display text-[1.75rem] uppercase italic md:text-[2.25rem] md:leading-[1.1]",
-        variant === "rail" ? "leading-none" : "leading-[1.1]",
-      )}
-    >
+    <h1 className="m-0 font-display text-[1.75rem] leading-[1.1] uppercase italic md:text-[2.25rem]">
       {item?.label ?? NAV_ITEMS[role][0].label}
     </h1>
   );

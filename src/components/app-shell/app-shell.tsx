@@ -67,12 +67,10 @@ function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }
  * 40 px avatar aligned to the right above the 36 px title. No account card: the account
  * lives in the menu.
  *
- * Mobile (< md):
- * - admin: the "Admin · movil · *" artboards: header with the 36 px icon logo on the
- *   left and the 40 px avatar on the right (padding 16 px), the 28 px title 24 px below,
- *   the content (bottom padding 112 px) and the inset bottom bar;
- * - coach and athlete: the "Estructura movil …" layout (header with title + "Menú de
- *   usuario", content, floating bottom bar).
+ * Mobile (< md), every role (owner decisions L53, L55): the "Admin | Entrenador |
+ * Deportista · movil · *" artboards: header with the 36 px icon logo on the left and the
+ * 40 px avatar on the right (padding 16 px), the 28 px title 24 px below, the content
+ * (bottom padding 112 px) and the inset bottom bar.
  *
  * The content area renders only `children` (each home is built in a later task).
  */
@@ -96,45 +94,26 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
         <RailNav role={role} />
       </aside>
 
-      {role === "admin" ? (
-        <div className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-28 md:p-6 xl:p-8">
-          <header className="flex shrink-0 flex-col gap-6">
-            <div className="flex items-center justify-between md:justify-end">
-              <Image
-                src="/brand/latinpro-icon.webp"
-                alt={siteName}
-                width={192}
-                height={192}
-                className="block size-9 md:hidden"
-              />
-              <Suspense fallback={<AvatarPlaceholder trigger="board" />}>
-                <HeaderUserMenu role={role} trigger="board" />
-              </Suspense>
-            </div>
-            <ShellTitle role={role} variant="board" />
-          </header>
-          <main id="contenido" className="flex flex-1 flex-col gap-4">
-            {children}
-          </main>
-        </div>
-      ) : (
-        <div className="flex min-w-0 flex-1 flex-col md:gap-6 md:p-6 xl:p-8">
-          <header className="flex h-18 shrink-0 items-center justify-between gap-6 px-5 md:h-auto md:flex-col-reverse md:items-stretch md:px-0">
-            <ShellTitle role={role} variant="rail" />
-            <div className="flex justify-end">
-              <Suspense fallback={<AvatarPlaceholder trigger="rail" />}>
-                <HeaderUserMenu role={role} trigger="rail" />
-              </Suspense>
-            </div>
-          </header>
-          <main
-            id="contenido"
-            className="flex flex-1 flex-col gap-4 px-5 pt-2 pb-30 md:px-0 md:pt-0 md:pb-0"
-          >
-            {children}
-          </main>
-        </div>
-      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-28 md:p-6 xl:p-8">
+        <header className="flex shrink-0 flex-col gap-6">
+          <div className="flex items-center justify-between md:justify-end">
+            <Image
+              src="/brand/latinpro-icon.webp"
+              alt={siteName}
+              width={192}
+              height={192}
+              className="block size-9 md:hidden"
+            />
+            <Suspense fallback={<AvatarPlaceholder trigger="board" />}>
+              <HeaderUserMenu role={role} trigger="board" />
+            </Suspense>
+          </div>
+          <ShellTitle role={role} />
+        </header>
+        <main id="contenido" className="flex flex-1 flex-col gap-4">
+          {children}
+        </main>
+      </div>
 
       <BottomNav role={role} />
     </div>

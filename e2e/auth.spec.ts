@@ -402,13 +402,40 @@ for (const [width, height, railWidth, padding] of [
 }
 
 /*
- * Mobile (390 px). Admin follows the "Admin · movil · *" artboards (owner decision L53):
- * header with the 36 px icon logo on the left and the 40 px avatar on the right
- * (padding 16 px), the 28 px title below it, and the bottom bar inset 16 px with
- * Inicio, Deportistas, Pagos, Horarios and Más, the current one as the blue pill.
- * Coach and athlete keep their "Estructura movil …" structure.
+ * Mobile (390 px). Every role follows its "Admin | Entrenador | Deportista · movil · *"
+ * artboards (owner decisions L53, L55): header with the 36 px icon logo on the left and
+ * the 40 px avatar on the right (padding 16 px), the 28 px title below it, and the bottom
+ * bar inset 16 px with the role's items, the current one as the blue pill. Admin: Inicio,
+ * Deportistas, Pagos, Horarios and Más, which opens the "Estructura movil mas" list.
  */
-test.describe("admin mobile structure at 390px", () => {
+async function expectMobileHeader(page: Page) {
+  await expect(page.getByRole("complementary", { name: "Navegación lateral" })).toBeHidden();
+  await expect(page.getByText("Rol: ")).toHaveCount(0);
+
+  const logo = page.getByRole("banner").getByRole("img", { name: "Latin Pro" });
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute("src", /latinpro-icon/);
+  expect(await logo.boundingBox()).toMatchObject({ x: 16, width: 36, height: 36 });
+
+  const avatar = page.getByRole("button", { name: "Menú de usuario" });
+  const avatarBox = await avatar.boundingBox();
+  expect(avatarBox).toMatchObject({ x: 390 - 16 - 40, y: 16, width: 40, height: 40 });
+  // Neutral glass circle: border white 18 %, fill white 6 %, icon #F4F8FF.
+  const circle = avatar.locator("span");
+  expect(await paintedColor(circle, "borderTopColor")).toEqual([255, 255, 255, 46]);
+  expect(await paintedColor(circle, "backgroundColor")).toEqual([255, 255, 255, 15]);
+  expect(await paintedColor(circle, "color")).toEqual([244, 248, 255, 255]);
+}
+
+/** Blue-filled pill of the design: rgba(0, 102, 255, 0.3) with white text (±2). */
+async function expectPill(link: Locator) {
+  await expect(link).toHaveAttribute("aria-current", "page");
+  const pill = await paintedColor(link, "backgroundColor");
+  [0, 102, 255, 77].forEach((channel, i) => expect(Math.abs(pill[i] - channel)).toBeLessThanOrEqual(2));
+  expect(await paintedColor(link, "color")).toEqual([255, 255, 255, 255]);
+}
+
+test.describe("mobile structure at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("admin sees the designed header, title and bottom bar with no axe violations", async ({
@@ -416,23 +443,7 @@ test.describe("admin mobile structure at 390px", () => {
   }) => {
     await loginAs(page, accounts.admin);
     const dir = process.env.E2E_SCREENSHOT_DIR;
-
-    await expect(page.getByRole("complementary", { name: "Navegación lateral" })).toBeHidden();
-    await expect(page.getByText("Rol: ")).toHaveCount(0);
-
-    const logo = page.getByRole("banner").getByRole("img", { name: "Latin Pro" });
-    await expect(logo).toBeVisible();
-    await expect(logo).toHaveAttribute("src", /latinpro-icon/);
-    expect(await logo.boundingBox()).toMatchObject({ x: 16, width: 36, height: 36 });
-
-    const avatar = page.getByRole("button", { name: "Menú de usuario" });
-    const avatarBox = await avatar.boundingBox();
-    expect(avatarBox).toMatchObject({ x: 390 - 16 - 40, y: 16, width: 40, height: 40 });
-    // Neutral glass circle: border white 18 %, fill white 6 %, icon #F4F8FF.
-    const circle = avatar.locator("span");
-    expect(await paintedColor(circle, "borderTopColor")).toEqual([255, 255, 255, 46]);
-    expect(await paintedColor(circle, "backgroundColor")).toEqual([255, 255, 255, 15]);
-    expect(await paintedColor(circle, "color")).toEqual([244, 248, 255, 255]);
+    await expectMobileHeader(page);
 
     const title = page.getByRole("heading", { level: 1, name: "Inicio" });
     const titleBox = await title.boundingBox();
@@ -452,14 +463,10 @@ test.describe("admin mobile structure at 390px", () => {
     // Horarios uses the calendar icon of the design.
     await expect(items.nth(3).locator("svg rect")).toHaveCount(1);
 
-    const inicio = nav.getByRole("link", { name: "Inicio" });
-    await expect(inicio).toHaveAttribute("aria-current", "page");
-    const pill = await paintedColor(inicio, "backgroundColor");
-    [0, 102, 255, 77].forEach((channel, i) => expect(Math.abs(pill[i] - channel)).toBeLessThanOrEqual(2));
-    expect(await paintedColor(inicio, "color")).toEqual([255, 255, 255, 255]);
+    await expectPill(nav.getByRole("link", { name: "Inicio" }));
     await expect(nav.getByRole("link", { name: "Más" })).not.toHaveAttribute("aria-current");
 
-    if (dir) await page.screenshot({ path: `${dir}/latinpro-adm-impl-admin-390.png` });
+    if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-admin-390.png` });
     expect(
       (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
     ).toEqual([]);
@@ -469,20 +476,129 @@ test.describe("admin mobile structure at 390px", () => {
     const deportistas = nav.getByRole("link", { name: "Deportistas" });
     await expect(deportistas).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: "Deportistas" })).toBeVisible();
-    if (dir) await page.screenshot({ path: `${dir}/latinpro-adm-impl-admin-390-deportistas.png` });
+    if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-admin-390-deportistas.png` });
   });
 
-  test("coach keeps the 'Estructura movil entrenador' header and bar", async ({ page }) => {
-    await loginAs(page, accounts.coach);
-
-    await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
-    const title = page.getByRole("heading", { level: 1, name: "Inicio" });
-    expect((await title.boundingBox())?.x).toBe(20);
+  test("admin 'Más' opens the 'Estructura movil mas' list and signs out from it", async ({
+    page,
+  }) => {
+    await loginAs(page, accounts.admin);
+    const dir = process.env.E2E_SCREENSHOT_DIR;
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
-    expect(await nav.boundingBox()).toEqual({ x: 14, y: 844 - 14 - 72, width: 362, height: 72 });
-    expect(await paintedColor(nav.getByRole("link", { name: "Inicio" }), "color")).toEqual([
-      0, 229, 255, 255,
+
+    await nav.getByRole("link", { name: "Más" }).click();
+    await expect(page).toHaveURL(/\/admin\/mas$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Más" })).toBeVisible();
+    await expectPill(nav.getByRole("link", { name: "Más" }));
+    await expect(nav.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
+
+    const list = page.getByRole("main").getByRole("list", { name: "Más" });
+    const rows = list.getByRole("listitem");
+    await expect(rows).toHaveText([
+      "Entrenadores",
+      "Paquetes",
+      "Personalizados",
+      "Documentos",
+      "Asistencia",
+      "Configuración",
+      "Mi cuenta",
+      "Cerrar sesión",
     ]);
+    for (let index = 0; index < 7; index += 1) {
+      const row = rows.nth(index).getByRole("link");
+      await expect(row).toHaveAttribute("aria-disabled", "true");
+      expect((await row.boundingBox())?.height).toBe(60);
+      await expect(row).toHaveCSS("font-size", "16px");
+    }
+    const card = list.locator("..");
+    expect(await card.boundingBox()).toMatchObject({ x: 16, width: 358 });
+    await expect(card).toHaveCSS("border-top-left-radius", "24px");
+    const logout = list.getByRole("button", { name: "Cerrar sesión" });
+    // Danger text #FF8A95 (±2).
+    const danger = await paintedColor(logout, "color");
+    [255, 138, 149, 255].forEach((channel, i) =>
+      expect(Math.abs(danger[i] - channel)).toBeLessThanOrEqual(2),
+    );
+
+    if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-admin-390-mas.png` });
+    expect(
+      (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
+    ).toEqual([]);
+
+    await logout.click();
+    const confirm = page.getByRole("alertdialog", { name: "¿Cerrar sesión?" });
+    await expect(confirm).toContainText(
+      "Tendrás que volver a ingresar con tu usuario para ver tu información.",
+    );
+    if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-admin-390-mas-logout.png` });
+    expect(
+      (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
+    ).toEqual([]);
+    await confirm.getByRole("button", { name: "Cancelar" }).click();
+    await expect(confirm).toBeHidden();
+    await expect(page).toHaveURL(/\/admin\/mas$/);
+
+    await logout.click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  const MOBILE = {
+    coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda"] },
+    athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "TorneosPróximamente"] },
+  } as const;
+
+  for (const role of ["coach", "athlete"] as const) {
+    test(`${role} sees the '· movil · *' header, title and bottom bar with no axe violations`, async ({
+      page,
+    }) => {
+      await loginAs(page, accounts[role]);
+      await expectMobileHeader(page);
+
+      const title = page.getByRole("heading", { level: 1, name: "Inicio" });
+      expect(await title.boundingBox()).toMatchObject({ x: 16, y: 16 + 40 + 24 });
+      await expect(title).toHaveCSS("font-size", "28px");
+      await expect(page.getByRole("main")).toBeEmpty();
+
+      const nav = page.getByRole("navigation", { name: "Navegación principal" });
+      expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 16 - 72, width: 358, height: 72 });
+      const items = nav.getByRole("listitem");
+      await expect(items).toHaveText([...MOBILE[role].items]);
+      for (const [index, label] of MOBILE[role].items.entries()) {
+        await expect(items.nth(index).locator("svg")).toHaveCount(1);
+        const text = items.nth(index).getByText(label.replace("Próximamente", ""), { exact: true });
+        await expect(text).toHaveCSS("font-size", "12px");
+        // Painted inside the bar.
+        const box = await items.nth(index).boundingBox();
+        expect(box && box.x >= 16 && box.x + box.width <= 16 + 358).toBe(true);
+      }
+      await expectPill(nav.getByRole("link", { name: "Inicio" }));
+
+      if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
+      if (role === "athlete") {
+        const torneos = nav.getByRole("link", { name: "Torneos, Próximamente" });
+        await expect(torneos).toHaveAttribute("aria-disabled", "true");
+        await expect(torneos).toHaveCSS("opacity", "0.4");
+        await expect(torneos.getByText("Próximamente")).toHaveCSS("font-size", "10px");
+      }
+
+      const dir = process.env.E2E_SCREENSHOT_DIR;
+      if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-${role}-390.png` });
+      expect(
+        (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
+      ).toEqual([]);
+    });
+  }
+});
+
+test.describe("admin 'Más' from tablet up", () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test("/admin/mas goes to /admin (the rail lists every section)", async ({ page }) => {
+    await loginAs(page, accounts.admin);
+    await page.goto("/admin/mas");
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
   });
 });
 

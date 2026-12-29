@@ -67,6 +67,7 @@ const paths = {
     </>
   ),
   trophy: <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z" />,
+  chevron: <path d="M9 18l6-6-6-6" />,
   logout: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
   lock: (
     <>
