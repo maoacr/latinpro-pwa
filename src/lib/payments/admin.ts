@@ -8,7 +8,8 @@
  * - Manual payment: mandatory note (ADR-0037).
  */
 
-import { shortDate } from "./athlete";
+import { dueDateLabel, shortDate } from "./athlete";
+import type { PaymentStatus } from "./status";
 
 export type AdminTab = "to_confirm" | "confirmed" | "rejected";
 
@@ -82,4 +83,28 @@ export function composeRejectReason(quick: QuickReason | null, text: string): st
 
 export function manualNoteError(text: string): string | null {
   return text.trim() ? null : MANUAL_NOTE_REQUIRED;
+}
+
+const LONG_DATE = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", timeZone: "America/Bogota" });
+
+/** Line of a month in the athlete profile Pagos tab ("Admin · movil · deportista ficha pagos"). */
+export function profilePaymentDetail(
+  payment: { status: PaymentStatus; period: string; confirmedAt: string | null },
+  dueEndDay: number,
+): string {
+  if (payment.status === "confirmed") {
+    return payment.confirmedAt ? `Confirmado el ${LONG_DATE.format(new Date(payment.confirmedAt))}` : "Confirmado";
+  }
+  if (payment.status === "to_confirm") return "Comprobante recibido · por confirmar";
+  return dueDateLabel(payment.period, dueEndDay);
+}
+
+/** The oldest month still open (pending or to confirm): where "Registrar pago manual" applies. */
+export function manualPaymentTarget<T extends { status: PaymentStatus; period: string }>(
+  payments: readonly T[],
+): T | null {
+  return (
+    [...payments].filter((payment) => payment.status !== "confirmed").sort((a, b) => a.period.localeCompare(b.period))[0] ??
+    null
+  );
 }

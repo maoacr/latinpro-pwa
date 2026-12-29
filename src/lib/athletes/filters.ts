@@ -10,12 +10,12 @@ export const ATHLETES_PATH = "/admin/deportistas";
 export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
 
 /** Profile tabs available today (S8): "Datos" and "Plan y nivel". */
-export type ProfileTab = "datos" | "plan";
+export type ProfileTab = "datos" | "plan" | "pagos";
 
-/** `/admin/deportistas/<id>` (Datos) or `?tab=plan` (Plan y nivel). */
+/** `/admin/deportistas/<id>` (Datos), `?tab=plan` (Plan y nivel) or `?tab=pagos` (Pagos). */
 export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): string {
   const base = `${ATHLETES_PATH}/${id}`;
-  return tab === "plan" ? `${base}?tab=plan` : base;
+  return tab === "datos" ? base : `${base}?tab=${tab}`;
 }
 
 /** Profile sub-screens: change level, pass to Inactiva, retire, reactivate. */

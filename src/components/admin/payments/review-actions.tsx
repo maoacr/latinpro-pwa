@@ -244,7 +244,17 @@ function RejectPayment(props: ReviewActionsProps) {
   );
 }
 
-function ManualPayment(props: ReviewActionsProps) {
+export type ManualPaymentButtonProps = {
+  returnHref: string;
+  manualAction: (note: string) => Promise<AdminPaymentResult>;
+  /** "Pago de febrero · $180.000", shown above the warning when set. */
+  summary?: string;
+  /** Full-width secondary button (athlete profile) instead of the viewer's link. */
+  block?: boolean;
+};
+
+/** "Registrar pago manual" with the L61 warning and the mandatory note (viewer and profile). */
+export function ManualPaymentButton(props: ManualPaymentButtonProps) {
   const ids = { text: useId(), error: useId() };
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -264,11 +274,12 @@ function ManualPayment(props: ReviewActionsProps) {
       }}
       title="Registrar pago manual"
       trigger={
-        <button type="button" className={cn(linkButton, "min-h-11 self-center")}>
+        <button type="button" className={props.block ? secondaryButton : cn(linkButton, "min-h-11 self-center")}>
           Registrar pago manual
         </button>
       }
     >
+      {props.summary && <p className={sheetText}>{props.summary}</p>}
       <AlertDialog.Description className={reasonBox}>{MANUAL_WARNING}</AlertDialog.Description>
       <div className="flex flex-col gap-2">
         <label htmlFor={ids.text} className={fieldLabel}>
@@ -309,7 +320,7 @@ export function ReviewActions(props: ReviewActionsProps) {
           <RejectPayment {...props} />
         </>
       )}
-      <ManualPayment {...props} />
+      <ManualPaymentButton returnHref={props.returnHref} manualAction={props.manualAction} />
     </div>
   );
 }

@@ -184,6 +184,30 @@ for (const [width, height] of [
       });
     });
 
+    test("athlete profile Pagos tab registers the manual payment of the oldest open month", async ({ page }) => {
+      const client = serviceClient();
+      const { account, paymentId } = await payment("payficha", null);
+      const month = spanishMonth(bogotaMonth());
+      await loginAsAdmin(page);
+      await page.goto(`/admin/deportistas/${account.id}`);
+      await page.getByRole("navigation", { name: "Secciones del perfil" }).getByRole("link", { name: "Pagos" }).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/deportistas/${account.id}\\?tab=pagos$`));
+      const list = page.getByRole("list", { name: "Pagos de la deportista" });
+      await expect(list).toContainText(`Pago de ${month}`);
+      await expect(list.locator(`a[href="/admin/pagos/${paymentId}"]`)).toBeVisible();
+      await expectNoAxeViolations(page, `ficha-pagos-${width}`);
+
+      await page.getByRole("button", { name: "Registrar pago manual" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toContainText(`Pago de ${month}`);
+      await dialog.getByLabel(/Motivo del pago manual/).fill("Transferencia sin comprobante");
+      await dialog.getByRole("button", { name: "Registrar pago manual" }).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/deportistas/${account.id}\\?tab=pagos$`));
+      await expect(list).toContainText("Confirmado el");
+      await expect(page.getByRole("button", { name: "Registrar pago manual" })).toHaveCount(0);
+      expect(await paymentOf(client, paymentId)).toMatchObject({ status: "confirmed", manual: true });
+    });
+
     test("a month with no payments shows the empty list", async ({ page }) => {
       await loginAsAdmin(page);
       await page.goto(`/admin/pagos?mes=${bogotaMonth(1).slice(0, 7)}`);

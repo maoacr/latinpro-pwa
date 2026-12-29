@@ -170,3 +170,29 @@ export async function runPaymentRpc(
   if (error.code === "P0002") return { status: "not_found" };
   return { status: "error" };
 }
+
+export type ProfilePayment = {
+  id: string;
+  period: string;
+  totalCop: number;
+  status: PaymentStatus;
+  confirmedAt: string | null;
+};
+
+/** Payments of one athlete, oldest month first (athlete profile Pagos tab). */
+export async function loadProfilePayments(client: Client, athleteId: string): Promise<ProfilePayment[]> {
+  const { data, error } = await client
+    .from("payments")
+    .select("id, status, confirmed_at, monthly_charges!inner(period, total_cop)")
+    .eq("athlete_id", athleteId);
+  if (error) throw new Error(`payments: ${error.code}`);
+  return data
+    .map((row) => ({
+      id: row.id,
+      period: row.monthly_charges.period,
+      totalCop: row.monthly_charges.total_cop,
+      status: row.status,
+      confirmedAt: row.confirmed_at,
+    }))
+    .sort((a, b) => a.period.localeCompare(b.period));
+}

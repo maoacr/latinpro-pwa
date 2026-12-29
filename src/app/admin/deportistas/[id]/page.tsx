@@ -9,7 +9,13 @@ import {
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AthleteProfileView } from "@/components/admin/athletes/athlete-profile";
 import { listActiveDisciplines } from "@/lib/athletes/list";
+import { confirmManualPaymentAction } from "@/app/admin/pagos/actions";
+import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
+import { type ProfileTab, athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { manualPaymentTarget } from "@/lib/payments/admin";
+import { loadProfilePayments } from "@/lib/payments/admin-data";
+import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "./load";
 
@@ -26,8 +32,25 @@ async function Profile({
   searchParams: ProfileSearchParams;
 }) {
   const { profile, supabase } = await loadProfile(params);
-  const tab = firstParam((await searchParams).tab) === "plan" ? "plan" : "datos";
+  const tabParam = firstParam((await searchParams).tab);
+  const tab: ProfileTab = tabParam === "plan" || tabParam === "pagos" ? tabParam : "datos";
   const disciplines = tab === "plan" ? await listActiveDisciplines(supabase) : [];
+  let payments: React.ReactNode = null;
+  if (tab === "pagos") {
+    const [rows, settings] = await Promise.all([
+      loadProfilePayments(supabase, profile.id),
+      loadPaymentSettings(supabase),
+    ]);
+    const target = manualPaymentTarget(rows);
+    payments = (
+      <PaymentsTab
+        payments={rows}
+        dueEndDay={settings.dueEndDay}
+        returnHref={athleteProfilePath(profile.id, "pagos")}
+        manualAction={target ? confirmManualPaymentAction.bind(null, target.id) : null}
+      />
+    );
+  }
   return (
     <AthleteProfileView
       profile={profile}
@@ -37,11 +60,12 @@ async function Profile({
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}
       cancelScheduledChange={cancelScheduledLevelChangeAction.bind(null, profile.id)}
+      payments={payments}
     />
   );
 }
 
-/** "Admin · … · deportista perfil" (S8): tabs "Datos" and "Plan y nivel". */
+/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel" and "Pagos" (P4b). */
 export default function AthleteProfilePage({
   params,
   searchParams,

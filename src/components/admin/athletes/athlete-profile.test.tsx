@@ -107,7 +107,7 @@ function renderProfile(overrides: Partial<AthleteProfile> = {}, tab: "datos" | "
 }
 
 describe("AthleteProfileView (S8, 'deportista perfil')", () => {
-  it("shows the header chips and only the Datos and Plan y nivel tabs", () => {
+  it("shows the header chips and only the Datos, Plan y nivel and Pagos tabs", () => {
     renderProfile();
     const chips = screen.getByRole("list", { name: "Estado y plan" });
     expect(within(chips).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -119,9 +119,11 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Datos",
       "Plan y nivel",
+      "Pagos",
     ]);
+    expect(within(tabs).getByRole("link", { name: "Pagos" })).toHaveAttribute("href", expect.stringMatching(/\?tab=pagos$/));
     expect(within(tabs).getByRole("link", { name: "Datos" })).toHaveAttribute("aria-current", "page");
-    for (const absent of ["Pagos", "Asistencia", "Salud", "Documentos", "Términos", "Personalizados"]) {
+    for (const absent of ["Asistencia", "Salud", "Documentos", "Términos", "Personalizados"]) {
       expect(screen.queryByRole("link", { name: absent })).toBeNull();
     }
   });

@@ -6,6 +6,8 @@ import {
   REJECT_REASON_REQUIRED,
   adminPaymentsHref,
   composeRejectReason,
+  manualPaymentTarget,
+  profilePaymentDetail,
   manualNoteError,
   parseAdminFilters,
   rejectReasonError,
@@ -86,5 +88,29 @@ describe("rejection reason and manual payment note", () => {
   it("requires the manual payment note", () => {
     expect(manualNoteError("")).toBe(MANUAL_NOTE_REQUIRED);
     expect(manualNoteError("Pagó en efectivo")).toBeNull();
+  });
+});
+
+describe("athlete profile Pagos tab (P4b)", () => {
+  it("writes the designed line of each status (Confirmado instead of Pagado)", () => {
+    expect(
+      profilePaymentDetail({ status: "confirmed", period: "2030-12-01", confirmedAt: "2030-12-03T15:00:00Z" }, 5),
+    ).toBe("Confirmado el 3 de diciembre");
+    expect(profilePaymentDetail({ status: "to_confirm", period: "2031-01-01", confirmedAt: null }, 5)).toBe(
+      "Comprobante recibido · por confirmar",
+    );
+    expect(profilePaymentDetail({ status: "pending", period: "2031-02-01", confirmedAt: null }, 5)).toBe(
+      "Vence el 5 de febrero",
+    );
+  });
+
+  it("registers the manual payment on the oldest open month", () => {
+    const payments = [
+      { id: "c", status: "confirmed", period: "2030-12-01" },
+      { id: "t", status: "to_confirm", period: "2031-01-01" },
+      { id: "p", status: "pending", period: "2031-02-01" },
+    ] as const;
+    expect(manualPaymentTarget(payments)?.id).toBe("t");
+    expect(manualPaymentTarget([payments[0]])).toBeNull();
   });
 });
