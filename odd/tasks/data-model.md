@@ -24,7 +24,7 @@ Migrations are written and tested first; they are applied to latin-dev only with
 | T9 | S11 | worker | — |
 | T8 | S10 | worker | 5f35a1d |
 | T6 | S8 | worker | f271258 |
-| T7 | S9 | worker | — |
+| T7 | S9 | worker | 470aeef, fa8ec3c |
 | T4 | S6 | worker | 86a48a1 a8e2189 |
 | T5 | S7 | worker | 4a5f615 |
 | T3 | S5 | worker | 3377353 7b7bee6 |
@@ -42,3 +42,4 @@ Migrations are written and tested first; they are applied to latin-dev only with
 - L7 — Owner: "Adelante con todo llo que no depende de mis respuestas." (payments, credits and monthly charge wait for the design review 2 answers).
 - L8 — Owner: reasons list + "Cambio de academia" + "Otro" with free text; keep level history with admin-chosen effective date.
 - L9 — Owner answers L56: daily job 00:01; no backdating before registration; cancel scheduled change; staff deactivation also needs a reason.
+- L10 — T7 done (470aeef; its E2E isolation landed in fa8ec3c). Verifying the work found two defects: (1) the login action redirected to the role home and let the proxy bounce the user to `/bienvenida/terminos`, which in Next.js 16 renders the terms page but leaves the address bar on the home route, so the action now resolves the destination itself (`pendingOnboardingPath` or the role home) and the proxy stays as defense in depth; (2) the E2E case that publishes a new terms version mutated global state while the other suites ran in parallel and failed unrelated specs on the first-login gate. Verified on a clean checkout: lint, typecheck, 409 unit tests, 224 pgTAP, build, 93 E2E. Note: `pnpm db:test` needs `supabase db reset --local` after an E2E run, because the audit rows are append-only.
