@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(17);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
@@ -115,8 +115,8 @@ select lives_ok(
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000121b","role":"authenticated"}';
 select lives_ok(
   $$select public.submit_payment_receipt((select payment_id from pay),
-      '00000000-0000-0000-0000-00000000121b/b.webp', null, '   ')$$,
-  'U: submits a new receipt with a blank reference and no date'
+      '00000000-0000-0000-0000-00000000121b/b.webp')$$,
+  'U: the two-argument signature submits a new receipt without details'
 );
 reset role;
 
@@ -124,7 +124,7 @@ select results_eq(
   $$select status::text, receipt_path, paid_on, transfer_reference from public.payments
     where id = (select payment_id from pay)$$,
   $$values ('to_confirm'::text, '00000000-0000-0000-0000-00000000121b/b.webp'::text, null::date, null::text)$$,
-  'a new submission replaces the details; a blank reference is stored as null'
+  'a new submission without details clears the previous date and reference'
 );
 
 set local role authenticated;
@@ -133,10 +133,16 @@ select public.reject_payment((select payment_id from pay), 'Otra vez');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000121b","role":"authenticated"}';
 select lives_ok(
   $$select public.submit_payment_receipt((select payment_id from pay),
-      '00000000-0000-0000-0000-00000000121b/c.webp')$$,
-  'U: the two-argument signature still submits a receipt'
+      '00000000-0000-0000-0000-00000000121b/c.webp', null, '   ')$$,
+  'U: submits a receipt with a blank reference'
 );
 reset role;
+
+select is(
+  (select transfer_reference from public.payments where id = (select payment_id from pay)),
+  null,
+  'a blank reference is stored as null'
+);
 
 -- ---------------------------------------------------------------------------
 -- Bre-B key account holder

@@ -15,10 +15,7 @@ import { athleteSession } from "@/lib/plans/session";
 const input = z.object({
   period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/),
   path: z.string().min(1).max(300),
-  paidOn: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable(),
+  paidOn: z.iso.date().nullable(),
   reference: z.string().trim().max(100).nullable(),
 });
 
