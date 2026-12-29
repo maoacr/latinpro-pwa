@@ -12,8 +12,15 @@ import {
   SelectControl,
   ServerAlert,
 } from "@/components/admin/athletes/form-parts";
-import { fieldControl, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import {
+  fieldControl,
+  pageTitle,
+  secondaryButton,
+  sectionCard,
+  warningNote,
+} from "@/components/admin/athletes/styles";
 import type { DisciplineOption } from "@/lib/athletes/list";
+import { type BusySlot, coachBusyAt } from "@/lib/groups/clashes";
 import type { CoachOption, Group } from "@/lib/groups/groups";
 import {
   GROUPS_PATH,
@@ -30,6 +37,7 @@ import {
   parseGroupForm,
   slotErrorKey,
 } from "@/lib/groups/schema";
+import { type Slot, weekdayName } from "@/lib/groups/week";
 
 import { SlotsField, slotFieldLabel } from "./slots-field";
 
@@ -37,7 +45,8 @@ import { SlotsField, slotFieldLabel } from "./slots-field";
  * "Admin · movil|tablet|escritorio · grupo nuevo", used for creating and editing. ADR
  * overrides: modality and level are asked (ADR-0010), only active disciplines are offered
  * (Porras is phase 2, ADR-0023), a group has one or more weekdays with start and end
- * time, and there is no room (ADR-0036).
+ * time, and there is no room (ADR-0036), so the designed "Choque" note is about the
+ * coach. It warns and does not block "Guardar grupo" (brief §6.5).
  *
  * Validation runs here with the same schema as the server, which stays the source of
  * truth.
@@ -83,10 +92,40 @@ function summaryOf(errors: GroupFieldErrors, slots: GroupFormValues["slots"]) {
   return [...fields, ["slots", "Días"] as [GroupErrorKey, string], ...times].filter(([key]) => errors[key]);
 }
 
+/** Warns, while the admin edits, that the coach already has a class at that time. */
+function ClashWarning({
+  values,
+  coaches,
+  busy,
+}: {
+  values: GroupFormValues;
+  coaches: CoachOption[];
+  busy: readonly BusySlot[];
+}) {
+  const coach = coaches.find(({ id }) => id === values.coachId);
+  const complete = values.slots.filter(
+    ({ startsAt, endsAt }) => startsAt !== "" && endsAt !== "" && startsAt < endsAt,
+  ) as Slot[];
+  const clashes = coach ? coachBusyAt(coach.id, complete, busy) : [];
+
+  // The live region is always there, so a screen reader announces a clash when it appears.
+  return (
+    <div role="status" className="flex flex-col gap-4">
+      {clashes.map(({ weekday, time }) => (
+        <p key={`${weekday}-${time}`} className={cn(warningNote, "m-0")}>
+          Choque: {coach?.name} tiene otra clase a las {time} el {weekdayName(weekday).toLowerCase()}. Revisa la
+          hora o el entrenador.
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export function GroupForm({
   group,
   disciplines,
   coaches,
+  busy,
   action,
 }: {
   /** The group being edited, or null when creating one. */
@@ -94,6 +133,8 @@ export function GroupForm({
   disciplines: DisciplineOption[];
   /** Active coaches. */
   coaches: CoachOption[];
+  /** Slots the coaches already have in other groups, for the clash warning. */
+  busy: readonly BusySlot[];
   action: SaveGroupAction;
 }) {
   const [values, setValues] = useState(() => initialValues(group, coaches));
@@ -230,6 +271,7 @@ export function GroupForm({
         : null}
       {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
       <SlotsField slots={values.slots} errors={errors} idOf={idOf} onChange={updateSlots} />
+      <ClashWarning values={values} coaches={coaches} busy={busy} />
 
       <div className="flex flex-col gap-4 md:flex-row">
         <BusyButton pending={pending}>Guardar grupo</BusyButton>

@@ -10,18 +10,23 @@ import {
   rowMeta,
   rowName,
   sectionCard,
+  warningNote,
 } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import { Icon } from "@/components/app-shell/icons";
+import { classKey, clashesOn } from "@/lib/groups/clashes";
 import type { Group } from "@/lib/groups/groups";
 import { NEW_GROUP_PATH, dayHref, groupPath, levelLabel } from "@/lib/groups/schema";
 import { type ClassEntry, WEEKDAYS, type Weekday, classesOn, weekdayName } from "@/lib/groups/week";
 
+import { WeekCalendar } from "./week-calendar";
+
 /*
  * "Admin · movil|tablet|escritorio · horarios" and "horarios vacio": the day filter, the
- * classes of that day with their coach, and "Nuevo grupo". No rooms (ADR-0036): the row
- * names the level and the end time instead. The page title comes from the shell. Rendered
- * on the server; the filter and "Editar" are links.
+ * classes of that day with their coach, the "Choque" note and "Nuevo grupo", plus the
+ * "Semana" calendar on desktop. No rooms (ADR-0036): the row names the level and the end
+ * time instead, and what clashes is the coach. The page title comes from the shell.
+ * Rendered on the server; the filter and "Editar" are links.
  */
 
 export const EMPTY_TITLE = "Aún no hay grupos";
@@ -75,6 +80,20 @@ function ClassRow({ entry: { group, slot } }: { entry: ClassEntry<Group> }) {
   );
 }
 
+/** One note per coach and time, even when three classes overlap. */
+function ClashNotes({ groups, day }: { groups: Group[]; day: Weekday }) {
+  const messages = new Set(
+    clashesOn(groups, day).map(
+      ({ coachName, time }) => `Choque: ${coachName} tiene dos clases a las ${time} este día. Revisa el horario.`,
+    ),
+  );
+  return [...messages].map((message) => (
+    <div key={message} role="note" className={warningNote}>
+      {message}
+    </div>
+  ));
+}
+
 function EmptySchedule() {
   return (
     <section className={sectionCard} aria-labelledby="horarios-vacio">
@@ -103,16 +122,18 @@ export function GroupSchedule({ groups, day }: { groups: Group[]; day: Weekday }
         {classes.length ? (
           <ul className="m-0 list-none p-0">
             {classes.map((entry) => (
-              <ClassRow key={`${entry.group.id}-${entry.slot.startsAt}`} entry={entry} />
+              <ClassRow key={classKey(entry)} entry={entry} />
             ))}
           </ul>
         ) : (
           <p className={cn(rowMeta, "py-4 text-center")}>{EMPTY_DAY}</p>
         )}
       </section>
+      <ClashNotes groups={groups} day={day} />
       <div className="mt-6 flex">
         <NewGroupLink />
       </div>
+      <WeekCalendar groups={groups} />
     </div>
   );
 }

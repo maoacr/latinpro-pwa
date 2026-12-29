@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+import type { BusySlot } from "@/lib/groups/clashes";
 import type { Group } from "@/lib/groups/groups";
 import type { SaveGroupAction, SaveGroupActionResult } from "@/lib/groups/schema";
 
@@ -36,9 +37,15 @@ function setup({
   group = null,
   result = { status: "saved" },
   coaches = [LAURA],
-}: { group?: Group | null; result?: SaveGroupActionResult; coaches?: typeof LAURA[] } = {}) {
+  busy = [],
+}: {
+  group?: Group | null;
+  result?: SaveGroupActionResult;
+  coaches?: (typeof LAURA)[];
+  busy?: BusySlot[];
+} = {}) {
   const action = vi.fn<SaveGroupAction>(async () => result);
-  render(<GroupForm group={group} disciplines={[GYM]} coaches={coaches} action={action} />);
+  render(<GroupForm group={group} disciplines={[GYM]} coaches={coaches} busy={busy} action={action} />);
   return action;
 }
 
@@ -132,6 +139,21 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
       ],
     });
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/admin/horarios?dia=1");
+  });
+
+  it("warns when the coach has another class at that time, and still lets her save", async () => {
+    const action = setup({
+      group: GROUP,
+      busy: [{ coachId: LAURA.id, slot: { weekday: 3, startsAt: "17:00", endsAt: "18:00" } }],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Choque: Laura Pérez tiene otra clase a las 17:00 el miércoles. Revisa la hora o el entrenador.",
+    );
+    await submit();
+    expect(action).toHaveBeenCalledOnce();
+
+    fireEvent.change(times("Miércoles").end, { target: { value: "17:00" } });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("loads the group being edited", () => {

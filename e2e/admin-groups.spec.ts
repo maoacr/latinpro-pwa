@@ -95,7 +95,9 @@ async function screenshot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/latinpro-group-impl-${name}.png`, fullPage: true });
 }
 
-const row = (page: Page, name: string) => page.locator("li:visible").filter({ hasText: name });
+/** Row of the day list; the "Semana" calendar of wide screens names every group too. */
+const row = (page: Page, name: string) =>
+  page.getByRole("region", { name: /^Clases del/ }).getByRole("listitem").filter({ hasText: name });
 
 test("admin creates, edits and deletes a group", async ({ page }) => {
   await loginAsAdmin(page);
@@ -148,6 +150,43 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
     .select("id", { count: "exact", head: true })
     .eq("name", name);
   expect(count).toBe(0);
+});
+
+test("a coach with two classes at once gets a warning that does not block", async ({ page }) => {
+  await loginAsAdmin(page);
+  for (const [name, startsAt, endsAt] of [
+    [`Choque A ${suffix}`, "15:00", "16:30"],
+    [`Choque B ${suffix}`, "16:00", "17:00"],
+  ]) {
+    await page.goto(NEW);
+    await fillGroup(page, name);
+    await setDay(page, "Domingo", startsAt, endsAt);
+    if (name.startsWith("Choque B")) {
+      await expect(form(page).getByRole("status")).toHaveText(
+        "Choque: Prueba Coach tiene otra clase a las 16:00 el domingo. Revisa la hora o el entrenador.",
+      );
+      await screenshot(page, "choque-formulario");
+      await expectNoAxeViolations(page);
+    }
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
+  }
+
+  await expect(
+    page.getByText("Choque: Prueba Coach tiene dos clases a las 16:00 este día. Revisa el horario."),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  // The week calendar is the desktop component; smaller screens keep the day view.
+  const week = page.getByRole("region", { name: "Semana" });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(week.getByText(`16:00 · Choque B ${suffix} · Choque`)).toBeVisible();
+  await screenshot(page, "semana-1440");
+  await expectNoAxeViolations(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(week).toBeHidden();
+  await screenshot(page, "dia-390");
+  await expectNoAxeViolations(page);
 });
 
 test("the form lists what is missing and stays on the page", async ({ page }) => {

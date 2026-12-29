@@ -49,6 +49,36 @@ describe("GroupSchedule ('Admin · … · horarios')", () => {
     );
   });
 
+  it("warns once when a coach has overlapping classes that day", () => {
+    const same = [{ weekday: 3 as const, startsAt: "16:00", endsAt: "17:30" }];
+    const groups = [group(), group({ id: "g2", name: "B", slots: same }), group({ id: "g3", name: "C", slots: same })];
+    const { rerender } = render(<GroupSchedule groups={groups} day={3} />);
+    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
+      "Choque: Laura Pérez tiene dos clases a las 16:00 este día. Revisa el horario.",
+    ]);
+    rerender(<GroupSchedule groups={groups} day={4} />);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("shows the whole week by day, marking clashes with text as well as color", () => {
+    render(
+      <GroupSchedule
+        day={1}
+        groups={[
+          group({ slots: [{ weekday: 1, startsAt: "09:00", endsAt: "10:00" }, { weekday: 3, startsAt: "16:00", endsAt: "17:30" }] }),
+          group({ id: "g2", name: "Nivel 3", slots: [{ weekday: 3, startsAt: "17:00", endsAt: "18:00" }] }),
+        ]}
+      />,
+    );
+    const week = within(screen.getByRole("region", { name: "Semana" }));
+    expect(week.getAllByRole("heading", { level: 3 })).toHaveLength(7);
+    expect(week.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "09:00 · Nivel 2 tarde",
+      "16:00 · Nivel 2 tarde · Choque",
+      "17:00 · Nivel 3 · Choque",
+    ]);
+  });
+
   it("says when the day has no classes, keeping the filter", () => {
     render(<GroupSchedule groups={[group()]} day={7} />);
     expect(screen.getByText("No hay clases este día.")).toBeInTheDocument();
