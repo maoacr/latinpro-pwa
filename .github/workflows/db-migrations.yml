@@ -1,0 +1,68 @@
+# Applies supabase/migrations to a remote project, so nobody types a database URL.
+#
+# Manual only: this repository is public, and a pull_request trigger must never be able
+# to reach these secrets. Each GitHub environment (latin-dev, latin-prod) holds its own
+# SUPABASE_DB_URL secret: the Session Pooler URL, port 5432 (ADR-0032).
+name: Database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      database:
+        description: Database to migrate
+        type: choice
+        options: [latin-dev, latin-prod]
+        default: latin-dev
+      apply:
+        description: Apply the pending migrations (unchecked only lists them)
+        type: boolean
+        default: false
+
+# One run at a time per database; a running migration is never cancelled.
+concurrency:
+  group: db-migrations-${{ inputs.database }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: ${{ inputs.apply && 'Apply to' || 'Preview on' }} ${{ inputs.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.database }}
+    steps:
+      - name: Only main can reach production
+        if: inputs.database == 'latin-prod' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::latin-prod only takes migrations that are already on main."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the database URL
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pnpm exec tsx scripts/check-db-url.ts
+
+      - name: List pending migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pnpm exec supabase db push --dry-run --remote="$SUPABASE_DB_URL"
+
+      - name: Apply pending migrations
+        if: inputs.apply
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pnpm exec supabase db push --yes --remote="$SUPABASE_DB_URL"
