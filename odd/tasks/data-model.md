@@ -15,11 +15,13 @@ Migrations are written and tested first; they are applied to latin-dev only with
 - S8 — Admin athlete profile (ADR-0006, 0009, 0014, 0033, 0035, 0036; designs "Admin · … · deportista perfil", "deportista cambiar nivel", "deportista retiro", reactivate modal from the second export): `/admin/deportistas/[id]` with tabs available today (Datos, Plan y nivel); edit names (not username/document), "Es adulta"; change level/modality and add the second modality (one enrollment per discipline+modality); status changes "Pasar a Inactiva" (confirmation + required reason) and "Retirar" (destructive, typed confirmation, required reason; documents deletion noted for when documents exist) and "Reactivar" (shows reason); every change audited; list rows link to the profile.
 - S9 — Onboarding without plan/install steps (ADR-0021, 0022, 0035, 0036; designs "Primer ingreso · … · terminos menor|adulto|nueva version|texto completo", "datos identidad|contacto|acudiente|emergencia|salud|resumen"): schema `legal_documents` (versioned terms and data policy, seeded v1 with body marked pending legal review), append-only `consents` (user, document version, timestamp, IP, user agent, guardian data for minors), `guardians`, `personal_data`, `health_data` (sensitive: owner, admins and coaches of the athlete only) with RLS and pgTAP tests; first login gate: athletes without current consents → terms modal; without completed personal data → steps; no "Elige tu disciplina"; plan selection and app install/notifications steps are left for later tasks.
 - S10 — Status reasons and level history (ADR-0036, L54): status changes Inactiva/Retirada pick a reason from Lesión, Cambio de ciudad, Motivos económicos, Cambio de academia, Otro ("Otro" requires free text); level/modality changes are stored in a history table with an admin-chosen effective date ("Aplica desde"); the effective date may be past (backdating) or future (scheduled change); the current level is the latest entry with effective date on or before today; history visible in the profile.
+- S11 — Level history follow-ups (ADR-0036, L56): a daily job at 00:01 America/Bogota (pg_cron, per ADR-0028) re-syncs enrollments whose scheduled change takes effect that day; "Aplica desde" cannot be earlier than the athlete's registration date; the admin can cancel a "Programado" entry from the history (confirmation, audited); deactivating coaches and admins requires a reason from the same list.
 
 ## Tasks
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
+| T9 | S11 | worker | — |
 | T8 | S10 | worker | 5f35a1d |
 | T6 | S8 | worker | f271258 |
 | T7 | S9 | worker | — |
@@ -39,3 +41,4 @@ Migrations are written and tested first; they are applied to latin-dev only with
 - L6 — Owner: "Adelante" with catalog/groups/schedules schema and admin screens that do not depend on the pending payment answers.
 - L7 — Owner: "Adelante con todo llo que no depende de mis respuestas." (payments, credits and monthly charge wait for the design review 2 answers).
 - L8 — Owner: reasons list + "Cambio de academia" + "Otro" with free text; keep level history with admin-chosen effective date.
+- L9 — Owner answers L56: daily job 00:01; no backdating before registration; cancel scheduled change; staff deactivation also needs a reason.
