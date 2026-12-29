@@ -59,7 +59,7 @@ describe("payment status machine (Pendiente → Por confirmar → Confirmado)", 
     });
   });
 
-  it("requires a note for a manual payment, which confirms a pending payment as manual", () => {
+  it("requires a note for a manual payment, which confirms a pending or to-confirm payment as manual", () => {
     expect(transition("pending", "confirm_manual", { actor: "admin" })).toEqual({
       ok: false,
       error: "note_required",
@@ -69,9 +69,22 @@ describe("payment status machine (Pendiente → Por confirmar → Confirmado)", 
       to: "confirmed",
       manual: true,
     });
-    expect(transition("to_confirm", "confirm_manual", { actor: "admin", text: "Efectivo" })).toEqual({
+    expect(transition("to_confirm", "confirm_manual", { actor: "admin", text: "Extracto" })).toEqual({
+      ok: true,
+      to: "confirmed",
+      manual: true,
+    });
+    expect(transition("to_confirm", "confirm_manual", { actor: "admin", text: " " })).toEqual({
+      ok: false,
+      error: "note_required",
+    });
+    expect(transition("confirmed", "confirm_manual", { actor: "admin", text: "Efectivo" })).toEqual({
       ok: false,
       error: "invalid_status",
+    });
+    expect(transition("pending", "confirm_manual", { actor: "athlete", text: "Efectivo" })).toEqual({
+      ok: false,
+      error: "forbidden",
     });
   });
 

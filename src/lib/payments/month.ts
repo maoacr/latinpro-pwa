@@ -38,12 +38,35 @@ export function addMonths(month: string, count: number): string {
   return `${String(year).padStart(4, "0")}-${String(monthNumber).padStart(2, "0")}-01`;
 }
 
+/** Day of the month (1-31) in Bogotá at `now`. */
+export function bogotaDay(now: Date = new Date()): number {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: PAYMENTS_TIME_ZONE, day: "numeric" }).format(now);
+  return Number(day);
+}
+
+/** Last day of the month on which a first plan still applies to the current month (ADR-0037 L58). */
+export const FIRST_PLAN_LAST_DAY = 5;
+
+export type PlanChoiceTiming = {
+  /** First month (YYYY-MM-01) the choice applies to. */
+  effectiveMonth: string;
+  /** The charge of the current month is created right away (first plan on days 1-5). */
+  chargeNow: boolean;
+};
+
 /**
- * Month from which an athlete's plan choice applies (same rule as public.choose_plan):
- * a change applies from next month; her first plan, with none in force yet, from the
- * current month.
+ * When an athlete's plan choice applies (same rule as public.choose_plan_at, ADR-0037 L58):
+ * her first plan chosen on days 1-5 (Bogotá) of a month for which she has no charge
+ * applies to that month and is charged right away; any other choice applies from next
+ * month (first charge on day 1 of the next month).
  */
-export function planChangeEffectiveMonth(now: Date, hasPlanInForce: boolean): string {
+export function planChoiceTiming(
+  now: Date,
+  { firstPlan, hasChargeThisMonth }: { firstPlan: boolean; hasChargeThisMonth: boolean },
+): PlanChoiceTiming {
   const current = bogotaMonth(now);
-  return hasPlanInForce ? addMonths(current, 1) : current;
+  if (firstPlan && !hasChargeThisMonth && bogotaDay(now) <= FIRST_PLAN_LAST_DAY) {
+    return { effectiveMonth: current, chargeNow: true };
+  }
+  return { effectiveMonth: addMonths(current, 1), chargeNow: false };
 }

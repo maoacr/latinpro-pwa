@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { type CreditEntry, creditBalance } from "./credits";
+import { boughtCredits, type CreditEntry, creditBalance } from "./credits";
 
 const e = (period: string, kind: CreditEntry["kind"], quantity: number): CreditEntry => ({
   period,
   kind,
   quantity,
+});
+
+describe("bought credits (written only when the payment is confirmed)", () => {
+  const charge = { period: "2031-01-01", personalizedQty: 4 };
+
+  it("gives no credits while the payment is pending or to confirm", () => {
+    expect(boughtCredits(charge, "pending")).toBeNull();
+    expect(boughtCredits(charge, "to_confirm")).toBeNull();
+  });
+
+  it("gives the charge's quantity for the charge month once confirmed", () => {
+    expect(boughtCredits(charge, "confirmed")).toEqual({
+      period: "2031-01-01",
+      kind: "purchased",
+      quantity: 4,
+    });
+  });
+
+  it("gives nothing for a charge without personalized classes", () => {
+    expect(boughtCredits({ period: "2031-01-01", personalizedQty: 0 }, "confirmed")).toBeNull();
+  });
 });
 
 describe("personalized credits (bought = scheduled + available)", () => {

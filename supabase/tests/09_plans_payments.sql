@@ -3,10 +3,16 @@
 -- payment status machine with its guards and append-only events, the credits ledger with
 -- returned credits usable in the same or next month, the private receipts bucket, RLS
 -- (athlete own, admin all, coach none) and grants (anon none).
+-- Owner answers (ADR-0037 L57): bought credits are written only when the payment is
+-- confirmed; manual confirmation also from to_confirm; receipts limited by the
+-- receipt_max_bytes setting. L58: a first plan chosen on days 1-5 applies to the current
+-- month and is charged right away, after day 5 from next month; the admin creates a
+-- manual first-month charge (classes, amount, group) for an athlete joining after day 5;
+-- athlete_group_memberships.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(115);
+select plan(175);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
@@ -14,6 +20,8 @@ select plan(115);
 --   U = athlete, competitive level 3 ...b1
 --   V = athlete, recreational ...b2
 --   W = inactive athlete, competitive level 3 ...b3
+--   X, Y, Z = new athletes (no plan yet), competitive level 3 ...b4, ...b5, ...b6
+--   C2 = coach ...c2    G1 = C's group ...f1    G2 = C2's group ...f2
 --   P3 = competitive level 3 package ...d3     PR = recreational package ...d4
 --   T4 = active tier of 4 classes ...e4        T6 = inactive tier of 6 classes ...e6
 -- ---------------------------------------------------------------------------
@@ -23,14 +31,22 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'pay-coach@test.local'),
   ('00000000-0000-0000-0000-0000000000b1', 'pay-athlete1@test.local'),
   ('00000000-0000-0000-0000-0000000000b2', 'pay-athlete2@test.local'),
-  ('00000000-0000-0000-0000-0000000000b3', 'pay-athlete3@test.local');
+  ('00000000-0000-0000-0000-0000000000b3', 'pay-athlete3@test.local'),
+  ('00000000-0000-0000-0000-0000000000b4', 'pay-athlete4@test.local'),
+  ('00000000-0000-0000-0000-0000000000b5', 'pay-athlete5@test.local'),
+  ('00000000-0000-0000-0000-0000000000b6', 'pay-athlete6@test.local'),
+  ('00000000-0000-0000-0000-0000000000c2', 'pay-coach2@test.local');
 
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number) values
   ('00000000-0000-0000-0000-00000000000a', 'admin', 'payadmin', 'Ada', 'Admin', 'CC', '7401'),
   ('00000000-0000-0000-0000-0000000000c1', 'coach', 'paycoach', 'Carla', 'Coach', 'CC', '8401'),
   ('00000000-0000-0000-0000-0000000000b1', 'athlete', 'payathleteone', 'Ana', 'Uno', 'TI', '9401'),
   ('00000000-0000-0000-0000-0000000000b2', 'athlete', 'payathletetwo', 'Bea', 'Dos', 'TI', '9402'),
-  ('00000000-0000-0000-0000-0000000000b3', 'athlete', 'payathletethree', 'Cris', 'Tres', 'TI', '9403');
+  ('00000000-0000-0000-0000-0000000000b3', 'athlete', 'payathletethree', 'Cris', 'Tres', 'TI', '9403'),
+  ('00000000-0000-0000-0000-0000000000b4', 'athlete', 'payathletefour', 'Dora', 'Cuatro', 'TI', '9404'),
+  ('00000000-0000-0000-0000-0000000000b5', 'athlete', 'payathletefive', 'Eva', 'Cinco', 'TI', '9405'),
+  ('00000000-0000-0000-0000-0000000000b6', 'athlete', 'payathletesix', 'Flor', 'Seis', 'TI', '9406'),
+  ('00000000-0000-0000-0000-0000000000c2', 'coach', 'paycoachtwo', 'Dina', 'Coach', 'CC', '8402');
 
 update public.profiles set status = 'inactive', status_reason_kind = 'injury'
 where id = '00000000-0000-0000-0000-0000000000b3';
@@ -41,7 +57,10 @@ from public.disciplines d
 cross join (values
   ('00000000-0000-0000-0000-0000000000b1'::uuid, 'competitive', 3::smallint),
   ('00000000-0000-0000-0000-0000000000b2'::uuid, 'recreational', null::smallint),
-  ('00000000-0000-0000-0000-0000000000b3'::uuid, 'competitive', 3::smallint)
+  ('00000000-0000-0000-0000-0000000000b3'::uuid, 'competitive', 3::smallint),
+  ('00000000-0000-0000-0000-0000000000b4'::uuid, 'competitive', 3::smallint),
+  ('00000000-0000-0000-0000-0000000000b5'::uuid, 'competitive', 3::smallint),
+  ('00000000-0000-0000-0000-0000000000b6'::uuid, 'competitive', 3::smallint)
 ) as a (id, modality, level)
 where d.name = 'Gimnasia artística';
 
@@ -52,6 +71,15 @@ cross join (values
   ('00000000-0000-0000-0000-0000000000d3'::uuid, 'competitive', 3::smallint, 'Pagos prueba N3', 12, 200000),
   ('00000000-0000-0000-0000-0000000000d4'::uuid, 'recreational', null::smallint, 'Pagos prueba Recreativo', 8, 150000)
 ) as p (id, modality, level, name, classes, price)
+where d.name = 'Gimnasia artística';
+
+insert into public.groups (id, discipline_id, modality, level, coach_id)
+select g.id, d.id, 'competitive', 3, g.coach_id
+from public.disciplines d
+cross join (values
+  ('00000000-0000-0000-0000-0000000000f1'::uuid, '00000000-0000-0000-0000-0000000000c1'::uuid),
+  ('00000000-0000-0000-0000-0000000000f2'::uuid, '00000000-0000-0000-0000-0000000000c2'::uuid)
+) as g (id, coach_id)
 where d.name = 'Gimnasia artística';
 
 insert into public.personalized_tiers (id, quantity, price_cop, active) values
@@ -75,12 +103,13 @@ select has_table('public', 'monthly_charges', 'monthly_charges exists');
 select has_table('public', 'payments', 'payments exists');
 select has_table('public', 'payment_events', 'payment_events exists');
 select has_table('public', 'personalized_credit_entries', 'personalized_credit_entries exists');
+select has_table('public', 'athlete_group_memberships', 'athlete_group_memberships exists');
 
 select is_empty(
   $$select table_name, privilege_type from information_schema.role_table_grants
     where grantee = 'anon' and table_schema = 'public'
       and table_name in ('plan_selections', 'monthly_charges', 'payments', 'payment_events',
-                         'personalized_credit_entries')$$,
+                         'personalized_credit_entries', 'athlete_group_memberships')$$,
   'anon has no privilege on the payment tables'
 );
 select ok(
@@ -99,8 +128,8 @@ select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relrowsecurity
      and c.relname in ('plan_selections', 'monthly_charges', 'payments', 'payment_events',
-                       'personalized_credit_entries')),
-  5, 'RLS is enabled on the five payment tables'
+                       'personalized_credit_entries', 'athlete_group_memberships')),
+  6, 'RLS is enabled on the six payment and membership tables'
 );
 select ok(
   has_function_privilege('service_role', 'public.create_monthly_charges(date)', 'execute')
@@ -114,6 +143,7 @@ select ok(
   and has_function_privilege('authenticated', 'public.confirm_payment(uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.reject_payment(uuid, text)', 'execute')
   and has_function_privilege('authenticated', 'public.confirm_manual_payment(uuid, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.plan_in_force(uuid, date)', 'execute')
   and has_function_privilege('authenticated', 'public.personalized_credit_balance(uuid, date)', 'execute')
   and has_function_privilege('service_role', 'public.confirm_payment(uuid)', 'execute')
@@ -126,10 +156,18 @@ select ok(
   and not has_function_privilege('anon', 'public.confirm_payment(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.reject_payment(uuid, text)', 'execute')
   and not has_function_privilege('anon', 'public.confirm_manual_payment(uuid, text)', 'execute')
+  and not has_function_privilege('anon', 'public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid)', 'execute')
   and not has_function_privilege('anon', 'public.plan_in_force(uuid, date)', 'execute')
   and not has_function_privilege('anon', 'public.personalized_credit_balance(uuid, date)', 'execute')
   and not has_function_privilege('anon', 'public.bogota_month(timestamptz)', 'execute'),
   'anon executes none of them'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.choose_plan_at(uuid, integer, timestamptz)', 'execute')
+  and not has_function_privilege('anon', 'public.choose_plan_at(uuid, integer, timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'public.create_plan_charge(uuid, date)', 'execute')
+  and not has_function_privilege('anon', 'public.create_plan_charge(uuid, date)', 'execute'),
+  'the internal choose_plan_at and create_plan_charge are not callable by clients'
 );
 select results_eq(
   $$select schedule, command, active from cron.job where jobname = 'create-monthly-charges'$$,
@@ -137,9 +175,15 @@ select results_eq(
   'the charge job runs on day 1 at 05:05 UTC (00:05 America/Bogota), once'
 );
 select results_eq(
-  $$select public, allowed_mime_types from storage.buckets where id = 'receipts'$$,
-  $$values (false, array['image/webp', 'image/jpeg', 'image/png', 'application/pdf']::text[])$$,
-  'the receipts bucket is private and accepts images and PDF only'
+  $$select public, allowed_mime_types, file_size_limit from storage.buckets where id = 'receipts'$$,
+  $$values (false, array['image/webp', 'image/jpeg', 'image/png', 'application/pdf']::text[], 5242880::bigint)$$,
+  'the receipts bucket is private, accepts images and PDF only, with a 5 MB hard ceiling'
+);
+select results_eq(
+  $$select key, value, is_public from public.settings
+    where key in ('receipt_max_bytes', 'document_max_bytes') order by key$$,
+  $$values ('document_max_bytes'::text, '10485760'::jsonb, true), ('receipt_max_bytes', '5242880'::jsonb, true)$$,
+  'file size settings default to 5 MB receipts and 10 MB documents, readable by authenticated'
 );
 select is(
   public.bogota_month('2030-02-01 03:00:00+00'::timestamptz), '2030-01-01'::date,
@@ -279,13 +323,11 @@ select is_empty(
       and (p.id is null or p.status <> 'pending' or e.id is null)$$,
   'every charge has a pending payment with its creation event'
 );
-select results_eq(
-  $$select period, kind::text, quantity from public.personalized_credit_entries
-    where athlete_id = '00000000-0000-0000-0000-0000000000b2' and kind = 'purchased'
-    order by period$$,
-  $$values ('2030-01-01'::date, 'purchased'::text, 3), ('2030-03-01'::date, 'purchased'::text, 3),
-           ('2030-04-01'::date, 'purchased'::text, 6)$$,
-  'each charge with personalized classes adds purchased credits for its month'
+select is_empty(
+  $$select id from public.personalized_credit_entries
+    where athlete_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2')
+      and kind = 'purchased'$$,
+  'creating a charge writes no purchased credits (only a confirmed payment does)'
 );
 
 set local role authenticated;
@@ -309,7 +351,13 @@ insert into storage.objects (bucket_id, name, owner, metadata) values
   ('receipts', '00000000-0000-0000-0000-0000000000b1/2030-01-b.webp', '00000000-0000-0000-0000-0000000000b1',
    '{"mimetype":"image/webp","size":2345,"eTag":"\"etag-b\""}'),
   ('receipts', '00000000-0000-0000-0000-0000000000b2/2030-01.pdf', '00000000-0000-0000-0000-0000000000b2',
-   '{"mimetype":"application/pdf","size":3456,"eTag":"\"etag-c\""}');
+   '{"mimetype":"application/pdf","size":3456,"eTag":"\"etag-c\""}'),
+  ('receipts', '00000000-0000-0000-0000-0000000000b1/2030-03.webp', '00000000-0000-0000-0000-0000000000b1',
+   '{"mimetype":"image/webp","size":5242880,"eTag":"\"etag-d\""}'),
+  ('receipts', '00000000-0000-0000-0000-0000000000b1/2030-03-big.webp', '00000000-0000-0000-0000-0000000000b1',
+   '{"mimetype":"image/webp","size":5242881,"eTag":"\"etag-e\""}'),
+  ('receipts', '00000000-0000-0000-0000-0000000000b2/2030-03.pdf', '00000000-0000-0000-0000-0000000000b2',
+   '{"mimetype":"application/pdf","size":4567,"eTag":"\"etag-f\""}');
 
 -- ---------------------------------------------------------------------------
 -- Status transitions
@@ -445,6 +493,11 @@ select results_eq(
   $$values ('confirmed'::text, false, '00000000-0000-0000-0000-00000000000a'::uuid, true, null::text)$$,
   'the confirmation records the admin and the time'
 );
+select is_empty(
+  $$select id from public.personalized_credit_entries
+    where athlete_id = '00000000-0000-0000-0000-0000000000b1' and kind = 'purchased'$$,
+  'confirming a charge without personalized classes writes no credits'
+);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
@@ -527,6 +580,14 @@ select results_eq(
   $$values ('confirmed'::text, true, 'Pagó en efectivo en la sede'::text, null::text,
             '00000000-0000-0000-0000-00000000000a'::uuid)$$,
   'the manual payment is confirmed, flagged and keeps its note (no receipt)'
+);
+select results_eq(
+  $$select period, quantity, charge_id = (select charge_id from public.payments
+      where id = (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b2' and period = '2030-01-01'))
+    from public.personalized_credit_entries
+    where athlete_id = '00000000-0000-0000-0000-0000000000b2' and kind = 'purchased'$$,
+  $$values ('2030-01-01'::date, 3, true)$$,
+  'the manual confirmation writes the bought credits for the charge month'
 );
 select results_eq(
   $$select e.action, e.reason, e.actor_id, a.details ->> 'note'
@@ -614,7 +675,130 @@ select throws_ok(
 reset role;
 
 -- ---------------------------------------------------------------------------
--- choose_plan: the athlete's first plan applies now; changes apply from next month
+-- Receipt size limit, manual confirmation of a receipt, credits on confirmation
+-- ---------------------------------------------------------------------------
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select throws_ok(
+  $$select public.submit_payment_receipt(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01'),
+      '00000000-0000-0000-0000-0000000000b1/2030-03-big.webp')$$,
+  '23514', 'submit_payment_receipt: the receipt is 5242881 bytes; the maximum is 5242880 bytes',
+  'U: a receipt over receipt_max_bytes is rejected'
+);
+select is(
+  (select status::text || coalesce(receipt_path, '-') from public.payments
+   where id = (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01')),
+  'pending-', 'the oversized receipt left the payment pending without a receipt'
+);
+select lives_ok(
+  $$select public.submit_payment_receipt(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01'),
+      '00000000-0000-0000-0000-0000000000b1/2030-03.webp')$$,
+  'U: a receipt of exactly receipt_max_bytes is accepted'
+);
+update public.settings set value = '1' where key = 'receipt_max_bytes';
+select is(
+  (select value from public.settings where key = 'receipt_max_bytes'), '5242880'::jsonb,
+  'U: an athlete cannot change the file size settings'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select throws_ok(
+  $$update public.settings set value = '0' where key = 'receipt_max_bytes'$$,
+  '23514', null, 'A: a file size setting must be a positive integer'
+);
+select lives_ok(
+  $$update public.settings set value = '4000' where key = 'receipt_max_bytes'$$,
+  'A: changes the receipt size limit'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+select throws_ok(
+  $$select public.submit_payment_receipt(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b2' and period = '2030-03-01'),
+      '00000000-0000-0000-0000-0000000000b2/2030-03.pdf')$$,
+  '23514', 'submit_payment_receipt: the receipt is 4567 bytes; the maximum is 4000 bytes',
+  'V: the configured limit applies'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select lives_ok(
+  $$update public.settings set value = '5242880' where key = 'receipt_max_bytes'$$,
+  'A: restores the receipt size limit'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+select lives_ok(
+  $$select public.submit_payment_receipt(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b2' and period = '2030-03-01'),
+      '00000000-0000-0000-0000-0000000000b2/2030-03.pdf')$$,
+  'V: submits her March receipt'
+);
+reset role;
+
+select is_empty(
+  $$select id from public.personalized_credit_entries
+    where period = '2030-03-01' and kind = 'purchased'
+      and athlete_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2')$$,
+  'a payment to confirm writes no bought credits yet'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select lives_ok(
+  $$select public.confirm_payment(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b2' and period = '2030-03-01'))$$,
+  'A: confirms V''s March payment'
+);
+select throws_ok(
+  $$select public.confirm_manual_payment(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01'), '  ')$$,
+  '23514', null, 'A: a manual confirmation of a receipt still requires a note'
+);
+select lives_ok(
+  $$select public.confirm_manual_payment(
+      (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01'),
+      'Confirmado con el extracto del banco')$$,
+  'A: confirms manually a payment to confirm (Por confirmar -> Confirmado)'
+);
+reset role;
+
+select results_eq(
+  $$select status::text, manual, manual_note, receipt_path
+    from public.payments
+    where id = (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01')$$,
+  $$values ('confirmed'::text, true, 'Confirmado con el extracto del banco'::text,
+            '00000000-0000-0000-0000-0000000000b1/2030-03.webp'::text)$$,
+  'the manual confirmation keeps the submitted receipt'
+);
+select results_eq(
+  $$select e.from_status::text, e.to_status::text, e.reason, e.receipt_path,
+           a.details ->> 'note', a.details ->> 'receipt_path'
+    from public.payment_events e
+    join public.audit_log a on a.entity = 'payments' and a.entity_id = e.payment_id::text
+      and a.action = 'payment.manual_confirmed'
+    where e.payment_id = (select payment_id from pay where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = '2030-03-01')
+      and e.action = 'manual_confirmed'$$,
+  $$values ('to_confirm'::text, 'confirmed'::text, 'Confirmado con el extracto del banco'::text,
+            '00000000-0000-0000-0000-0000000000b1/2030-03.webp'::text,
+            'Confirmado con el extracto del banco'::text, '00000000-0000-0000-0000-0000000000b1/2030-03.webp'::text)$$,
+  'the event and the audit log record both the note and the receipt'
+);
+select results_eq(
+  $$select athlete_id, quantity from public.personalized_credit_entries
+    where period = '2030-03-01' and kind = 'purchased'
+      and athlete_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2')
+    order by athlete_id$$,
+  $$values ('00000000-0000-0000-0000-0000000000b1'::uuid, 4), ('00000000-0000-0000-0000-0000000000b2'::uuid, 3)$$,
+  'confirming (normal or manual) writes the bought credits once, in the charge month'
+);
+select results_eq(
+  $$select purchased, available
+    from public.personalized_credit_balance('00000000-0000-0000-0000-0000000000b2', '2030-04-01')$$,
+  $$values (0, 0)$$,
+  'an unconfirmed April payment gives no available credits'
+);
+
+-- ---------------------------------------------------------------------------
+-- choose_plan: a change of plan applies from next month
 -- ---------------------------------------------------------------------------
 
 set local role authenticated;
@@ -629,7 +813,12 @@ select throws_ok(
 );
 select is(
   (public.choose_plan('00000000-0000-0000-0000-0000000000d3', 2)).effective_month,
-  (select this_month from fx), 'U: her first plan is in force from the current month'
+  (select next_month from fx), 'U: a change of plan (she already has one) applies from next month'
+);
+select is(
+  (select count(*)::int from public.monthly_charges
+   where athlete_id = '00000000-0000-0000-0000-0000000000b1' and period = (select this_month from fx)),
+  0, 'U: a change of plan creates no charge for the current month'
 );
 select is(
   (public.choose_plan('00000000-0000-0000-0000-0000000000d3', 5)).effective_month,
@@ -639,13 +828,11 @@ select is(
   (public.choose_plan('00000000-0000-0000-0000-0000000000d3', 1)).personalized_qty,
   1, 'U: changing again replaces the scheduled change'
 );
-select is(
-  (select count(*)::int from public.plan_selections where effective_month = (select next_month from fx)),
-  1, 'U: one scheduled selection for next month'
-);
-select is(
-  (public.plan_in_force('00000000-0000-0000-0000-0000000000b1', (select this_month from fx))).personalized_qty,
-  2, 'U: the current month keeps the plan in force'
+select results_eq(
+  $$select count(*)::int, max(personalized_qty) from public.plan_selections
+    where effective_month = (select next_month from fx)$$,
+  $$values (1, 1)$$,
+  'U: one scheduled selection for next month, the latest choice'
 );
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 select throws_ok(
@@ -668,9 +855,232 @@ select results_eq(
   $$select action, actor_id from public.audit_log
     where entity = 'plan_selections' and actor_id = '00000000-0000-0000-0000-0000000000b1' order by id$$,
   $$values ('insert'::text, '00000000-0000-0000-0000-0000000000b1'::uuid),
-           ('insert', '00000000-0000-0000-0000-0000000000b1'::uuid),
+           ('update', '00000000-0000-0000-0000-0000000000b1'::uuid),
            ('update', '00000000-0000-0000-0000-0000000000b1'::uuid)$$,
   'plan choices are audited with the athlete as actor'
+);
+
+-- ---------------------------------------------------------------------------
+-- First plan and manual first-month charge (ADR-0037 L58). choose_plan_at is choose_plan
+-- at a given instant (owner only), so the day of the month can be tested.
+-- ---------------------------------------------------------------------------
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b4","role":"authenticated"}';
+select is(
+  (public.choose_plan_at('00000000-0000-0000-0000-0000000000d3', 4, '2031-05-06 04:30:00+00')).effective_month,
+  '2031-05-01'::date, 'X: a first plan chosen on day 5 (23:30 Bogotá) applies to the current month'
+);
+select results_eq(
+  $$select c.kind::text, c.period, c.package_name, c.personalized_qty, c.total_cop, p.status::text, e.action, e.actor_id
+    from public.monthly_charges c
+    join public.payments p on p.charge_id = c.id
+    join public.payment_events e on e.payment_id = p.id
+    where c.athlete_id = '00000000-0000-0000-0000-0000000000b4'$$,
+  $$values ('plan'::text, '2031-05-01'::date, 'Pagos prueba N3'::text, 4, 1159999, 'pending'::text, 'created'::text,
+            '00000000-0000-0000-0000-0000000000b4'::uuid)$$,
+  'X: her current-month charge (frozen prices) and pending payment are created right away'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b5","role":"authenticated"}';
+select is(
+  (public.choose_plan_at('00000000-0000-0000-0000-0000000000d3', 0, '2031-05-06 05:10:00+00')).effective_month,
+  '2031-06-01'::date, 'Y: a first plan chosen on day 6 (00:10 Bogotá) applies from next month'
+);
+select is_empty(
+  $$select id from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b5'$$,
+  'Y: no charge until day 1 of next month'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, 'Ingresó el 10', null)$$,
+  '42501', null, 'U: an athlete cannot create a manual charge'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, 'Ingresó el 10', null)$$,
+  '42501', null, 'C: a coach cannot create a manual charge'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-10', 5, 90000, null, null)$$,
+  '22023', null, 'A: the period must be the first day of a month'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 0, 90000, null, null)$$,
+  '23514', 'create_manual_first_month_charge: the number of classes must be more than 0',
+  'A: the classes must be more than 0'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 0, null, null)$$,
+  '23514', 'create_manual_first_month_charge: the amount must be more than 0',
+  'A: the amount must be more than 0'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000c1', '2031-05-01', 5, 90000, null, null)$$,
+  '23514', null, 'A: a manual charge is only for an athlete'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000, null,
+      '00000000-0000-0000-0000-0000000000ff')$$,
+  '23514', 'create_manual_first_month_charge: group 00000000-0000-0000-0000-0000000000ff not found',
+  'A: the group must exist'
+);
+select is_empty(
+  $$select id from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  'rejected manual charges leave no charge'
+);
+select lives_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 5, 90000,
+      '  Ingresó el 10  ', '00000000-0000-0000-0000-0000000000f1')$$,
+  'A: creates Z''s manual first-month charge (5 classes, 90.000, group G1)'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b6', '2031-05-01', 3, 50000, null, null)$$,
+  '23505', 'create_manual_first_month_charge: athlete 00000000-0000-0000-0000-0000000000b6 already has a charge for 2031-05-01',
+  'A: at most one charge per athlete and month'
+);
+select throws_ok(
+  $$select public.create_manual_first_month_charge('00000000-0000-0000-0000-0000000000b4', '2031-05-01', 3, 50000, null, null)$$,
+  '23505', null, 'A: not even when the month already has a plan charge'
+);
+reset role;
+
+select results_eq(
+  $$select kind::text, package_id, package_name, personalized_qty, classes_included, total_cop, note, group_id, created_by
+    from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  $$values ('manual_prorated'::text, null::uuid, null::text, 0, 5, 90000, 'Ingresó el 10'::text,
+            '00000000-0000-0000-0000-0000000000f1'::uuid, '00000000-0000-0000-0000-00000000000a'::uuid)$$,
+  'the manual charge keeps the classes, amount, note and group set by the admin (no package snapshot)'
+);
+select results_eq(
+  $$select p.status::text, p.manual, e.action, e.actor_id
+    from public.payments p join public.payment_events e on e.payment_id = p.id
+    where p.athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  $$values ('pending'::text, false, 'created'::text, '00000000-0000-0000-0000-00000000000a'::uuid)$$,
+  'its payment is pending, with its creation event by the admin'
+);
+select results_eq(
+  $$select actor_id, details ->> 'athlete_id', details ->> 'period', details ->> 'classes_included',
+           details ->> 'total_cop', details ->> 'group_id'
+    from public.audit_log where entity = 'monthly_charges' and action = 'charge.manual_created'$$,
+  $$values ('00000000-0000-0000-0000-00000000000a'::uuid, '00000000-0000-0000-0000-0000000000b6'::text, '2031-05-01'::text,
+            '5'::text, '90000'::text, '00000000-0000-0000-0000-0000000000f1'::text)$$,
+  'the manual charge is audited (who, athlete, month, classes, amount, group)'
+);
+select results_eq(
+  $$select group_id, from_date, to_date, created_by from public.athlete_group_memberships
+    where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  $$values ('00000000-0000-0000-0000-0000000000f1'::uuid, '2031-05-01'::date, null::date,
+            '00000000-0000-0000-0000-00000000000a'::uuid)$$,
+  'the manual charge adds Z to the chosen group'
+);
+select throws_ok(
+  $$insert into public.monthly_charges (athlete_id, period, kind, package_id, package_name, package_classes_per_month,
+      package_price_cop, personalized_unit_price_cop, classes_included, total_cop, note)
+    values ('00000000-0000-0000-0000-0000000000b5', '2031-07-01', 'manual_prorated', '00000000-0000-0000-0000-0000000000d3',
+            'x', 1, 1, 1, 5, 1, 'x')$$,
+  '23514', null, 'a manual charge has no package snapshot (the row shape matches its kind)'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b6","role":"authenticated"}';
+select results_eq(
+  $$select c.kind::text, c.classes_included, c.total_cop, p.status::text
+    from public.monthly_charges c join public.payments p on p.charge_id = c.id$$,
+  $$values ('manual_prorated'::text, 5, 90000, 'pending'::text)$$,
+  'Z sees her manual charge and its pending payment'
+);
+select results_eq(
+  $$select athlete_id, group_id from public.athlete_group_memberships$$,
+  $$values ('00000000-0000-0000-0000-0000000000b6'::uuid, '00000000-0000-0000-0000-0000000000f1'::uuid)$$,
+  'Z reads her group membership'
+);
+select throws_ok(
+  $$insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+    values ('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000f2', '2031-05-01')$$,
+  '42501', null, 'Z cannot write memberships'
+);
+reset role;
+select is(
+  (public.choose_plan_at('00000000-0000-0000-0000-0000000000d3', 0, '2031-05-03 12:00:00-05')).effective_month,
+  '2031-06-01'::date, 'Z: with a charge for the month, even a first plan on day 3 applies from next month'
+);
+select is(
+  (select count(*)::int from public.monthly_charges where athlete_id = '00000000-0000-0000-0000-0000000000b6'),
+  1, 'Z: choosing her plan adds no second charge'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+select results_eq(
+  $$select athlete_id from public.athlete_group_memberships$$,
+  $$values ('00000000-0000-0000-0000-0000000000b6'::uuid)$$,
+  'C reads the members of her groups'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}';
+select is_empty($$select id from public.athlete_group_memberships$$, 'C2 reads no members of other coaches'' groups');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
+select is_empty($$select id from public.athlete_group_memberships$$, 'U reads no other athlete''s memberships');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select lives_ok(
+  $$insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+    values ('00000000-0000-0000-0000-0000000000b4', '00000000-0000-0000-0000-0000000000f1', '2031-05-01')$$,
+  'A adds X to a group'
+);
+select throws_ok(
+  $$insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+    values ('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000f1', '2031-06-01')$$,
+  '23505', null, 'A: one active membership per athlete and group'
+);
+select lives_ok(
+  $$update public.athlete_group_memberships set to_date = '2031-05-31'
+    where athlete_id = '00000000-0000-0000-0000-0000000000b6'$$,
+  'A ends Z''s membership'
+);
+select lives_ok(
+  $$insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+    values ('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000f1', '2031-07-01')$$,
+  'A adds Z to the group again after it ended'
+);
+select throws_ok(
+  $$insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+    values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f2', '2031-05-01')$$,
+  '23514', null, 'A: only athletes are group members'
+);
+reset role;
+select results_eq(
+  $$select action, actor_id from public.audit_log where entity = 'athlete_group_memberships' order by id$$,
+  $$values ('insert'::text, '00000000-0000-0000-0000-00000000000a'::uuid), ('insert', '00000000-0000-0000-0000-00000000000a'::uuid),
+           ('update', '00000000-0000-0000-0000-00000000000a'::uuid), ('insert', '00000000-0000-0000-0000-00000000000a'::uuid)$$,
+  'membership writes are audited with the admin as actor'
+);
+
+-- Day-1 job: an athlete with a charge for the month (manual or charged at her first plan)
+-- is skipped; from next month everyone follows the normal flow.
+insert into public.plan_selections (athlete_id, package_id, personalized_qty, effective_month)
+values ('00000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-0000000000d3', 0, '2031-05-01');
+
+set local role service_role;
+select is(
+  public.create_monthly_charges('2031-05-01'), 2,
+  'May job: charges U and V only (X already charged, Y starts in June, Z has her manual charge)'
+);
+reset role;
+select results_eq(
+  $$select kind::text, total_cop from public.monthly_charges
+    where athlete_id = '00000000-0000-0000-0000-0000000000b6' and period = '2031-05-01'$$,
+  $$values ('manual_prorated'::text, 90000)$$,
+  'the day-1 job leaves the manual charge untouched'
+);
+set local role service_role;
+select is(public.create_monthly_charges('2031-06-01'), 5, 'June: the normal flow for every athlete with a plan');
+reset role;
+select results_eq(
+  $$select kind::text, package_name, classes_included from public.monthly_charges
+    where athlete_id = '00000000-0000-0000-0000-0000000000b6' and period = '2031-06-01'$$,
+  $$values ('plan'::text, 'Pagos prueba N3'::text, null::integer)$$,
+  'Z: from the next month her charge comes from her plan'
 );
 
 -- ---------------------------------------------------------------------------
@@ -751,7 +1161,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.personalized_credit_entries (athlete_id, period, kind, quantity)
     values ('00000000-0000-0000-0000-0000000000b2', '2031-02-01', 'purchased', 5)$$,
-  '42501', null, 'A: purchased credits come only from the monthly charge'
+  '42501', null, 'A: purchased credits come only from a confirmed payment'
 );
 select throws_ok(
   $$update public.personalized_credit_entries set quantity = 9
@@ -775,7 +1185,7 @@ select results_eq(
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
 select throws_ok(
   $$insert into public.personalized_credit_entries (athlete_id, period, kind, quantity)
-    values ('00000000-0000-0000-0000-0000000000b2', '2030-04-01', 'scheduled', 1)$$,
+    values ('00000000-0000-0000-0000-0000000000b2', '2030-03-01', 'scheduled', 1)$$,
   '42501', null, 'V: an athlete cannot write her ledger (even with available credits)'
 );
 select is(
@@ -810,6 +1220,7 @@ select throws_ok(
 select is(
   (select array_agg(name order by name) from storage.objects where bucket_id = 'receipts'),
   array['00000000-0000-0000-0000-0000000000b1/2030-01-a.webp', '00000000-0000-0000-0000-0000000000b1/2030-01-b.webp',
+        '00000000-0000-0000-0000-0000000000b1/2030-03-big.webp', '00000000-0000-0000-0000-0000000000b1/2030-03.webp',
         '00000000-0000-0000-0000-0000000000b1/upload.webp'],
   'U reads only her own receipts'
 );
@@ -830,7 +1241,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","r
 select is(
   (select count(*)::int from storage.objects where bucket_id = 'receipts'
      and name like '00000000-0000-0000-0000-0000000000b_/%'),
-  4, 'A reads every receipt'
+  7, 'A reads every receipt'
 );
 reset role;
 

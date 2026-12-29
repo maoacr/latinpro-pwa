@@ -20,6 +20,16 @@
 --           the same or the next month; a class lost to absence returns nothing. The
 --           monthly charge is created on day 1 from the plan in force with frozen prices.
 -- ADR-0011  Dates are local America/Bogota (UTC-5 all year, no DST).
+-- ADR-0037 L57 (owner answers): a plan change applies from next month; bought personalized
+--           credits are written only when the payment is confirmed (normal or manual), for
+--           the charge month; the admin may confirm manually from pending or to_confirm;
+--           file limits are settings (receipt_max_bytes 5 MB, document_max_bytes 10 MB).
+-- ADR-0037 L58 (joining mid-month): an athlete's first plan chosen on days 1-5 (Bogotá) of
+--           a month without a charge applies to that month and is charged right away; after
+--           day 5 it applies from next month. For an athlete joining after day 5 the admin
+--           creates a manual first-month charge (classes left, amount and group set by
+--           hand, kind manual_prorated); from next month the normal day-1 flow applies.
+--           athlete_group_memberships records the group she joins.
 --
 -- Writes to charges and payments go only through the SECURITY DEFINER functions below;
 -- clients only read (RLS: athlete own rows, admin all, coach none).
@@ -34,10 +44,18 @@ comment on type public.payment_status is
   'Payment status (ADR-0012): pending = Pendiente, to_confirm = Por confirmar, confirmed = Confirmado. '
   'A rejection returns to pending.';
 
+create type public.charge_kind as enum ('plan', 'manual_prorated');
+
+comment on type public.charge_kind is
+  'Monthly charge origin: plan = from the plan in force with a frozen package snapshot; '
+  'manual_prorated = manual first-month charge of an athlete joining after day 5 (ADR-0037 L58), '
+  'classes and amount set by the admin.';
+
 create type public.credit_entry_kind as enum ('purchased', 'scheduled', 'returned', 'absence_lost', 'expired');
 
 comment on type public.credit_entry_kind is
-  'Personalized credits ledger (ADR-0013, ADR-0037): purchased (monthly charge), scheduled (admin '
+  'Personalized credits ledger (ADR-0013, ADR-0037): purchased (confirmed payment of the monthly '
+  'charge), scheduled (admin '
   'books a class), returned (admin cancelled the class), absence_lost (class held, athlete absent), '
   'expired (record written at month close; availability is computed, see personalized_credit_balance).';
 
@@ -130,12 +148,17 @@ revoke all on function public.plan_in_force(uuid, date) from public, anon;
 grant execute on function public.plan_in_force(uuid, date) to authenticated, service_role;
 
 -- The athlete (her session) picks a package of her modality/level and a personalized
--- quantity. Her first plan is in force from the current month (she has none to change);
--- every later choice applies from next month and replaces a choice already scheduled
--- for next month.
+-- quantity at the instant p_at (ADR-0037 L58):
+--   * her first plan (no selection yet), chosen on days 1-5 (Bogotá) of a month for which
+--     she has no charge, applies to that month and its charge (+ pending payment) is
+--     created right away;
+--   * any other choice applies from next month (first charge on day 1 of the next month)
+--     and replaces a choice already scheduled for next month.
+-- choose_plan() calls it with now(); it is not callable by clients (tests use it to pick
+-- the day of the month).
 --   42501  caller is not an active athlete
 --   23514  negative quantity, or the package is unknown, inactive or not hers
-create function public.choose_plan(p_package_id uuid, p_personalized_qty integer)
+create function public.choose_plan_at(p_package_id uuid, p_personalized_qty integer, p_at timestamptz)
 returns public.plan_selections
 language plpgsql
 security definer
@@ -143,7 +166,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := (select auth.uid());
-  v_month date := public.bogota_month(now());
+  v_month date := public.bogota_month(p_at);
   v_effective date;
   v_package public.packages;
   v_row public.plan_selections;
@@ -165,15 +188,17 @@ begin
       using errcode = '23514';
   end if;
 
+  -- Same lock as create_manual_first_month_charge: the first-plan rule reads her charges.
   perform pg_advisory_xact_lock(hashtext('plan_selections:' || v_uid::text));
 
-  if exists (
-    select 1 from public.plan_selections s
-    where s.athlete_id = v_uid and s.effective_month <= v_month
-  ) then
-    v_effective := (v_month + interval '1 month')::date;
-  else
+  if extract(day from p_at at time zone 'America/Bogota') <= 5
+     and not exists (select 1 from public.plan_selections s where s.athlete_id = v_uid)
+     and not exists (
+       select 1 from public.monthly_charges c where c.athlete_id = v_uid and c.period = v_month
+     ) then
     v_effective := v_month;
+  else
+    v_effective := (v_month + interval '1 month')::date;
   end if;
 
   insert into public.plan_selections (athlete_id, package_id, personalized_qty, effective_month, created_by)
@@ -185,13 +210,34 @@ begin
         created_at = clock_timestamp()
   returning * into v_row;
 
+  if v_effective = v_month then
+    perform public.create_plan_charge(v_uid, v_month);
+  end if;
+
   return v_row;
 end;
 $$;
 
+comment on function public.choose_plan_at(uuid, integer, timestamptz) is
+  'choose_plan at a given instant (ADR-0037 L58 first-plan rule). Internal: not callable by clients.';
+
+revoke all on function public.choose_plan_at(uuid, integer, timestamptz) from public, anon, authenticated;
+
+create function public.choose_plan(p_package_id uuid, p_personalized_qty integer)
+returns public.plan_selections
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return public.choose_plan_at(p_package_id, p_personalized_qty, now());
+end;
+$$;
+
 comment on function public.choose_plan(uuid, integer) is
-  'Athlete chooses package + personalized quantity (ADR-0013): first plan from the current month, '
-  'later changes from next month. Audited through the plan_selections audit trigger.';
+  'Athlete chooses package + personalized quantity (ADR-0013): a first plan chosen on days 1-5 '
+  'applies to the current month and is charged right away, any other choice applies from next '
+  'month (ADR-0037 L57, L58). Audited through the plan_selections audit trigger.';
 
 revoke all on function public.choose_plan(uuid, integer) from public, anon;
 grant execute on function public.choose_plan(uuid, integer) to authenticated, service_role;
@@ -204,16 +250,21 @@ create table public.monthly_charges (
   id uuid primary key default gen_random_uuid(),
   athlete_id uuid not null references public.profiles (id) on delete cascade,
   period date not null,
+  kind public.charge_kind not null default 'plan',
   plan_selection_id uuid references public.plan_selections (id) on delete set null,
-  package_id uuid not null references public.packages (id) on delete restrict,
-  package_name text not null,
-  package_classes_per_month integer not null,
-  package_price_cop integer not null,
+  package_id uuid references public.packages (id) on delete restrict,
+  package_name text,
+  package_classes_per_month integer,
+  package_price_cop integer,
   personalized_qty integer not null default 0,
-  personalized_unit_price_cop integer not null,
+  personalized_unit_price_cop integer,
   personalized_tier_id uuid references public.personalized_tiers (id) on delete set null,
   personalized_amount_cop integer not null default 0,
+  classes_included integer,
   total_cop integer not null,
+  note text,
+  group_id uuid references public.groups (id) on delete set null,
+  created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
 
   constraint monthly_charges_period_first_day check (extract(day from period) = 1),
@@ -223,16 +274,43 @@ create table public.monthly_charges (
     and personalized_unit_price_cop >= 0
   ),
   constraint monthly_charges_no_personalized_no_amount check (personalized_qty > 0 or personalized_amount_cop = 0),
-  constraint monthly_charges_total check (total_cop = package_price_cop + personalized_amount_cop)
+  constraint monthly_charges_kind_shape check (
+    (
+      kind = 'plan'
+      and package_id is not null and package_name is not null
+      and package_classes_per_month is not null and package_price_cop is not null
+      and personalized_unit_price_cop is not null
+      and classes_included is null and note is null and group_id is null
+      and total_cop = package_price_cop + personalized_amount_cop
+    )
+    or (
+      kind = 'manual_prorated'
+      and plan_selection_id is null and package_id is null and package_name is null
+      and package_classes_per_month is null and package_price_cop is null
+      and personalized_qty = 0 and personalized_unit_price_cop is null
+      and personalized_tier_id is null and personalized_amount_cop = 0
+      and classes_included > 0 and total_cop > 0
+    )
+  )
 );
 
 comment on table public.monthly_charges is
-  'One charge per athlete and month, created on day 1 by create_monthly_charges() from the plan '
-  'in force (ADR-0037). Package and personalized prices are frozen snapshots (ADR-0009): rows '
-  'cannot be updated.';
+  'One charge per athlete and month. kind plan: created on day 1 by create_monthly_charges() '
+  '(or right away for a first plan chosen on days 1-5) from the plan in force (ADR-0037), with '
+  'package and personalized prices frozen (ADR-0009). kind manual_prorated: manual first-month '
+  'charge created by the admin (ADR-0037 L58). Rows cannot be updated.';
 comment on column public.monthly_charges.personalized_amount_cop is
   'Price of the personalized classes: the active tier with exactly personalized_qty classes, '
   'otherwise personalized_unit_price_cop x personalized_qty (ADR-0013 open question).';
+comment on column public.monthly_charges.classes_included is
+  'Manual first-month charge only: classes left in the month, set by the admin (ADR-0037 L58).';
+comment on column public.monthly_charges.note is
+  'Manual first-month charge only: optional admin note.';
+comment on column public.monthly_charges.group_id is
+  'Manual first-month charge only: group/schedule the athlete joins (also recorded in '
+  'athlete_group_memberships).';
+comment on column public.monthly_charges.created_by is
+  'Admin who created a manual first-month charge; null for plan charges.';
 
 create index monthly_charges_period_idx on public.monthly_charges (period);
 
@@ -290,7 +368,8 @@ create table public.payments (
 comment on table public.payments is
   'Payment of a monthly charge (ADR-0012): pending -> to_confirm (athlete uploads the receipt) -> '
   'confirmed (admin); rejection with reason -> pending; manual confirmation without receipt '
-  '(ADR-0037). Changed only through submit_payment_receipt, confirm_payment, reject_payment and '
+  '(ADR-0037), also of a payment to confirm (L57). Changed only through submit_payment_receipt, '
+  'confirm_payment, reject_payment and '
   'confirm_manual_payment; every change is in payment_events and audit_log.';
 comment on column public.payments.receipt_path is
   'Object name in the private Storage bucket receipts: {athlete_id}/... (ADR-0014).';
@@ -302,7 +381,8 @@ comment on column public.payments.submitted_at is
 comment on column public.payments.rejection_reason is
   'Reason of the last rejection, shown to the athlete; cleared when she submits a new receipt.';
 comment on column public.payments.manual is
-  'Confirmed by the admin without a receipt (ADR-0037); the UI shows a warning.';
+  'Confirmed manually by the admin (ADR-0037): without a receipt, or with a receipt still to '
+  'confirm, which is kept (L57); the UI shows a warning.';
 
 create index payments_athlete_idx on public.payments (athlete_id);
 create index payments_status_idx on public.payments (status);
@@ -431,11 +511,52 @@ revoke all on function public.payment_record_event(public.payments, public.payme
 -- Status transitions
 -- ---------------------------------------------------------------------------
 
+-- Settings receipt_max_bytes / document_max_bytes (ADR-0037 L57): positive integers.
+-- settings_before_write validates the keys of the catalog migration; these come with
+-- payments. Admin-only write and authenticated read come from the settings policies
+-- (is_public).
+create function public.settings_check_file_limits()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if jsonb_typeof(new.value) <> 'number'
+     or new.value::numeric <> trunc(new.value::numeric)
+     or new.value::numeric < 1 then
+    raise exception 'settings: % must be a positive integer (bytes)', new.key using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.settings_check_file_limits() from public, anon, authenticated;
+
+create trigger settings_check_file_limits
+  before insert or update on public.settings
+  for each row
+  when (new.key in ('receipt_max_bytes', 'document_max_bytes'))
+  execute function public.settings_check_file_limits();
+
+-- The receipts bucket file_size_limit (5242880, below) is a hard ceiling enforced by
+-- Storage on upload: if the admin raises receipt_max_bytes above it, the bucket limit
+-- must be raised too, or larger uploads still fail.
+-- Seeds are not audited (like the catalog seeds, inserted before settings_audit existed).
+alter table public.settings disable trigger settings_audit;
+
+insert into public.settings (key, value, is_public) values
+  ('receipt_max_bytes', '5242880', true),
+  ('document_max_bytes', '10485760', true)
+on conflict (key) do nothing;
+
+alter table public.settings enable trigger settings_audit;
+
 -- The athlete submits the receipt she uploaded to receipts/{her id}/... :
 -- pending -> to_confirm. Stores the file metadata and its retention expiry.
 --   42501  caller is not an active athlete
 --   P0002  unknown payment or not hers
---   23514  not pending, path outside her folder, file missing or not an image/PDF
+--   23514  not pending, path outside her folder, file missing, not an image/PDF, or
+--          larger than the setting receipt_max_bytes
 create function public.submit_payment_receipt(p_payment_id uuid, p_receipt_path text)
 returns public.payments
 language plpgsql
@@ -447,6 +568,8 @@ declare
   v_payment public.payments;
   v_metadata jsonb;
   v_months integer;
+  v_max_bytes bigint;
+  v_size bigint;
   v_from public.payment_status;
 begin
   if public.current_app_role() is distinct from 'athlete' then
@@ -480,6 +603,16 @@ begin
     raise exception 'submit_payment_receipt: the receipt must be an image or a PDF' using errcode = '23514';
   end if;
 
+  select (s.value)::bigint into v_max_bytes from public.settings s where s.key = 'receipt_max_bytes';
+  v_max_bytes := coalesce(v_max_bytes, 5242880);
+  v_size := (v_metadata ->> 'size')::bigint;
+
+  if v_size is null or v_size > v_max_bytes then
+    raise exception 'submit_payment_receipt: the receipt is % bytes; the maximum is % bytes',
+      coalesce(v_size::text, 'of unknown size'), v_max_bytes
+      using errcode = '23514';
+  end if;
+
   select (s.value)::integer into v_months from public.settings s where s.key = 'receipt_retention_months';
 
   v_from := v_payment.status;
@@ -488,7 +621,7 @@ begin
   set status = 'to_confirm',
       receipt_path = p_receipt_path,
       receipt_mime_type = v_metadata ->> 'mimetype',
-      receipt_size_bytes = (v_metadata ->> 'size')::bigint,
+      receipt_size_bytes = v_size,
       receipt_checksum = v_metadata ->> 'eTag',
       submitted_at = now(),
       receipt_expires_at = now() + make_interval(months => coalesce(v_months, 12)),
@@ -502,7 +635,8 @@ begin
 end;
 $$;
 
--- The admin confirms a payment to confirm: to_confirm -> confirmed.
+-- The admin confirms a payment to confirm: to_confirm -> confirmed, and the bought
+-- personalized credits of the charge are written (ADR-0037 L57).
 --   42501  caller is not an active admin
 --   P0002  unknown payment
 --   23514  not to_confirm
@@ -535,6 +669,7 @@ begin
   returning * into v_payment;
 
   perform public.payment_record_event(v_payment, 'to_confirm', 'confirmed', null);
+  perform public.payment_grant_purchased_credits(v_payment);
   return v_payment;
 end;
 $$;
@@ -581,10 +716,11 @@ begin
 end;
 $$;
 
--- The admin registers a payment without a receipt (e.g. cash) with a mandatory note:
--- pending -> confirmed, manual = true (ADR-0037).
+-- The admin confirms a payment manually with a mandatory note (ADR-0037): pending (no
+-- receipt, e.g. cash) or to_confirm (L57: a submitted receipt is kept and recorded with
+-- the note in the event) -> confirmed, manual = true; the bought credits are written.
 --   42501  caller is not an active admin
---   23514  blank note, or not pending
+--   23514  blank note, or already confirmed
 --   P0002  unknown payment
 create function public.confirm_manual_payment(p_payment_id uuid, p_note text)
 returns public.payments
@@ -595,6 +731,7 @@ as $$
 declare
   v_payment public.payments;
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_from public.payment_status;
 begin
   if not coalesce(public.is_admin(), false) then
     raise exception 'confirm_manual_payment: only an admin can register a manual payment' using errcode = '42501';
@@ -610,10 +747,12 @@ begin
     raise exception 'confirm_manual_payment: payment % not found', p_payment_id using errcode = 'P0002';
   end if;
 
-  if v_payment.status <> 'pending' then
-    raise exception 'confirm_manual_payment: only a pending payment can be confirmed manually'
+  if v_payment.status not in ('pending', 'to_confirm') then
+    raise exception 'confirm_manual_payment: only a pending or to-confirm payment can be confirmed manually'
       using errcode = '23514';
   end if;
+
+  v_from := v_payment.status;
 
   update public.payments p
   set status = 'confirmed', manual = true, manual_note = v_note,
@@ -621,7 +760,8 @@ begin
   where p.id = v_payment.id
   returning * into v_payment;
 
-  perform public.payment_record_event(v_payment, 'pending', 'manual_confirmed', v_note);
+  perform public.payment_record_event(v_payment, v_from, 'manual_confirmed', v_note);
+  perform public.payment_grant_purchased_credits(v_payment);
   return v_payment;
 end;
 $$;
@@ -662,8 +802,8 @@ comment on table public.personalized_credit_entries is
   'Personalized-class credits ledger (ADR-0013, ADR-0037). Quantities are positive; the kind gives '
   'the effect. Availability is personalized_credit_balance(). Append-only.';
 comment on column public.personalized_credit_entries.period is
-  'Month of the entry: purchase month, month of the scheduled class, or month of the cancelled '
-  'class for returned credits (usable that month and the next).';
+  'Month of the entry: month of the confirmed charge for purchased credits, month of the scheduled '
+  'class, or month of the cancelled class for returned credits (usable that month and the next).';
 comment on column public.personalized_credit_entries.class_session_id is
   'Class concerned (scheduled, returned, absence_lost). No FK yet: class sessions come with the '
   'scheduling task.';
@@ -674,6 +814,32 @@ create index personalized_credit_entries_athlete_period_idx
   on public.personalized_credit_entries (athlete_id, period);
 create unique index personalized_credit_entries_purchase_per_charge_idx
   on public.personalized_credit_entries (charge_id) where kind = 'purchased';
+
+-- Writes the bought personalized credits of a confirmed payment for its charge month
+-- (ADR-0037 L57: available only once Confirmado). A confirmed payment never goes back,
+-- so there is nothing to reverse. Idempotent (one purchased entry per charge). Internal:
+-- called by confirm_payment and confirm_manual_payment.
+create function public.payment_grant_purchased_credits(p_payment public.payments)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_payment.status <> 'confirmed' then
+    return;
+  end if;
+
+  insert into public.personalized_credit_entries (athlete_id, period, kind, quantity, charge_id, reason)
+  select c.athlete_id, c.period, 'purchased', c.personalized_qty, c.id, 'Pago confirmado'
+  from public.monthly_charges c
+  where c.id = p_payment.charge_id and c.personalized_qty > 0
+  on conflict (charge_id) where kind = 'purchased' do nothing;
+end;
+$$;
+
+revoke all on function public.payment_grant_purchased_credits(public.payments)
+  from public, anon, authenticated;
 
 -- Credit balance of an athlete for a month. Credits are consumed earliest-expiry first:
 --   purchased(M) is usable only in M; returned(M) in M and M+1 (ADR-0037, L52).
@@ -845,11 +1011,79 @@ create trigger personalized_credit_entries_audit
 -- Monthly charge job
 -- ---------------------------------------------------------------------------
 
--- Creates the charge of every active athlete with a plan in force for the period, with
--- prices frozen now: package price, and personalized = the active tier with exactly that
--- quantity, otherwise the unit price setting x quantity. Each new charge gets its pending
--- payment (with its creation event) and its purchased credits. Idempotent: an existing
--- charge for the athlete and period is left untouched. Returns the charges created.
+-- Creates the plan charge of one athlete for a period from her plan in force, with prices
+-- frozen now: package price, and personalized = the active tier with exactly that
+-- quantity, otherwise the unit price setting x quantity. The new charge gets its pending
+-- payment (with its creation event); its purchased credits are written when the payment
+-- is confirmed (ADR-0037 L57). Returns the charge id, or null when she has no plan in
+-- force or already has a charge for the period (plan or manual, ADR-0037 L58), which is
+-- left untouched. Internal: called by create_monthly_charges and choose_plan_at.
+create function public.create_plan_charge(p_athlete_id uuid, p_period date)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_selection public.plan_selections;
+  v_package public.packages;
+  v_unit integer;
+  v_tier public.personalized_tiers;
+  v_amount integer;
+  v_charge_id uuid;
+  v_payment public.payments;
+begin
+  select s.* into v_selection from public.plan_in_force(p_athlete_id, p_period) s;
+  if v_selection.id is null then
+    return null;
+  end if;
+
+  select p.* into v_package from public.packages p where p.id = v_selection.package_id;
+  select (s.value)::integer into v_unit from public.settings s where s.key = 'personalized_unit_price_cop';
+
+  if v_selection.personalized_qty > 0 then
+    select t.* into v_tier
+    from public.personalized_tiers t
+    where t.quantity = v_selection.personalized_qty and t.active;
+  end if;
+
+  v_amount := case
+    when v_selection.personalized_qty = 0 then 0
+    when v_tier.id is not null then v_tier.price_cop
+    else v_unit * v_selection.personalized_qty
+  end;
+
+  insert into public.monthly_charges (
+    athlete_id, period, kind, plan_selection_id, package_id, package_name, package_classes_per_month,
+    package_price_cop, personalized_qty, personalized_unit_price_cop, personalized_tier_id,
+    personalized_amount_cop, total_cop
+  )
+  values (
+    p_athlete_id, p_period, 'plan', v_selection.id, v_package.id, v_package.name, v_package.classes_per_month,
+    v_package.price_cop, v_selection.personalized_qty, v_unit, v_tier.id,
+    v_amount, v_package.price_cop + v_amount
+  )
+  on conflict (athlete_id, period) do nothing
+  returning id into v_charge_id;
+
+  if v_charge_id is null then
+    return null;
+  end if;
+
+  insert into public.payments (charge_id, athlete_id)
+  values (v_charge_id, p_athlete_id)
+  returning * into v_payment;
+
+  perform public.payment_record_event(v_payment, null, 'created', null);
+  return v_charge_id;
+end;
+$$;
+
+revoke all on function public.create_plan_charge(uuid, date) from public, anon, authenticated;
+
+-- Creates the charge of every active athlete with a plan in force for the period
+-- (create_plan_charge). Idempotent: an athlete who already has a charge for the period
+-- (plan, or a manual first-month charge) is skipped. Returns the charges created.
 --   22023  period is not the first day of a month
 create function public.create_monthly_charges(p_period date)
 returns integer
@@ -858,12 +1092,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_unit integer;
-  v_row record;
-  v_tier public.personalized_tiers;
-  v_amount integer;
-  v_charge_id uuid;
-  v_payment public.payments;
+  v_athlete_id uuid;
   v_created integer := 0;
 begin
   if p_period is null or extract(day from p_period) <> 1 then
@@ -871,62 +1100,15 @@ begin
       using errcode = '22023';
   end if;
 
-  select (s.value)::integer into v_unit from public.settings s where s.key = 'personalized_unit_price_cop';
-
-  for v_row in
-    select pr.id as athlete_id, sel.id as selection_id, sel.personalized_qty,
-           pk.id as package_id, pk.name, pk.classes_per_month, pk.price_cop
+  for v_athlete_id in
+    select pr.id
     from public.profiles pr
-    cross join lateral public.plan_in_force(pr.id, p_period) sel
-    join public.packages pk on pk.id = sel.package_id
-    where pr.role = 'athlete'
-      and pr.status = 'active'
-      and sel.id is not null
+    where pr.role = 'athlete' and pr.status = 'active'
     order by pr.id
   loop
-    v_tier := null;
-    if v_row.personalized_qty > 0 then
-      select t.* into v_tier
-      from public.personalized_tiers t
-      where t.quantity = v_row.personalized_qty and t.active;
+    if public.create_plan_charge(v_athlete_id, p_period) is not null then
+      v_created := v_created + 1;
     end if;
-
-    v_amount := case
-      when v_row.personalized_qty = 0 then 0
-      when v_tier.id is not null then v_tier.price_cop
-      else v_unit * v_row.personalized_qty
-    end;
-
-    v_charge_id := null;
-    insert into public.monthly_charges (
-      athlete_id, period, plan_selection_id, package_id, package_name, package_classes_per_month,
-      package_price_cop, personalized_qty, personalized_unit_price_cop, personalized_tier_id,
-      personalized_amount_cop, total_cop
-    )
-    values (
-      v_row.athlete_id, p_period, v_row.selection_id, v_row.package_id, v_row.name, v_row.classes_per_month,
-      v_row.price_cop, v_row.personalized_qty, v_unit, v_tier.id,
-      v_amount, v_row.price_cop + v_amount
-    )
-    on conflict (athlete_id, period) do nothing
-    returning id into v_charge_id;
-
-    if v_charge_id is null then
-      continue;
-    end if;
-
-    insert into public.payments (charge_id, athlete_id)
-    values (v_charge_id, v_row.athlete_id)
-    returning * into v_payment;
-
-    perform public.payment_record_event(v_payment, null, 'created', null);
-
-    if v_row.personalized_qty > 0 then
-      insert into public.personalized_credit_entries (athlete_id, period, kind, quantity, charge_id, reason)
-      values (v_row.athlete_id, p_period, 'purchased', v_row.personalized_qty, v_charge_id, 'Cobro mensual');
-    end if;
-
-    v_created := v_created + 1;
   end loop;
 
   return v_created;
@@ -935,7 +1117,8 @@ $$;
 
 comment on function public.create_monthly_charges(date) is
   'Monthly job (pg_cron, day 1 00:05 America/Bogota): one charge per active athlete with a plan '
-  'in force, prices frozen, with its pending payment and purchased credits. Idempotent (ADR-0028, ADR-0037).';
+  'in force, prices frozen, with its pending payment (credits on confirmation). Idempotent: an '
+  'athlete with a charge for the period (plan or manual first-month) is skipped (ADR-0028, ADR-0037 L58).';
 
 revoke all on function public.create_monthly_charges(date) from public, anon, authenticated;
 grant execute on function public.create_monthly_charges(date) to service_role;
@@ -956,13 +1139,201 @@ select cron.schedule(
 );
 
 -- ---------------------------------------------------------------------------
+-- athlete_group_memberships (ADR-0037 L58)
+-- ---------------------------------------------------------------------------
+
+create table public.athlete_group_memberships (
+  id uuid primary key default gen_random_uuid(),
+  athlete_id uuid not null references public.profiles (id) on delete cascade,
+  group_id uuid not null references public.groups (id) on delete cascade,
+  from_date date not null,
+  to_date date,
+  created_by uuid default auth.uid() references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+
+  constraint athlete_group_memberships_dates check (to_date is null or to_date >= from_date)
+);
+
+comment on table public.athlete_group_memberships is
+  'Group/schedule an athlete belongs to (ADR-0037 L58), e.g. the group chosen by the admin in a '
+  'manual first-month charge. Active while to_date is null (one active membership per athlete '
+  'and group). Admin writes; the athlete reads hers; a coach reads the members of her groups.';
+comment on column public.athlete_group_memberships.to_date is
+  'Last day in the group; null while active.';
+
+create unique index athlete_group_memberships_active_idx
+  on public.athlete_group_memberships (athlete_id, group_id) where to_date is null;
+create index athlete_group_memberships_group_idx on public.athlete_group_memberships (group_id);
+
+create function public.athlete_group_memberships_before_write()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.assert_profile_role(new.athlete_id, 'athlete', false, 'athlete_group_memberships');
+  return new;
+end;
+$$;
+
+revoke all on function public.athlete_group_memberships_before_write() from public, anon, authenticated;
+
+create trigger athlete_group_memberships_before_write
+  before insert or update of athlete_id on public.athlete_group_memberships
+  for each row execute function public.athlete_group_memberships_before_write();
+
+create trigger athlete_group_memberships_audit
+  after insert or update or delete on public.athlete_group_memberships
+  for each row execute function public.audit_row_write();
+
+-- The current user (active coach) coaches this group. SECURITY DEFINER so the policy does
+-- not depend on the groups RLS.
+create function public.coach_leads_group(p_group_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.current_app_role() = 'coach'
+    and exists (
+      select 1 from public.groups g
+      where g.id = p_group_id and g.coach_id = (select auth.uid())
+    );
+$$;
+
+revoke all on function public.coach_leads_group(uuid) from public, anon;
+grant execute on function public.coach_leads_group(uuid) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Manual first-month charge (ADR-0037 L58)
+-- ---------------------------------------------------------------------------
+
+-- The admin creates the first-month charge of an athlete joining after day 5: classes left
+-- in the month and amount written by hand (no package snapshot), optional note and group.
+-- Creates the charge (kind manual_prorated), its pending payment with its creation event,
+-- an audit entry and, with a group, her active membership from max(today, period). At most
+-- one charge per athlete and month (create_monthly_charges skips her for that month).
+--   42501  caller is not an active admin
+--   22023  period is not the first day of a month
+--   23514  classes or amount not more than 0, not an athlete, or unknown group
+--   23505  the athlete already has a charge for the period
+create function public.create_manual_first_month_charge(
+  p_athlete_id uuid,
+  p_period date,
+  p_classes_included integer,
+  p_amount_cop integer,
+  p_note text default null,
+  p_group_id uuid default null
+)
+returns public.monthly_charges
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+  v_charge public.monthly_charges;
+  v_payment public.payments;
+begin
+  if not coalesce(public.is_admin(), false) then
+    raise exception 'create_manual_first_month_charge: only an admin can create a manual charge'
+      using errcode = '42501';
+  end if;
+
+  if p_period is null or extract(day from p_period) <> 1 then
+    raise exception 'create_manual_first_month_charge: period % must be the first day of a month', p_period
+      using errcode = '22023';
+  end if;
+
+  if p_classes_included is null or p_classes_included < 1 then
+    raise exception 'create_manual_first_month_charge: the number of classes must be more than 0'
+      using errcode = '23514';
+  end if;
+
+  if p_amount_cop is null or p_amount_cop < 1 then
+    raise exception 'create_manual_first_month_charge: the amount must be more than 0' using errcode = '23514';
+  end if;
+
+  perform public.assert_profile_role(p_athlete_id, 'athlete', false, 'create_manual_first_month_charge');
+
+  if p_group_id is not null and not exists (select 1 from public.groups g where g.id = p_group_id) then
+    raise exception 'create_manual_first_month_charge: group % not found', p_group_id using errcode = '23514';
+  end if;
+
+  -- Same lock as choose_plan_at, which may create her first-plan charge.
+  perform pg_advisory_xact_lock(hashtext('plan_selections:' || p_athlete_id::text));
+
+  insert into public.monthly_charges (athlete_id, period, kind, classes_included, total_cop, note, group_id, created_by)
+  values (p_athlete_id, p_period, 'manual_prorated', p_classes_included, p_amount_cop, v_note, p_group_id, v_uid)
+  on conflict (athlete_id, period) do nothing
+  returning * into v_charge;
+
+  if v_charge.id is null then
+    raise exception 'create_manual_first_month_charge: athlete % already has a charge for %', p_athlete_id, p_period
+      using errcode = '23505';
+  end if;
+
+  insert into public.payments (charge_id, athlete_id)
+  values (v_charge.id, p_athlete_id)
+  returning * into v_payment;
+
+  perform public.payment_record_event(v_payment, null, 'created', null);
+
+  insert into public.audit_log (actor_id, action, entity, entity_id, details)
+  values (
+    v_uid,
+    'charge.manual_created',
+    'monthly_charges',
+    v_charge.id::text,
+    jsonb_strip_nulls(jsonb_build_object(
+      'athlete_id', p_athlete_id,
+      'period', p_period,
+      'classes_included', p_classes_included,
+      'total_cop', p_amount_cop,
+      'note', v_note,
+      'group_id', p_group_id,
+      'payment_id', v_payment.id
+    ))
+  );
+
+  if p_group_id is not null then
+    insert into public.athlete_group_memberships (athlete_id, group_id, from_date, created_by)
+    values (
+      p_athlete_id, p_group_id,
+      greatest((now() at time zone 'America/Bogota')::date, p_period),
+      v_uid
+    )
+    on conflict (athlete_id, group_id) where to_date is null do nothing;
+  end if;
+
+  return v_charge;
+end;
+$$;
+
+comment on function public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid) is
+  'Admin: manual first-month charge of an athlete joining after day 5 (ADR-0037 L58): classes and '
+  'amount set by hand, optional note and group; pending payment, audited, one charge per month.';
+
+revoke all on function public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid)
+  from public, anon;
+grant execute on function public.create_manual_first_month_charge(uuid, date, integer, integer, text, uuid)
+  to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
 -- Receipts bucket (private, ADR-0014): receipts/{athlete_id}/...
 -- ---------------------------------------------------------------------------
 
-insert into storage.buckets (id, name, public, allowed_mime_types)
-values ('receipts', 'receipts', false, array['image/webp', 'image/jpeg', 'image/png', 'application/pdf'])
+-- file_size_limit = 5 MB is a hard ceiling (ADR-0037 L57). The configurable limit is the
+-- setting receipt_max_bytes, checked by submit_payment_receipt; raising the setting above
+-- 5242880 requires raising this bucket limit too.
+insert into storage.buckets (id, name, public, allowed_mime_types, file_size_limit)
+values ('receipts', 'receipts', false, array['image/webp', 'image/jpeg', 'image/png', 'application/pdf'], 5242880)
 on conflict (id) do update
-  set public = false, allowed_mime_types = excluded.allowed_mime_types;
+  set public = false, allowed_mime_types = excluded.allowed_mime_types,
+      file_size_limit = excluded.file_size_limit;
 
 -- The athlete uploads into her own folder; no client updates or deletes (the retention
 -- job uses the service role).
@@ -1016,11 +1387,16 @@ revoke all on table public.personalized_credit_entries from public, anon, authen
 grant select, insert on table public.personalized_credit_entries to authenticated;
 grant all on table public.personalized_credit_entries to service_role;
 
+revoke all on table public.athlete_group_memberships from public, anon, authenticated;
+grant select, insert, update, delete on table public.athlete_group_memberships to authenticated;
+grant all on table public.athlete_group_memberships to service_role;
+
 alter table public.plan_selections enable row level security;
 alter table public.monthly_charges enable row level security;
 alter table public.payments enable row level security;
 alter table public.payment_events enable row level security;
 alter table public.personalized_credit_entries enable row level security;
+alter table public.athlete_group_memberships enable row level security;
 
 -- plan_selections: the athlete reads hers (writes through choose_plan); admins all.
 create policy plan_selections_select_own_or_admin
@@ -1074,7 +1450,7 @@ create policy payment_events_select_own_or_admin
   );
 
 -- Credits: the athlete reads hers; admins read all and record scheduled, returned and
--- absence_lost entries (purchased comes from the charge job, expired from the system).
+-- absence_lost entries (purchased comes from a confirmed payment, expired from the system).
 create policy personalized_credit_entries_select_own_or_admin
   on public.personalized_credit_entries
   for select
@@ -1089,5 +1465,36 @@ create policy personalized_credit_entries_insert_admin
     (select public.is_admin())
     and kind in ('scheduled', 'returned', 'absence_lost')
   );
+
+-- Memberships: the athlete reads hers; a coach reads the members of her groups; admins
+-- read and write all.
+create policy athlete_group_memberships_select
+  on public.athlete_group_memberships
+  for select
+  to authenticated
+  using (
+    athlete_id = (select auth.uid())
+    or (select public.is_admin())
+    or public.coach_leads_group(group_id)
+  );
+
+create policy athlete_group_memberships_insert_admin
+  on public.athlete_group_memberships
+  for insert
+  to authenticated
+  with check ((select public.is_admin()));
+
+create policy athlete_group_memberships_update_admin
+  on public.athlete_group_memberships
+  for update
+  to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+create policy athlete_group_memberships_delete_admin
+  on public.athlete_group_memberships
+  for delete
+  to authenticated
+  using ((select public.is_admin()));
 
 notify pgrst, 'reload schema';

@@ -3,10 +3,12 @@
  * public.personalized_credit_balance(): purchased credits are usable only in their
  * month; credits returned by an admin cancellation in month M are usable in M and M+1.
  * Credits are consumed earliest-expiry first; absence_lost and expired entries do not
- * change availability.
+ * change availability. Bought credits exist only once the payment is confirmed
+ * (ADR-0037 L57; public.payment_grant_purchased_credits).
  */
 
 import { addMonths } from "./month";
+import type { PaymentStatus } from "./status";
 
 export type CreditKind = "purchased" | "scheduled" | "returned" | "absence_lost" | "expired";
 
@@ -21,6 +23,18 @@ export type CreditBalance = {
   carriedIn: number;
   available: number;
 };
+
+/**
+ * Purchased entry a charge adds to the ledger: its personalized quantity for the charge
+ * month, only when its payment is confirmed (normal or manual); null otherwise.
+ */
+export function boughtCredits(
+  charge: { period: string; personalizedQty: number },
+  status: PaymentStatus,
+): CreditEntry | null {
+  if (status !== "confirmed" || charge.personalizedQty <= 0) return null;
+  return { period: charge.period, kind: "purchased", quantity: charge.personalizedQty };
+}
 
 type Totals = { purchased: number; scheduled: number; returned: number; absenceLost: number };
 

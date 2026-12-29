@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addMonths, bogotaMonth, isMonth, planChangeEffectiveMonth, toMonth } from "./month";
+import { addMonths, bogotaDay, bogotaMonth, isMonth, planChoiceTiming, toMonth } from "./month";
 
 describe("payments month math (America/Bogota, first-of-month periods)", () => {
   it("uses the Bogotá month, not the UTC one", () => {
@@ -27,9 +27,47 @@ describe("payments month math (America/Bogota, first-of-month periods)", () => {
     expect(addMonths("2030-01-01", 14)).toBe("2031-03-01");
   });
 
-  it("applies an athlete's plan change from next month; a first plan from the current month", () => {
-    const now = new Date("2030-05-20T15:00:00Z");
-    expect(planChangeEffectiveMonth(now, true)).toBe("2030-06-01");
-    expect(planChangeEffectiveMonth(now, false)).toBe("2030-05-01");
+  it("uses the Bogotá day of the month", () => {
+    expect(bogotaDay(new Date("2031-05-06T04:30:00Z"))).toBe(5);
+    expect(bogotaDay(new Date("2031-05-06T05:10:00Z"))).toBe(6);
+  });
+
+  it("applies a first plan chosen on days 1-5 to the current month and charges it now (ADR-0037 L58)", () => {
+    // May 5 at 23:30 Bogotá.
+    expect(planChoiceTiming(new Date("2031-05-06T04:30:00Z"), { firstPlan: true, hasChargeThisMonth: false })).toEqual({
+      effectiveMonth: "2031-05-01",
+      chargeNow: true,
+    });
+    expect(planChoiceTiming(new Date("2031-05-01T05:00:00Z"), { firstPlan: true, hasChargeThisMonth: false })).toEqual({
+      effectiveMonth: "2031-05-01",
+      chargeNow: true,
+    });
+  });
+
+  it("applies a first plan chosen after day 5 from next month (first charge on day 1)", () => {
+    // May 6 at 00:10 Bogotá.
+    expect(planChoiceTiming(new Date("2031-05-06T05:10:00Z"), { firstPlan: true, hasChargeThisMonth: false })).toEqual({
+      effectiveMonth: "2031-06-01",
+      chargeNow: false,
+    });
+  });
+
+  it("applies a first plan from next month when the month already has a charge (manual first month)", () => {
+    expect(planChoiceTiming(new Date("2031-05-03T17:00:00Z"), { firstPlan: true, hasChargeThisMonth: true })).toEqual({
+      effectiveMonth: "2031-06-01",
+      chargeNow: false,
+    });
+  });
+
+  it("applies every later plan change from next month", () => {
+    expect(planChoiceTiming(new Date("2031-05-03T17:00:00Z"), { firstPlan: false, hasChargeThisMonth: false })).toEqual({
+      effectiveMonth: "2031-06-01",
+      chargeNow: false,
+    });
+    // Dec 31 at 23:00 Bogotá is already Jan 1 in UTC: still January next.
+    expect(planChoiceTiming(new Date("2031-01-01T04:00:00Z"), { firstPlan: false, hasChargeThisMonth: false })).toEqual({
+      effectiveMonth: "2031-01-01",
+      chargeNow: false,
+    });
   });
 });

@@ -34,6 +34,7 @@ select results_eq(
   'select key, value from public.settings order by key',
   $$values
     ('class_reminder_lead_minutes'::text, '60'::jsonb),
+    ('document_max_bytes', '10485760'),
     ('lockout_ip_max', '30'),
     ('lockout_user_max', '5'),
     ('lockout_window_minutes', '15'),
@@ -42,6 +43,7 @@ select results_eq(
     ('payment_reminder_every_days', '2'),
     ('payment_reminder_hour', '9'),
     ('personalized_unit_price_cop', '45000'),
+    ('receipt_max_bytes', '5242880'),
     ('receipt_retention_months', '12')$$,
   'settings seeded with the S6 defaults'
 );
