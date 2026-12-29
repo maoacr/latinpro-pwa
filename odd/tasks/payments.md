@@ -18,7 +18,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | P1 | S1 | worker | eb882af, df16789, 009bb68 |
 | P2 | S2 | worker | c78c7e7 |
 | P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d, 1c4409e, 3181456, ff587ca |
-| P4a | S4 inbox, viewer, confirm/reject/manual | inline | — |
+| P4a | S4 inbox, viewer, confirm/reject/manual | inline | 83f7f30 |
 | P4b | S4 athlete profile Pagos tab + manual payment | inline | — |
 | P4c | S4 Settings › Bre-B keys | inline | — |
 | P5 | S5 | worker | — |
@@ -35,3 +35,4 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 - L8 — Delta review (lineage review-a7d0d640a6819b5b, approved, 3 runs) found that discarding only checked payments.receipt_path, so a rejected receipt kept only in payment_events could be deleted. ff587ca: discard also checks payment_events, runs only inside the failed submission's own server action (client discard and the public discard action removed to avoid racing an in-flight submission; a dropped connection may leave an orphan), detail hides the receipt when the object is gone, e2e asserts recibo 404s. R1-002 (non-atomic check/remove) remains advisory.
 - L9 — Owner applied migration 20261230090000_payment_receipt_details to latin-dev ("ya quedo"); privilege check on latin-dev: authenticated = t, anon = f (as expected).
 - L10 — Owner (L61), verbatim choices: Bre-B keys "Sí, en P4"; "Registrar pago manual" "En la ficha y en el visor"; manual payment warning "Sí, esa propuesta"; tabs and filters "Pestañas + mes + vencidos". Admin designs: /tmp/latinpro-mob-design-Admin-movil-{pagos,pagos-comprobante,pagos-confirmar,pagos-rechazar,pagos-vacio,deportista-ficha-pagos,configuracion,configuracion-llave-eliminar}.png and /tmp/latinpro-adm-design-{movil,tablet,escritorio}-pagos.png, /tmp/latinpro-adm-design-tablet-configuracion.png. "Monto reportado" of the viewer is dropped (no column, phase1-design-review:113).
+- L11 — P4a (83f7f30): copy without artboard — tab "Confirmados" (design "Pagados", ADR-0036), "Vencidos" filter link, "Mes" select with "Todos los meses", empty "No hay pagos en esta lista", "Sin comprobante", "Sin referencia", "Sin fecha", "Abrir el comprobante (PDF)", "Último rechazo: …", "Pago manual: …", toasts "Pago confirmado" / "Comprobante rechazado" / "Pago manual registrado", errors "Este pago ya cambió de estado. Vuelve a la bandeja." / "No tienes permiso para cambiar este pago." / "No pudimos guardar el cambio. Inténtalo de nuevo.", "Escribe el motivo del pago manual.". Rejection reason stored as "<quick reason>: <text>" ("Otro" keeps only the text). Viewer shows "Fecha del pago" (L60) instead of "Monto reportado".
