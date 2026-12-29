@@ -135,17 +135,24 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
   await expect(row(page, name)).toHaveCount(0);
 
   // Delete, with the athletes who lose the class
+  const client = serviceClient();
+  const group = await client.from("groups").select("id").eq("name", name).single();
+  if (group.error) throw new Error(`groups: ${group.error.message}`);
+  const member = await client
+    .from("athlete_group_memberships")
+    .insert({ athlete_id: accounts.athlete.id, group_id: group.data.id, from_date: "2026-01-01" });
+  if (member.error) throw new Error(`athlete_group_memberships: ${member.error.message}`);
   await page.getByRole("link", { name: "Domingo" }).click();
   await page.getByRole("link", { name: `Editar ${name}` }).click();
   await page.getByRole("button", { name: "Borrar grupo" }).click();
   const dialog = page.getByRole("alertdialog", { name: `¿Borrar el grupo ${name}?` });
-  await expect(dialog).toContainText(/Hay \d+ deportistas? en este grupo\./);
+  await expect(dialog).toContainText("Hay 1 deportista en este grupo.");
   await screenshot(page, "borrar");
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Borrar grupo" }).click();
   await expect(page).toHaveURL(new RegExp(`${LIST}$`));
 
-  const { count } = await serviceClient()
+  const { count } = await client
     .from("groups")
     .select("id", { count: "exact", head: true })
     .eq("name", name);
