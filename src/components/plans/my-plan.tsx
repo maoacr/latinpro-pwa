@@ -5,6 +5,7 @@ import { Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { monthClassesLabel } from "@/lib/payments/first-month";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import {
   NO_AMOUNT,
@@ -41,7 +42,8 @@ import {
  * applies from next month, shown as "Cambio programado" with "Aplica desde el 1 de …"
  * and "Cancelar cambio" (confirmation card). The class usage bar of the design needs
  * attendance (not built yet) and is not shown; "Cargado por el club" is not shown
- * because the athlete chose the plan herself.
+ * because the athlete chose the plan herself. In her first month, when her plan starts
+ * next month, "Plan de este mes" names the classes she was charged (ADR-0037 L59).
  */
 
 export const CHANGE_NOTE = "Puedes cambiar tu plan. Se aplica el mes siguiente.";
@@ -61,8 +63,12 @@ export type MyPlanView = {
 };
 
 export type MyPlanProps = {
+  /** Current month (YYYY-MM-01). */
+  month: string;
   current: MyPlanView | null;
   monthTotalCop: number | null;
+  /** Classes of her first-month charge; null without one. */
+  monthClasses: number | null;
   scheduled: MyPlanView | null;
   packages: readonly PlanOption[];
   unitPriceCop: number;
@@ -98,6 +104,7 @@ export function MyPlan(props: MyPlanProps) {
         packages={packages}
         unitPriceCop={props.unitPriceCop}
         tiers={props.tiers}
+        month={props.month}
         initial={current}
         submitAction={props.changeAction}
         onBack={current ? () => setChanging(false) : undefined}
@@ -148,8 +155,10 @@ export function MyPlan(props: MyPlanProps) {
 }
 
 function ScheduledChange({
+  month,
   current,
   monthTotalCop,
+  monthClasses,
   scheduled,
   cancelAction,
   onDone,
@@ -182,12 +191,14 @@ function ScheduledChange({
     }
   }
 
+  const withoutPlan = monthClasses ? monthClassesLabel(monthClasses, month) : "Sin plan este mes";
+
   return (
     <>
       <section aria-label="Plan de este mes" className={card}>
         <div className={planRow}>
           <span className={planLabel}>Plan de este mes</span>
-          <p className={planValue}>{current ? planSummary(current) : "Sin plan este mes"}</p>
+          <p className={planValue}>{current ? planSummary(current) : withoutPlan}</p>
         </div>
         <div className={planRow}>
           <span className={planLabel}>Total del mes</span>

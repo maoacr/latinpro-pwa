@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 };
 
 async function Plan() {
-  const { supabase } = await requireOnboardingStep(ONBOARDING_PLAN_PATH);
-  const options = await loadPlanOptions(supabase);
+  const { supabase, userId } = await requireOnboardingStep(ONBOARDING_PLAN_PATH);
+  const options = await loadPlanOptions(supabase, userId);
   return (
     <PlanChooser
       heading="h1"
@@ -25,6 +25,7 @@ async function Plan() {
       packages={options.packages}
       unitPriceCop={options.unitPriceCop}
       tiers={options.tiers}
+      month={options.month}
       submitAction={choosePlanAction}
     />
   );

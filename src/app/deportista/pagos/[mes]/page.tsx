@@ -17,7 +17,7 @@ import {
   timelineDotNext,
   timelineItem,
 } from "@/components/payments/styles";
-import { dateTime, dueDateLabel, paymentBadge, shortDate } from "@/lib/payments/athlete";
+import { chargeDetailLabel, dateTime, paymentBadge, shortDate } from "@/lib/payments/athlete";
 import { type AthletePayment, loadPaymentEvents, receiptUrl } from "@/lib/payments/athlete-data";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
 import { whatsappUrl } from "@/lib/site";
@@ -116,7 +116,7 @@ async function Payment({ params }: { params: MonthParams }) {
   }
 
   const steps: Step[] = [
-    { label: `Pago de ${month} creado`, detail: dueDateLabel(payment.period, settings.dueEndDay), done: true },
+    { label: `Pago de ${month} creado`, detail: chargeDetailLabel(payment, settings.dueEndDay), done: true },
   ];
   if (payment.submittedAt) steps.push({ label: "Comprobante enviado", detail: dateTime(payment.submittedAt), done: true });
   if (payment.status === "to_confirm") {

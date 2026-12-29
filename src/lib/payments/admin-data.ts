@@ -47,7 +47,7 @@ export async function loadAdminPayments(
   const status: PaymentStatus = filters.overdue ? "pending" : filters.tab === "confirmed" ? "confirmed" : "to_confirm";
   let query = client
     .from("payments")
-    .select(`id, status, manual, submitted_at, confirmed_at, monthly_charges!inner(period), ${ATHLETE}`)
+    .select(`id, status, manual, submitted_at, confirmed_at, monthly_charges!inner(period, classes_included), ${ATHLETE}`)
     .eq("status", status);
   if (filters.month) query = query.eq("monthly_charges.period", filters.month);
   const { data, error } = await query;
@@ -66,9 +66,10 @@ export async function loadAdminPayments(
         at: kind === "confirmed" ? row.confirmed_at : kind === "to_confirm" ? row.submitted_at : null,
         reason: null,
         manual: row.manual,
+        classesIncluded: row.monthly_charges.classes_included,
       };
     })
-    .filter((row) => !filters.overdue || isOverdue({ status: "pending", period: row.period }, now, dueEndDay));
+    .filter((row) => !filters.overdue || isOverdue({ ...row, status: "pending" }, now, dueEndDay));
 
   // Oldest receipt first (a queue); newest confirmation first; oldest overdue first.
   return rows.sort((a, b) => {
@@ -180,13 +181,15 @@ export type ProfilePayment = {
   totalCop: number;
   status: PaymentStatus;
   confirmedAt: string | null;
+  /** Classes of a first-month charge; null for a monthly plan. */
+  classesIncluded: number | null;
 };
 
 /** Payments of one athlete, oldest month first (athlete profile Pagos tab). */
 export async function loadProfilePayments(client: Client, athleteId: string): Promise<ProfilePayment[]> {
   const { data, error } = await client
     .from("payments")
-    .select("id, status, confirmed_at, monthly_charges!inner(period, total_cop)")
+    .select("id, status, confirmed_at, monthly_charges!inner(period, total_cop, classes_included)")
     .eq("athlete_id", athleteId);
   if (error) throw new Error(`payments: ${error.code}`);
   return data
@@ -196,6 +199,7 @@ export async function loadProfilePayments(client: Client, athleteId: string): Pr
       totalCop: row.monthly_charges.total_cop,
       status: row.status,
       confirmedAt: row.confirmed_at,
+      classesIncluded: row.monthly_charges.classes_included,
     }))
     .sort((a, b) => a.period.localeCompare(b.period));
 }

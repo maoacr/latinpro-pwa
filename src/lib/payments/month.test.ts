@@ -89,6 +89,17 @@ describe("payments month math (America/Bogota, first-of-month periods)", () => {
     });
   });
 
+  it("applies a first plan chosen later to this month when she joined on the due days (L58)", () => {
+    const choice = { firstPlan: true, hasChargeThisMonth: false };
+    const now = new Date("2031-05-12T17:00:00Z");
+    const thisMonth = { effectiveMonth: "2031-05-01", chargeNow: true };
+    const nextMonth = { effectiveMonth: "2031-06-01", chargeNow: false };
+    expect(planChoiceTiming(now, { ...choice, joinDate: "2031-05-05" })).toEqual(thisMonth);
+    expect(planChoiceTiming(now, { ...choice, joinDate: "2031-05-06" })).toEqual(nextMonth);
+    expect(planChoiceTiming(now, { ...choice, joinDate: "2031-04-03" })).toEqual(nextMonth);
+    expect(planChoiceTiming(now, { ...choice, joinDate: null })).toEqual(nextMonth);
+  });
+
   it("applies every later plan change from next month", () => {
     expect(planChoiceTiming(new Date("2031-05-03T17:00:00Z"), { firstPlan: false, hasChargeThisMonth: false })).toEqual({
       effectiveMonth: "2031-06-01",

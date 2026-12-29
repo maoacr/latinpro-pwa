@@ -8,7 +8,7 @@
  * - Manual payment: mandatory note (ADR-0037).
  */
 
-import { dueDateLabel, shortDate } from "./athlete";
+import { chargeDetailLabel, shortDate } from "./athlete";
 import type { PaymentStatus } from "./status";
 
 export type AdminTab = "to_confirm" | "confirmed" | "rejected";
@@ -92,14 +92,14 @@ const LONG_DATE = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "lon
 
 /** Line of a month in the athlete profile Pagos tab ("Admin · movil · deportista ficha pagos"). */
 export function profilePaymentDetail(
-  payment: { status: PaymentStatus; period: string; confirmedAt: string | null },
+  payment: { status: PaymentStatus; period: string; confirmedAt: string | null; classesIncluded?: number | null },
   dueEndDay: number,
 ): string {
   if (payment.status === "confirmed") {
     return payment.confirmedAt ? `Confirmado el ${LONG_DATE.format(new Date(payment.confirmedAt))}` : "Confirmado";
   }
   if (payment.status === "to_confirm") return "Comprobante recibido · por confirmar";
-  return dueDateLabel(payment.period, dueEndDay);
+  return chargeDetailLabel(payment, dueEndDay);
 }
 
 /** The oldest month still open (pending or to confirm): where "Registrar pago manual" applies. */

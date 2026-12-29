@@ -4,6 +4,8 @@ import { cn } from "cn";
 import { Loader2Icon, MinusIcon, PlusIcon, SquareCheckIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { monthClassesLabel } from "@/lib/payments/first-month";
+import { addMonths } from "@/lib/payments/month";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import {
   NO_AMOUNT,
@@ -14,6 +16,7 @@ import {
   type PlanResult,
   formatCop,
   levelLabel,
+  monthName,
   monthTotalCop,
 } from "@/lib/plans/plan-choice";
 
@@ -44,6 +47,9 @@ import {
  * "Plan personalizado" switch opens "Clases al mes"; "Total del mes" = package price +
  * personalized price (tier of exactly that quantity, else unit price × quantity). No
  * discipline choice (ADR-0036). Also used by "Mi plan" to change the plan.
+ *
+ * When she joined after the due days, "Este mes · 5 clases de enero" shows what she pays
+ * now and the total says from which month it applies (ADR-0037 L59; no artboard).
  */
 
 export const PLAN_REQUIRED = "Elige un paquete.";
@@ -56,6 +62,8 @@ export type PlanChooserProps = {
   packages: readonly PlanOption[];
   unitPriceCop: number;
   tiers: readonly PersonalizedTier[];
+  /** Current month (YYYY-MM-01). */
+  month: string;
   initial?: { packageId: string; personalizedQty: number } | null;
   submitAction: (values: PlanChoiceValues) => Promise<PlanResult | undefined>;
   /** "Atrás": disabled when there is no previous step (first login). */
@@ -71,6 +79,7 @@ export function PlanChooser({
   packages,
   unitPriceCop,
   tiers,
+  month,
   initial,
   submitAction,
   onBack,
@@ -114,6 +123,8 @@ export function PlanChooser({
       setPending(false);
     }
   }
+
+  const firstMonth = chosen?.firstMonth ?? null;
 
   const Heading = heading;
   const errorId = `${id}-error`;
@@ -242,8 +253,17 @@ export function PlanChooser({
           </div>
         ) : null}
 
+        {firstMonth ? (
+          <div data-testid="plan-first-month" aria-live="polite" className={totalRow}>
+            <p className={rowLabel}>{`Este mes · ${monthClassesLabel(firstMonth.classes, month)}`}</p>
+            <p className={totalAmount}>{formatCop(firstMonth.amountCop)}</p>
+          </div>
+        ) : null}
+
         <div className={totalRow}>
-          <p className={rowLabel}>Total del mes</p>
+          <p className={rowLabel}>
+            {firstMonth ? `Total del mes desde ${monthName(addMonths(month, 1))}` : "Total del mes"}
+          </p>
           <p data-testid="plan-total" aria-live="polite" className={totalAmount}>
             {total === null ? NO_AMOUNT : formatCop(total)}
           </p>

@@ -17,6 +17,7 @@ function setup(props: Partial<PlanChooserProps> = {}) {
         { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
       ]}
       unitPriceCop={45000}
+      month="2031-01-01"
       tiers={[{ id: "t4", quantity: 4, priceCop: 160000, active: true }]}
       submitAction={submitAction}
       {...props}
@@ -90,6 +91,32 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
   it("keeps Atrás disabled without a previous step and calls it otherwise", () => {
     setup();
     expect(screen.getByRole("button", { name: "Atrás" })).toBeDisabled();
+  });
+
+  it("shows what is left of this month and the month from which the total applies (ADR-0037 L59)", () => {
+    setup({
+      packages: [
+        {
+          id: P8,
+          name: "Paquete de 8 clases",
+          modality: "competitive",
+          level: 2,
+          priceCop: 180000,
+          firstMonth: { classes: 5, amountCop: 112500 },
+        },
+        { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
+      ],
+      month: "2031-01-01",
+    });
+    expect(screen.queryByTestId("plan-first-month")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(screen.getByTestId("plan-first-month")).toHaveTextContent("Este mes · 5 clases de enero$112.500 COP");
+    expect(screen.getByText("Total del mes desde febrero")).toBeInTheDocument();
+    expect(total()).toHaveTextContent("$180.000 COP");
+
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 12 clases/ }));
+    expect(screen.queryByTestId("plan-first-month")).not.toBeInTheDocument();
+    expect(screen.getByText("Total del mes")).toBeInTheDocument();
   });
 
   it("goes back when there is a previous step", () => {

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { formatPriceCop } from "@/lib/catalog/packages-schema";
+import type { FirstMonthCharge } from "@/lib/payments/first-month";
 import { type PersonalizedTier, computeCharge } from "@/lib/payments/pricing";
 
 /*
@@ -20,6 +21,8 @@ export type PlanOption = {
   modality: Modality;
   level: number | null;
   priceCop: number;
+  /** Charged now for what is left of this month (ADR-0037 L59), when she joined late. */
+  firstMonth?: FirstMonthCharge | null;
 };
 
 export type PlanChoiceValues = { packageId: string; personalized: boolean; quantity: number };
