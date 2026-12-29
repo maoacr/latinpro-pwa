@@ -17,7 +17,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | --- | --- | --- | --- |
 | P1 | S1 | worker | eb882af, df16789, 009bb68 |
 | P2 | S2 | worker | c78c7e7 |
-| P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d, 1c4409e, 3181456 |
+| P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d, 1c4409e, 3181456, ff587ca |
 | P4 | S4 | worker | — |
 | P5 | S5 | worker | — |
 
@@ -30,3 +30,4 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 - L5 — P3 slice boundary: 8f3c0ee (migration, pgTAP, types; Risk: item 2, SECURITY DEFINER overload + receipts uploads) is its own commit; 7d6613d (screens, ~1,970 lines incl. tests) exceeds the ~400-line slice — delivery shape (single PR or chained PRs split screens/e2e) is the owner's choice when publishing. Migration applied only to local Supabase; latin-dev pending owner OK.
 - L6 — Owner: apply the migration to latin-dev ("Sí, aplicala"), "Push y PRs encadenados" (PR #1 schema, PR #2 screens), WhatsApp contact "Alcanza así" (constant in src/lib/site.ts, not a setting). latin-dev push blocked for the agent: SUPABASE_DB_URL lives in a dot-env file agents cannot read; owner runs it.
 - L7 — Native review (lineage review-a76e9aff2537a9e9, 3 runs on claude-opus-5-5) approved with 8 informational WARNINGs; owner chose "Corregir todo, incluidos los archivos huérfanos": 3181456 checks image size after compression, rejects future dates client-side, discards unlinked uploads server-side (service role, own folder, unreferenced only), signs receipt links on open (/deportista/pagos/[mes]/recibo), logs signed-URL failures, adds pgTAP negatives for the 4-arg RPC. Copy without artboard: "La fecha del pago no puede ser posterior a hoy."
+- L8 — Delta review (lineage review-a7d0d640a6819b5b, approved, 3 runs) found that discarding only checked payments.receipt_path, so a rejected receipt kept only in payment_events could be deleted. ff587ca: discard also checks payment_events, runs only inside the failed submission's own server action (client discard and the public discard action removed to avoid racing an in-flight submission; a dropped connection may leave an orphan), detail hides the receipt when the object is gone, e2e asserts recibo 404s. R1-002 (non-atomic check/remove) remains advisory.
