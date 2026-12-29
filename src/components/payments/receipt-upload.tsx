@@ -31,6 +31,7 @@ import { dropzone, fileChip, rowMeta, rowTitle, sectionCard } from "./styles";
 export const RECEIPT_REQUIRED = "Elige la imagen o el PDF del comprobante.";
 export const RECEIPT_SUBMIT_ERROR = "No pudimos enviar el comprobante. Inténtalo de nuevo.";
 export const RECEIPT_INVALID = "El comprobante no es válido. Revisa el archivo y la fecha.";
+export const RECEIPT_FUTURE_DATE = "La fecha del pago no puede ser posterior a hoy.";
 
 export type SubmitReceiptInput = { period: string; path: string; paidOn: string | null; reference: string | null };
 export type SubmitReceiptResult = { status: "submitted" | "invalid" | "error" };
@@ -44,6 +45,8 @@ export type ReceiptUploadProps = {
   /** Bogotá date YYYY-MM-DD: the latest payment date she can give. */
   today: string;
   submitAction: (input: SubmitReceiptInput) => Promise<SubmitReceiptResult>;
+  /** Removes an uploaded file that no payment references (the submission never answered). */
+  discardAction?: (path: string) => Promise<void>;
   upload?: (path: string, file: Blob, type: string) => Promise<"ok" | "error">;
   compress?: (file: Blob) => Promise<Blob>;
   onSubmitted?: () => void;
@@ -75,7 +78,11 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
 
   function choose(chosen: File | undefined) {
     if (!chosen) return;
-    const problem = receiptTypeError(chosen.type) ?? fileSizeError(chosen.size, props.maxBytes);
+    // Images are checked against the limit after compression (send), so a large phone
+    // photo that fits once compressed is accepted; PDFs are uploaded as they are.
+    const problem =
+      receiptTypeError(chosen.type) ??
+      (chosen.type === "application/pdf" ? fileSizeError(chosen.size, props.maxBytes) : null);
     setError(problem);
     setFile(problem ? null : chosen);
   }
@@ -87,8 +94,13 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
       setError(error ?? RECEIPT_REQUIRED);
       return;
     }
+    if (paidOn && paidOn > props.today) {
+      setError(RECEIPT_FUTURE_DATE);
+      return;
+    }
     setSending(true);
     setError(null);
+    let uploaded: string | null = null;
     try {
       const isImage = file.type !== "application/pdf";
       const body = isImage ? await (props.compress ?? compressImage)(file) : file;
@@ -103,6 +115,8 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
         setError(RECEIPT_SUBMIT_ERROR);
         return;
       }
+      uploaded = path;
+      // On a "invalid" or "error" answer the server action already removed the file.
       const result = await props.submitAction({
         period: props.period,
         path,
@@ -121,6 +135,9 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
     } catch (caught) {
       console.error(`receipt: ${caught instanceof Error ? caught.name : "unknown error"}`);
       setError(RECEIPT_SUBMIT_ERROR);
+      // The submission never answered: ask the server to remove the file unless a payment
+      // already references it (best effort; a lost response after success keeps it).
+      if (uploaded && props.discardAction) await props.discardAction(uploaded).catch(() => undefined);
     } finally {
       setSending(false);
     }

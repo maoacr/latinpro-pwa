@@ -157,3 +157,9 @@ const EXTENSIONS: Record<string, string> = {
 export function receiptObjectName(userId: string, period: string, type: string, unique: string): string {
   return `${userId}/${period.slice(0, 7)}-${unique}.${EXTENSIONS[type] ?? "bin"}`;
 }
+
+/** An object directly in her receipts folder, "{uid}/{name}" (no nesting, no traversal). */
+export function isOwnReceiptPath(userId: string, path: string): boolean {
+  const name = path.startsWith(`${userId}/`) ? path.slice(userId.length + 1) : "";
+  return /^[\w.-]+$/.test(name) && !name.includes("..");
+}

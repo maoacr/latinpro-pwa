@@ -18,7 +18,7 @@ import {
   timelineItem,
 } from "@/components/payments/styles";
 import { dateTime, dueDateLabel, paymentBadge, shortDate } from "@/lib/payments/athlete";
-import { type AthletePayment, loadPaymentEvents, receiptUrl } from "@/lib/payments/athlete-data";
+import { type AthletePayment, loadPaymentEvents } from "@/lib/payments/athlete-data";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
 import { whatsappUrl } from "@/lib/site";
 
@@ -47,20 +47,21 @@ function Timeline({ steps }: { steps: readonly Step[] }) {
   );
 }
 
-async function Receipt({ payment, client }: { payment: AthletePayment; client: Awaited<ReturnType<typeof loadMonth>>["supabase"] }) {
+function Receipt({ payment, segment }: { payment: AthletePayment; segment: string }) {
   if (!payment.receiptPath || payment.receiptDeleted) return null;
-  const url = await receiptUrl(client, payment.receiptPath);
-  if (!url) return null;
+  // Signed when opened (./recibo), so the link never points to an expired token.
+  const href = `/deportista/pagos/${segment}/recibo`;
   return (
     <section aria-label="Comprobante enviado" className={sectionCard}>
       {payment.receiptMimeType === "application/pdf" ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+        <a href={href} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
           Comprobante enviado
         </a>
       ) : (
-        // A short-lived signed URL of a private bucket: next/image cannot cache it.
+        // A redirect to a short-lived signed URL of a private bucket: next/image cannot
+        // optimize or cache it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="Comprobante enviado" className="w-full rounded-[1.25rem] border border-dashed border-accent/40" />
+        <img src={href} alt="Comprobante enviado" className="w-full rounded-[1.25rem] border border-dashed border-accent/40" />
       )}
     </section>
   );
@@ -127,7 +128,7 @@ async function Payment({ params }: { params: MonthParams }) {
         </h2>
         <Timeline steps={steps} />
       </section>
-      <Receipt payment={payment} client={supabase} />
+      <Receipt payment={payment} segment={segment} />
       {payment.status === "pending" && (
         <Link href={`/deportista/pagos/${segment}/bre-b`} className={cn(primaryButton, "mt-4")}>
           Pagar con Bre-B

@@ -124,7 +124,10 @@ export const RECEIPT_URL_SECONDS = 120;
 /** Short-lived link to her receipt, or null when it is gone. */
 export async function receiptUrl(client: Client, path: string): Promise<string | null> {
   const { data, error } = await client.storage.from("receipts").createSignedUrl(path, RECEIPT_URL_SECONDS);
-  if (error) return null;
+  if (error) {
+    console.error(`receipts signed url: ${error.name}`);
+    return null;
+  }
   return data.signedUrl;
 }
 

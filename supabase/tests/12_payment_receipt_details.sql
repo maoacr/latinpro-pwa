@@ -4,20 +4,25 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(19);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
---   A = admin ...1a   U = athlete, competitive level 3 ...1b   P = package ...1d
+--   A = admin ...1a   U = athlete, competitive level 3 ...1b   V = another athlete ...2b
+--   C = coach ...1c   P = package ...1d
 -- ---------------------------------------------------------------------------
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000121a', 'rcpt-admin@test.local'),
-  ('00000000-0000-0000-0000-00000000121b', 'rcpt-athlete@test.local');
+  ('00000000-0000-0000-0000-00000000121b', 'rcpt-athlete@test.local'),
+  ('00000000-0000-0000-0000-00000000122b', 'rcpt-athlete2@test.local'),
+  ('00000000-0000-0000-0000-00000000121c', 'rcpt-coach@test.local');
 
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number) values
   ('00000000-0000-0000-0000-00000000121a', 'admin', 'rcptadmin', 'Ada', 'Admin', 'CC', '7601'),
-  ('00000000-0000-0000-0000-00000000121b', 'athlete', 'rcptathlete', 'Ana', 'Uno', 'TI', '9601');
+  ('00000000-0000-0000-0000-00000000121b', 'athlete', 'rcptathlete', 'Ana', 'Uno', 'TI', '9601'),
+  ('00000000-0000-0000-0000-00000000122b', 'athlete', 'rcptathletetwo', 'Bea', 'Dos', 'TI', '9602'),
+  ('00000000-0000-0000-0000-00000000121c', 'coach', 'rcptcoach', 'Carla', 'Coach', 'CC', '8601');
 
 insert into public.enrollments (athlete_id, discipline_id, modality, level)
 select '00000000-0000-0000-0000-00000000121b', d.id, 'competitive', 3
@@ -44,7 +49,9 @@ insert into storage.objects (bucket_id, name, owner, metadata) values
   ('receipts', '00000000-0000-0000-0000-00000000121b/b.webp', '00000000-0000-0000-0000-00000000121b',
    '{"mimetype":"image/webp","size":1000,"eTag":"\"e-b\""}'),
   ('receipts', '00000000-0000-0000-0000-00000000121b/c.webp', '00000000-0000-0000-0000-00000000121b',
-   '{"mimetype":"image/webp","size":1000,"eTag":"\"e-c\""}');
+   '{"mimetype":"image/webp","size":1000,"eTag":"\"e-c\""}'),
+  ('receipts', '00000000-0000-0000-0000-00000000122b/v.webp', '00000000-0000-0000-0000-00000000122b',
+   '{"mimetype":"image/webp","size":1000,"eTag":"\"e-v\""}');
 
 -- ---------------------------------------------------------------------------
 -- Schema and privileges
@@ -65,6 +72,18 @@ select ok(
 -- ---------------------------------------------------------------------------
 
 set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000122b","role":"authenticated"}';
+select throws_ok(
+  $$select public.submit_payment_receipt((select payment_id from pay),
+      '00000000-0000-0000-0000-00000000122b/v.webp', '2026-01-15', 'REF-AJENA')$$,
+  'P0002', null, 'V: another athlete''s payment is not found (ownership before the details)'
+);
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000121c","role":"authenticated"}';
+select throws_ok(
+  $$select public.submit_payment_receipt((select payment_id from pay),
+      '00000000-0000-0000-0000-00000000121b/a.webp', '2026-01-15', 'REF-COACH')$$,
+  '42501', null, 'C: only the athlete submits her receipt with details'
+);
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000121b","role":"authenticated"}';
 select throws_ok(
   $$select public.submit_payment_receipt((select payment_id from pay),
@@ -83,7 +102,7 @@ select results_eq(
   $$select status::text, receipt_path, paid_on, transfer_reference from public.payments
     where id = (select payment_id from pay)$$,
   $$values ('pending'::text, null::text, null::date, null::text)$$,
-  'rejected submissions leave the payment pending and without details'
+  'rejected submissions (other athlete, coach, bad details) leave the payment pending and without details'
 );
 
 -- ---------------------------------------------------------------------------

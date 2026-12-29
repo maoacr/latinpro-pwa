@@ -203,6 +203,11 @@ for (const [width, height] of [
         paid_on: today,
         transfer_reference: "REF-E2E",
       });
+      expect(await receiptObjects(client, account.id)).toHaveLength(1);
+      // The receipt link signs a fresh URL when opened (no expired token).
+      const receipt = await page.request.get(`/deportista/pagos/${segment()}/recibo`, { maxRedirects: 0 });
+      expect(receipt.status()).toBe(302);
+      expect(receipt.headers().location).toContain("/storage/v1/object/sign/receipts/");
       await expectNoAxeViolations(page, `detalle-${width}`);
 
       await page.goto(`/deportista/pagos/${segment()}/comprobante`);
@@ -248,6 +253,27 @@ for (const [width, height] of [
       expect(stored).toMatchObject({ status: "to_confirm", rejection_reason: null, paid_on: null, transfer_reference: null });
       expect(["image/webp", "image/jpeg"]).toContain(stored.receipt_mime_type);
       await expect(page.getByRole("img", { name: "Comprobante enviado" })).toBeVisible();
+    });
+
+    test("a submission the server refuses removes its uploaded file", async ({ page, context }) => {
+      const client = serviceClient();
+      const { account, paymentId } = await athlete("payorphan", { charged: true });
+      await login(page, account);
+      const stale = await context.newPage();
+      await stale.goto(`/deportista/pagos/${segment()}/comprobante`);
+      await chooseReceipt(stale, { name: "tarde.pdf", mimeType: "application/pdf", buffer: PDF });
+
+      await page.goto(`/deportista/pagos/${segment()}/comprobante`);
+      await chooseReceipt(page, { name: "primero.pdf", mimeType: "application/pdf", buffer: PDF });
+      await page.getByRole("button", { name: "Enviar comprobante" }).click();
+      await expect(page).toHaveURL(new RegExp(`/deportista/pagos/${segment()}$`));
+      const stored = await paymentOf(client, paymentId as string);
+
+      // The payment is no longer pending: the second submission is refused and its file removed.
+      await stale.getByRole("button", { name: "Enviar comprobante" }).click();
+      await expect(stale.getByText("El comprobante no es válido. Revisa el archivo y la fecha.")).toBeVisible();
+      expect(await paymentOf(client, paymentId as string)).toEqual(stored);
+      expect(await receiptObjects(client, account.id)).toEqual([(stored.receipt_path as string).split("/")[1]]);
     });
   });
 }

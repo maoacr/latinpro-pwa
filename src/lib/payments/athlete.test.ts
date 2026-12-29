@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_IMAGE_DIMENSION,
   bogotaToday,
+  isOwnReceiptPath,
   periodFromSegment,
   dueDateLabel,
   fitWithin,
@@ -131,5 +132,19 @@ describe("URL months and Bogotá today", () => {
 
   it("gives the Bogotá date, not the UTC one", () => {
     expect(bogotaToday(jan5Late)).toBe("2031-01-05");
+  });
+});
+
+describe("discarding an unlinked receipt (only her own folder)", () => {
+  it("accepts an object directly inside her folder", () => {
+    expect(isOwnReceiptPath("u1", "u1/2031-01-abc.pdf")).toBe(true);
+  });
+
+  it("rejects another folder, nested or traversal paths and empty names", () => {
+    expect(isOwnReceiptPath("u1", "u2/2031-01-abc.pdf")).toBe(false);
+    expect(isOwnReceiptPath("u1", "u1/../u2/x.pdf")).toBe(false);
+    expect(isOwnReceiptPath("u1", "u1/sub/x.pdf")).toBe(false);
+    expect(isOwnReceiptPath("u1", "u1/")).toBe(false);
+    expect(isOwnReceiptPath("u1", "u1x/a.pdf")).toBe(false);
   });
 });

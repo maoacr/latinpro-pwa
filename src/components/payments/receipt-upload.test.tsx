@@ -3,7 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RECEIPT_TYPE_ERROR } from "@/lib/payments/athlete";
 
-import { RECEIPT_REQUIRED, RECEIPT_SUBMIT_ERROR, ReceiptUpload, type ReceiptUploadProps } from "./receipt-upload";
+import {
+  RECEIPT_FUTURE_DATE,
+  RECEIPT_INVALID,
+  RECEIPT_REQUIRED,
+  RECEIPT_SUBMIT_ERROR,
+  ReceiptUpload,
+  type ReceiptUploadProps,
+} from "./receipt-upload";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -14,6 +21,7 @@ function setup(props: Partial<ReceiptUploadProps> = {}) {
   const submitAction = vi.fn<ReceiptUploadProps["submitAction"]>().mockResolvedValue({ status: "submitted" });
   const compress = vi.fn<NonNullable<ReceiptUploadProps["compress"]>>(async () => new Blob(["webp"], { type: "image/webp" }));
   const onSubmitted = vi.fn();
+  const discardAction = vi.fn<NonNullable<ReceiptUploadProps["discardAction"]>>().mockResolvedValue(undefined);
   render(
     <ReceiptUpload
       userId="u1"
@@ -25,10 +33,11 @@ function setup(props: Partial<ReceiptUploadProps> = {}) {
       compress={compress}
       submitAction={submitAction}
       onSubmitted={onSubmitted}
+      discardAction={discardAction}
       {...props}
     />,
   );
-  return { upload, submitAction, compress, onSubmitted };
+  return { upload, submitAction, compress, onSubmitted, discardAction };
 }
 
 const fileOf = (name: string, type: string, size: number) => {
@@ -132,5 +141,56 @@ describe("ReceiptUpload (Deportista · movil · pagos subir comprobante)", () =>
     await send();
     expect(screen.getByText(RECEIPT_SUBMIT_ERROR)).toBeInTheDocument();
     expect(submitAction).not.toHaveBeenCalled();
+  });
+
+  it("accepts a large photo that fits once compressed (the limit applies to what is uploaded)", async () => {
+    const { upload, compress } = setup();
+    choose(fileOf("foto-celular.jpg", "image/jpeg", 9 * MB));
+    expect(screen.getByText("foto-celular.jpg")).toBeInTheDocument();
+    await send();
+    expect(compress).toHaveBeenCalled();
+    expect(upload).toHaveBeenCalled();
+  });
+
+  it("rejects a compressed image still over the limit without uploading", async () => {
+    const { upload } = setup({
+      compress: vi.fn(async () => {
+        const blob = new Blob(["x"], { type: "image/webp" });
+        Object.defineProperty(blob, "size", { value: 5 * MB + 1 });
+        return blob;
+      }),
+    });
+    choose(fileOf("foto.jpg", "image/jpeg", 9 * MB));
+    await send();
+    expect(screen.getByText("El archivo pesa 5,0 MB; el máximo es 5,0 MB.")).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("rejects a payment date after today without uploading", async () => {
+    const { upload, submitAction } = setup();
+    choose(fileOf("c.pdf", "application/pdf", 1000));
+    fireEvent.change(screen.getByLabelText(/Fecha del pago/), { target: { value: "2031-01-07" } });
+    await send();
+    expect(screen.getByText(RECEIPT_FUTURE_DATE)).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
+    expect(submitAction).not.toHaveBeenCalled();
+  });
+
+  it("explains an invalid receipt returned by the server", async () => {
+    setup({ submitAction: vi.fn<ReceiptUploadProps["submitAction"]>().mockResolvedValue({ status: "invalid" }) });
+    choose(fileOf("c.pdf", "application/pdf", 1000));
+    await send();
+    expect(screen.getByText(RECEIPT_INVALID)).toBeInTheDocument();
+  });
+
+  it("asks the server to discard the uploaded file when the submission never answers", async () => {
+    const { upload, discardAction } = setup({
+      submitAction: vi.fn<ReceiptUploadProps["submitAction"]>().mockRejectedValue(new TypeError("Failed to fetch")),
+    });
+    choose(fileOf("c.pdf", "application/pdf", 1000));
+    await send();
+    const [path] = upload.mock.calls[0];
+    expect(discardAction).toHaveBeenCalledWith(path);
+    expect(screen.getByText(RECEIPT_SUBMIT_ERROR)).toBeInTheDocument();
   });
 });
