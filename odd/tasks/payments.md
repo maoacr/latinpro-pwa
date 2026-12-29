@@ -17,7 +17,7 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 | --- | --- | --- | --- |
 | P1 | S1 | worker | eb882af, df16789, 009bb68 |
 | P2 | S2 | worker | c78c7e7 |
-| P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d |
+| P3 | S3 | inline (writer bootstrap unavailable: session root is not a Git repo) | 8f3c0ee, 7d6613d, 1c4409e |
 | P4 | S4 | worker | — |
 | P5 | S5 | worker | — |
 
