@@ -102,7 +102,7 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
           modality: "competitive",
           level: 2,
           priceCop: 180000,
-          firstMonth: { classes: 5, amountCop: 112500 },
+          firstMonth: { period: "2031-01-01", classes: 5, amountCop: 112500, planFrom: "2031-02-01" },
         },
         { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
       ],
@@ -117,6 +117,25 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Paquete de 12 clases/ }));
     expect(screen.queryByTestId("plan-first-month")).not.toBeInTheDocument();
     expect(screen.getByText("Total del mes")).toBeInTheDocument();
+  });
+
+  it("names the month she joined when it is an earlier one (ADR-0037 L64)", () => {
+    setup({
+      packages: [
+        {
+          id: P8,
+          name: "Paquete de 8 clases",
+          modality: "competitive",
+          level: 2,
+          priceCop: 180000,
+          firstMonth: { period: "2030-12-01", classes: 3, amountCop: 67500, planFrom: "2031-01-01" },
+        },
+      ],
+      month: "2031-01-01",
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(screen.getByTestId("plan-first-month")).toHaveTextContent("Mes de ingreso · 3 clases de diciembre$67.500 COP");
+    expect(screen.getByText("Total del mes desde enero")).toBeInTheDocument();
   });
 
   it("goes back when there is a previous step", () => {

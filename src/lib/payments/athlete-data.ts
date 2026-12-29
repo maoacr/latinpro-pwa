@@ -25,6 +25,8 @@ export type AthletePayment = {
   totalCop: number;
   /** Classes of a first-month charge; null for a monthly plan. */
   classesIncluded: number | null;
+  /** Last day to pay a first-month charge (YYYY-MM-DD); null for a monthly plan. */
+  dueOn: string | null;
   status: PaymentStatus;
   rejectionReason: string | null;
   submittedAt: string | null;
@@ -40,7 +42,7 @@ export async function loadAthletePayments(client: Client): Promise<AthletePaymen
   const { data, error } = await client
     .from("payments")
     .select(
-      "id, status, rejection_reason, submitted_at, confirmed_at, created_at, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(period, total_cop, classes_included)",
+      "id, status, rejection_reason, submitted_at, confirmed_at, created_at, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(period, total_cop, classes_included, due_on)",
     );
   if (error) throw new Error(`payments: ${error.code}`);
   return data
@@ -49,6 +51,7 @@ export async function loadAthletePayments(client: Client): Promise<AthletePaymen
       period: row.monthly_charges.period,
       totalCop: row.monthly_charges.total_cop,
       classesIncluded: row.monthly_charges.classes_included,
+      dueOn: row.monthly_charges.due_on,
       status: row.status,
       rejectionReason: row.rejection_reason,
       submittedAt: row.submitted_at,

@@ -21,7 +21,7 @@ export type PlanOption = {
   modality: Modality;
   level: number | null;
   priceCop: number;
-  /** Charged now for what is left of this month (ADR-0037 L59), when she joined late. */
+  /** Charged now for the month she joined (ADR-0037 L59, L64), besides the plan. */
   firstMonth?: FirstMonthCharge | null;
 };
 

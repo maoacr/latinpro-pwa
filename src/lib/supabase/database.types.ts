@@ -291,14 +291,14 @@ isOneToOne: true
                   ]
                 },"monthly_charges": {
                   Row: {
-                    "athlete_id": string,"classes_included": number | null,"created_at": string,"created_by": string | null,"group_id": string | null,"id": string,"kind": Database["public"]['Enums']["charge_kind"],"note": string | null,"package_classes_per_month": number | null,"package_id": string | null,"package_name": string | null,"package_price_cop": number | null,"period": string,"personalized_amount_cop": number,"personalized_qty": number,"personalized_tier_id": string | null,"personalized_unit_price_cop": number | null,"plan_selection_id": string | null,"total_cop": number
+                    "athlete_id": string,"classes_included": number | null,"created_at": string,"created_by": string | null,"due_on": string | null,"group_id": string | null,"id": string,"kind": Database["public"]['Enums']["charge_kind"],"note": string | null,"package_classes_per_month": number | null,"package_id": string | null,"package_name": string | null,"package_price_cop": number | null,"period": string,"personalized_amount_cop": number,"personalized_qty": number,"personalized_tier_id": string | null,"personalized_unit_price_cop": number | null,"plan_selection_id": string | null,"total_cop": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "athlete_id": string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period": string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop": number
+                    "athlete_id": string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: never,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period": string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop": number
                   }
                   Update: {
-                    "athlete_id"?: string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period"?: string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop"?: number
+                    "athlete_id"?: string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: never,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period"?: string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop"?: number
                   }
                   Relationships: [
                     {
@@ -569,6 +569,7 @@ isOneToOne: false
 "classes_included": number | null,
 "created_at": string,
 "created_by": string | null,
+"due_on": string | null,
 "group_id": string | null,
 "id": string,
 "kind": Database["public"]['Enums']["charge_kind"],
@@ -714,6 +715,7 @@ isOneToOne: false
 "classes_included": number | null,
 "created_at": string,
 "created_by": string | null,
+"due_on": string | null,
 "group_id": string | null,
 "id": string,
 "kind": Database["public"]['Enums']["charge_kind"],
@@ -742,6 +744,7 @@ isOneToOne: false
 "classes_included": number | null,
 "created_at": string,
 "created_by": string | null,
+"due_on": string | null,
 "group_id": string | null,
 "id": string,
 "kind": Database["public"]['Enums']["charge_kind"],

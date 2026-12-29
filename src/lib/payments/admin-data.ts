@@ -49,7 +49,7 @@ export async function loadAdminPayments(
   const status: PaymentStatus = filters.overdue ? "pending" : filters.tab === "confirmed" ? "confirmed" : "to_confirm";
   let query = client
     .from("payments")
-    .select(`id, status, manual, submitted_at, confirmed_at, monthly_charges!inner(period, classes_included), ${ATHLETE}`)
+    .select(`id, status, manual, submitted_at, confirmed_at, monthly_charges!inner(period, due_on), ${ATHLETE}`)
     .eq("status", status);
   if (filters.month) query = query.eq("monthly_charges.period", filters.month);
   const { data, error } = await query;
@@ -68,7 +68,7 @@ export async function loadAdminPayments(
         at: kind === "confirmed" ? row.confirmed_at : kind === "to_confirm" ? row.submitted_at : null,
         reason: null,
         manual: row.manual,
-        classesIncluded: row.monthly_charges.classes_included,
+        dueOn: row.monthly_charges.due_on,
       };
     })
     .filter((row) => !filters.overdue || isOverdue({ ...row, status: "pending" }, now, dueEndDay));
@@ -121,6 +121,8 @@ export type AdminPayment = {
   chargeId: string;
   /** Classes of a first-month charge; null for a monthly plan. */
   classesIncluded: number | null;
+  /** Last day to pay a first-month charge (YYYY-MM-DD); null for a monthly plan. */
+  dueOn: string | null;
   /** Package frozen on the charge; null when the admin wrote it by hand. */
   plan: (PackagePrice & { name: string }) | null;
   /** Corrections of a first-month charge, oldest first (ADR-0037 L59). */
@@ -132,7 +134,7 @@ export async function loadAdminPayment(client: Client, id: string): Promise<Admi
   const { data, error } = await client
     .from("payments")
     .select(
-      `id, athlete_id, status, manual, manual_note, rejection_reason, submitted_at, paid_on, transfer_reference, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(id, period, total_cop, classes_included, package_name, package_price_cop, package_classes_per_month, charge_adjustments(id, previous_classes, previous_total_cop, new_classes, new_total_cop, reason)), ${ATHLETE}`,
+      `id, athlete_id, status, manual, manual_note, rejection_reason, submitted_at, paid_on, transfer_reference, receipt_path, receipt_mime_type, receipt_deleted_at, monthly_charges!inner(id, period, total_cop, classes_included, due_on, package_name, package_price_cop, package_classes_per_month, charge_adjustments(id, previous_classes, previous_total_cop, new_classes, new_total_cop, reason)), ${ATHLETE}`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -143,6 +145,7 @@ export async function loadAdminPayment(client: Client, id: string): Promise<Admi
     id: data.id,
     chargeId: charge.id,
     classesIncluded: charge.classes_included,
+    dueOn: charge.due_on,
     plan:
       charge.package_name !== null && charge.package_price_cop !== null && charge.package_classes_per_month !== null
         ? {
@@ -261,13 +264,15 @@ export type ProfilePayment = {
   confirmedAt: string | null;
   /** Classes of a first-month charge; null for a monthly plan. */
   classesIncluded: number | null;
+  /** Last day to pay a first-month charge (YYYY-MM-DD); null for a monthly plan. */
+  dueOn: string | null;
 };
 
 /** Payments of one athlete, oldest month first (athlete profile Pagos tab). */
 export async function loadProfilePayments(client: Client, athleteId: string): Promise<ProfilePayment[]> {
   const { data, error } = await client
     .from("payments")
-    .select("id, status, confirmed_at, monthly_charges!inner(period, total_cop, classes_included)")
+    .select("id, status, confirmed_at, monthly_charges!inner(period, total_cop, classes_included, due_on)")
     .eq("athlete_id", athleteId);
   if (error) throw new Error(`payments: ${error.code}`);
   return data
@@ -278,6 +283,7 @@ export async function loadProfilePayments(client: Client, athleteId: string): Pr
       status: row.status,
       confirmedAt: row.confirmed_at,
       classesIncluded: row.monthly_charges.classes_included,
+      dueOn: row.monthly_charges.due_on,
     }))
     .sort((a, b) => a.period.localeCompare(b.period));
 }

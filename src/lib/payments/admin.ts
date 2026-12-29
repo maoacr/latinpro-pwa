@@ -92,7 +92,13 @@ const LONG_DATE = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "lon
 
 /** Line of a month in the athlete profile Pagos tab ("Admin · movil · deportista ficha pagos"). */
 export function profilePaymentDetail(
-  payment: { status: PaymentStatus; period: string; confirmedAt: string | null; classesIncluded?: number | null },
+  payment: {
+    status: PaymentStatus;
+    period: string;
+    confirmedAt: string | null;
+    classesIncluded?: number | null;
+    dueOn?: string | null;
+  },
   dueEndDay: number,
 ): string {
   if (payment.status === "confirmed") {

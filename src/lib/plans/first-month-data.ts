@@ -9,8 +9,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { Modality } from "./plan-choice";
 
 /*
- * What firstMonthCharge() needs to show an athlete the price of the rest of her first
- * month before she chooses (P5 / S5; ADR-0037 L59), read with her own client: RLS returns
+ * What firstMonthCharge() needs to show an athlete the price of her first month before
+ * she chooses (P5 / S5; ADR-0037 L59, L64), read with her own client: RLS returns
  * her memberships, plans and charges, and the groups of her enrollments with their
  * schedule. choose_plan() computes the real charge from the same data.
  */
@@ -23,6 +23,7 @@ export type FirstMonthData = {
   memberships: Array<GroupMembership & { scope: Scope }>;
   firstPlan: boolean;
   hasChargeThisMonth: boolean;
+  hasAnyCharge: boolean;
   paymentDueEndDay: number | null;
 };
 
@@ -33,11 +34,7 @@ export async function loadFirstMonth(client: Client, userId: string, now: Date):
       .select("from_date, to_date, groups(discipline_id, modality, level, schedules(weekday))")
       .eq("athlete_id", userId),
     client.from("plan_selections").select("id", { count: "exact", head: true }).eq("athlete_id", userId),
-    client
-      .from("monthly_charges")
-      .select("id", { count: "exact", head: true })
-      .eq("athlete_id", userId)
-      .eq("period", bogotaMonth(now)),
+    client.from("monthly_charges").select("period").eq("athlete_id", userId),
     client.from("settings").select("value").eq("key", "payment_due_end_day").maybeSingle(),
   ]);
   if (memberships.error) throw new Error(`athlete_group_memberships: ${memberships.error.code}`);
@@ -53,7 +50,8 @@ export async function loadFirstMonth(client: Client, userId: string, now: Date):
         : [],
     ),
     firstPlan: selections.count === 0,
-    hasChargeThisMonth: (charges.count ?? 0) > 0,
+    hasChargeThisMonth: charges.data.some(({ period }) => period === bogotaMonth(now)),
+    hasAnyCharge: charges.data.length > 0,
     paymentDueEndDay: dueDay.data ? Number(dueDay.data.value) : null,
   };
 }

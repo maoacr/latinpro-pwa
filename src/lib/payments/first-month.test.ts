@@ -4,7 +4,6 @@ import {
   type GroupMembership,
   firstMonthAttendance,
   firstMonthCharge,
-  isFirstMonthCharge,
   monthClassesLabel,
   proratedAmountCop,
   sessionsBetween,
@@ -80,33 +79,61 @@ describe("attendance of a month (public.first_month_attendance)", () => {
 
 describe("first-month charge of a first plan (public.choose_plan_at)", () => {
   const charge = (now: string, memberships: GroupMembership[], plan = P8, rest = {}) =>
-    firstMonthCharge(new Date(now), plan, { memberships, firstPlan: true, hasChargeThisMonth: false, ...rest });
+    firstMonthCharge(new Date(now), plan, { memberships, firstPlan: true, hasChargeThisMonth: false, hasAnyCharge: false, ...rest });
+  const january = { period: "2031-01-01", planFrom: "2031-02-01" };
+  const december = { period: "2030-12-01", classes: 3, amountCop: 67500 };
 
   it("charges the classes left when she joined after the due day", () => {
-    expect(charge("2031-01-16T16:00:00Z", [member(TT, "2031-01-16")])).toEqual({ classes: 5, amountCop: 112500 });
-    expect(charge("2031-01-06T16:00:00Z", [member(TT, "2031-01-06")], P12)).toEqual({ classes: 8, amountCop: 163333 });
+    expect(charge("2031-01-16T16:00:00Z", [member(TT, "2031-01-16")])).toEqual({ ...january, classes: 5, amountCop: 112500 });
+    expect(charge("2031-01-06T16:00:00Z", [member(TT, "2031-01-06")], P12)).toEqual({ ...january, classes: 8, amountCop: 163333 });
   });
 
   it("is capped at the package", () => {
-    expect(charge("2031-01-06T16:00:00Z", [member(MWF, "2031-01-06")])).toEqual({ classes: 8, amountCop: 180000 });
+    expect(charge("2031-01-06T16:00:00Z", [member(MWF, "2031-01-06")])).toEqual({ ...january, classes: 8, amountCop: 180000 });
   });
 
   it("counts from the join date, not from the day she chooses", () => {
-    expect(charge("2031-01-28T16:00:00Z", [member(TT, "2031-01-16")])).toEqual({ classes: 5, amountCop: 112500 });
+    expect(charge("2031-01-28T16:00:00Z", [member(TT, "2031-01-16")])).toEqual({ ...january, classes: 5, amountCop: 112500 });
   });
 
   it("uses the Bogotá day: 23:59 of day 5 pays the full plan, 00:00 of day 6 the classes left", () => {
     expect(charge("2031-01-06T04:59:59Z", [member(TT, "2031-01-05")])).toBeNull();
-    expect(charge("2031-01-06T05:00:00Z", [member(TT, "2031-01-06")])).toEqual({ classes: 8, amountCop: 180000 });
+    expect(charge("2031-01-06T05:00:00Z", [member(TT, "2031-01-06")])).toEqual({ ...january, classes: 8, amountCop: 180000 });
+  });
+
+  it("charges the month she joined when she chooses in a later one (L64)", () => {
+    const joined = [member(TT, "2030-12-20")];
+    expect(charge("2031-01-12T16:00:00Z", joined)).toEqual({ ...december, planFrom: "2031-02-01" });
+    expect(charge("2031-01-04T16:00:00Z", joined)).toEqual({ ...december, planFrom: "2031-01-01" });
+    expect(charge("2031-01-12T16:00:00Z", [member(TT, "2030-12-20", "2031-01-07"), member(MWF, "2031-01-08")])).toEqual({
+      ...december,
+      planFrom: "2031-02-01",
+    });
+    expect(charge("2031-01-12T16:00:00Z", [member(TT, "2030-11-20")])).toEqual({
+      ...december,
+      period: "2030-11-01",
+      planFrom: "2031-02-01",
+    });
+  });
+
+  it("charges the full package of an earlier month she joined within the due days (L58, L64)", () => {
+    expect(charge("2031-01-12T16:00:00Z", [member(TT, "2030-12-03")])).toEqual({
+      period: "2030-12-01",
+      classes: 8,
+      amountCop: 180000,
+      planFrom: "2031-02-01",
+    });
   });
 
   it.each([
     ["she joined within the due days", "2031-01-12T16:00:00Z", [member(TT, "2031-01-03")], {}],
-    ["she joined in an earlier month", "2031-01-12T16:00:00Z", [member(TT, "2030-12-20")], {}],
+    ["she left her group", "2031-01-12T16:00:00Z", [member(TT, "2030-12-20", "2030-12-31")], {}],
+    ["no classes were left in an earlier month", "2031-01-12T16:00:00Z", [member(MWF, "2030-12-31")], {}],
+    ["she joined earlier and has a charge", "2031-01-12T16:00:00Z", [member(TT, "2030-12-20")], { hasAnyCharge: true }],
     ["she has no group", "2031-01-12T16:00:00Z", [], {}],
     ["no classes are left", "2031-01-31T16:00:00Z", [member(TT, "2031-01-31")], {}],
     ["it is not her first plan", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { firstPlan: false }],
-    ["the month already has a charge", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { hasChargeThisMonth: true }],
+    ["the month already has a charge", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { hasChargeThisMonth: true, hasAnyCharge: true }],
     ["the due day is later", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { paymentDueEndDay: 16 }],
   ])("is null when %s", (_, now, memberships, rest) => {
     expect(charge(now, memberships, P8, rest)).toBeNull();
@@ -117,10 +144,5 @@ describe("labels", () => {
   it("names the classes of the month", () => {
     expect(monthClassesLabel(5, "2031-01-01")).toBe("5 clases de enero");
     expect(monthClassesLabel(1, "2031-02-01")).toBe("1 clase de febrero");
-  });
-
-  it("recognizes a first-month charge by its classes", () => {
-    expect(isFirstMonthCharge({ classesIncluded: 5 })).toBe(true);
-    expect(isFirstMonthCharge({ classesIncluded: null })).toBe(false);
   });
 });

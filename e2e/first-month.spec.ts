@@ -24,7 +24,7 @@ import {
 } from "./support/plans";
 
 /*
- * First month of an athlete who joins after the due days (P5 / S5; ADR-0037 L59) against
+ * First month of an athlete who joins after the due days (P5 / S5; ADR-0037 L59, L64) against
  * a LOCAL Supabase: the admin sets her group, she sees and gets the charge of the classes
  * left, and the admin adjusts it. The group trains every day, so there is always a class
  * left. The charge test needs a day after payment_due_end_day and is skipped before it.
@@ -97,6 +97,13 @@ async function expectNoAxeViolations(page: Page, shot: string) {
 function classesLeft(): number {
   const [year, month] = bogotaMonth().split("-").map(Number);
   return new Date(Date.UTC(year, month, 0)).getUTCDate() - bogotaDay() + 1;
+}
+
+/** "Vence el 3 de enero": 5 days from today in Bogotá (L64). */
+function dueLabel(): string {
+  const [year, month] = bogotaMonth().split("-").map(Number);
+  const due = new Date(Date.UTC(year, month - 1, bogotaDay() + 5));
+  return `Vence el ${due.getUTCDate()} de ${spanishMonth(due.toISOString().slice(0, 10))}`;
 }
 
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
@@ -173,7 +180,7 @@ test("she pays the classes left this month and the admin adjusts the charge", as
   await expect(thisMonth).toContainText(cop(amount));
   await expectNoAxeViolations(own, "mi-plan");
   await own.goto(`/deportista/pagos/${bogotaMonth().slice(0, 7)}`);
-  await expect(own.getByText(label)).toBeVisible();
+  await expect(own.getByText(`${label} · ${dueLabel()}`)).toBeVisible();
   await expect(own.getByText("Pendiente", { exact: true })).toBeVisible();
   await expect(own.getByText("Vencido")).toHaveCount(0);
 
@@ -197,4 +204,32 @@ test("she pays the classes left this month and the admin adjusts the charge", as
   await own.reload();
   await expect(own.getByText(cop(1000))).toBeVisible();
   await context.close();
+});
+
+test("she pays the month she joined when she first logs in a later month", async ({ page }) => {
+  const client = serviceClient();
+  const athlete = await createAthleteWithoutPlan(client, { username: `e2efirstlate${runSuffix()}`, level: LEVEL });
+  accounts.push(athlete);
+  // In the group since the last day of the previous month: one class.
+  const joinMonth = bogotaMonth(-1);
+  const [year, month] = bogotaMonth().split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+  const joined = await client
+    .from("athlete_group_memberships")
+    .insert({ athlete_id: athlete.id, group_id: group.id, from_date: lastDay });
+  if (joined.error) throw new Error(`athlete_group_memberships: ${joined.error.message}`);
+  const amount = Math.round(pkg.priceCop / pkg.classesPerMonth);
+  const label = `1 clase de ${spanishMonth(joinMonth)}`;
+
+  await login(page, athlete);
+  await expect(page).toHaveURL(/\/bienvenida\/plan$/);
+  await page.getByText(pkg.name, { exact: true }).click();
+  await expect(page.getByTestId("plan-first-month")).toHaveText(`Mes de ingreso · ${label}${cop(amount)}`);
+  await expectNoAxeViolations(page, "elegir-plan-mes-anterior");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/\/deportista$/);
+
+  await page.goto(`/deportista/pagos/${joinMonth.slice(0, 7)}`);
+  await expect(page.getByText(`${label} · ${dueLabel()}`)).toBeVisible();
+  await expect(page.getByText("Vencido")).toHaveCount(0);
 });

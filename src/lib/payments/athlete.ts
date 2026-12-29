@@ -3,8 +3,8 @@
  *
  * - "Vencido" is a display label only (L60): a pending payment (no receipt sent) once the
  *   Bogotá date is past the due day (setting payment_due_end_day) of its charge month.
- *   No surcharge, block or notice. A first-month charge (ADR-0037 L59) is created after
- *   the due day: it is overdue only once its month ends.
+ *   No surcharge, block or notice. A first-month charge (ADR-0037 L64) has its own due
+ *   date, 5 days after it was created (monthly_charges.due_on).
  * - History rows come from payment_events: one per confirmation (normal or manual) and
  *   one per rejection, with the rejection reason (ADR-0036: "Rechazado" is not a month
  *   status, the payment returns to Pendiente).
@@ -12,7 +12,7 @@
  *   MAX_IMAGE_DIMENSION, which drops EXIF/GPS (ADR-0014).
  */
 
-import { isFirstMonthCharge, monthClassesLabel } from "./first-month";
+import { monthClassesLabel } from "./first-month";
 import { PAYMENTS_TIME_ZONE, bogotaDay, bogotaMonth } from "./month";
 import { PAYMENT_STATUS_LABELS, type PaymentStatus } from "./status";
 
@@ -27,16 +27,18 @@ type PaymentRef = {
   period: string;
   /** Classes of a first-month charge; null or missing for a monthly plan. */
   classesIncluded?: number | null;
+  /** Last day to pay a first-month charge (YYYY-MM-DD); null or missing for a monthly plan. */
+  dueOn?: string | null;
 };
 
 export const OVERDUE_LABEL = "Vencido";
 
-/** Pending and past the due day of its month (Bogotá). */
+/** Pending and past its due day (Bogotá). */
 export function isOverdue(payment: PaymentRef, now: Date, dueEndDay: number): boolean {
   if (payment.status !== "pending") return false;
+  if (payment.dueOn) return bogotaToday(now) > payment.dueOn;
   const month = bogotaMonth(now);
-  if (payment.period < month) return true;
-  return payment.period === month && !isFirstMonthCharge(payment) && bogotaDay(now) > dueEndDay;
+  return payment.period < month || (payment.period === month && bogotaDay(now) > dueEndDay);
 }
 
 const TONES: Record<PaymentStatus, BadgeTone> = {
@@ -67,11 +69,11 @@ export function dueDateLabel(period: string, dueEndDay: number): string {
   return `Vence el ${dueEndDay} de ${MONTH.format(new Date(`${period}T00:00:00Z`))}`;
 }
 
-/** Line under a charge: its due day, or the classes a first-month charge includes. */
+/** Line under a charge: "Vence el 5 de enero", or "5 clases de enero · Vence el 21 de enero". */
 export function chargeDetailLabel(charge: Omit<PaymentRef, "status">, dueEndDay: number): string {
-  return charge.classesIncluded
-    ? monthClassesLabel(charge.classesIncluded, charge.period)
-    : dueDateLabel(charge.period, dueEndDay);
+  if (!charge.dueOn) return dueDateLabel(charge.period, dueEndDay);
+  const due = dueDateLabel(charge.dueOn, Number(charge.dueOn.slice(8, 10)));
+  return charge.classesIncluded ? `${monthClassesLabel(charge.classesIncluded, charge.period)} · ${due}` : due;
 }
 
 const SHORT = new Intl.DateTimeFormat("es-CO", {

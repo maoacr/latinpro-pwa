@@ -5,7 +5,6 @@ import { Loader2Icon, MinusIcon, PlusIcon, SquareCheckIcon } from "lucide-react"
 import { useId, useRef, useState } from "react";
 
 import { monthClassesLabel } from "@/lib/payments/first-month";
-import { addMonths } from "@/lib/payments/month";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import {
   NO_AMOUNT,
@@ -48,8 +47,9 @@ import {
  * personalized price (tier of exactly that quantity, else unit price × quantity). No
  * discipline choice (ADR-0036). Also used by "Mi plan" to change the plan.
  *
- * When she joined after the due days, "Este mes · 5 clases de enero" shows what she pays
- * now and the total says from which month it applies (ADR-0037 L59; no artboard).
+ * When the month she joined is charged apart, "Este mes · 5 clases de enero" (or "Mes de
+ * ingreso · …" when it is an earlier month) shows that amount and the total says from
+ * which month it applies (ADR-0037 L59, L64; no artboard).
  */
 
 export const PLAN_REQUIRED = "Elige un paquete.";
@@ -255,14 +255,16 @@ export function PlanChooser({
 
         {firstMonth ? (
           <div data-testid="plan-first-month" aria-live="polite" className={totalRow}>
-            <p className={rowLabel}>{`Este mes · ${monthClassesLabel(firstMonth.classes, month)}`}</p>
+            <p className={rowLabel}>
+              {`${firstMonth.period === month ? "Este mes" : "Mes de ingreso"} · ${monthClassesLabel(firstMonth.classes, firstMonth.period)}`}
+            </p>
             <p className={totalAmount}>{formatCop(firstMonth.amountCop)}</p>
           </div>
         ) : null}
 
         <div className={totalRow}>
           <p className={rowLabel}>
-            {firstMonth ? `Total del mes desde ${monthName(addMonths(month, 1))}` : "Total del mes"}
+            {firstMonth ? `Total del mes desde ${monthName(firstMonth.planFrom)}` : "Total del mes"}
           </p>
           <p data-testid="plan-total" aria-live="polite" className={totalAmount}>
             {total === null ? NO_AMOUNT : formatCop(total)}

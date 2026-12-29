@@ -25,13 +25,15 @@ Another session builds the admin Paquetes screen and a packages uniqueness migra
 
 ## P5 decisions
 
-Where ADR-0037 is silent, the choice that is easiest to change, each in one place. SQL is the authority (`20261230150100_first_month_charge.sql`); `src/lib/payments/first-month.ts` mirrors it with the same test cases. "Owner" marks the ones waiting for the owner (docs, Open topics).
+Where ADR-0037 is silent, the choice that is easiest to change, each in one place. SQL is the authority (`20261230150100_first_month_charge.sql`, then `20261230160000_first_month_charge_rules.sql`); `src/lib/payments/first-month.ts` mirrors it with the same test cases. "Owner" marks the ones waiting for the owner (docs, Open topics).
 
 | Case | Built | Where |
 | --- | --- | --- |
 | Join date | First day in a group of the package's discipline, modality and level, that day's classes included | `first_month_attendance` |
 | Joined on the due days, chose later in the month | Full package of that month (L58) | `choose_plan_at` |
-| Joined in an earlier month and chose after the due days (Owner) | Nothing automatic, as before; the admin can create the charge | `choose_plan_at` |
+| Joined in an earlier month (decided by the owner, L64) | That month is charged: full package if she joined on the due days, else the classes left. The plan starts as usual: this month, in full, when chosen on the due days (L58), else next month | `choose_plan_at` |
+| Months between joining and choosing (Owner) | Not charged, and neither is this month when she chooses after the due days: no ADR asks for it; the admin can charge the current month by hand | `choose_plan_at` |
+| Joined in an earlier month and already has any charge | Nothing is added, so a charge written by the admin is never repeated | `choose_plan_at` |
 | No group (athletes from before P5), group without schedule, no classes left | Nothing automatic; plan from next month; the admin can create the charge | `choose_plan_at` |
 | Rounding | Nearest whole peso, once, at the end | `prorated_amount_cop` |
 | Two modalities | The group of the chosen package's modality and level | `first_month_attendance` |
@@ -41,7 +43,7 @@ Where ADR-0037 is silent, the choice that is easiest to change, each in one plac
 | Personalized classes chosen with the first plan (Owner) | Not in the prorated charge; they start with the full plan | `create_prorated_charge` |
 | Choosing again in the same month | Changes next month's plan, never the first-month charge | `choose_plan_at` |
 | Adjusting a frozen charge | Only while Pendiente; `charge_adjustments` keeps before, after, reason and actor; the freeze trigger accepts only that change | `adjust_first_month_charge`, `monthly_charges_frozen` |
-| Due day of a first-month charge (Owner) | None: "Vencido" once its month ends; the screens show the classes instead | `isOverdue`, `chargeDetailLabel` |
+| Due date of a first-month charge (decided by the owner, L64) | 5 days after it is created, in Bogotá; also for the ones written by the admin; an adjustment does not move it | `monthly_charges.due_on` (generated) |
 | Holidays (Owner) | Counted as classes; the admin adjusts | `group_sessions_between` |
 
 ## Log
@@ -65,3 +67,5 @@ Where ADR-0037 is silent, the choice that is easiest to change, each in one plac
 - L17 — P5 copy and screens without artboard. Athlete: "Este mes · 5 clases de enero", "Total del mes desde febrero", "5 clases de enero" (Mi plan, Pagos). Admin, registration and profile: "Grupo", "Elige el grupo", "Sin grupo", "Asignar", "Guardar grupo", "Grupo guardado", the two hints of `group-field.tsx`, the note of `group-form.tsx` and the group errors of `athletes/schema.ts`; the "Grupo" row of Datos is designed ("Martes y jueves · 16:00"). Admin, Pagos: rows "Clases" and "Paquete", "Ajustado de … a …. Motivo: …", and the sheets "Ajustar cobro del primer mes" and "Crear cobro del primer mes" (`first-month-charge.tsx`), on the "pagos rechazar" sheet.
 - L18 — P5 also closes the note left in `admin-groups.md` L4: `countGroupAthletes` counts the active members of the group. Coaches still see athletes by level (RLS), not by group: unchanged.
 - L19 — P5 verification: lint, typecheck, 834 unit, 662 pgTAP on a database rebuilt from zero, build, and 31 checks over HTTP of the built app against the local Supabase as admin, coach and athlete (pages and server actions; the amount shown equals the amount charged). The Playwright specs (`first-month`, and the updated `admin-groups` and `admin-athlete-profile`) are written but have NOT been run: the agent's environment has no browser. Run them on a machine with Chromium before merging; the charge test needs a day after `payment_due_end_day`.
+- L20 — Owner, 2026-12-29, asked "¿Lo subo con las dos reglas que te sugerí: cobrar el mes de ingreso aunque abra la app después, y 5 días de plazo para el primer pago?": "Si claro, el paso a paso lo diriges tu, tenemos que avanzar con ese MVP para salir a produccion cuanto antes". Built in a third migration, `20261230160000_first_month_charge_rules.sql`, because the first two had already been handed over. New copy without artboard: "Mes de ingreso · 3 clases de diciembre"; the line of a first-month charge is now "5 clases de enero · Vence el 21 de enero".
+- L21 — Verification after L20, with `feat/admin-schedules` merged in: lint, typecheck, 846 unit, 680 pgTAP on a database rebuilt from zero, build and 38 HTTP checks. The E2E, with one more test for the late first login, still have NOT been run (L19). Remote migrations run from the GitHub workflow `db-migrations.yml` (L16 is superseded on that point).

@@ -1,16 +1,16 @@
--- P5 (ADR-0037 L59): automatic first-month charge of an athlete who joins after
+-- P5 (ADR-0037 L59, L64): automatic first-month charge of an athlete who joins after
 -- payment_due_end_day (package price / classes per month x classes left in her group's
 -- schedule from her join date to month end, capped at the package), her group
 -- (set_athlete_group) and the admin's adjustment with a required reason.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(73);
+select plan(91);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
 --   A = active admin ...61aa   AX = inactive admin ...61ab   C = coach ...61cc
---   Athletes ...6101 to ...6120, recreational; ...6120 also competitive level 2
+--   Athletes ...6101 to ...6128, recreational; ...6120 also competitive level 2
 --   Groups (recreational): TT = Tue + Thu ...62a1, MWF = Mon + Wed + Fri ...62a2,
 --     SUN = Sunday ...62a3, NONE = no schedule ...62a4;  L2 = level 2, Sat x2 ...62a5
 --   Packages (recreational): P8 = 8 classes 180.000 ...6308, P12 = 12 classes 245.000 ...6312;
@@ -27,7 +27,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000061ab', 'p5-admin-off@test.local'),
   ('00000000-0000-0000-0000-0000000061cc', 'p5-coach@test.local');
 insert into auth.users (id, email)
-select pg_temp.athlete(n), 'p5-athlete-' || n || '@test.local' from generate_series(6101, 6120) n;
+select pg_temp.athlete(n), 'p5-athlete-' || n || '@test.local' from generate_series(6101, 6128) n;
 
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number) values
   ('00000000-0000-0000-0000-0000000061aa', 'admin', 'pfiveadmin', 'Ada', 'Admin', 'CC', '610001'),
@@ -35,13 +35,13 @@ insert into public.profiles (id, role, username, first_name, first_surname, doc_
   ('00000000-0000-0000-0000-0000000061cc', 'coach', 'pfivecoach', 'Carla', 'Coach', 'CC', '610003');
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number)
 select pg_temp.athlete(n), 'athlete', 'pfiveathlete' || n, 'Bea', 'Atleta', 'TI', '61' || n
-from generate_series(6101, 6120) n;
+from generate_series(6101, 6128) n;
 update public.profiles set status = 'inactive', status_reason_kind = 'other', status_reason = 'Prueba'
 where id = '00000000-0000-0000-0000-0000000061ab';
 
 insert into public.enrollments (athlete_id, discipline_id, modality)
 select pg_temp.athlete(n), d.id, 'recreational'
-from generate_series(6101, 6120) n, public.disciplines d where d.name = 'Gimnasia artística';
+from generate_series(6101, 6128) n, public.disciplines d where d.name = 'Gimnasia artística';
 insert into public.enrollments (athlete_id, discipline_id, modality, level)
 select pg_temp.athlete(6120), d.id, 'competitive', 2 from public.disciplines d where d.name = 'Gimnasia artística';
 
@@ -227,7 +227,73 @@ select is(pg_temp.charge(6113, '2031-01-01'), 'plan - 225000', 'and pays the ful
 select pg_temp.join_group(6114, 'a1', '2030-12-20 10:00:00-05');
 select is(pg_temp.choose(6114, '6308', 0, '2031-01-12 11:00:00-05'), '2031-02-01'::date,
   'joined in an earlier month, first login after day 5: applies next month');
-select is(pg_temp.charge(6114, '2031-01-01'), null, 'and nothing is charged automatically');
+select is(pg_temp.charge(6114, '2030-12-01'), 'prorated 3 67500', 'and the 3 classes of the month she joined are charged (L64)');
+select is(pg_temp.charge(6114, '2031-01-01'), null, 'but not the month she opens the app');
+
+-- First login in a later month: the month she joined is charged, and only that one (L64)
+select pg_temp.choose(6114, '6312', 0, '2031-01-20 11:00:00-05');
+select is(pg_temp.charge(6114, '2030-12-01'), 'prorated 3 67500', 'choosing again leaves that charge as it was');
+select is(
+  (select count(*)::int from public.payments where athlete_id = pg_temp.athlete(6114)), 1,
+  'and never adds another one'
+);
+select pg_temp.join_group(6121, 'a1', '2030-12-03 10:00:00-05');
+select pg_temp.choose(6121, '6308', 2, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6121, '2030-12-01'), 'prorated 8 180000',
+  'joined on day 3 of an earlier month: the full package of that month, without personalized classes');
+select pg_temp.join_group(6122, 'a1', '2030-12-20 10:00:00-05');
+select is(pg_temp.choose(6122, '6308', 0, '2031-01-04 11:00:00-05'), '2031-01-01'::date,
+  'first login on days 1 to 5 of a later month: the plan applies this month');
+select is(pg_temp.charge(6122, '2030-12-01'), 'prorated 3 67500', 'the month she joined is charged');
+select is(pg_temp.charge(6122, '2031-01-01'), 'plan - 180000', 'and so is this month, in full (L58)');
+select pg_temp.join_group(6123, 'a1', '2030-11-20 10:00:00-05');
+select pg_temp.choose(6123, '6308', 0, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6123, '2030-11-01'), 'prorated 3 67500', 'joined two months ago: that month is charged');
+select is(
+  (select count(*)::int from public.monthly_charges where athlete_id = pg_temp.athlete(6123)), 1,
+  'and the months after it are not'
+);
+select pg_temp.join_group(6124, 'a2', '2030-12-31 10:00:00-05');
+select pg_temp.choose(6124, '6308', 0, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6124, '2030-12-01'), null, 'no classes left in the month she joined: nothing is charged');
+select pg_temp.join_group(6125, 'a1', '2030-12-20 10:00:00-05');
+select pg_temp.join_group(6125, 'a2', '2031-01-08 10:00:00-05');
+select pg_temp.choose(6125, '6308', 0, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6125, '2030-12-01'), 'prorated 3 67500',
+  'a later change of group: the month she joined counts the group she had then');
+
+-- A first-month charge written by the admin, for any month, is never repeated
+select pg_temp.join_group(6126, 'a1', '2030-12-20 10:00:00-05');
+select public.create_manual_first_month_charge_at(
+  pg_temp.athlete(6126), '2030-12-01', 2, 40000, null, null, '2030-12-28 10:00:00-05');
+select pg_temp.choose(6126, '6308', 0, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6126, '2030-12-01'), 'manual_prorated 2 40000', 'the charge of the admin for that month stays');
+select pg_temp.join_group(6127, 'a1', '2030-12-20 10:00:00-05');
+select public.create_manual_first_month_charge_at(
+  pg_temp.athlete(6127), '2031-01-01', 6, 135000, null, null, '2031-01-10 10:00:00-05');
+select pg_temp.choose(6127, '6308', 0, '2031-01-12 11:00:00-05');
+select is(pg_temp.charge(6127, '2030-12-01'), null,
+  'with a charge of the admin for a later month nothing is added');
+
+-- Due date: 5 days after the charge is created, in Bogotá (L64)
+select results_eq(
+  $$select distinct kind::text, due_on - (now() at time zone 'America/Bogota')::date
+    from public.monthly_charges where athlete_id between pg_temp.athlete(6101) and pg_temp.athlete(6128) order by 1$$,
+  $$values ('manual_prorated'::text, 5), ('plan', null), ('prorated', 5)$$,
+  'a first-month charge is due 5 days after it is created; a monthly plan has no date of its own'
+);
+insert into public.monthly_charges (athlete_id, period, kind, classes_included, total_cop, created_at) values
+  (pg_temp.athlete(6128), '2031-01-01', 'manual_prorated', 1, 1000, '2031-01-30 04:59:59+00'),
+  (pg_temp.athlete(6128), '2031-02-01', 'manual_prorated', 1, 1000, '2031-01-30 05:00:00+00');
+select results_eq(
+  $$select due_on from public.monthly_charges where athlete_id = pg_temp.athlete(6128) order by period$$,
+  $$values ('2031-02-03'::date), ('2031-02-04'::date)$$,
+  'it counts from the Bogotá day and can fall in the next month'
+);
+select throws_ok(
+  $$update public.monthly_charges set due_on = '2031-12-31' where athlete_id = pg_temp.athlete(6128)$$,
+  '428C9', null, 'the due date cannot be written'
+);
 
 -- Without a group (athletes from before this rule) or with a group without schedule
 select is(pg_temp.choose(6115, '6308', 0, '2031-01-12 11:00:00-05'), '2031-02-01'::date, 'no group: applies next month');
@@ -372,6 +438,15 @@ select results_eq(
 );
 reset role;
 
+select is(
+  (select due_on from public.monthly_charges where athlete_id = pg_temp.athlete(6101) and period = '2031-01-01'),
+  (now() at time zone 'America/Bogota')::date + 5, 'an adjustment does not move the due date'
+);
+select throws_ok(
+  $$update public.monthly_charges set created_at = created_at + interval '9 days'
+    where athlete_id = pg_temp.athlete(6101) and period = '2031-01-01'$$,
+  '42501', null, 'nor can the creation date move it'
+);
 select throws_ok(
   $$update public.monthly_charges set total_cop = 1 where athlete_id = pg_temp.athlete(6101) and period = '2031-01-01'$$,
   '42501', null, 'a charge cannot be changed without an adjustment, not even by the owner'

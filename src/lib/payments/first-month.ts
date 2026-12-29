@@ -1,14 +1,15 @@
 /*
  * First month of an athlete who joins after the due window (P5 / S5; ADR-0037 L59): she
  * pays the classes left in her group's schedule, at the price per class of the package
- * she picks, and her plan applies in full from the next month.
+ * she picks, and her plan applies in full from the next month. If she chooses it in a
+ * later month, the month she joined is still charged (L64).
  *
- * SQL is the authority (migration 20261230150100_first_month_charge): choose_plan()
+ * SQL is the authority (migration 20261230160000_first_month_charge_rules): choose_plan()
  * creates the charge. This mirror only shows the amount before she chooses and suggests
  * it when the admin corrects the classes; both are tested with the same cases.
  */
 
-import { bogotaMonth, planChoiceTiming, toMonth } from "./month";
+import { FIRST_PLAN_LAST_DAY, bogotaMonth, planChoiceTiming, toMonth } from "./month";
 
 export type PackagePrice = { priceCop: number; classesPerMonth: number };
 
@@ -20,7 +21,14 @@ export type GroupMembership = {
   toDate: string | null;
 };
 
-export type FirstMonthCharge = { classes: number; amountCop: number };
+export type FirstMonthCharge = {
+  /** Month charged (YYYY-MM-01): the one she joined. */
+  period: string;
+  classes: number;
+  amountCop: number;
+  /** First month (YYYY-MM-01) of the full plan. */
+  planFrom: string;
+};
 
 /** Price of some classes of a package, never more than the package, to the nearest peso. */
 export function proratedAmountCop({ priceCop, classesPerMonth }: PackagePrice, classes: number): number {
@@ -71,27 +79,36 @@ export type FirstMonthContext = {
   memberships: readonly GroupMembership[];
   firstPlan: boolean;
   hasChargeThisMonth: boolean;
+  /** She has a charge of any month. */
+  hasAnyCharge: boolean;
   /** Setting payment_due_end_day; null/undefined falls back to the default. */
   paymentDueEndDay?: number | null;
 };
 
-/** What choosing this package now would charge for the rest of the month, or null. */
+/** What choosing this package now would charge for the month she joined, or null. */
 export function firstMonthCharge(
   now: Date,
   plan: PackagePrice,
-  { memberships, ...choice }: FirstMonthContext,
+  { memberships, hasAnyCharge, ...choice }: FirstMonthContext,
 ): FirstMonthCharge | null {
-  if (!choice.firstPlan || choice.hasChargeThisMonth) return null;
   const month = bogotaMonth(now);
-  const { joinDate, inGroup, sessions } = firstMonthAttendance(memberships, month);
-  if (!joinDate || !inGroup || toMonth(joinDate) !== month || sessions === 0) return null;
-  if (planChoiceTiming(now, { ...choice, joinDate }).chargeNow) return null;
-  return { classes: Math.min(sessions, plan.classesPerMonth), amountCop: proratedAmountCop(plan, sessions) };
-}
+  const { joinDate, inGroup } = firstMonthAttendance(memberships, month);
+  if (!choice.firstPlan || !joinDate || !inGroup) return null;
 
-/** Only first-month charges (automatic or written by the admin) say how many classes they include. */
-export function isFirstMonthCharge(charge: { classesIncluded?: number | null }): boolean {
-  return (charge.classesIncluded ?? null) !== null;
+  const period = toMonth(joinDate);
+  const timing = planChoiceTiming(now, { ...choice, joinDate });
+  const alreadyCharged = period === month ? choice.hasChargeThisMonth || timing.chargeNow : hasAnyCharge;
+  if (period > month || alreadyCharged) return null;
+
+  const joinedOnTime = Number(joinDate.slice(8, 10)) <= (choice.paymentDueEndDay ?? FIRST_PLAN_LAST_DAY);
+  const sessions = joinedOnTime ? plan.classesPerMonth : firstMonthAttendance(memberships, period).sessions;
+  if (sessions === 0) return null;
+  return {
+    period,
+    classes: Math.min(sessions, plan.classesPerMonth),
+    amountCop: proratedAmountCop(plan, sessions),
+    planFrom: timing.effectiveMonth,
+  };
 }
 
 const MONTH = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
