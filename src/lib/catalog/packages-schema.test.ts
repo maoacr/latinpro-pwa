@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  PACKAGE_MESSAGES,
+  type PackageFormValues,
+  duplicatePackageMessage,
+  packageFieldErrors,
+  parsePackageForm,
+} from "./packages-schema";
+
+/*
+ * Package form rules (S12; ADR-0009, ADR-0011). The schema is the source of truth for
+ * the client form and the server action, so every rule is asserted here once.
+ */
+
+const DISCIPLINE = "7f9d9b1e-0000-4000-8000-000000000001";
+
+function values(overrides: Partial<PackageFormValues> = {}): PackageFormValues {
+  return {
+    name: "Paquete de 8 clases",
+    disciplineId: DISCIPLINE,
+    modality: "competitive",
+    level: "2",
+    classesPerMonth: "8",
+    priceCop: "180000",
+    active: true,
+    ...overrides,
+  };
+}
+
+describe("parsePackageForm (S12)", () => {
+  it("parses a competitive package into its stored shape", () => {
+    const parsed = parsePackageForm(values());
+    expect(parsed.success && parsed.data).toEqual({
+      name: "Paquete de 8 clases",
+      disciplineId: DISCIPLINE,
+      modality: "competitive",
+      level: 2,
+      classesPerMonth: 8,
+      priceCop: 180000,
+      active: true,
+    });
+  });
+
+  it("drops the level of a recreational package instead of storing the stale value", () => {
+    const parsed = parsePackageForm(values({ modality: "recreational", level: "3" }));
+    expect(parsed.success && parsed.data.level).toBeNull();
+  });
+
+  it("trims the name and collapses inner whitespace", () => {
+    const parsed = parsePackageForm(values({ name: "  Paquete   de 8 clases " }));
+    expect(parsed.success && parsed.data.name).toBe("Paquete de 8 clases");
+  });
+
+  it.each([
+    ["an empty name", { name: "   " }, "name", PACKAGE_MESSAGES.nameRequired],
+    ["a name over 60 characters", { name: "P".repeat(61) }, "name", PACKAGE_MESSAGES.nameTooLong],
+    ["no discipline", { disciplineId: "" }, "disciplineId", PACKAGE_MESSAGES.disciplineRequired],
+    ["no modality", { modality: "" }, "modality", PACKAGE_MESSAGES.modalityRequired],
+    ["an unknown modality", { modality: "mixta" }, "modality", PACKAGE_MESSAGES.modalityRequired],
+    ["competitive without level", { level: "" }, "level", PACKAGE_MESSAGES.levelRequired],
+    ["a level out of 1-5", { level: "6" }, "level", PACKAGE_MESSAGES.levelRequired],
+    ["no classes", { classesPerMonth: "" }, "classesPerMonth", PACKAGE_MESSAGES.classesRequired],
+    ["zero classes", { classesPerMonth: "0" }, "classesPerMonth", PACKAGE_MESSAGES.classesPositive],
+    ["fractional classes", { classesPerMonth: "8.5" }, "classesPerMonth", PACKAGE_MESSAGES.classesInteger],
+    ["no price", { priceCop: "" }, "priceCop", PACKAGE_MESSAGES.priceRequired],
+    ["a zero price", { priceCop: "0" }, "priceCop", PACKAGE_MESSAGES.pricePositive],
+    ["a negative price", { priceCop: "-1000" }, "priceCop", PACKAGE_MESSAGES.pricePositive],
+    ["a price with cents", { priceCop: "180000.50" }, "priceCop", PACKAGE_MESSAGES.priceInteger],
+    ["a price with separators", { priceCop: "180.000" }, "priceCop", PACKAGE_MESSAGES.priceInteger],
+  ])("rejects %s", (_case, overrides, field, message) => {
+    const parsed = parsePackageForm(values(overrides as Partial<PackageFormValues>));
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(packageFieldErrors(parsed.error)[field]).toBe(message);
+  });
+
+  it("accepts a recreational package with no level", () => {
+    const parsed = parsePackageForm(values({ modality: "recreational", level: "" }));
+    expect(parsed.success).toBe(true);
+  });
+
+  it("reports every invalid field at once, so the form can show them together", () => {
+    const parsed = parsePackageForm(values({ name: " ", priceCop: "0", classesPerMonth: "0" }));
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+    expect(Object.keys(packageFieldErrors(parsed.error)).sort()).toEqual([
+      "classesPerMonth",
+      "name",
+      "priceCop",
+    ]);
+  });
+});
+
+describe("duplicatePackageMessage (S12)", () => {
+  it("names the level for a competitive package", () => {
+    expect(
+      duplicatePackageMessage({
+        classesPerMonth: 8,
+        modality: "competitive",
+        level: 2,
+        disciplineName: "Gimnasia artística",
+      }),
+    ).toBe("Ya existe un paquete de 8 clases para Nivel 2 en Gimnasia artística.");
+  });
+
+  it("names the modality for a recreational package, which has no level", () => {
+    expect(
+      duplicatePackageMessage({
+        classesPerMonth: 4,
+        modality: "recreational",
+        level: null,
+        disciplineName: "Gimnasia artística",
+      }),
+    ).toBe("Ya existe un paquete de 4 clases para Recreativo en Gimnasia artística.");
+  });
+
+  it("writes one class in singular", () => {
+    expect(
+      duplicatePackageMessage({
+        classesPerMonth: 1,
+        modality: "competitive",
+        level: 5,
+        disciplineName: "Porras",
+      }),
+    ).toBe("Ya existe un paquete de 1 clase para Nivel 5 en Porras.");
+  });
+});
