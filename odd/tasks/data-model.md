@@ -22,7 +22,7 @@ Migrations are written and tested first; they are applied to latin-dev only with
 
 | ID | Specs | Route | Commit |
 | --- | --- | --- | --- |
-| T10 | S12 | inline | — |
+| T10 | S12 | inline | b84dc42, 00a7b20 |
 | T9 | S11 | worker | — |
 | T8 | S10 | worker | 5f35a1d |
 | T6 | S8 | worker | f271258 |
@@ -45,3 +45,4 @@ Migrations are written and tested first; they are applied to latin-dev only with
 - L8 — Owner: reasons list + "Cambio de academia" + "Otro" with free text; keep level history with admin-chosen effective date.
 - L9 — Owner answers L56: daily job 00:01; no backdating before registration; cancel scheduled change; staff deactivation also needs a reason.
 - L10 — T7 done (470aeef; its E2E isolation landed in fa8ec3c). Verifying the work found two defects: (1) the login action redirected to the role home and let the proxy bounce the user to `/bienvenida/terminos`, which in Next.js 16 renders the terms page but leaves the address bar on the home route, so the action now resolves the destination itself (`pendingOnboardingPath` or the role home) and the proxy stays as defense in depth; (2) the E2E case that publishes a new terms version mutated global state while the other suites ran in parallel and failed unrelated specs on the first-login gate. Verified on a clean checkout: lint, typecheck, 409 unit tests, 224 pgTAP, build, 93 E2E. Note: `pnpm db:test` needs `supabase db reset --local` after an E2E run, because the audit rows are append-only.
+- L11 — T10 done (b84dc42 catalog rules, 00a7b20 screens), built in the worktree `../pwa-paquetes` on branch `admin-paquetes` while T9 ran in the main tree. Decisions taken while implementing: (a) the uniqueness rule covers ACTIVE packages only — the fixtures of `supabase/tests/02_catalog_rls.sql` already model an inactive old package next to its active replacement, so the rule bites when the old one is reactivated, which is when the athlete would see both; (b) the designed duplicate message names what actually collides ("Ya existe un paquete de N clases para Nivel N en <disciplina>."), because the ADR splits the design's single "Modalidad" select into discipline, modality and level; (c) the form carries the "Activo" switch the artboards do not show, since S6 deactivates instead of deleting. Verified on a clean checkout: lint, typecheck, 494 unit tests, 287 pgTAP, build, 105 E2E. Risk: item 1 (the migration adds a unique index to an existing table: it fails if latin-dev or latin-prod already hold two active packages of the same size, level and discipline).
