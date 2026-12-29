@@ -98,6 +98,24 @@ Two separate Supabase projects
 Each Vercel environment has its own Supabase URL and keys. Migrations are applied to
 development first and promoted to production only after they pass there.
 
+#### Remote migrations
+
+The **Database migrations** workflow
+([`db-migrations.yml`](./.github/workflows/db-migrations.yml)) applies pending migrations, so
+nobody types a database URL. Start it by hand (Actions, "Run workflow"), choosing the branch and
+the database. By default it only lists what is pending; check `apply` to push.
+
+Setup, once, in the repository settings under **Environments**:
+
+| Environment | Secret `SUPABASE_DB_URL` | Protection |
+| --- | --- | --- |
+| `latin-dev` | Session Pooler URL of the development project | none |
+| `latin-prod` | Session Pooler URL of the production project | required reviewer (the owner), deployments only from `main` |
+
+The URL is the one in **Connect**, **Session pooler** (port 5432,
+[ADR-0032](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0032-supabase-ipv4.md)),
+with the database password in it. The run prints the project ref, never the URL.
+
 ### Primer admin
 
 There is no admin to create the first admin, so a one-time script creates it with the service
