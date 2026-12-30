@@ -71,30 +71,45 @@ export function paymentLine(payment: PaymentRef, now: Date, dueEndDay: number): 
 
 /* -- Classes of the month ------------------------------------------------------------- */
 
-/** `paidClasses`: null when nothing was charged this month. */
-export type ClassUsage = { paidClasses: number | null; takenClasses: number };
+/** `paidClasses`: null when nothing was charged this month. A class nobody has marked is in no count. */
+export type ClassUsage = { paidClasses: number | null; takenClasses: number; missedClasses: number };
 
 const classCount = (count: number) => (count === 1 ? "1 clase" : `${count} clases`);
 const takenCount = (count: number) => `${classCount(count)} ${count === 1 ? "tomada" : "tomadas"} este mes`;
+
+/** A missed class uses up a paid one (L70), so she reads why fewer are left. */
+function leftLabel(left: number, missedClasses: number): string {
+  if (left > 0) return `Te ${left === 1 ? "queda" : "quedan"} ${classCount(left)}.`;
+  return missedClasses === 0 ? "Ya tomaste todas tus clases de este mes." : "No te quedan clases este mes.";
+}
 
 export type UsageView = {
   /** "5 de 8 clases tomadas este mes" */
   label: string;
   /** 0 to 100; null without paid classes to compare with. */
   share: number | null;
-  /** "Te quedan 3 clases." */
+  /** "Te quedan 2 clases." */
   left: string | null;
+  /** "Faltaste a 1 clase, que también se descuenta." */
+  missed: string | null;
 };
 
-/** Null when there is nothing to say: no classes paid and none taken. */
-export function usageView({ paidClasses, takenClasses }: ClassUsage): UsageView | null {
+/** Null when there is nothing to say: no classes paid and none marked. */
+export function usageView({ paidClasses, takenClasses, missedClasses }: ClassUsage): UsageView | null {
   if (paidClasses === null) {
-    return takenClasses === 0 ? null : { label: takenCount(takenClasses), share: null, left: null };
+    if (takenClasses + missedClasses === 0) return null;
+    return {
+      label: takenCount(takenClasses),
+      share: null,
+      left: null,
+      missed: missedClasses === 0 ? null : `Faltaste a ${classCount(missedClasses)}.`,
+    };
   }
-  const left = Math.max(paidClasses - takenClasses, 0);
+  const missedEffect = missedClasses === 1 ? "se descuenta" : "se descuentan";
   return {
     label: `${takenClasses} de ${takenCount(paidClasses)}`,
     share: Math.min(percent(takenClasses, paidClasses) ?? 0, 100),
-    left: left === 0 ? "Ya tomaste todas tus clases de este mes." : `Te ${left === 1 ? "queda" : "quedan"} ${classCount(left)}.`,
+    left: leftLabel(Math.max(paidClasses - takenClasses - missedClasses, 0), missedClasses),
+    missed: missedClasses === 0 ? null : `Faltaste a ${classCount(missedClasses)}, que también ${missedEffect}.`,
   };
 }

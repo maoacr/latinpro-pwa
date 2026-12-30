@@ -46,7 +46,7 @@ function show(change: Partial<AthleteHomeData> = {}) {
     payments: [payment()],
     dueEndDay: 5,
     plan: { current: plan(), scheduled: null, monthClasses: null },
-    usage: { paidClasses: 8, takenClasses: 5 },
+    usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
     ...change,
   };
   render(<AthleteHome data={data} now={now} />);
@@ -73,7 +73,7 @@ describe("athlete home", () => {
     const month = screen.getByRole("region", { name: "Plan de enero" });
     expect(within(month).getByText("Paquete de 8 clases")).toBeInTheDocument();
     expect(within(month).getByText("5 de 8 clases tomadas este mes")).toBeInTheDocument();
-    expect(within(month).getByText("Te quedan 3 clases.")).toBeInTheDocument();
+    expect(within(month).getByText("Te quedan 2 clases. Faltaste a 1 clase, que también se descuenta.")).toBeInTheDocument();
     expect(within(month).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "63");
 
     expect(link("Ver mis clases")).toHaveAttribute("href", "/deportista/clases");
@@ -116,7 +116,7 @@ describe("athlete home", () => {
   it("explains the month she joined: some classes now, her plan next month (L59)", () => {
     show({
       plan: { current: null, scheduled: plan({ effectiveMonth: "2027-02-01" }), monthClasses: 5 },
-      usage: { paidClasses: 5, takenClasses: 0 },
+      usage: { paidClasses: 5, takenClasses: 0, missedClasses: 0 },
     });
     const month = screen.getByRole("region", { name: "Plan de enero" });
     expect(within(month).getByText("5 clases de enero")).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("athlete home", () => {
   it("says when a plan that has not started begins", () => {
     show({
       plan: { current: null, scheduled: plan({ effectiveMonth: "2027-02-01" }), monthClasses: null },
-      usage: { paidClasses: null, takenClasses: 0 },
+      usage: { paidClasses: null, takenClasses: 0, missedClasses: 0 },
       payments: [],
     });
     const card = screen.getByRole("region", { name: "Tu plan" });
@@ -143,7 +143,7 @@ describe("athlete home", () => {
   describe("without a plan", () => {
     const empty = {
       plan: { current: null, scheduled: null, monthClasses: null },
-      usage: { paidClasses: null, takenClasses: 0 },
+      usage: { paidClasses: null, takenClasses: 0, missedClasses: 0 },
       payments: [],
     };
 

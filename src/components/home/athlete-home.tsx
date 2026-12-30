@@ -132,7 +132,9 @@ function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan"
             {view.share === null ? null : <span>{`${view.share} %`}</span>}
           </p>
           {view.share === null ? null : <ProgressBar value={view.share} label="Clases tomadas este mes" />}
-          {view.left ? <p className={cardText}>{view.left}</p> : null}
+          {view.left || view.missed ? (
+            <p className={cardText}>{[view.left, view.missed].filter(Boolean).join(" ")}</p>
+          ) : null}
         </div>
       ) : null}
     </section>
