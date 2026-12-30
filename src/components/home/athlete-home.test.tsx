@@ -43,11 +43,14 @@ function show(change: Partial<AthleteHomeData> = {}) {
     firstName: "Sofía",
     training: ["Gimnasia artística · Nivel 2"],
     month: "2027-01-01",
-    nextClass: { date: "2027-01-06", startsAt: "16:00", groupName: "Nivel 2 tarde", discipline: "Gimnasia artística" },
+    nextClass: { date: "2027-01-06", startsAt: "16:00", endsAt: "18:00", detail: "Nivel 2 tarde · Gimnasia artística", href: null },
     payments: [payment()],
     dueEndDay: 5,
     plan: { current: plan(), scheduled: null, monthClasses: null },
     usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
+    toBook: 0,
+    changes: [],
+    cancelled: [],
     ...change,
   };
   render(<AthleteHome data={data} now={now} />);

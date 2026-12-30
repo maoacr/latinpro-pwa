@@ -1,60 +1,68 @@
 import { describe, expect, it } from "vitest";
 
-import type { Group } from "@/lib/groups/groups";
-import type { Weekday } from "@/lib/groups/week";
+import type { PersonalizedClass } from "@/lib/personalized/classes";
 import type { PaymentStatus } from "@/lib/payments/status";
 
-import { homePayments, nextClass, nextClassLabel, paymentLine, usageView } from "./athlete";
+import { type GroupClass, homePayments, nextClass, nextClassLabel, paymentLine, usageView } from "./athlete";
 
 // Wednesday, December 30, 2026 in Bogotá (UTC-5).
 const at = (time: string, day = "2026-12-30") => new Date(`${day}T${time}:00-05:00`);
 
-const group = (name: string, days: Weekday[], startsAt = "16:00", endsAt = "18:00"): Group => ({
-  id: name,
-  name,
-  disciplineId: "d",
-  discipline: "Gimnasia artística",
-  hasLevels: true,
-  modality: "competitive",
-  level: 2,
-  coachId: "c",
-  coachName: "Laura Pérez",
-  slots: days.map((weekday) => ({ weekday, startsAt, endsAt })),
-});
-
 describe("nextClass", () => {
-  const groups = [group("Nivel 2", [1, 3, 5])];
+  const groups = [
+    { id: "g", name: "Nivel 2", discipline: "Gimnasia artística" },
+    { id: "p", name: "Porras", discipline: "Porras" },
+  ];
+  const groupClass = (date: string, groupId = "g", startsAt = "16:00", endsAt = "18:00") => ({ groupId, date, startsAt, endsAt });
+  const personalized = (change: Partial<PersonalizedClass> = {}) =>
+    ({
+      id: "x",
+      coachName: "Laura Pérez",
+      date: "2027-01-01",
+      startsAt: "09:00",
+      endsAt: "10:00",
+      status: "scheduled",
+      ...change,
+    }) as PersonalizedClass;
+  const find = (groupClasses: GroupClass[], now: Date, classes: PersonalizedClass[] = []) =>
+    nextClass({ groups, groupClasses, personalized: classes }, now);
 
   it("is the class of today until it ends", () => {
-    expect(nextClass(groups, at("08:00"))).toEqual({
+    const classes = [groupClass("2026-12-30"), groupClass("2027-01-01")];
+    expect(find(classes, at("08:00"))).toEqual({
       date: "2026-12-30",
       startsAt: "16:00",
-      groupName: "Nivel 2",
-      discipline: "Gimnasia artística",
+      endsAt: "18:00",
+      detail: "Nivel 2 · Gimnasia artística",
+      href: null,
     });
-    expect(nextClass(groups, at("17:59"))?.date).toBe("2026-12-30");
-    expect(nextClass(groups, at("18:00"))?.date).toBe("2027-01-01");
+    expect(find(classes, at("17:59"))?.date).toBe("2026-12-30");
+    expect(find(classes, at("18:00"))?.date).toBe("2027-01-01");
   });
 
   it("uses the day of Bogotá, not UTC", () => {
     // 8 PM on Tuesday in Bogotá is already Wednesday in UTC.
-    expect(nextClass(groups, at("20:00", "2026-12-29"))).toMatchObject({ date: "2026-12-30" });
+    expect(find([groupClass("2026-12-30")], at("20:00", "2026-12-29"))).toMatchObject({ date: "2026-12-30" });
     expect(nextClassLabel({ date: "2026-12-30", startsAt: "16:00" }, at("20:00", "2026-12-29"))).toBe("Mañana · 16:00");
   });
 
-  it("finds the same day of next week when the only class already ended", () => {
-    expect(nextClass([group("Nivel 2", [3])], at("19:00"))?.date).toBe("2027-01-06");
+  it("takes the earliest across her groups, naming Porras once", () => {
+    const both = [groupClass("2026-12-30", "g", "17:30", "19:30"), groupClass("2026-12-30", "p", "15:30", "17:30")];
+    expect(find(both, at("08:00"))?.detail).toBe("Porras");
+    expect(find(both, at("17:30"))?.detail).toBe("Nivel 2 · Gimnasia artística");
   });
 
-  it("takes the earliest across her groups", () => {
-    const both = [group("Nivel 2", [3], "17:30", "19:30"), group("Porras", [3], "15:30", "17:30")];
-    expect(nextClass(both, at("08:00"))?.groupName).toBe("Porras");
-    expect(nextClass(both, at("17:30"))?.groupName).toBe("Nivel 2");
+  it("is a personalized class when it comes first, with a link to it, and never a cancelled one", () => {
+    const classes = [groupClass("2027-01-02")];
+    expect(find(classes, at("08:00"), [personalized()])).toMatchObject({
+      detail: "Clase personalizada · con Laura Pérez",
+      href: "/deportista/clases/personalizadas/x",
+    });
+    expect(find(classes, at("08:00"), [personalized({ status: "cancelled" })])?.date).toBe("2027-01-02");
   });
 
-  it("is null without groups or without a schedule", () => {
-    expect(nextClass([], at("08:00"))).toBeNull();
-    expect(nextClass([group("Nivel 2", [])], at("08:00"))).toBeNull();
+  it("is null without classes", () => {
+    expect(find([], at("08:00"))).toBeNull();
   });
 });
 

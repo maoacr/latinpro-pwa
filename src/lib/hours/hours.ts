@@ -71,9 +71,9 @@ export function makeupLabel({ makeup, makeupDate, makeupStartsAt, makeupEndsAt }
   return `Se repone el ${day.charAt(0).toLowerCase()}${day.slice(1)} · ${timeRange({ startsAt: makeupStartsAt, endsAt: makeupEndsAt })}`;
 }
 
-/** The ones whose original date or make-up has not passed, for athletes and coaches. */
+/** What athletes and coaches must know: classes still to come, and make-ups to come or without a date yet. */
 export const comingChanges = (changes: readonly GroupClassChange[], today: string) =>
-  changes.filter(({ date, makeupDate }) => date >= today || (makeupDate !== null && makeupDate >= today));
+  changes.filter(({ date, makeup, makeupDate }) => date >= today || (makeup && (makeupDate ?? today) >= today));
 
 /** How far ahead one class of a group can be cancelled from its screen. */
 const CANCEL_DAYS = 56;

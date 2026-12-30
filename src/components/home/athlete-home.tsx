@@ -4,12 +4,17 @@ import Link from "next/link";
 import { pageSubtitle, pageTitle, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
 import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
+import { textButton } from "@/components/attendance/styles";
 import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
 import { amountLarge, reasonBox, sectionTitle } from "@/components/payments/styles";
 import { ProgressBar } from "@/components/progress-bar";
+import { ClassChanges } from "@/components/schedule/class-changes";
 import { EMPTY_TEXT, EMPTY_TITLE } from "@/components/schedule/empty-classes";
+import { bogotaDate } from "@/lib/attendance/dates";
 import { nextClassLabel, paymentLine, usageView } from "@/lib/home/athlete";
 import type { AthleteHomeData } from "@/lib/home/athlete-data";
+import { classCount } from "@/lib/personalized/classes";
+import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { paymentBadge } from "@/lib/payments/athlete";
 import type { AthletePayment } from "@/lib/payments/athlete-data";
 import { monthClassesLabel } from "@/lib/payments/first-month";
@@ -21,9 +26,9 @@ import { buttonGrid, cardLabel, cardText, cardValue, greeting, greetingMeta } fr
 /*
  * "Deportista · movil|tablet|escritorio · inicio [vacio]" (brief 4.1; ADR-0012, ADR-0013):
  * her next class, the payments that need her and the classes of her month, with the usage
- * bar of the "mi plan" artboard. No rooms (ADR-0036). Not shown because they do not exist
- * yet: the missing document note, the notifications notice and the personalized classes
- * waiting for a date.
+ * bar of the "mi plan" artboard. No rooms (ADR-0036). The classes that changed go first and
+ * the personalized ones still to book have their card (ADR-0038). Not shown because they do
+ * not exist yet: the missing document note and the notifications notice.
  */
 
 export const NO_PLAN_TITLE = "Aún no tienes un plan";
@@ -68,9 +73,12 @@ function NextClassCard({ next, now }: { next: AthleteHomeData["nextClass"]; now:
         Próxima clase
       </h2>
       <p className={cardValue}>{next ? nextClassLabel(next, now) : EMPTY_TITLE}</p>
-      <p className={cardText}>
-        {next ? [...new Set([next.groupName, next.discipline])].join(" · ") : EMPTY_TEXT}
-      </p>
+      <p className={cardText}>{next ? next.detail : EMPTY_TEXT}</p>
+      {next?.href ? (
+        <Link href={next.href} className={cn(textButton, "self-start")}>
+          Ver detalle
+        </Link>
+      ) : null}
     </section>
   );
 }
@@ -90,6 +98,21 @@ function PaymentCard({ payment, now, dueEndDay }: { payment: AthletePayment; now
       {rejected ? <span className={reasonBox}>Motivo: {payment.rejectionReason}</span> : null}
       <span className={cardText}>{paymentLine(payment, now, dueEndDay)}</span>
     </Link>
+  );
+}
+
+function ToBookCard({ count }: { count: number }) {
+  return (
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="por-agendar">
+      <h2 id="por-agendar" className={cardLabel}>
+        Clases personalizadas
+      </h2>
+      <p className={cardValue}>{`${classCount(count)} por agendar`}</p>
+      <p className={cardText}>Elige el entrenador y la hora.</p>
+      <Link href={ATHLETE_PERSONALIZED.book} className={cn(textButton, "self-start")}>
+        Agendar clase
+      </Link>
+    </section>
   );
 }
 
@@ -142,7 +165,7 @@ function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan"
 }
 
 export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date }) {
-  const { firstName, training, month, payments, dueEndDay, plan, usage } = data;
+  const { firstName, training, month, payments, dueEndDay, plan, usage, toBook, changes, cancelled } = data;
   const hasPlan = plan.current !== null || plan.scheduled !== null || plan.monthClasses !== null;
   const toPay = payments.filter(({ status }) => status === "pending");
   const [first] = toPay;
@@ -161,7 +184,9 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
       ) : (
         <NoPlan />
       )}
+      <ClassChanges changes={changes} cancelled={cancelled} today={bogotaDate(now)} />
       {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
+      {toBook > 0 ? <ToBookCard count={toBook} /> : null}
       {payments.map((payment) => (
         <PaymentCard key={payment.id} payment={payment} now={now} dueEndDay={dueEndDay} />
       ))}
