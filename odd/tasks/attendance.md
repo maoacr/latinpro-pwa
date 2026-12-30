@@ -52,6 +52,5 @@ The safer option, or the one that is easiest to change. "Owner" marks the ones w
 ## Pending
 
 - A field for `attendance_coach_days` in "Configuración".
-- Attendance of personalized classes, once they can be scheduled.
 - Offline reading of the other pages (ADR-0027).
 - Browser Back does not ask about unsaved marks; they stay on the screen while the app is open.
