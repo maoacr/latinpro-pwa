@@ -306,48 +306,52 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
         {isMinor ? (
           <fieldset className={fieldGroup}>
             <legend className={fieldGroupTitle}>Datos del acudiente</legend>
-            <FieldGrid>
-              <NameFields keys={CONSENT_NAME} values={values} errors={errors} idOf={idOf} onChange={update} />
-              <Field id={idOf("guardianDocType")} label="Tipo de documento" required error={errors.guardianDocType}>
-                <SelectControl
-                  {...controlA11y(idOf("guardianDocType"), { error: errors.guardianDocType, required: true })}
-                  value={values.guardianDocType}
-                  onChange={(event) => update("guardianDocType", event.target.value)}
-                >
-                  {DOC_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {DOC_TYPE_LABEL[type]}
-                    </option>
-                  ))}
-                </SelectControl>
-              </Field>
-              <Field id={idOf("guardianDocNumber")} label="Número de documento" required error={errors.guardianDocNumber}>
-                <input
-                  {...controlA11y(idOf("guardianDocNumber"), { error: errors.guardianDocNumber, required: true })}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="Escribe el número"
-                  value={values.guardianDocNumber}
-                  onChange={(event) => update("guardianDocNumber", event.target.value)}
-                  className={fieldControl}
-                />
-              </Field>
-              <Field id={idOf("guardianRelationship")} label="Parentesco" required error={errors.guardianRelationship}>
-                <SelectControl
-                  {...controlA11y(idOf("guardianRelationship"), { error: errors.guardianRelationship, required: true })}
-                  value={values.guardianRelationship}
-                  onChange={(event) => update("guardianRelationship", event.target.value)}
-                >
-                  <option value="">Elige una opción</option>
-                  {RELATIONSHIPS.map((relationship) => (
-                    <option key={relationship} value={relationship}>
-                      {relationship}
-                    </option>
-                  ))}
-                </SelectControl>
-              </Field>
-            </FieldGrid>
+            <div className="flex flex-col gap-4">
+              <FieldGrid>
+                <NameFields keys={CONSENT_NAME} values={values} errors={errors} idOf={idOf} onChange={update} />
+                <Field id={idOf("guardianDocType")} label="Tipo de documento" required error={errors.guardianDocType}>
+                  <SelectControl
+                    {...controlA11y(idOf("guardianDocType"), { error: errors.guardianDocType, required: true })}
+                    value={values.guardianDocType}
+                    onChange={(event) => update("guardianDocType", event.target.value)}
+                  >
+                    {DOC_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {DOC_TYPE_LABEL[type]}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </Field>
+              </FieldGrid>
+              <FieldGrid>
+                <Field id={idOf("guardianDocNumber")} label="Número de documento" required error={errors.guardianDocNumber}>
+                  <input
+                    {...controlA11y(idOf("guardianDocNumber"), { error: errors.guardianDocNumber, required: true })}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="Escribe el número"
+                    value={values.guardianDocNumber}
+                    onChange={(event) => update("guardianDocNumber", event.target.value)}
+                    className={fieldControl}
+                  />
+                </Field>
+                <Field id={idOf("guardianRelationship")} label="Parentesco" required error={errors.guardianRelationship}>
+                  <SelectControl
+                    {...controlA11y(idOf("guardianRelationship"), { error: errors.guardianRelationship, required: true })}
+                    value={values.guardianRelationship}
+                    onChange={(event) => update("guardianRelationship", event.target.value)}
+                  >
+                    <option value="">Elige una opción</option>
+                    {RELATIONSHIPS.map((relationship) => (
+                      <option key={relationship} value={relationship}>
+                        {relationship}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </Field>
+              </FieldGrid>
+            </div>
           </fieldset>
         ) : null}
 
