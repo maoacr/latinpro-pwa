@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { enrollAthlete } from "./support/athletes";
 import { bogotaToday, rename } from "./support/attendance";
@@ -249,12 +249,37 @@ test("closing some hours asks whether the group classes are made up", async ({ p
   if (removed.error) throw new Error(`hours_exceptions cleanup: ${removed.error.message}`);
 });
 
+/** Middle height of an element, to compare what must share a line. */
+async function middle(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("The element is not on screen");
+  return box.y + box.height / 2;
+}
+
+/** On a computer the actions of a day share a line, and a day without hours keeps them next to its name. */
+async function expectAlignedDays(page: Page) {
+  const day = (name: string) => form(page).getByRole("group", { name, exact: true });
+  const add = (name: string) => page.getByRole("button", { name: `Agregar horas al ${name}` });
+  const copy = page.getByRole("button", { name: "Usar las horas del martes toda la semana" });
+  expect(Math.abs((await middle(add("martes"))) - (await middle(copy)))).toBeLessThanOrEqual(1);
+
+  await day("Lunes").getByRole("button", { name: /^Quitar las horas/ }).click();
+  const name = day("Lunes").locator("span", { hasText: /^Lunes$/ });
+  expect(Math.abs((await middle(name)) - (await middle(add("lunes"))))).toBeLessThanOrEqual(1);
+
+  const last = await day("Domingo").boundingBox();
+  const save = await page.getByRole("button", { name: "Guardar horario" }).boundingBox();
+  expect((save?.y ?? Infinity) - ((last?.y ?? 0) + (last?.height ?? 0))).toBeLessThanOrEqual(48);
+  await page.reload();
+}
+
 test("an admin sets the hours of a coach", async ({ page }) => {
   await login(page, accounts.admin, /\/admin$/);
   await page.goto(`/admin/entrenadores/${accounts.coach.id}/horario`);
   await expect(page.getByRole("heading", { level: 1, name: "Horario del entrenador" })).toBeVisible();
   await expect(page.getByLabel("Domingo, desde")).toHaveValue("08:00");
   await expectGoodAtEverySize(page, "horario-entrenador");
+  await expectAlignedDays(page);
   await page.getByRole("button", { name: "Agregar horas al domingo" }).click();
   await page.getByRole("button", { name: "Guardar horario" }).click();
   await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();

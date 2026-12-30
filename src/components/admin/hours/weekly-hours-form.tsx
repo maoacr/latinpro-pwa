@@ -156,7 +156,7 @@ export function WeeklyHoursForm({
                     </div>
                   );
                 })}
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-2", ranges.length === 0 && "md:min-h-13")}>
                   <button
                     type="button"
                     aria-label={`Agregar horas al ${name.toLowerCase()}`}
