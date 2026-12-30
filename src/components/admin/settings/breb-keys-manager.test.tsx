@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { BREB_KEY_MESSAGES } from "@/lib/catalog/breb-keys";
@@ -34,7 +34,7 @@ describe("BrebKeysManager (Configuración › llaves Bre-B)", () => {
 
   it("adds a key, requiring the key itself", async () => {
     const { saveAction } = setup();
-    await click("Agregar llave");
+    await click("Agregar otra llave");
     await click("Guardar llave");
     expect(screen.getByText(BREB_KEY_MESSAGES.keyRequired)).toBeInTheDocument();
     expect(saveAction).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe("BrebKeysManager (Configuración › llaves Bre-B)", () => {
 
   it("shows the duplicate error of the server", async () => {
     setup({ saveAction: vi.fn<BrebKeysManagerProps["saveAction"]>().mockResolvedValue({ status: "duplicate" }) });
-    await click("Agregar llave");
+    await click("Agregar otra llave");
     fireEvent.change(screen.getByLabelText(/^Llave Bre-B/), { target: { value: "@otra" } });
     await click("Guardar llave");
     expect(screen.getByText(BREB_KEY_MESSAGES.duplicate)).toBeInTheDocument();
@@ -72,25 +72,60 @@ describe("BrebKeysManager (Configuración › llaves Bre-B)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(KEY_MISSING);
   });
 
-  it("deletes the selected keys after the designed confirmation", async () => {
+  it("keeps adding a key apart from the card of each key", async () => {
+    setup();
+    const list = screen.getByRole("list", { name: "Llaves Bre-B" });
+    expect(list).not.toContainElement(screen.getByRole("button", { name: "Agregar otra llave" }));
+    await click("Agregar otra llave");
+    expect(list).not.toContainElement(screen.getByRole("form", { name: "Nueva llave" }));
+    expect(screen.getByLabelText(/^Etiqueta/)).toHaveFocus();
+    await click("Cancelar");
+    expect(screen.getByRole("button", { name: "Agregar otra llave" })).toHaveFocus();
+  });
+
+  it("edits inside the card of that key, one form at a time", async () => {
+    setup();
+    await click("Agregar otra llave");
+    await click("Editar @otra");
+    expect(screen.getAllByRole("form")).toHaveLength(1);
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(within(first).queryByRole("form")).not.toBeInTheDocument();
+    expect(within(second).getByRole("form", { name: "Editar llave" })).toBeInTheDocument();
+    await click("Cancelar");
+    expect(screen.getByRole("button", { name: "Editar @otra" })).toHaveFocus();
+  });
+
+  it("offers the first key when there is none", () => {
+    setup({ keys: [] });
+    expect(screen.getByRole("button", { name: "Agregar llave" })).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("deletes one key after the designed confirmation, which names it", async () => {
     const { deleteAction } = setup();
-    expect(screen.getByRole("button", { name: "Eliminar llaves" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar @otra" }));
-    await click("Eliminar llaves");
+    await click("Eliminar @otra");
     const dialog = screen.getByRole("alertdialog", { name: "¿Eliminar 1 llave Bre-B?" });
-    expect(dialog).toHaveTextContent("Las llaves dejarán de mostrarse a las deportistas. Los pagos ya enviados no cambian.");
+    expect(dialog).toHaveTextContent("@otra");
+    expect(dialog).toHaveTextContent("La llave dejará de mostrarse a las deportistas. Los pagos ya enviados no cambian.");
     expect(dialog).toHaveTextContent(BREB_KEY_MESSAGES.lastKey);
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar llaves" })));
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar llave" })));
     expect(deleteAction).toHaveBeenCalledWith([KEYS[1].id]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Agregar otra llave" })).toHaveFocus());
+  });
+
+  it("gives the focus back when the deletion is cancelled", async () => {
+    const { deleteAction } = setup();
+    await click("Eliminar @otra");
+    await click("Cancelar");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Eliminar @otra" })).toHaveFocus());
+    expect(deleteAction).not.toHaveBeenCalled();
   });
 
   it("keeps the dialog open when the last active key would be removed", async () => {
     setup({ deleteAction: vi.fn<BrebKeysManagerProps["deleteAction"]>().mockResolvedValue({ status: "last_key" }) });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar @otra" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar @3232940600" }));
-    await click("Eliminar llaves");
-    const dialog = screen.getByRole("alertdialog", { name: "¿Eliminar 2 llaves Bre-B?" });
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar llaves" })));
+    await click("Eliminar @3232940600");
+    const dialog = screen.getByRole("alertdialog");
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar llave" })));
     expect(within(dialog).getByRole("alert")).toHaveTextContent(BREB_KEY_MESSAGES.lastKey);
   });
 });
