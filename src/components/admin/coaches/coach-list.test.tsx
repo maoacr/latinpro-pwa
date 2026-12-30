@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CoachListItem } from "@/lib/coaches/list";
 
-import { CoachList, coachMeta } from "./coach-list";
+import { CoachList, NO_HOURS, coachMeta } from "./coach-list";
 
 const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   id: "1",
@@ -11,6 +11,7 @@ const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   status: "active",
   disciplines: ["Gimnasia artística"],
   groupCount: 3,
+  hasHours: true,
   initials: "LP",
   photoUrl: null,
   ...override,
@@ -21,8 +22,8 @@ describe("CoachList ('Admin · … · entrenadores')", () => {
     render(<CoachList coaches={[coach(), coach({ id: "2", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, initials: "AM" })]} />);
     const rows = within(screen.getByRole("region", { name: "Lista de entrenadores" })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "LPLaura PérezGimnasia artística · 3 grupos · ActivoEditar",
-      "AMAna Moreno0 grupos · InactivoEditar",
+      "LPLaura PérezGimnasia artística · 3 grupos · ActivoHorarioEditar",
+      "AMAna Moreno0 grupos · InactivoHorarioEditar",
     ]);
     expect(screen.getByRole("link", { name: "Nuevo entrenador" })).toHaveAttribute(
       "href",
@@ -37,6 +38,13 @@ describe("CoachList ('Admin · … · entrenadores')", () => {
       "href",
       "/admin/entrenadores/1",
     );
+  });
+
+  it("links her hours, and says when athletes cannot book with her yet", () => {
+    render(<CoachList coaches={[coach()]} />);
+    expect(screen.getByRole("link", { name: "Horario de Laura Pérez" })).toHaveAttribute("href", "/admin/entrenadores/1/horario");
+    expect(coachMeta(coach({ hasHours: false }))).toContain(NO_HOURS);
+    expect(coachMeta(coach({ hasHours: false, status: "inactive" }))).not.toContain(NO_HOURS);
   });
 
   it("writes one group in singular", () => {

@@ -71,7 +71,7 @@ describe("listAthleteGroups", () => {
 
 describe("saveGroup", () => {
   it("creates the group and its slots with one call", async () => {
-    const { client, rpc } = fakeClient({ count: 1 }, { data: ID });
+    const { client, rpc } = fakeClient({ count: 1 }, { data: { status: "saved", id: ID } });
     expect(await saveGroup(client, { id: null, input })).toEqual({ status: "saved" });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("save_group", {
       p_name: "Nivel 2 tarde",
@@ -81,7 +81,25 @@ describe("saveGroup", () => {
       p_slots: [{ weekday: 1, starts_at: "16:00", ends_at: "17:30" }],
       p_level: 2,
       p_group_id: undefined,
+      p_confirmed: undefined,
     });
+  });
+
+  it("names the weekdays whose hours do not fit in the ones of the academy", async () => {
+    const { client } = fakeClient({ count: 1 }, { data: { status: "outside_hours", weekdays: [1] } });
+    expect(await saveGroup(client, { id: null, input })).toEqual({ status: "outside-hours", weekdays: [1] });
+  });
+
+  it("asks before it takes the hour of booked classes, and sends the ones the admin saw", async () => {
+    const asked = fakeClient({ count: 1 }, { data: { status: "confirm", classes: [] } });
+    expect(await saveGroup(asked.client, { id: ID, input })).toEqual({
+      status: "confirm",
+      affected: { classes: [], groupClasses: [], groups: [] },
+    });
+
+    const confirmed = fakeClient({ count: 1 }, { data: { status: "saved", id: ID } });
+    await saveGroup(confirmed.client, { id: ID, input, confirmation: { classIds: ["c"], makeup: null } });
+    expect(confirmed.rpc).toHaveBeenCalledWith("save_group", expect.objectContaining({ p_confirmed: ["c"] }));
   });
 
   it("refuses a caller who is not an active admin", async () => {

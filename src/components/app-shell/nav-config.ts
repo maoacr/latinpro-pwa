@@ -1,5 +1,7 @@
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
+import { ACADEMY_HOURS_PATH } from "@/lib/hours/paths";
+import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
 import { ROLE_HOME } from "@/lib/auth/roles";
 
 import type { IconName } from "./icons";
@@ -32,7 +34,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Horarios", icon: "calendar", href: "/admin/horarios" },
     { label: "Entrenadores", icon: "user", href: "/admin/entrenadores" },
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
-    { label: "Personalizados", icon: "list" },
+    { label: "Personalizados", icon: "list", href: ADMIN_PERSONALIZED.list },
     { label: "Documentos", icon: "file" },
     { label: "Asistencia", icon: "check", href: ADMIN_ATTENDANCE_PATH },
     { label: "Configuración", icon: "gear", href: "/admin/configuracion" },
@@ -110,23 +112,40 @@ const MONTH_NAME = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "
 
 const ADMIN_PAYMENT = /^\/admin\/pagos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** Screens of the personalized classes: the list, "agendar", one class and "mover". */
+const PERSONALIZED = new RegExp(
+  `^(?:${ADMIN_PERSONALIZED.list}|${ATHLETE_PERSONALIZED.list}|${COACH_PERSONALIZED})(/[^/]+)?(/mover)?$`,
+);
+
+function personalizedTitle(pathname: string): string | null {
+  const match = PERSONALIZED.exec(pathname);
+  if (!match) return null;
+  if (match[2]) return "Mover clase";
+  if (match[1] === "/agendar") return "Agendar clase";
+  return match[1] ? "Clase personalizada" : "Clases personalizadas";
+}
+
+const COACH_HOURS = /^\/admin\/entrenadores\/[^/]+\/horario$/;
+
 const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
 
 /**
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
  * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
- * admin's "Grupos y horarios" behind the "Horarios" item and the coach's "Hoy" behind
- * "Inicio".
+ * admin's "Grupos y horarios" behind the "Horarios" item, the hours of the academy and of a
+ * coach, the personalized classes and the coach's "Hoy" behind "Inicio".
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
+  if (pathname === ACADEMY_HOURS_PATH) return "Horario de la academia";
+  if (COACH_HOURS.test(pathname)) return "Horario del entrenador";
   if (pathname === ROLE_HOME.coach) return "Hoy";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";
   const match = PAYMENT_MONTH.exec(pathname);
-  if (!match) return null;
+  if (!match) return personalizedTitle(pathname);
   if (match[3] === "/bre-b") return "Pagar con Bre-B";
   if (match[3] === "/comprobante") return "Subir comprobante";
   return `Pago de ${MONTH_NAME.format(new Date(`${match[1]}-${match[2]}-01T00:00:00Z`))}`;

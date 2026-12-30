@@ -20,6 +20,7 @@ import {
   secondaryButton,
   sectionCard,
 } from "@/components/admin/athletes/styles";
+import { AffectedDialog } from "@/components/admin/hours/confirmed-change";
 import type { CoachOption, Group } from "@/lib/groups/groups";
 import {
   GROUPS_PATH,
@@ -33,6 +34,7 @@ import {
   parseGroupForm,
   slotErrorKey,
 } from "@/lib/groups/schema";
+import type { Affected, Confirmation } from "@/lib/hours/hours";
 import {
   type DisciplineOption,
   LEVELS,
@@ -114,6 +116,7 @@ export function GroupForm({
   const [submits, setSubmits] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [affected, setAffected] = useState<Affected | null>(null);
 
   const router = useRouter();
   const baseId = useId();
@@ -149,8 +152,12 @@ export function GroupForm({
     setSubmits((count) => count + 1);
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void save(null);
+  }
+
+  async function save(confirmation: Confirmation | null) {
     if (pending) return;
     setServerError(null);
 
@@ -164,12 +171,14 @@ export function GroupForm({
     setPending(true);
     let result: SaveGroupActionResult;
     try {
-      result = await action(values);
+      result = await action(values, confirmation);
     } catch {
       result = { status: "error" };
     }
     setPending(false);
 
+    if (result.status === "confirm") return setAffected(result.affected);
+    setAffected(null);
     if (result.status === "invalid") return showErrors(result.fieldErrors);
     if (result.status === "error") return setServerError(result.message ?? SERVER_ERROR);
 
@@ -253,6 +262,14 @@ export function GroupForm({
           Cancelar
         </Link>
       </FormActions>
+      {affected ? (
+        <AffectedDialog
+          affected={affected}
+          pending={pending}
+          onConfirm={() => void save({ classIds: affected.classes.map(({ id }) => id), makeup: null })}
+          onClose={() => setAffected(null)}
+        />
+      ) : null}
     </form>
   );
 }

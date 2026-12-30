@@ -1,10 +1,13 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 import { callerIsActiveAdmin } from "@/lib/accounts/provision-account";
 import { disciplinesAreActive } from "@/lib/athletes/create-athlete";
 import { UUID } from "@/lib/athletes/schema";
+import { toChangeResult } from "@/lib/hours/data";
+import type { Affected, Confirmation } from "@/lib/hours/hours";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Modality, TrainingLabelSource } from "@/lib/training/scope";
 
@@ -162,14 +165,19 @@ async function coachIsActive(client: Client, id: string): Promise<boolean> {
   return (count ?? 0) > 0;
 }
 
-export type SaveGroupResult = {
-  status: "saved" | "discipline-inactive" | "coach-inactive" | "not-found" | "forbidden" | "error";
-};
+export type SaveGroupResult =
+  | { status: "saved" | "discipline-inactive" | "coach-inactive" | "not-found" | "forbidden" | "error" }
+  /** Weekdays whose hours do not fit in the ones of the academy (ADR-0010). */
+  | { status: "outside-hours"; weekdays: number[] }
+  /** Booked personalized classes it would take the hour from (ADR-0038). */
+  | { status: "confirm"; affected: Affected };
+
+const outsideHoursSchema = z.object({ status: z.literal("outside_hours"), weekdays: z.array(z.number()) });
 
 /** Creates a group, or updates `id` when given, with its weekly slots. */
 export async function saveGroup(
   client: Client,
-  { id, input }: { id: string | null; input: GroupInput },
+  { id, input, confirmation = null }: { id: string | null; input: GroupInput; confirmation?: Confirmation | null },
 ): Promise<SaveGroupResult> {
   if (id !== null && !UUID.test(id)) return { status: "not-found" };
   try {
@@ -182,7 +190,7 @@ export async function saveGroup(
     if (!disciplineActive) return { status: "discipline-inactive" };
     if (!coachActive) return { status: "coach-inactive" };
 
-    const { error } = await client.rpc("save_group", {
+    const { data, error } = await client.rpc("save_group", {
       p_name: input.name,
       p_discipline_id: input.disciplineId,
       p_modality: input.modality,
@@ -194,8 +202,14 @@ export async function saveGroup(
       })),
       p_level: input.level ?? undefined,
       p_group_id: id ?? undefined,
+      p_confirmed: confirmation?.classIds,
     });
-    if (!error) return { status: "saved" };
+    if (!error) {
+      const outside = outsideHoursSchema.safeParse(data);
+      if (outside.success) return { status: "outside-hours", weekdays: outside.data.weekdays };
+      const result = toChangeResult("save_group", { data, error });
+      return result.status === "error" ? { status: "error" } : result;
+    }
     if (error.code === "P0002") return { status: "not-found" };
     if (error.code === "42501") return { status: "forbidden" };
     console.error(`saveGroup: save_group [${error.code}]: ${error.message}`);

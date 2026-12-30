@@ -43,10 +43,10 @@ export const RETIRED = "La deportista quedó Retirada";
 export const REACTIVATED = "La deportista quedó Activa";
 
 export const RETIRE_TEXT =
-  "Su acceso se desactiva y sale de los grupos. Los pagos y el historial se conservan.";
+  "Su acceso se desactiva, sale de los grupos y se cancelan sus próximas clases personalizadas. Los pagos y el historial se conservan.";
 export const RETIRE_DOCUMENTS = "Sus documentos se eliminan de inmediato y no se pueden recuperar.";
 export const INACTIVATE_TEXT =
-  "Su acceso se desactiva hasta que la reactives. Los pagos y el historial se conservan.";
+  "Su acceso se desactiva hasta que la reactives y se cancelan sus próximas clases personalizadas. Los pagos y el historial se conservan.";
 export const REACTIVATE_TEXT_INACTIVE = "Se restablece el acceso. Sus pagos y documentos siguen igual.";
 export const REACTIVATE_TEXT_RETIRED = "Se restablece el acceso. Sus pagos siguen igual.";
 
