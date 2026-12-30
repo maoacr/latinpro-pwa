@@ -5,6 +5,7 @@ import {
   bogotaToday,
   isOwnReceiptPath,
   periodFromSegment,
+  chargeDetailLabel,
   dueDateLabel,
   fitWithin,
   historyRows,
@@ -40,6 +41,14 @@ describe("Vencido (L60): label only, pending past the due day of its month in Bo
 
   it("follows the configured due day", () => {
     expect(isOverdue({ status: "pending", period: "2031-01-01" }, jan6, 10)).toBe(false);
+  });
+
+  it("follows the own due date of a first-month charge, even past the end of its month (L64)", () => {
+    const firstMonth = { status: "pending", period: "2031-01-01", classesIncluded: 5, dueOn: "2031-02-03" } as const;
+    expect(isOverdue(firstMonth, jan6, 5)).toBe(false);
+    expect(isOverdue(firstMonth, new Date("2031-02-04T04:59:00Z"), 5)).toBe(false);
+    expect(isOverdue(firstMonth, new Date("2031-02-04T05:00:00Z"), 5)).toBe(true);
+    expect(isOverdue({ ...firstMonth, status: "to_confirm" }, new Date("2031-02-04T05:00:00Z"), 5)).toBe(false);
   });
 
   it("labels the badge with Vencido or the status label", () => {
@@ -146,5 +155,17 @@ describe("discarding an unlinked receipt (only her own folder)", () => {
     expect(isOwnReceiptPath("u1", "u1/sub/x.pdf")).toBe(false);
     expect(isOwnReceiptPath("u1", "u1/")).toBe(false);
     expect(isOwnReceiptPath("u1", "u1x/a.pdf")).toBe(false);
+  });
+});
+
+describe("line under a charge", () => {
+  it("is the due day, with the classes included in a first-month charge", () => {
+    expect(chargeDetailLabel({ period: "2031-01-01", classesIncluded: null }, 5)).toBe("Vence el 5 de enero");
+    expect(chargeDetailLabel({ period: "2031-01-01", classesIncluded: 5, dueOn: "2031-01-21" }, 5)).toBe(
+      "5 clases de enero · Vence el 21 de enero",
+    );
+    expect(chargeDetailLabel({ period: "2031-01-01", classesIncluded: 1, dueOn: "2031-02-03" }, 5)).toBe(
+      "1 clase de enero · Vence el 3 de febrero",
+    );
   });
 });

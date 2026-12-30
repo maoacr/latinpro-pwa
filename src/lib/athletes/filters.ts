@@ -1,4 +1,4 @@
-import { LEVELS, MODALITIES, type Modality } from "./schema";
+import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 
 /*
  * Filters of the admin athlete list (S7, "Admin · … · deportistas"): search by name or
@@ -18,10 +18,10 @@ export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): strin
   return tab === "datos" ? base : `${base}?tab=${tab}`;
 }
 
-/** Profile sub-screens: change level, pass to Inactiva, retire, reactivate. */
+/** Profile sub-screens: change level, set the group, pass to Inactiva, retire, reactivate. */
 export function athleteActionPath(
   id: string,
-  action: "nivel" | "inactivar" | "retirar" | "reactivar",
+  action: "nivel" | "grupo" | "inactivar" | "retirar" | "reactivar",
   enrollmentId?: string,
 ): string {
   const base = `${ATHLETES_PATH}/${id}/${action}`;
@@ -55,12 +55,11 @@ function first(value: string | string[] | undefined): string {
 export function parseAthleteFilters(params: SearchParams): AthleteFilters {
   const status = first(params.estado);
   const modality = first(params.modalidad);
-  const level = Number(first(params.nivel));
   return {
     q: first(params.q).trim().slice(0, MAX_QUERY),
     status: (STATUSES as readonly string[]).includes(status) ? (status as AthleteStatus) : "active",
     modality: (MODALITIES as readonly string[]).includes(modality) ? (modality as Modality) : null,
-    level: (LEVELS as readonly number[]).includes(level) ? level : null,
+    level: parseLevel(first(params.nivel)),
   };
 }
 

@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 import { formatPriceCop } from "@/lib/catalog/packages-schema";
+import type { FirstMonthCharge } from "@/lib/payments/first-month";
 import { type PersonalizedTier, computeCharge } from "@/lib/payments/pricing";
+import type { TrainingLabelSource } from "@/lib/training/scope";
 
 /*
  * Athlete plan choice (S2; ADR-0009, ADR-0013, ADR-0036, ADR-0037 L57/L58), shared by
@@ -11,15 +13,13 @@ import { type PersonalizedTier, computeCharge } from "@/lib/payments/pricing";
  * by public.choose_plan(); its mirror is planChoiceTiming in @/lib/payments/month.
  */
 
-export type Modality = "competitive" | "recreational";
-
 /** A package the athlete may choose: RLS returns only active ones of her enrollments. */
-export type PlanOption = {
+export type PlanOption = TrainingLabelSource & {
   id: string;
   name: string;
-  modality: Modality;
-  level: number | null;
   priceCop: number;
+  /** Charged now for the month she joined (ADR-0037 L59, L64), besides the plan. */
+  firstMonth?: FirstMonthCharge | null;
 };
 
 export type PlanChoiceValues = { packageId: string; personalized: boolean; quantity: number };
@@ -110,10 +110,6 @@ export function formatCop(value: number): string {
 
 /** Placeholder of the designs while there is no amount. */
 export const NO_AMOUNT = "$ — COP";
-
-export function levelLabel(modality: Modality, level: number | null): string {
-  return modality === "recreational" || level === null ? "Recreativo" : `Nivel ${level}`;
-}
 
 const MONTH_NAME = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
 

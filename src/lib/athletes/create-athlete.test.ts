@@ -85,6 +85,7 @@ function input(overrides: Partial<AthleteFormValues> = {}): AthleteFormValues {
     disciplineId: DISCIPLINE,
     modality: "competitive",
     level: "2",
+    groupId: "",
     ...overrides,
   };
 }
@@ -98,6 +99,8 @@ let state: {
   activeDisciplines: string[];
   profileInsert: Answer[];
   enrollmentInsert: Answer;
+  group: { discipline_id: string; modality: string; level: number | null } | null;
+  setGroup: { error: { code?: string; message: string } | null };
   auditInsert: Answer;
   createUser: Array<{ data: { user: { id: string } | null }; error: { code?: string; message: string } | null }>;
   deleteUser: { error: { message: string } | null };
@@ -107,6 +110,7 @@ let auth: {
   deleteUser: ReturnType<typeof vi.fn>;
 };
 let clients: AthleteClients;
+let rpc: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   ops = [];
@@ -118,6 +122,8 @@ beforeEach(() => {
     activeDisciplines: [DISCIPLINE],
     profileInsert: [{}],
     enrollmentInsert: {},
+    group: { discipline_id: DISCIPLINE, modality: "competitive", level: 2 },
+    setGroup: { error: null },
     auditInsert: {},
     createUser: [{ data: { user: { id: NEW_ID } }, error: null }],
     deleteUser: { error: null },
@@ -126,7 +132,9 @@ beforeEach(() => {
     createUser: vi.fn(async () => state.createUser.shift() ?? { data: { user: { id: NEW_ID } }, error: null }),
     deleteUser: vi.fn(async () => state.deleteUser),
   };
+  rpc = vi.fn(async () => state.setGroup);
   const session = {
+    rpc,
     auth: { getUser: vi.fn(async () => ({ data: { user: state.user }, error: null })) },
     ...fakeClient(
       { profiles: () => ({ data: state.caller }) },
@@ -148,6 +156,7 @@ beforeEach(() => {
           return { count: state.duplicateDoc ? 1 : 0 };
         },
         enrollments: () => state.enrollmentInsert,
+        groups: () => ({ data: state.group }),
         audit_log: () => state.auditInsert,
       },
       ops,
@@ -166,6 +175,39 @@ afterEach(() => {
 });
 
 const inserts = (table: string) => ops.filter((op) => op.table === table && op.action === "insert");
+
+describe("createAthlete with a group (ADR-0037 L59)", () => {
+  const GROUP = "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
+
+  it("puts the new athlete in the group with the admin's session and audits it", async () => {
+    expect((await createAthlete(input({ groupId: GROUP }), clients)).status).toBe("created");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("set_athlete_group", { p_athlete_id: NEW_ID, p_group_id: GROUP });
+    expect(inserts("audit_log")[0].rows).toMatchObject({ details: { group_id: GROUP } });
+  });
+
+  it("does not ask for a group", async () => {
+    expect((await createAthlete(input(), clients)).status).toBe("created");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["of another level", { discipline_id: DISCIPLINE, modality: "competitive", level: 3 }],
+    ["that does not exist", null],
+  ])("refuses a group %s before creating anything", async (_, group) => {
+    state.group = group;
+    expect(await createAthlete(input({ groupId: GROUP }), clients)).toEqual({
+      status: "invalid",
+      fieldErrors: { groupId: ATHLETE_MESSAGES.groupMismatch },
+    });
+    expect(auth.createUser).not.toHaveBeenCalled();
+  });
+
+  it("creates nothing when the group cannot be set", async () => {
+    state.setGroup = { error: { code: "23514", message: "no match" } };
+    expect(await createAthlete(input({ groupId: GROUP }), clients)).toEqual({ status: "error" });
+    expect(auth.deleteUser).toHaveBeenCalledExactlyOnceWith(NEW_ID);
+  });
+});
 
 describe("createAthlete (S7)", () => {
   it("creates the auth user, profile, enrollment and audit row and returns the username", async () => {

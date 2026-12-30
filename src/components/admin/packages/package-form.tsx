@@ -20,18 +20,23 @@ import {
   sectionCard,
 } from "@/components/admin/athletes/styles";
 import { Switch } from "@/components/ui/switch";
-import type { DisciplineOption } from "@/lib/athletes/list";
 import type { PackageDetail } from "@/lib/catalog/packages";
 import {
-  LEVELS,
-  MODALITIES,
-  MODALITY_LABEL,
   PACKAGES_PATH,
   PACKAGE_MESSAGES,
   type PackageFormValues,
   packageFieldErrors,
   parsePackageForm,
 } from "@/lib/catalog/packages-schema";
+import {
+  type DisciplineOption,
+  LEVELS,
+  MODALITIES,
+  MODALITY_LABEL,
+  asksModality,
+  changeScope,
+  levelName,
+} from "@/lib/training/scope";
 
 /*
  * "Admin · movil|tablet|escritorio · paquete editar" (S12), used for both creating and
@@ -39,7 +44,8 @@ import {
  *
  * The designed "Modalidad" select holds the discipline; ADR-0009 needs all three, so
  * the form asks for Disciplina, Modalidad and Nivel. The level select only exists for
- * competitive packages, because a recreational one has no level to pick.
+ * competitive packages, because a recreational one has no level to pick, and Porras has
+ * neither (L65).
  *
  * Validation runs here with the same schema as the server, so the admin sees her
  * mistakes without a round trip; the server stays the source of truth.
@@ -84,7 +90,7 @@ function initialValues(pkg: PackageDetail | null): PackageFormValues {
     name: pkg?.name ?? "",
     disciplineId: pkg?.disciplineId ?? "",
     modality: pkg?.modality ?? "",
-    level: pkg?.level ? String(pkg.level) : "",
+    level: String(pkg?.level ?? ""),
     classesPerMonth: pkg ? String(pkg.classesPerMonth) : "",
     priceCop: pkg ? String(pkg.priceCop) : "",
     active: pkg?.active ?? true,
@@ -114,11 +120,10 @@ export function PackageForm({
 
   function update<K extends Field>(field: K, value: PackageFormValues[K]) {
     setValues((current) => {
-      const next = { ...current, [field]: value };
-      // The level belongs to the modality: keeping a stale one would submit a level
-      // the admin can no longer see.
-      if (field === "modality" && value !== "competitive") next.level = "";
-      return next;
+      if (field === "disciplineId" || field === "modality") {
+        return changeScope(current, field, String(value), disciplines);
+      }
+      return { ...current, [field]: value };
     });
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -216,6 +221,7 @@ export function PackageForm({
         </SelectControl>
       </Field>
 
+      {asksModality(disciplines, values.disciplineId) ? (
       <Field id={idOf("modality")} label={FIELD_LABEL.modality} required error={errors.modality}>
         <SelectControl
           id={idOf("modality")}
@@ -233,6 +239,7 @@ export function PackageForm({
           ))}
         </SelectControl>
       </Field>
+      ) : null}
 
       {competitive ? (
         <Field id={idOf("level")} label={FIELD_LABEL.level} required error={errors.level}>
@@ -247,7 +254,7 @@ export function PackageForm({
             <option value="">Elige el nivel</option>
             {LEVELS.map((level) => (
               <option key={level} value={level}>
-                Nivel {level}
+                {levelName(level)}
               </option>
             ))}
           </SelectControl>

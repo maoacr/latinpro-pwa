@@ -21,6 +21,7 @@ function values(overrides: Partial<AthleteFormValues> = {}): AthleteFormValues {
     disciplineId: "",
     modality: "",
     level: "",
+    groupId: "",
     ...overrides,
   };
 }
@@ -46,7 +47,21 @@ describe("athlete create schema (S7; ADR-0006, ADR-0036)", () => {
       docNumber: "1023456789",
       isAdult: false,
       enrollments: [],
+      groupId: null,
     });
+  });
+
+  it("keeps the group only with a discipline, and refuses one that is not an id", () => {
+    const group = "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
+    const enrolled = { disciplineId: DISCIPLINE, modality: "recreational" };
+    const groupOf = (input: AthleteFormValues) => {
+      const result = parseAthleteForm(input);
+      return result.success ? result.data.groupId : undefined;
+    };
+    expect(groupOf(values({ ...enrolled, groupId: group }))).toBe(group);
+    expect(groupOf(values(enrolled))).toBeNull();
+    expect(groupOf(values({ groupId: group }))).toBeNull();
+    expect(errorsOf(values({ ...enrolled, groupId: "g2" }))).toEqual({ groupId: ATHLETE_MESSAGES.groupMismatch });
   });
 
   it("trims every text and keeps the optional second name and surname", () => {
@@ -129,12 +144,16 @@ describe("athlete create schema (S7; ADR-0006, ADR-0036)", () => {
     });
   });
 
-  it("accepts levels 1 to 5 only", () => {
-    for (const level of ["0", "6", "2.5"]) {
+  it("accepts Prenivel and levels 1 to 5 only (L65)", () => {
+    for (const level of ["-1", "6", "2.5"]) {
       expect(
         errorsOf(values({ disciplineId: DISCIPLINE, modality: "competitive", level })),
       ).toEqual({ level: ATHLETE_MESSAGES.levelRequired });
     }
+    expect(
+      parseAthleteForm(values({ disciplineId: DISCIPLINE, modality: "competitive", level: "0" })).data
+        ?.enrollments[0]?.level,
+    ).toBe(0);
     expect(
       parseAthleteForm(values({ disciplineId: DISCIPLINE, modality: "competitive", level: "5" }))
         .success,

@@ -1,12 +1,12 @@
 import { z } from "zod";
 
+import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
+
 import type { AthleteStatus } from "./filters";
 import { formatEffectiveDate, isIsoDate } from "./level-history";
 import {
   ATHLETE_MESSAGES,
   type DocType,
-  MODALITIES,
-  type Modality,
   UUID,
   optionalName,
   requiredName,
@@ -19,10 +19,11 @@ import { type StatusReasonKind, isStatusReasonKind } from "./status-reasons";
  *
  * - Details: names and "Es adulta" only. Username and document stay read-only
  *   (ADR-0006, ADR-0035), so they are not part of the schema.
- * - Enrollment: discipline + modality + level (1-5 for competitive, none for
- *   recreational, ADR-0009).
+ * - Enrollment: discipline + modality + level (Prenivel or 1-5 for competitive, none for
+ *   recreational, ADR-0009, L65).
  * - Level change: modality + level and the "Aplica desde" date, past or future
  *   (S10, ADR-0036), never earlier than the athlete's registration date (S11).
+ * - Group: one of the enrollment's discipline, modality and level (ADR-0037 L59).
  * - Status: "Inactiva" and "Retirada" pick a reason from the list; "Otro" needs its
  *   free text (S10, ADR-0036); "Retirar" also needs the typed confirmation
  *   (destructive, ADR-0014/ADR-0033).
@@ -68,6 +69,7 @@ export type DetailsFormValues = {
 export type EnrollmentFormValues = { disciplineId: string; modality: string; level: string };
 export type EnrollmentChangeValues = { modality: string; level: string; effectiveFrom: string };
 export type InactivateFormValues = { reasonKind: string; reasonText: string };
+export type GroupFormValues = { groupId: string };
 export type RetireFormValues = { reasonKind: string; reasonText: string; confirmation: string };
 
 export type ProfileFieldErrors = Partial<Record<string, string>>;
@@ -90,13 +92,13 @@ const modalityAndLevel = z
       ctx.addIssue({ code: "custom", path: ["modality"], message: ATHLETE_MESSAGES.modalityRequired });
       return;
     }
-    if (value.modality === "competitive" && !/^[1-5]$/.test(value.level)) {
+    if (value.modality === "competitive" && parseLevel(value.level) === null) {
       ctx.addIssue({ code: "custom", path: ["level"], message: ATHLETE_MESSAGES.levelRequired });
     }
   })
   .transform((value) => ({
     modality: value.modality as Modality,
-    level: value.modality === "competitive" ? Number(value.level) : null,
+    level: value.modality === "competitive" ? parseLevel(value.level) : null,
   }));
 
 const enrollmentSchema = z
@@ -136,6 +138,10 @@ const enrollmentChangeSchema = z
     }
   })
   .transform((value) => ({ ...modalityAndLevel.parse(value), effectiveFrom: value.effectiveFrom }));
+
+const groupSchema = z.object({
+  groupId: z.string({ error: ATHLETE_MESSAGES.groupRequired }).regex(UUID, { error: ATHLETE_MESSAGES.groupRequired }),
+});
 
 const text = z.string().optional().default("");
 
@@ -214,6 +220,10 @@ export function parseEnrollmentChange(values: unknown, registeredOn?: string) {
       }
     })
     .safeParse(values);
+}
+
+export function parseGroupForm(values: unknown) {
+  return groupSchema.safeParse(values);
 }
 
 export function parseInactivateForm(values: unknown) {

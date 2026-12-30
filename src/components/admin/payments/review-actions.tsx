@@ -1,13 +1,11 @@
 "use client";
 
 import { cn } from "cn";
-import { useRouter } from "next/navigation";
 import { AlertDialog } from "radix-ui";
 import { useId, useState } from "react";
-import { toast } from "sonner";
 
-import { shellDangerText, shellFocus, shellGlass, shellSoftText } from "@/components/app-shell/shell-styles";
-import { fieldControl, fieldError, fieldLabel, linkButton, primaryButton, secondaryButton } from "@/components/onboarding/styles";
+import { shellDangerText, shellFocus } from "@/components/app-shell/shell-styles";
+import { fieldControl, fieldLabel, linkButton, primaryButton, secondaryButton } from "@/components/onboarding/styles";
 import { reasonBox } from "@/components/payments/styles";
 import {
   ADMIN_TEXT_MAX,
@@ -19,6 +17,8 @@ import {
 } from "@/lib/payments/admin";
 import type { AdminPaymentResult } from "@/lib/payments/admin-data";
 import type { PaymentStatus } from "@/lib/payments/status";
+
+import { ErrorText, Sheet, SheetButtons, sheetText, useSheetSubmit } from "./action-sheet";
 
 /*
  * Actions of "Admin · movil|tablet|escritorio · pagos comprobante" (S4; ADR-0012,
@@ -58,91 +58,10 @@ function errorFor(result: AdminPaymentResult): string {
   return PAYMENT_ACTION_ERROR;
 }
 
-const sheet = cn(
-  "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[1.75rem] bg-card/90 p-7 text-foreground md:w-120",
-  shellGlass,
-);
-const sheetTitle = "m-0 text-xl leading-[1.25] font-bold";
-const sheetText = cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText);
-
 type Kind = keyof typeof SUCCESS;
 
-function useSubmit(kind: Kind, returnHref: string, onSaved: () => void) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function submit(call: () => Promise<AdminPaymentResult>) {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    let result: AdminPaymentResult;
-    try {
-      result = await call();
-    } catch {
-      result = { status: "error" };
-    }
-    setPending(false);
-    if (result.status === "saved") {
-      // Close and clear: in the athlete profile the same button stays for the next open month.
-      onSaved();
-      toast.success(SUCCESS[kind]);
-      router.push(returnHref);
-      router.refresh();
-      return;
-    }
-    setError(errorFor(result));
-  }
-  return { pending, error, setError, submit };
-}
-
-function Sheet({
-  trigger,
-  title,
-  open,
-  onOpenChange,
-  children,
-}: {
-  trigger: React.ReactNode;
-  title: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
-      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
-        <AlertDialog.Content className={sheet}>
-          <AlertDialog.Title className={sheetTitle}>{title}</AlertDialog.Title>
-          {children}
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
-  );
-}
-
-function SheetButtons({ label, pending, onSubmit }: { label: string; pending: boolean; onSubmit: () => void }) {
-  return (
-    <div className="mt-2 flex flex-col gap-3">
-      <button type="button" className={primaryButton} disabled={pending} aria-busy={pending || undefined} onClick={onSubmit}>
-        {label}
-      </button>
-      <AlertDialog.Cancel className={secondaryButton} disabled={pending}>
-        Cancelar
-      </AlertDialog.Cancel>
-    </div>
-  );
-}
-
-function ErrorText({ id, text }: { id?: string; text: string | null }) {
-  if (!text) return null;
-  return (
-    <p id={id} role="alert" className={fieldError}>
-      {text}
-    </p>
-  );
-}
+const useSubmit = (kind: Kind, returnHref: string, onSaved: () => void) =>
+  useSheetSubmit({ success: SUCCESS[kind], errorFor, returnHref, onSaved });
 
 function ConfirmPayment(props: ReviewActionsProps) {
   const [open, setOpen] = useState(false);

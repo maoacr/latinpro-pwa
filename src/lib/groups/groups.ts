@@ -1,0 +1,213 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { callerIsActiveAdmin } from "@/lib/accounts/provision-account";
+import { disciplinesAreActive } from "@/lib/athletes/create-athlete";
+import { UUID } from "@/lib/athletes/schema";
+import type { Database } from "@/lib/supabase/database.types";
+import type { Modality, TrainingLabelSource } from "@/lib/training/scope";
+
+import type { DeleteGroupResult, GroupInput } from "./schema";
+import { type Slot, type Weekday, compareSlots } from "./week";
+
+/*
+ * Groups and their weekly slots (G2; ADR-0010, ADR-0036), read and written with the
+ * signed-in admin's client: RLS lets an active admin read and write them and the audit
+ * triggers record the changes. The RPC `save_group` writes a group and its slots in one
+ * transaction.
+ */
+
+type Client = SupabaseClient<Database>;
+
+export type Group = TrainingLabelSource & {
+  id: string;
+  name: string;
+  disciplineId: string;
+  coachId: string;
+  coachName: string;
+  /** In chronological order. */
+  slots: Slot[];
+};
+
+export type CoachOption = { id: string; name: string };
+
+const COLUMNS =
+  "id, name, discipline_id, modality, level, coach_id, disciplines(name, has_levels), profiles(first_name, first_surname), schedules(weekday, starts_at, ends_at)";
+
+type Row = {
+  id: string;
+  name: string;
+  discipline_id: string;
+  modality: Modality;
+  level: number | null;
+  coach_id: string;
+  disciplines: { name: string; has_levels: boolean } | null;
+  profiles: { first_name: string; first_surname: string } | null;
+  schedules: Array<{ weekday: number; starts_at: string; ends_at: string }>;
+};
+
+const fullName = (profile: { first_name: string; first_surname: string }) =>
+  `${profile.first_name} ${profile.first_surname}`;
+
+function toGroup(row: Row): Group {
+  return {
+    id: row.id,
+    name: row.name,
+    disciplineId: row.discipline_id,
+    discipline: row.disciplines?.name ?? "",
+    hasLevels: row.disciplines?.has_levels ?? true,
+    modality: row.modality,
+    level: row.level,
+    coachId: row.coach_id,
+    coachName: row.profiles ? fullName(row.profiles) : "",
+    slots: row.schedules
+      .map((slot) => ({
+        weekday: slot.weekday as Weekday,
+        startsAt: slot.starts_at.slice(0, 5),
+        endsAt: slot.ends_at.slice(0, 5),
+      }))
+      .sort(compareSlots),
+  };
+}
+
+export async function listGroups(client: Client): Promise<Group[]> {
+  const { data, error } = await client.from("groups").select(COLUMNS).order("name", { ascending: true });
+  if (error) throw new Error(`groups: ${error.message}`);
+  return (data ?? []).map(toGroup);
+}
+
+/** A group with how many active athletes it has today. */
+export type ScheduleGroup = Group & { athletes: number };
+
+/**
+ * The groups of the schedule. RLS gives the admin every group and a coach only her own;
+ * `coachId` asks for one coach's groups explicitly.
+ */
+export async function listSchedule(client: Client, { coachId }: { coachId?: string } = {}): Promise<ScheduleGroup[]> {
+  let query = client
+    .from("groups")
+    .select(
+      `${COLUMNS}, members:athlete_group_memberships(count, profiles!athlete_group_memberships_athlete_id_fkey!inner())`,
+    )
+    .is("members.to_date", null)
+    .eq("members.profiles.status", "active")
+    .order("name", { ascending: true });
+  if (coachId) query = query.eq("coach_id", coachId);
+  const { data, error } = await query;
+  if (error) throw new Error(`groups: ${error.message}`);
+  return (data ?? []).map((row) => ({ ...toGroup(row), athletes: row.members[0]?.count ?? 0 }));
+}
+
+export async function getGroup(client: Client, id: string): Promise<Group | null> {
+  // An id that is not a uuid is a wrong address, not a database error: the screen shows
+  // the designed 404.
+  if (!UUID.test(id)) return null;
+  const { data, error } = await client.from("groups").select(COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new Error(`groups: ${error.message}`);
+  return data ? toGroup(data) : null;
+}
+
+/** Coaches a group can be assigned to: only active ones (trigger groups_check_coach). */
+export async function listActiveCoaches(client: Client): Promise<CoachOption[]> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("id, first_name, first_surname")
+    .eq("role", "coach")
+    .eq("status", "active")
+    .order("first_name", { ascending: true })
+    .order("first_surname", { ascending: true });
+  if (error) throw new Error(`profiles: ${error.message}`);
+  return (data ?? []).map((row) => ({ id: row.id, name: fullName(row) }));
+}
+
+/** Groups an athlete is in today, one per discipline and modality (ADR-0037 L59). */
+export async function listAthleteGroups(client: Client, athleteId: string): Promise<Group[]> {
+  const { data, error } = await client
+    .from("athlete_group_memberships")
+    .select(`groups(${COLUMNS})`)
+    .eq("athlete_id", athleteId)
+    .is("to_date", null);
+  if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
+  return (data ?? []).map((row) => toGroup(row.groups));
+}
+
+/** Active athletes who are in the group today. */
+export async function countGroupAthletes(client: Client, groupId: string): Promise<number> {
+  const { count, error } = await client
+    .from("athlete_group_memberships")
+    .select("id, profiles!athlete_group_memberships_athlete_id_fkey!inner(status)", { count: "exact", head: true })
+    .eq("group_id", groupId)
+    .is("to_date", null)
+    .eq("profiles.status", "active");
+  if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
+  return count ?? 0;
+}
+
+async function coachIsActive(client: Client, id: string): Promise<boolean> {
+  const { count, error } = await client
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("id", id)
+    .eq("role", "coach")
+    .eq("status", "active");
+  if (error) throw new Error(`profiles: ${error.message}`);
+  return (count ?? 0) > 0;
+}
+
+export type SaveGroupResult = {
+  status: "saved" | "discipline-inactive" | "coach-inactive" | "not-found" | "forbidden" | "error";
+};
+
+/** Creates a group, or updates `id` when given, with its weekly slots. */
+export async function saveGroup(
+  client: Client,
+  { id, input }: { id: string | null; input: GroupInput },
+): Promise<SaveGroupResult> {
+  if (id !== null && !UUID.test(id)) return { status: "not-found" };
+  try {
+    if (!(await callerIsActiveAdmin(client))) return { status: "forbidden" };
+
+    const [disciplineActive, coachActive] = await Promise.all([
+      disciplinesAreActive(client, [input.disciplineId]),
+      coachIsActive(client, input.coachId),
+    ]);
+    if (!disciplineActive) return { status: "discipline-inactive" };
+    if (!coachActive) return { status: "coach-inactive" };
+
+    const { error } = await client.rpc("save_group", {
+      p_name: input.name,
+      p_discipline_id: input.disciplineId,
+      p_modality: input.modality,
+      p_coach_id: input.coachId,
+      p_slots: input.slots.map((slot) => ({
+        weekday: slot.weekday,
+        starts_at: slot.startsAt,
+        ends_at: slot.endsAt,
+      })),
+      p_level: input.level ?? undefined,
+      p_group_id: id ?? undefined,
+    });
+    if (!error) return { status: "saved" };
+    if (error.code === "P0002") return { status: "not-found" };
+    if (error.code === "42501") return { status: "forbidden" };
+    console.error(`saveGroup: save_group [${error.code}]: ${error.message}`);
+  } catch (error) {
+    console.error(`saveGroup: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return { status: "error" };
+}
+
+/** Deletes a group; its slots and memberships go with it, its charges stay. */
+export async function deleteGroup(client: Client, id: string): Promise<DeleteGroupResult> {
+  if (!UUID.test(id)) return { status: "not-found" };
+  try {
+    if (!(await callerIsActiveAdmin(client))) return { status: "forbidden" };
+    const { data, error } = await client.from("groups").delete().eq("id", id).select("id").maybeSingle();
+    if (!error) return { status: data ? "deleted" : "not-found" };
+    console.error(`deleteGroup: groups [${error.code}]: ${error.message}`);
+  } catch (error) {
+    console.error(`deleteGroup: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return { status: "error" };
+}

@@ -18,7 +18,7 @@ import {
   stepIcon,
   stepNumber,
 } from "@/components/payments/styles";
-import { dueDateLabel } from "@/lib/payments/athlete";
+import { chargeDetailLabel } from "@/lib/payments/athlete";
 import { loadBrebKeys } from "@/lib/payments/athlete-data";
 import { formatCop } from "@/lib/plans/plan-choice";
 
@@ -61,7 +61,7 @@ async function BrebPay({ params }: { params: MonthParams }) {
         <div className={keyRow}>
           <div>
             <p className={keyLabel}>Valor</p>
-            <p className={cn(keyLabel, "mt-1")}>{dueDateLabel(payment.period, settings.dueEndDay)}</p>
+            <p className={cn(keyLabel, "mt-1")}>{chargeDetailLabel(payment, settings.dueEndDay)}</p>
           </div>
           <p className={cn(rowTitle, "text-right")}>{formatCop(payment.totalCop)}</p>
         </div>

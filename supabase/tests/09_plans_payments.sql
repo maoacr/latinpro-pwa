@@ -74,8 +74,8 @@ cross join (values
 ) as p (id, modality, level, name, classes, price)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (id, discipline_id, modality, level, coach_id)
-select g.id, d.id, 'competitive', 3, g.coach_id
+insert into public.groups (name, id, discipline_id, modality, level, coach_id)
+select 'Grupo', g.id, d.id, 'competitive', 3, g.coach_id
 from public.disciplines d
 cross join (values
   ('00000000-0000-0000-0000-0000000000f1'::uuid, '00000000-0000-0000-0000-0000000000c1'::uuid),
@@ -83,8 +83,8 @@ cross join (values
 ) as g (id, coach_id)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (id, discipline_id, modality, level, coach_id)
-select '00000000-0000-0000-0000-0000000000f3', d.id, 'recreational', null, '00000000-0000-0000-0000-0000000000c1'
+insert into public.groups (name, id, discipline_id, modality, level, coach_id)
+select 'Grupo', '00000000-0000-0000-0000-0000000000f3', d.id, 'recreational', null, '00000000-0000-0000-0000-0000000000c1'
 from public.disciplines d
 where d.name = 'Gimnasia artística';
 

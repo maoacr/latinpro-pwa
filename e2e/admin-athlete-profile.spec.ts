@@ -41,6 +41,9 @@ const INACTIVE_MESSAGE = "Tu cuenta no está activa. Escríbenos por WhatsApp.";
 // Athletes created by the admin may still have the first-login steps (S9).
 const ATHLETE_SIGNED_IN = /\/(deportista|bienvenida(\/.*)?)$/;
 
+/** The "Grupo" row under each level (ADR-0037 L59). */
+const NO_GROUP = /Grupo\s*Sin grupo/;
+
 const skipReason = localSupabaseSkipReason();
 test.skip(skipReason !== null, skipReason ?? "");
 test.describe.configure({ mode: "default" });
@@ -171,7 +174,7 @@ test("the admin adds the second modality and changes the level", async ({ page }
   await loginAsAdmin(page);
   await page.goto(`${profilePath(accounts.plan)}?tab=plan`);
   const plan = page.getByRole("region", { name: "Plan y nivel" });
-  await expect(plan.getByRole("listitem")).toHaveText([/Nivel 2 · Gimnasia artística/]);
+  await expect(plan.getByRole("listitem")).toHaveText([/Nivel 2 · Gimnasia artística/, NO_GROUP]);
 
   const add = page.getByRole("form", { name: "Agregar modalidad" });
   await add.getByLabel("Disciplina", { exact: true }).selectOption({ label: "Gimnasia artística" });
@@ -180,7 +183,9 @@ test("the admin adds the second modality and changes the level", async ({ page }
   await expect(page.getByText("Modalidad agregada")).toBeVisible();
   await expect(plan.getByRole("listitem")).toHaveText([
     /Nivel 2 · Gimnasia artística/,
+    NO_GROUP,
     /Recreativo · Gimnasia artística/,
+    NO_GROUP,
   ]);
 
   // One enrollment per discipline + modality.
@@ -206,7 +211,9 @@ test("the admin adds the second modality and changes the level", async ({ page }
   await expect(page.getByText("Cambio guardado")).toBeVisible();
   await expect(plan.getByRole("listitem")).toHaveText([
     /Nivel 4 · Gimnasia artística/,
+    NO_GROUP,
     /Recreativo · Gimnasia artística/,
+    NO_GROUP,
   ]);
   const history = page.getByRole("region", { name: "Historial de nivel" });
   await expect(history.getByRole("listitem").filter({ hasText: "15 de enero de 2020" })).toHaveText(
@@ -236,7 +243,7 @@ test("a future 'Aplica desde' is Programado and keeps the current level (S10)", 
   await expect(page.getByText("Cambio guardado")).toBeVisible();
 
   const plan = page.getByRole("region", { name: "Plan y nivel" });
-  await expect(plan.getByRole("listitem")).toHaveText([/Nivel 2 · Gimnasia artística/]);
+  await expect(plan.getByRole("listitem")).toHaveText([/Nivel 2 · Gimnasia artística/, NO_GROUP]);
   const history = page.getByRole("region", { name: "Historial de nivel" });
   await expect(history.getByRole("listitem").first()).toContainText("Nivel 5 · Gimnasia artística");
   await expect(history.getByRole("listitem").first()).toContainText("Programado");
@@ -308,6 +315,7 @@ test("the admin cancels a 'Programado' change after confirming it (S11)", async 
   await expect(history).not.toContainText("Programado");
   await expect(page.getByRole("region", { name: "Plan y nivel" }).getByRole("listitem")).toHaveText([
     /Nivel 2 · Gimnasia artística/,
+    NO_GROUP,
   ]);
 
   const entries = await readLevelHistory(serviceClient(), athlete.id);

@@ -5,10 +5,15 @@ import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
+import {
+  IDENTITY_FIELD_LABEL,
+  IDENTITY_FIELD_ORDER,
+  IdentityFields,
+} from "@/components/admin/accounts/identity-fields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toaster } from "@/components/ui/sonner";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
-import type { DisciplineOption } from "@/lib/athletes/list";
+import type { GroupOption } from "@/lib/groups/options";
 import {
   ATHLETE_MESSAGES,
   type AthleteField,
@@ -16,20 +21,24 @@ import {
   type AthleteFormValues,
   type CreateAthleteAction,
   type CreateAthleteResult,
-  DOC_TYPES,
-  DOC_TYPE_LABEL,
-  LEVELS,
-  MODALITIES,
-  MODALITY_LABEL,
   athleteFieldErrors,
   parseAthleteForm,
 } from "@/lib/athletes/schema";
 import { generateUsername } from "@/lib/auth/username";
+import {
+  type DisciplineOption,
+  LEVELS,
+  MODALITIES,
+  MODALITY_LABEL,
+  asksModality,
+  changeScope,
+  levelName,
+} from "@/lib/training/scope";
 
-import { CredentialsCard } from "./credentials-card";
+import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
+import { GroupField } from "./group-field";
 import { Field, SUMMARY_TITLE, SelectControl } from "./form-parts";
 import {
-  fieldControl,
   fieldLabel,
   loadErrorCard,
   loadErrorTitle,
@@ -46,7 +55,8 @@ import {
  * "Admin · movil|tablet|escritorio · deportista crear" with the ADR overrides (S7):
  * no email fields; second surname optional; document type CC | TI; "Es adulta"
  * (default no, ADR-0021); enrollment = discipline (active only), modality and level
- * (required for competitive, ADR-0009) styled like the designed fields. Date of birth
+ * (required for competitive, ADR-0009) and its group (ADR-0037 L59) styled like the
+ * designed fields. Date of birth
  * and the guardian's contact data are not asked here (ADR-0021, ADR-0022).
  *
  * Errors show under each field (design rule) and, on submit, in a summary at the top
@@ -72,37 +82,34 @@ const INITIAL: AthleteFormValues = {
   disciplineId: "",
   modality: "",
   level: "",
+  groupId: "",
 };
 
-const FIELD_ORDER: AthleteField[] = [
-  "firstName",
-  "secondName",
-  "firstSurname",
-  "secondSurname",
-  "docType",
-  "docNumber",
-  "disciplineId",
-  "modality",
-  "level",
-];
+const FIELD_ORDER: AthleteField[] = [...IDENTITY_FIELD_ORDER, "disciplineId", "modality", "level", "groupId"];
 
 const FIELD_LABEL: Partial<Record<AthleteField, string>> = {
-  firstName: "Primer nombre",
-  secondName: "Segundo nombre",
-  firstSurname: "Primer apellido",
-  secondSurname: "Segundo apellido",
-  docType: "Tipo de documento",
-  docNumber: "Número de documento",
+  ...IDENTITY_FIELD_LABEL,
   disciplineId: "Disciplina",
   modality: "Modalidad",
   level: "Nivel",
+  groupId: "Grupo",
+};
+
+/** "deportista credencial": a minor's credentials go to her guardian (ADR-0006). */
+const CREDENTIALS_COPY: CredentialsCopy = {
+  title: "Deportista creada",
+  text: "Entrega el usuario y la contraseña al acudiente.",
+  note: "Entrega las credenciales al acudiente por un canal seguro.",
+  back: { href: ATHLETES_PATH, label: "Volver a deportistas" },
 };
 
 export function AthleteForm({
   disciplines,
+  groups,
   action,
 }: {
   disciplines: DisciplineOption[];
+  groups: readonly GroupOption[];
   action: CreateAthleteAction;
 }) {
   const [values, setValues] = useState<AthleteFormValues>(INITIAL);
@@ -146,9 +153,10 @@ export function AthleteForm({
 
   function update<K extends keyof AthleteFormValues>(field: K, value: AthleteFormValues[K]) {
     setValues((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "modality" && value !== "competitive") next.level = "";
-      return next;
+      if (field === "disciplineId" || field === "modality" || field === "level") {
+        return { ...changeScope(current, field, String(value), disciplines), groupId: "" };
+      }
+      return { ...current, [field]: value };
     });
     if (errors[field as AthleteField]) {
       setErrors((current) => ({ ...current, [field]: undefined }));
@@ -203,7 +211,7 @@ export function AthleteForm({
   if (created) {
     return (
       <>
-        <CredentialsCard username={created} />
+        <CredentialsCard username={created} copy={CREDENTIALS_COPY} />
         <Toaster position="top-center" />
       </>
     );
@@ -213,6 +221,7 @@ export function AthleteForm({
   const describedBy = (field: AthleteField) => (errors[field] ? `${idOf(field)}-error` : undefined);
   const invalid = (field: AthleteField) => (errors[field] ? true : undefined);
   const competitive = values.modality === "competitive";
+  const scopeReady = values.disciplineId !== "" && (competitive ? values.level !== "" : values.modality !== "");
 
   return (
     <div className="flex flex-col gap-6">
@@ -256,96 +265,7 @@ export function AthleteForm({
       <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-6">
         <section className={sectionCard}>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field id={idOf("firstName")} label="Primer nombre" required error={errors.firstName}>
-              <input
-                id={idOf("firstName")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el primer nombre"
-                value={values.firstName}
-                onChange={(event) => update("firstName", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("firstName")}
-                aria-describedby={describedBy("firstName")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("secondName")} label="Segundo nombre" required={false} error={errors.secondName}>
-              <input
-                id={idOf("secondName")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el segundo nombre"
-                value={values.secondName}
-                onChange={(event) => update("secondName", event.target.value)}
-                aria-invalid={invalid("secondName")}
-                aria-describedby={describedBy("secondName")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("firstSurname")} label="Primer apellido" required error={errors.firstSurname}>
-              <input
-                id={idOf("firstSurname")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el primer apellido"
-                value={values.firstSurname}
-                onChange={(event) => update("firstSurname", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("firstSurname")}
-                aria-describedby={describedBy("firstSurname")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field
-              id={idOf("secondSurname")}
-              label="Segundo apellido"
-              required={false}
-              error={errors.secondSurname}
-            >
-              <input
-                id={idOf("secondSurname")}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el segundo apellido"
-                value={values.secondSurname}
-                onChange={(event) => update("secondSurname", event.target.value)}
-                aria-invalid={invalid("secondSurname")}
-                aria-describedby={describedBy("secondSurname")}
-                className={fieldControl}
-              />
-            </Field>
-            <Field id={idOf("docType")} label="Tipo de documento" required error={errors.docType}>
-              <SelectControl
-                id={idOf("docType")}
-                value={values.docType}
-                onChange={(event) => update("docType", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("docType")}
-                aria-describedby={describedBy("docType")}
-              >
-                {DOC_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {DOC_TYPE_LABEL[type]}
-                  </option>
-                ))}
-              </SelectControl>
-            </Field>
-            <Field id={idOf("docNumber")} label="Número de documento" required error={errors.docNumber}>
-              <input
-                id={idOf("docNumber")}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="Escribe el número"
-                value={values.docNumber}
-                onChange={(event) => update("docNumber", event.target.value)}
-                aria-required="true"
-                aria-invalid={invalid("docNumber")}
-                aria-describedby={describedBy("docNumber")}
-                className={fieldControl}
-              />
-            </Field>
+            <IdentityFields values={values} errors={errors} idOf={idOf} onChange={update} />
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
@@ -388,6 +308,7 @@ export function AthleteForm({
                 ))}
               </SelectControl>
             </Field>
+            {asksModality(disciplines, values.disciplineId) ? (
             <Field id={idOf("modality")} label="Modalidad" required={false} error={errors.modality}>
               <SelectControl
                 id={idOf("modality")}
@@ -404,6 +325,7 @@ export function AthleteForm({
                 ))}
               </SelectControl>
             </Field>
+            ) : null}
             {competitive ? (
               <Field id={idOf("level")} label="Nivel" required error={errors.level}>
                 <SelectControl
@@ -417,11 +339,26 @@ export function AthleteForm({
                   <option value="">Elige el nivel</option>
                   {LEVELS.map((level) => (
                     <option key={level} value={String(level)}>
-                      {`Nivel ${level}`}
+                      {levelName(level)}
                     </option>
                   ))}
                 </SelectControl>
               </Field>
+            ) : null}
+            {scopeReady ? (
+              <GroupField
+                id={idOf("groupId")}
+                groups={groups}
+                scope={{
+                  disciplineId: values.disciplineId,
+                  modality: values.modality,
+                  level: competitive ? Number(values.level) : null,
+                }}
+                value={values.groupId}
+                onChange={(groupId) => update("groupId", groupId)}
+                required={false}
+                error={errors.groupId}
+              />
             ) : null}
           </div>
         </section>

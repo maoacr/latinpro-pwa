@@ -12,13 +12,21 @@ import {
   manualNoteError,
   rejectReasonError,
 } from "@/lib/payments/admin";
-import { type AdminPaymentResult, runPaymentRpc } from "@/lib/payments/admin-data";
+import {
+  type AdminPaymentResult,
+  adjustFirstMonthCharge,
+  createFirstMonthCharge,
+  runPaymentRpc,
+} from "@/lib/payments/admin-data";
+import { type ChargeFormValues, parseChargeForm } from "@/lib/payments/charge-form";
+import { bogotaMonth } from "@/lib/payments/month";
 import { createClient } from "@/lib/supabase/server";
 
 /*
  * Admin payment actions (P4a / S4; ADR-0012, ADR-0037, L61): confirm a receipt, reject it
- * with a mandatory reason, or confirm the payment manually with a mandatory note. The
- * caller must be an active admin (checked here and again by each SQL function). Logs
+ * with a mandatory reason, or confirm the payment manually with a mandatory note; adjust
+ * a first-month charge or create the one the system could not compute, with a mandatory
+ * reason (P5 / S5, ADR-0037 L59). The caller must be an active admin (checked here and again by each SQL function). Logs
  * only codes.
  */
 
@@ -34,9 +42,9 @@ function done(result: AdminPaymentResult): AdminPaymentResult {
   return result;
 }
 
-async function run(paymentId: unknown, call: (client: NonNullable<Awaited<ReturnType<typeof adminClient>>>, id: string) => Promise<AdminPaymentResult>) {
+async function run(targetId: unknown, call: (client: NonNullable<Awaited<ReturnType<typeof adminClient>>>, id: string) => Promise<AdminPaymentResult>) {
   try {
-    const parsed = id.safeParse(paymentId);
+    const parsed = id.safeParse(targetId);
     if (!parsed.success) return { status: "not_found" } as const;
     const client = await adminClient();
     if (!client) return { status: "forbidden" } as const;
@@ -70,4 +78,20 @@ export async function confirmManualPaymentAction(paymentId: string, note: string
   return run(paymentId, (client, payment) =>
     runPaymentRpc(client, "confirm_manual_payment", { p_payment_id: payment, p_note: text }),
   );
+}
+
+export async function adjustChargeAction(chargeId: string, values: ChargeFormValues): Promise<AdminPaymentResult> {
+  const parsed = parseChargeForm(values);
+  if (!parsed.ok) return { status: "invalid_input" };
+  return run(chargeId, (client, charge) => adjustFirstMonthCharge(client, charge, parsed.data));
+}
+
+/** For the current month (Bogotá): the first month of an athlete is the one she joins in. */
+export async function createFirstMonthChargeAction(
+  athleteId: string,
+  values: ChargeFormValues,
+): Promise<AdminPaymentResult> {
+  const parsed = parseChargeForm(values);
+  if (!parsed.ok) return { status: "invalid_input" };
+  return run(athleteId, (client, athlete) => createFirstMonthCharge(client, athlete, bogotaMonth(), parsed.data));
 }

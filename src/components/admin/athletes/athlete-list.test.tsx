@@ -12,15 +12,15 @@ const athletes: AthleteListItem[] = [
     id: "1",
     username: "sofiaramirezg",
     name: "Sofía Ramírez",
-    enrollments: [{ discipline: "Gimnasia artística", modality: "competitive", level: 2 }],
+    enrollments: [{ discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 }],
   },
   {
     id: "2",
     username: "mateogomez",
     name: "Mateo Gómez",
     enrollments: [
-      { discipline: "Gimnasia artística", modality: "competitive", level: 1 },
-      { discipline: "Gimnasia artística", modality: "recreational", level: null },
+      { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 1 },
+      { discipline: "Gimnasia artística", hasLevels: true, modality: "recreational", level: null },
     ],
   },
   { id: "3", username: "anaperez", name: "Ana Pérez", enrollments: [] },
@@ -78,6 +78,7 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
     const level = screen.getByRole("group", { name: "Nivel" });
     expect(within(level).getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Todos los niveles",
+      "Prenivel",
       "Nivel 1",
       "Nivel 2",
       "Nivel 3",

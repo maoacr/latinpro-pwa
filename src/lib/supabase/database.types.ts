@@ -83,6 +83,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"charge_adjustments": {
+                  Row: {
+                    "actor_id": string | null,"at": string,"charge_id": string,"id": number,"new_classes": number,"new_total_cop": number,"previous_classes": number,"previous_total_cop": number,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"at"?: string,"charge_id": string,"id"?: never,"new_classes": number,"new_total_cop": number,"previous_classes": number,"previous_total_cop": number,"reason": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"at"?: string,"charge_id"?: string,"id"?: never,"new_classes"?: number,"new_total_cop"?: number,"previous_classes"?: number,"previous_total_cop"?: number,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "charge_adjustments_charge_id_fkey"
+      columns: ["charge_id"]
+isOneToOne: false
+      referencedRelation: "monthly_charges"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"consents": {
                   Row: {
                     "accepted_at": string,"declaration_accepted": boolean,"guardian_doc_number": string | null,"guardian_doc_type": Database["public"]['Enums']["doc_type"] | null,"guardian_full_name": string | null,"guardian_relationship": string | null,"id": number,"ip": unknown,"legal_document_id": string,"profile_id": string,"user_agent": string | null
@@ -111,14 +131,14 @@ isOneToOne: false
                   ]
                 },"disciplines": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"name": string,"updated_at": string
+                    "active": boolean,"created_at": string,"has_levels": boolean,"id": string,"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name": string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"has_levels"?: boolean,"id"?: string,"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"has_levels"?: boolean,"id"?: string,"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -177,14 +197,14 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"],"updated_at": string
+                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"level"?: number | null,"modality": Database["public"]['Enums']["modality"],"updated_at"?: string
+                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"level"?: number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"level"?: number | null,"modality"?: Database["public"]['Enums']["modality"],"updated_at"?: string
+                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"level"?: number | null,"modality"?: Database["public"]['Enums']["modality"],"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -271,14 +291,14 @@ isOneToOne: true
                   ]
                 },"monthly_charges": {
                   Row: {
-                    "athlete_id": string,"classes_included": number | null,"created_at": string,"created_by": string | null,"group_id": string | null,"id": string,"kind": Database["public"]['Enums']["charge_kind"],"note": string | null,"package_classes_per_month": number | null,"package_id": string | null,"package_name": string | null,"package_price_cop": number | null,"period": string,"personalized_amount_cop": number,"personalized_qty": number,"personalized_tier_id": string | null,"personalized_unit_price_cop": number | null,"plan_selection_id": string | null,"total_cop": number
+                    "athlete_id": string,"classes_included": number | null,"created_at": string,"created_by": string | null,"due_on": string | null,"group_id": string | null,"id": string,"kind": Database["public"]['Enums']["charge_kind"],"note": string | null,"package_classes_per_month": number | null,"package_id": string | null,"package_name": string | null,"package_price_cop": number | null,"period": string,"personalized_amount_cop": number,"personalized_qty": number,"personalized_tier_id": string | null,"personalized_unit_price_cop": number | null,"plan_selection_id": string | null,"total_cop": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "athlete_id": string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period": string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop": number
+                    "athlete_id": string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: never,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period": string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop": number
                   }
                   Update: {
-                    "athlete_id"?: string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period"?: string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop"?: number
+                    "athlete_id"?: string,"classes_included"?: number | null,"created_at"?: string,"created_by"?: string | null,"due_on"?: never,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["charge_kind"],"note"?: string | null,"package_classes_per_month"?: number | null,"package_id"?: string | null,"package_name"?: string | null,"package_price_cop"?: number | null,"period"?: string,"personalized_amount_cop"?: number,"personalized_qty"?: number,"personalized_tier_id"?: string | null,"personalized_unit_price_cop"?: number | null,"plan_selection_id"?: string | null,"total_cop"?: number
                   }
                   Relationships: [
                     {
@@ -543,8 +563,40 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_scheduled_level_changes":
+            "adjust_first_month_charge":
+{ Args: { "p_amount_cop": number,"p_charge_id": string,"p_classes": number,"p_reason": string }; Returns: {
+              "athlete_id": string,
+"classes_included": number | null,
+"created_at": string,
+"created_by": string | null,
+"due_on": string | null,
+"group_id": string | null,
+"id": string,
+"kind": Database["public"]['Enums']["charge_kind"],
+"note": string | null,
+"package_classes_per_month": number | null,
+"package_id": string | null,
+"package_name": string | null,
+"package_price_cop": number | null,
+"period": string,
+"personalized_amount_cop": number,
+"personalized_qty": number,
+"personalized_tier_id": string | null,
+"personalized_unit_price_cop": number | null,
+"plan_selection_id": string | null,
+"total_cop": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "monthly_charges"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"apply_scheduled_level_changes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"assert_discipline_modality":
+{ Args: { "p_discipline_id": string,"p_modality": Database["public"]['Enums']["modality"] }; Returns: undefined
                            },
 "assert_profile_role":
 { Args: { "p_context": string,"p_profile_id": string,"p_require_active": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
@@ -666,6 +718,7 @@ isOneToOne: false
 "classes_included": number | null,
 "created_at": string,
 "created_by": string | null,
+"due_on": string | null,
 "group_id": string | null,
 "id": string,
 "kind": Database["public"]['Enums']["charge_kind"],
@@ -694,6 +747,7 @@ isOneToOne: false
 "classes_included": number | null,
 "created_at": string,
 "created_by": string | null,
+"due_on": string | null,
 "group_id": string | null,
 "id": string,
 "kind": Database["public"]['Enums']["charge_kind"],
@@ -722,6 +776,9 @@ isOneToOne: false
 "create_plan_charge":
 { Args: { "p_athlete_id": string,"p_period": string }; Returns: string
                            },
+"create_prorated_charge":
+{ Args: { "p_athlete_id": string,"p_group_id": string,"p_package": Omit<Database["public"]['Tables']["packages"]['Row'], Database["public"]['Tables']["packages"]['ComputedFields']>,"p_period": string,"p_sessions": number }; Returns: string
+                           },
 "current_app_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
@@ -746,6 +803,14 @@ isOneToOne: false
       } },
 "enrollment_athlete_id":
 { Args: { "p_enrollment_id": string }; Returns: string
+                           },
+"first_month_attendance":
+{ Args: { "p_athlete_id": string,"p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"],"p_month": string }; Returns: {
+              "group_id": string,"join_date": string,"sessions": number
+            }[]
+                           },
+"group_sessions_between":
+{ Args: { "p_from": string,"p_group_id": string,"p_to": string }; Returns: number
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -777,6 +842,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"prorated_amount_cop":
+{ Args: { "p_classes": number,"p_classes_per_month": number,"p_price_cop": number }; Returns: number
+                           },
 "reject_payment":
 { Args: { "p_payment_id": string,"p_reason": string }; Returns: {
               "athlete_id": string,
@@ -803,6 +871,41 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "payments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"save_group":
+{ Args: { "p_coach_id": string,"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: string
+                           },
+"set_athlete_group":
+{ Args: { "p_athlete_id": string,"p_group_id": string }; Returns: {
+              "athlete_id": string,
+"created_at": string,
+"created_by": string | null,
+"from_date": string,
+"group_id": string,
+"id": string,
+"to_date": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "athlete_group_memberships"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_athlete_group_at":
+{ Args: { "p_at": string,"p_athlete_id": string,"p_group_id": string }; Returns: {
+              "athlete_id": string,
+"created_at": string,
+"created_by": string | null,
+"from_date": string,
+"group_id": string,
+"id": string,
+"to_date": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "athlete_group_memberships"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -865,7 +968,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","charge_kind": "plan"|"manual_prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -985,7 +1088,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"charge_kind": ["plan", "manual_prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

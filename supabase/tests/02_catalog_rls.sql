@@ -46,8 +46,8 @@ cross join (values
 ) as v (id, modality, level, name, active)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (id, discipline_id, modality, level, coach_id)
-select v.id::uuid, d.id, v.modality::public.modality, v.level, v.coach_id::uuid
+insert into public.groups (name, id, discipline_id, modality, level, coach_id)
+select 'Grupo', v.id::uuid, d.id, v.modality::public.modality, v.level, v.coach_id::uuid
 from public.disciplines d
 cross join (values
   ('00000000-0000-0000-0000-0000000000f1', 'competitive', 3, '00000000-0000-0000-0000-0000000000c1'),
@@ -178,8 +178,8 @@ select is_empty('select * from public.packages', 'C1: reads no packages');
 select is((select count(*)::int from public.disciplines), 2, 'C1: reads disciplines');
 select is((select count(*)::int from public.personalized_tiers), 2, 'C1: reads only active personalized tiers');
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select discipline_id, modality, level, coach_id from public.groups$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select name, discipline_id, modality, level, coach_id from public.groups$$,
   '42501', null, 'C1: cannot insert groups'
 );
 update public.schedules set ends_at = '20:00';

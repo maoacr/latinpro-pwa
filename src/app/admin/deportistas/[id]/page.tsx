@@ -9,13 +9,15 @@ import {
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AthleteProfileView } from "@/components/admin/athletes/athlete-profile";
 import { listActiveDisciplines } from "@/lib/athletes/list";
-import { confirmManualPaymentAction } from "@/app/admin/pagos/actions";
+import { confirmManualPaymentAction, createFirstMonthChargeAction } from "@/app/admin/pagos/actions";
 import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
 import { type ProfileTab, athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
-import { loadProfilePayments } from "@/lib/payments/admin-data";
+import { hasPlanInForce, loadProfilePayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
+import { bogotaMonth } from "@/lib/payments/month";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "./load";
 
@@ -34,13 +36,20 @@ async function Profile({
   const { profile, supabase } = await loadProfile(params);
   const tabParam = firstParam((await searchParams).tab);
   const tab: ProfileTab = tabParam === "plan" || tabParam === "pagos" ? tabParam : "datos";
-  const disciplines = tab === "plan" ? await listActiveDisciplines(supabase) : [];
+  const [disciplines, groups] = await Promise.all([
+    tab === "plan" ? listActiveDisciplines(supabase) : [],
+    tab === "pagos" ? [] : listAthleteGroups(supabase, profile.id),
+  ]);
   let payments: React.ReactNode = null;
   if (tab === "pagos") {
-    const [rows, settings] = await Promise.all([
+    const month = bogotaMonth();
+    const [rows, settings, planInForce] = await Promise.all([
       loadProfilePayments(supabase, profile.id),
       loadPaymentSettings(supabase),
+      hasPlanInForce(supabase, profile.id, month),
     ]);
+    const canCreateFirstCharge =
+      profile.status === "active" && !planInForce && !rows.some((row) => row.period <= month);
     const target = manualPaymentTarget(rows);
     payments = (
       <PaymentsTab
@@ -48,6 +57,11 @@ async function Profile({
         dueEndDay={settings.dueEndDay}
         returnHref={athleteProfilePath(profile.id, "pagos")}
         manualAction={target ? confirmManualPaymentAction.bind(null, target.id) : null}
+        firstMonth={
+          canCreateFirstCharge
+            ? { period: month, action: createFirstMonthChargeAction.bind(null, profile.id) }
+            : null
+        }
       />
     );
   }
@@ -56,6 +70,7 @@ async function Profile({
       profile={profile}
       name={athleteDisplayName(profile)}
       tab={tab}
+      groups={groups}
       disciplines={disciplines}
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}

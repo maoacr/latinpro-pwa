@@ -26,8 +26,8 @@ select enum_has_labels('public', 'modality', array['competitive', 'recreational'
 
 select results_eq(
   'select name, active from public.disciplines order by name',
-  $$values ('Gimnasia artística'::text, true), ('Porras'::text, false)$$,
-  'disciplines seeded: Gimnasia artística active, Porras inactive'
+  $$values ('Gimnasia artística'::text, true), ('Porras'::text, true)$$,
+  'disciplines seeded: Gimnasia artística and Porras (L65), both active'
 );
 
 select results_eq(
@@ -54,7 +54,7 @@ select results_eq(
   'Bre-B key @3232940600 seeded as Principal and active'
 );
 
-select is((select count(*)::int from public.audit_log where entity in ('disciplines', 'settings', 'breb_keys')), 0, 'seeds are not audited');
+select is((select count(*)::int from public.audit_log where entity in ('settings', 'breb_keys')), 0, 'seeds are not audited');
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -90,8 +90,8 @@ select throws_ok(
 );
 select throws_ok(
   $$insert into public.enrollments (athlete_id, discipline_id, modality, level)
-    select '00000000-0000-0000-0000-0000000000b1', gym, 'competitive', 0 from fx$$,
-  '23514', null, 'enrollment: level below 1 rejected'
+    select '00000000-0000-0000-0000-0000000000b1', gym, 'competitive', -1 from fx$$,
+  '23514', null, 'enrollment: level below Prenivel (0) rejected'
 );
 select throws_ok(
   $$insert into public.enrollments (athlete_id, discipline_id, modality, level)
@@ -184,28 +184,28 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000b1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000b1' from fx$$,
   '23514', null, 'group: coach must have role coach'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000c3' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000c3' from fx$$,
   '23514', null, 'group: coach must be active'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'competitive', null, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'competitive', null, '00000000-0000-0000-0000-0000000000c1' from fx$$,
   '23514', null, 'group: competitive requires a level'
 );
 select throws_ok(
-  $$insert into public.groups (discipline_id, modality, level, coach_id)
-    select gym, 'recreational', 3, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
+    select 'Grupo', gym, 'recreational', 3, '00000000-0000-0000-0000-0000000000c1' from fx$$,
   '23514', null, 'group: recreational must not have a level'
 );
 select lives_ok(
-  $$insert into public.groups (id, discipline_id, modality, level, coach_id)
-    select '00000000-0000-0000-0000-0000000000f1', gym, 'competitive', 1,
+  $$insert into public.groups (name, id, discipline_id, modality, level, coach_id)
+    select 'Grupo', '00000000-0000-0000-0000-0000000000f1', gym, 'competitive', 1,
            '00000000-0000-0000-0000-0000000000c1' from fx$$,
   'group: valid group accepted'
 );

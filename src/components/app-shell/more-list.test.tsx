@@ -75,23 +75,20 @@ describe("MoreList", () => {
 
   it("destinations without a screen yet are inactive (no link, aria-disabled)", () => {
     setup();
-    for (const label of [
-      "Entrenadores",
-      "Personalizados",
-      "Documentos",
-      "Asistencia",
-      "Mi cuenta",
-    ]) {
+    for (const label of ["Personalizados", "Documentos", "Asistencia", "Mi cuenta"]) {
       const row = screen.getByRole("link", { name: label });
       expect(row).toHaveAttribute("aria-disabled", "true");
       expect(row).not.toHaveAttribute("href");
     }
   });
 
-  it("'Paquetes' is a real link now that the screen exists (S12)", () => {
+  it.each([
+    ["Entrenadores", "/admin/entrenadores"],
+    ["Paquetes", "/admin/paquetes"],
+  ])("'%s' is a real link now that the screen exists", (label, href) => {
     setup();
-    const row = screen.getByRole("link", { name: "Paquetes" });
-    expect(row).toHaveAttribute("href", "/admin/paquetes");
+    const row = screen.getByRole("link", { name: label });
+    expect(row).toHaveAttribute("href", href);
     expect(row).not.toHaveAttribute("aria-disabled");
   });
 

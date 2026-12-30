@@ -102,6 +102,12 @@ describe("athlete profile Pagos tab (P4b)", () => {
     expect(profilePaymentDetail({ status: "pending", period: "2031-02-01", confirmedAt: null }, 5)).toBe(
       "Vence el 5 de febrero",
     );
+    expect(
+      profilePaymentDetail(
+        { status: "pending", period: "2031-02-01", confirmedAt: null, classesIncluded: 5, dueOn: "2031-02-21" },
+        5,
+      ),
+    ).toBe("5 clases de febrero · Vence el 21 de febrero");
   });
 
   it("registers the manual payment on the oldest open month", () => {

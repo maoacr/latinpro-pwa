@@ -3,10 +3,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
+import type { Modality } from "@/lib/training/scope";
 
 import type { AthleteStatus } from "./filters";
 import { bogotaToday, currentEntry, isScheduled, newestFirst, registrationDate } from "./level-history";
-import { type DocType, type Modality, UUID } from "./schema";
+import { type DocType, UUID } from "./schema";
 import type { StatusReasonKind } from "./status-reasons";
 
 /*
@@ -29,7 +30,7 @@ type EnrollmentRow = {
   modality: Modality;
   level: number | null;
   created_at: string;
-  disciplines: { name: string } | null;
+  disciplines: { name: string; has_levels: boolean } | null;
 };
 
 type ProfileRow = {
@@ -64,6 +65,7 @@ export type LevelHistoryEntry = {
   id: string;
   enrollmentId: string;
   discipline: string;
+  hasLevels: boolean;
   modality: Modality;
   level: number | null;
   effectiveFrom: string;
@@ -77,6 +79,7 @@ export type ProfileEnrollment = {
   id: string;
   disciplineId: string;
   discipline: string;
+  hasLevels: boolean;
   modality: Modality;
   level: number | null;
 };
@@ -121,7 +124,7 @@ export async function getAthleteProfile(
   const { data, error } = await db
     .from("profiles")
     .select(
-      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name))",
+      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name, has_levels))",
     )
     .eq("id", id)
     .eq("role", "athlete")
@@ -131,7 +134,13 @@ export async function getAthleteProfile(
   const row = data as unknown as ProfileRow;
 
   const enrollmentRows = [...row.enrollments].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const discipline = new Map(enrollmentRows.map((e) => [e.id, e.disciplines?.name ?? ""]));
+  const disciplines = new Map(
+    enrollmentRows.map((e) => [
+      e.id,
+      { discipline: e.disciplines?.name ?? "", hasLevels: e.disciplines?.has_levels ?? true },
+    ]),
+  );
+  const disciplineOf = (enrollmentId: string) => disciplines.get(enrollmentId) ?? { discipline: "", hasLevels: true };
   const history = (await readHistory(db, enrollmentRows.map((e) => e.id))).map((entry) => ({
     ...entry,
     effectiveFrom: entry.effective_from,
@@ -160,7 +169,7 @@ export async function getAthleteProfile(
       return {
         id: enrollment.id,
         disciplineId: enrollment.discipline_id,
-        discipline: discipline.get(enrollment.id) ?? "",
+        ...disciplineOf(enrollment.id),
         modality: current?.modality ?? enrollment.modality,
         level: current ? current.level : enrollment.level,
       };
@@ -168,7 +177,7 @@ export async function getAthleteProfile(
     levelHistory: newestFirst(history).map((entry) => ({
       id: entry.id,
       enrollmentId: entry.enrollment_id,
-      discipline: discipline.get(entry.enrollment_id) ?? "",
+      ...disciplineOf(entry.enrollment_id),
       modality: entry.modality,
       level: entry.level,
       effectiveFrom: entry.effective_from,

@@ -6,6 +6,8 @@ import { PLAN_REQUIRED, PLAN_SERVER_ERROR, PLAN_UNAVAILABLE, PlanChooser, type P
 const P8 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
 const P12 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f61";
 
+const LEVEL_2 = { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 } as const;
+
 function setup(props: Partial<PlanChooserProps> = {}) {
   const submitAction = vi.fn<PlanChooserProps["submitAction"]>().mockResolvedValue({ status: "saved" });
   render(
@@ -13,10 +15,11 @@ function setup(props: Partial<PlanChooserProps> = {}) {
       heading="h1"
       lead="Puedes cambiarlo el mes siguiente desde Mi plan."
       packages={[
-        { id: P8, name: "Paquete de 8 clases", modality: "competitive", level: 2, priceCop: 180000 },
-        { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
+        { id: P8, name: "Paquete de 8 clases", ...LEVEL_2, priceCop: 180000 },
+        { id: P12, name: "Paquete de 12 clases", ...LEVEL_2, priceCop: 240000 },
       ]}
       unitPriceCop={45000}
+      month="2031-01-01"
       tiers={[{ id: "t4", quantity: 4, priceCop: 160000, active: true }]}
       submitAction={submitAction}
       {...props}
@@ -90,6 +93,49 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
   it("keeps Atrás disabled without a previous step and calls it otherwise", () => {
     setup();
     expect(screen.getByRole("button", { name: "Atrás" })).toBeDisabled();
+  });
+
+  it("shows what is left of this month and the month from which the total applies (ADR-0037 L59)", () => {
+    setup({
+      packages: [
+        {
+          id: P8,
+          name: "Paquete de 8 clases",
+          ...LEVEL_2,
+          priceCop: 180000,
+          firstMonth: { period: "2031-01-01", classes: 5, amountCop: 112500, planFrom: "2031-02-01" },
+        },
+        { id: P12, name: "Paquete de 12 clases", ...LEVEL_2, priceCop: 240000 },
+      ],
+      month: "2031-01-01",
+    });
+    expect(screen.queryByTestId("plan-first-month")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(screen.getByTestId("plan-first-month")).toHaveTextContent("Este mes · 5 clases de enero$112.500 COP");
+    expect(screen.getByText("Total del mes desde febrero")).toBeInTheDocument();
+    expect(total()).toHaveTextContent("$180.000 COP");
+
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 12 clases/ }));
+    expect(screen.queryByTestId("plan-first-month")).not.toBeInTheDocument();
+    expect(screen.getByText("Total del mes")).toBeInTheDocument();
+  });
+
+  it("names the month she joined when it is an earlier one (ADR-0037 L64)", () => {
+    setup({
+      packages: [
+        {
+          id: P8,
+          name: "Paquete de 8 clases",
+          ...LEVEL_2,
+          priceCop: 180000,
+          firstMonth: { period: "2030-12-01", classes: 3, amountCop: 67500, planFrom: "2031-01-01" },
+        },
+      ],
+      month: "2031-01-01",
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(screen.getByTestId("plan-first-month")).toHaveTextContent("Mes de ingreso · 3 clases de diciembre$67.500 COP");
+    expect(screen.getByText("Total del mes desde enero")).toBeInTheDocument();
   });
 
   it("goes back when there is a previous step", () => {

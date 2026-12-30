@@ -11,7 +11,7 @@ import { type TestAccount, createAccount } from "./local-supabase";
  * catalog uniqueness rule (packages_active_catalog_unique) or other specs.
  */
 
-export type TestPackage = { id: string; name: string; priceCop: number };
+export type TestPackage = { id: string; name: string; priceCop: number; classesPerMonth: number };
 
 /** Active "Gimnasia artística" package (service role). */
 export async function createPackage(
@@ -35,7 +35,7 @@ export async function createPackage(
     .select("id")
     .single();
   if (error) throw new Error(`packages: ${error.message}`);
-  return { id: data.id as string, name, priceCop: spec.priceCop };
+  return { id: data.id as string, name, priceCop: spec.priceCop, classesPerMonth: classes };
 }
 
 /** Deletes test packages (run after their athletes, whose selections reference them). */

@@ -4,7 +4,6 @@ import {
   PERSONALIZED_MAX,
   appliesFromLabel,
   formatCop,
-  levelLabel,
   monthName,
   monthTotalCop,
   parsePlanChoice,
@@ -105,11 +104,6 @@ describe("plan change step from Mi plan (direct change, ADR-0036)", () => {
 describe("labels", () => {
   it("writes COP amounts like the design", () => {
     expect(formatCop(245000)).toBe("$245.000 COP");
-  });
-
-  it("names the level of the package", () => {
-    expect(levelLabel("competitive", 2)).toBe("Nivel 2");
-    expect(levelLabel("recreational", null)).toBe("Recreativo");
   });
 
   it("names the month a change applies from", () => {

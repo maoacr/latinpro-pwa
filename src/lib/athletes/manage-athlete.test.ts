@@ -10,6 +10,7 @@ import {
   inactivateAthlete,
   reactivateAthlete,
   retireAthlete,
+  setAthleteGroup,
   updateAthleteDetails,
 } from "./manage-athlete";
 import { PROFILE_MESSAGES } from "./profile-schema";
@@ -687,5 +688,31 @@ describe("status changes (S10, ADR-0036: listed reasons, 'Otro' with text)", () 
     });
     const updates = writes("profiles", "update");
     expect(updates[1].rows).toEqual({ status: "active", status_reason_kind: null, status_reason: null });
+  });
+});
+
+describe("setAthleteGroup (ADR-0037 L59, admin session)", () => {
+  const GROUP_ID = "00000000-0000-4000-8000-0000000000f1";
+  const save = (groupId = GROUP_ID) => setAthleteGroup(ATHLETE_ID, { groupId }, clients);
+
+  it("sets the group through the admin's session, which audits it", async () => {
+    expect(await save()).toEqual({ status: "saved" });
+    expect(rpc).toHaveBeenCalledWith("set_athlete_group", { p_athlete_id: ATHLETE_ID, p_group_id: GROUP_ID });
+    expect(ops.filter((op) => op.action !== "select")).toEqual([]);
+  });
+
+  it("asks for a group", async () => {
+    expect(await save("")).toEqual({ status: "invalid", fieldErrors: { groupId: ATHLETE_MESSAGES.groupRequired } });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["P0002", { status: "invalid", fieldErrors: { groupId: ATHLETE_MESSAGES.groupMismatch } }],
+    ["23514", { status: "invalid", fieldErrors: { groupId: ATHLETE_MESSAGES.groupMismatch } }],
+    ["42501", { status: "forbidden" }],
+    ["XX000", { status: "error" }],
+  ])("maps the database error %s", async (code, expected) => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code, message: "x" } });
+    expect(await save()).toEqual(expected);
   });
 });

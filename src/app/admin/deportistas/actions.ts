@@ -8,12 +8,14 @@ import {
   inactivateAthlete,
   reactivateAthlete,
   retireAthlete,
+  setAthleteGroup,
   updateAthleteDetails,
 } from "@/lib/athletes/manage-athlete";
 import type {
   DetailsFormValues,
   EnrollmentChangeValues,
   EnrollmentFormValues,
+  GroupFormValues,
   InactivateFormValues,
   ProfileActionResult,
   RetireFormValues,
@@ -71,6 +73,15 @@ export async function changeEnrollmentAction(
 ): Promise<ProfileActionResult> {
   const supabase = await clients("manageAthlete");
   return supabase ? changeEnrollment(athleteId, enrollmentId, values, supabase) : { status: "error" };
+}
+
+/** Group of one enrollment (P5, ADR-0037 L59). */
+export async function setAthleteGroupAction(
+  athleteId: string,
+  values: GroupFormValues,
+): Promise<ProfileActionResult> {
+  const supabase = await clients("manageAthlete");
+  return supabase ? setAthleteGroup(athleteId, values, supabase) : { status: "error" };
 }
 
 /** "Historial de nivel" → "Cancelar cambio" on a "Programado" entry (S11). */

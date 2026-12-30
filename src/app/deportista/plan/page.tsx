@@ -18,8 +18,10 @@ async function Plan() {
   const plan = await loadMyPlan(session.supabase, session.userId);
   return (
     <MyPlan
+      month={plan.month}
       current={plan.current}
       monthTotalCop={plan.monthTotalCop}
+      monthClasses={plan.monthClasses}
       scheduled={plan.scheduled}
       packages={plan.options.packages}
       unitPriceCop={plan.options.unitPriceCop}

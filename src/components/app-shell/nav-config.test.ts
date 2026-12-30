@@ -45,17 +45,23 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
     expect(torneos?.href).toBeUndefined();
   });
 
-  it("links Inicio to each role home and admin Deportistas and Paquetes to their screens", () => {
+  it("links the items whose screens exist", () => {
     expect(NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/admin",
       "/admin/deportistas",
       "/admin/pagos",
+      "/admin/horarios",
+      "/admin/entrenadores",
       "/admin/paquetes",
       "/admin/configuracion",
     ]);
-    expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
+    expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual([
+      "/entrenador",
+      "/entrenador/agenda",
+    ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/deportista",
+      "/deportista/clases",
       "/deportista/pagos",
       "/deportista/plan",
     ]);
@@ -74,6 +80,10 @@ describe("page titles of the athlete Pagos screens (S3)", () => {
     expect(subpageTitle("/admin/pagos/6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60")).toBe("Revisar comprobante");
     expect(subpageTitle("/admin/pagos")).toBeNull();
     expect(subpageTitle("/admin/pagos/no-es-uuid")).toBeNull();
+  });
+
+  it("titles the admin schedule as its artboard, not as the 'Horarios' item", () => {
+    expect(subpageTitle("/admin/horarios")).toBe("Grupos y horarios");
   });
 
   it("leaves every other route to its navigation item", () => {
@@ -97,6 +107,7 @@ describe("mobile bottom bar per role", () => {
       "/admin",
       "/admin/deportistas",
       "/admin/pagos",
+      "/admin/horarios",
       "/admin/mas",
     ]);
     expect(MORE_HREF).toBe("/admin/mas");
@@ -113,7 +124,11 @@ describe("mobile bottom bar per role", () => {
       ["Mi cuenta", "user"],
     ]);
     // Only the screens that exist are links; the rest are shown as designed.
-    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual(["Paquetes", "Configuración"]);
+    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
+      "Entrenadores",
+      "Paquetes",
+      "Configuración",
+    ]);
   });
 
   it("coach and athlete: the same items as their side rail", () => {

@@ -28,8 +28,8 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card", href: "/admin/pagos" },
-    { label: "Horarios", icon: "calendar" },
-    { label: "Entrenadores", icon: "user" },
+    { label: "Horarios", icon: "calendar", href: "/admin/horarios" },
+    { label: "Entrenadores", icon: "user", href: "/admin/entrenadores" },
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
     { label: "Personalizados", icon: "list" },
     { label: "Documentos", icon: "file" },
@@ -40,11 +40,11 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
     { label: "Asistencia", icon: "check" },
     { label: "Deportistas", icon: "users" },
-    { label: "Agenda", icon: "calendar" },
+    { label: "Agenda", icon: "calendar", href: "/entrenador/agenda" },
   ],
   athlete: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.athlete },
-    { label: "Mis clases", icon: "calendar" },
+    { label: "Mis clases", icon: "calendar", href: "/deportista/clases" },
     { label: "Pagos", icon: "card", href: "/deportista/pagos" },
     { label: "Mi plan", icon: "list", href: "/deportista/plan" },
     { label: "Torneos", icon: "trophy", soon: true },
@@ -68,7 +68,7 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Inicio", icon: "home", href: ROLE_HOME.admin },
     { label: "Deportistas", icon: "users", href: "/admin/deportistas" },
     { label: "Pagos", icon: "card", href: "/admin/pagos" },
-    { label: "Horarios", icon: "calendar" },
+    { label: "Horarios", icon: "calendar", href: "/admin/horarios" },
     { label: MORE_LABEL, icon: "target", href: MORE_HREF },
   ],
   coach: NAV_ITEMS.coach,
@@ -110,11 +110,13 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
 
 /**
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
- * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante".
+ * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", and
+ * the admin's "Grupos y horarios" behind the "Horarios" item.
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
+  if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   const match = PAYMENT_MONTH.exec(pathname);
   if (!match) return null;

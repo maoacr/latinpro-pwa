@@ -54,15 +54,17 @@ export const FIRST_PLAN_LAST_DAY = 5;
 export type PlanChoiceTiming = {
   /** First month (YYYY-MM-01) the choice applies to. */
   effectiveMonth: string;
-  /** The charge of the current month is created right away (first plan on days 1-5). */
+  /** The full charge of the current month is created right away. */
   chargeNow: boolean;
 };
 
 /**
  * When an athlete's plan choice applies (same rule as public.choose_plan_at, ADR-0037 L58):
  * her first plan chosen on days 1 to payment_due_end_day (Bogotá; default 5) of a month
- * for which she has no charge applies to that month and is charged right away; any other
- * choice applies from next month (first charge on day 1 of the next month).
+ * for which she has no charge applies to that month and is charged right away, and so
+ * does one chosen later when she joined her group on those days of this month; any other
+ * choice applies from next month (first charge on day 1 of the next month). The classes
+ * left of a month she joined later are firstMonthCharge() (ADR-0037 L59).
  */
 export function planChoiceTiming(
   now: Date,
@@ -70,16 +72,21 @@ export function planChoiceTiming(
     firstPlan,
     hasChargeThisMonth,
     paymentDueEndDay,
+    joinDate,
   }: {
     firstPlan: boolean;
     hasChargeThisMonth: boolean;
     /** The setting payment_due_end_day; null/undefined falls back to FIRST_PLAN_LAST_DAY. */
     paymentDueEndDay?: number | null;
+    /** First day (YYYY-MM-DD) in her group; null/undefined without a group. */
+    joinDate?: string | null;
   },
 ): PlanChoiceTiming {
   const current = bogotaMonth(now);
   const lastDay = paymentDueEndDay ?? FIRST_PLAN_LAST_DAY;
-  if (firstPlan && !hasChargeThisMonth && bogotaDay(now) <= lastDay) {
+  const joinedOnTime =
+    !!joinDate && toMonth(joinDate) === current && Number(joinDate.slice(8, 10)) <= lastDay;
+  if (firstPlan && !hasChargeThisMonth && (bogotaDay(now) <= lastDay || joinedOnTime)) {
     return { effectiveMonth: current, chargeNow: true };
   }
   return { effectiveMonth: addMonths(current, 1), chargeNow: false };

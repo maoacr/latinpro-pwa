@@ -1,15 +1,23 @@
 import { z } from "zod";
 
-import { LEVELS, MODALITIES, MODALITY_LABEL, type Modality } from "@/lib/athletes/schema";
+import {
+  MODALITIES,
+  MODALITY_LABEL,
+  type Modality,
+  type TrainingLabelSource,
+  levelName,
+  parseLevel,
+  scopeLevelLabel,
+} from "@/lib/training/scope";
 
 /*
  * Package form (S12; ADR-0009, ADR-0011, ADR-0036).
  *
  * A package grants X classes per month for one discipline and modality: competitive
- * needs a level 1-5, recreational has none (ADR-0009). The price is whole Colombian
- * pesos (ADR-0011), so cents and thousand separators are refused instead of silently
- * rounded — a package priced "180.000" is 180 pesos to the parser and a month of
- * wrong charges to the academy.
+ * needs a level (Prenivel, 1-5), recreational has none (ADR-0009, L65). The price is
+ * whole Colombian pesos (ADR-0011), so cents and thousand separators are refused instead
+ * of silently rounded — a package priced "180.000" is 180 pesos to the parser and a month
+ * of wrong charges to the academy.
  *
  * The design's "Modalidad · Gimnasia artística" select is the DISCIPLINE
  * (odd/design/phase1-design-review.md §278); the ADR wins, so discipline, modality and
@@ -18,9 +26,6 @@ import { LEVELS, MODALITIES, MODALITY_LABEL, type Modality } from "@/lib/athlete
  * Shared by the client form (inline validation) and the server action (the source of
  * truth).
  */
-
-export { MODALITIES, MODALITY_LABEL, LEVELS };
-export type { Modality };
 
 export const PACKAGE_MESSAGES = {
   nameRequired: "Escribe el nombre del paquete.",
@@ -106,14 +111,14 @@ const baseSchema = z.object({
 });
 
 /**
- * The level belongs to the modality: competitive requires 1-5 and recreational stores
+ * The level belongs to the modality: competitive requires one and recreational stores
  * none, whatever the select still held when the admin switched modality.
  */
 const packageSchema = baseSchema.transform((parsed, ctx): PackageInput => {
   if (parsed.modality === "recreational") return { ...parsed, level: null };
 
-  const level = Number(parsed.level);
-  if (!parsed.level.trim() || !LEVELS.includes(level as (typeof LEVELS)[number])) {
+  const level = parseLevel(parsed.level);
+  if (level === null) {
     ctx.addIssue({ code: "custom", path: ["level"], message: PACKAGE_MESSAGES.levelRequired });
     return z.NEVER;
   }
@@ -138,15 +143,10 @@ export function packageFieldErrors(error: z.ZodError): Partial<Record<string, st
  * Designed duplicate error of "paquete editar", naming what actually collides: the
  * number of classes, the level (or the modality, which has none) and the discipline.
  */
-export function duplicatePackageMessage(pkg: {
-  classesPerMonth: number;
-  modality: Modality;
-  level: number | null;
-  disciplineName: string;
-}): string {
+export function duplicatePackageMessage(pkg: TrainingLabelSource & { classesPerMonth: number }): string {
   const classes = `${pkg.classesPerMonth} ${pkg.classesPerMonth === 1 ? "clase" : "clases"}`;
-  const scope = pkg.level === null ? MODALITY_LABEL[pkg.modality] : `Nivel ${pkg.level}`;
-  return `Ya existe un paquete de ${classes} para ${scope} en ${pkg.disciplineName}.`;
+  const level = scopeLevelLabel(pkg);
+  return `Ya existe un paquete de ${classes}${level ? ` para ${level}` : ""} en ${pkg.discipline}.`;
 }
 
 /** Routes of the admin package screens (S12). */
@@ -167,17 +167,9 @@ export function formatPriceCop(value: number): string {
 }
 
 /** Designed row subtitle of "Admin · … · paquetes", with the ADR-0009 fields. */
-export function packageMeta(pkg: {
-  priceCop: number;
-  discipline: string;
-  modality: Modality;
-  level: number | null;
-}): string {
-  const parts = [
-    `${formatPriceCop(pkg.priceCop)} COP al mes`,
-    pkg.discipline,
-    MODALITY_LABEL[pkg.modality],
-  ];
-  if (pkg.level !== null) parts.push(`Nivel ${pkg.level}`);
+export function packageMeta(pkg: TrainingLabelSource & { priceCop: number }): string {
+  const parts = [`${formatPriceCop(pkg.priceCop)} COP al mes`, pkg.discipline];
+  if (pkg.hasLevels) parts.push(MODALITY_LABEL[pkg.modality]);
+  if (pkg.level !== null) parts.push(levelName(pkg.level));
   return parts.join(" · ");
 }
