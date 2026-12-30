@@ -99,7 +99,7 @@ for (const [width, height] of [
       const month = spanishMonth(bogotaMonth());
       await loginAsAdmin(page);
 
-      await page.getByRole("link", { name: "Pagos" }).filter({ visible: true }).first().click();
+      await page.getByRole("link", { name: "Pagos", exact: true }).filter({ visible: true }).first().click();
       await expect(page).toHaveURL(/\/admin\/pagos$/);
       await expect(page.getByRole("heading", { level: 1, name: "Pagos" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Por confirmar" })).toHaveAttribute("aria-current", "page");

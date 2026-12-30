@@ -82,6 +82,13 @@ async function loginAs(page: Page, account: TestAccount) {
   await expect(page).toHaveURL(new RegExp(`${HOME[account.role]}$`));
 }
 
+/** Title of each "Inicio" and what it shows for the accounts of this suite, which have no data. */
+const HOME_SCREEN = {
+  admin: { title: "Inicio", text: "Resumen de la academia hoy." },
+  coach: { title: "Hoy", text: "No tienes clases hoy" },
+  athlete: { title: "Inicio", text: "Aún no tienes un plan" },
+} as const;
+
 const formAlert = (page: Page) => page.locator("form").getByRole("alert");
 
 for (const role of ["admin", "coach", "athlete"] as const) {
@@ -91,7 +98,7 @@ for (const role of ["admin", "coach", "athlete"] as const) {
     const account = accounts[role];
     await loginAs(page, account);
 
-    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: HOME_SCREEN[role].title })).toBeVisible();
     await expect(page.getByRole("button", { name: "Menú de usuario" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
     await expect(nav.getByRole("link", { name: "Inicio" })).toHaveAttribute(
@@ -100,7 +107,7 @@ for (const role of ["admin", "coach", "athlete"] as const) {
     );
     if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
     if (role === "athlete") await expect(nav.getByText("Próximamente")).toBeVisible();
-    await expect(page.getByRole("main")).toBeEmpty();
+    await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
     // The menu shows the username, never an email.
     await page.getByRole("button", { name: "Menú de usuario" }).click();
@@ -384,13 +391,13 @@ for (const [width, height, railWidth, padding] of [
         expect([avatarBox?.width, avatarBox?.height]).toEqual([40, 40]);
         expect(avatarBox && avatarBox.x + avatarBox.width).toBe(width - padding);
         expect(avatarBox?.y).toBe(padding);
-        const title = page.getByRole("heading", { level: 1, name: "Inicio" });
+        const title = page.getByRole("heading", { level: 1, name: HOME_SCREEN[role].title });
         await expect(title).toBeVisible();
         const titleBox = await title.boundingBox();
         expect(titleBox?.x).toBe(railWidth + padding);
         expect(titleBox?.y).toBe(padding + 40 + 24);
         await expect(title).toHaveCSS("font-size", "36px");
-        await expect(page.getByRole("main")).toBeEmpty();
+        await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
         const dir = process.env.E2E_SCREENSHOT_DIR;
         if (dir) await page.screenshot({ path: `${dir}/latinpro-rail-impl-${role}-${width}.png` });
@@ -451,7 +458,7 @@ test.describe("mobile structure at 390px", () => {
     const titleBox = await title.boundingBox();
     expect(titleBox).toMatchObject({ x: 16, y: 16 + 40 + 24 });
     await expect(title).toHaveCSS("font-size", "28px");
-    await expect(page.getByRole("main")).toBeEmpty();
+    await expect(page.getByRole("main").getByText(HOME_SCREEN.admin.text)).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
     await expect(nav).toBeVisible();
@@ -509,6 +516,7 @@ test.describe("mobile structure at 390px", () => {
     const built: Record<string, string> = {
       Entrenadores: "/admin/entrenadores",
       Paquetes: "/admin/paquetes",
+      Asistencia: "/admin/asistencia",
       "Configuración": "/admin/configuracion",
     };
     for (let index = 0; index < 7; index += 1) {
@@ -570,10 +578,10 @@ test.describe("mobile structure at 390px", () => {
       await loginAs(page, accounts[role]);
       await expectMobileHeader(page);
 
-      const title = page.getByRole("heading", { level: 1, name: "Inicio" });
+      const title = page.getByRole("heading", { level: 1, name: HOME_SCREEN[role].title });
       expect(await title.boundingBox()).toMatchObject({ x: 16, y: 16 + 40 + 24 });
       await expect(title).toHaveCSS("font-size", "28px");
-      await expect(page.getByRole("main")).toBeEmpty();
+      await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
       const nav = page.getByRole("navigation", { name: "Navegación principal" });
       expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 16 - 72, width: 358, height: 72 });

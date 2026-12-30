@@ -53,10 +53,12 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/horarios",
       "/admin/entrenadores",
       "/admin/paquetes",
+      "/admin/asistencia",
       "/admin/configuracion",
     ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/entrenador",
+      "/entrenador/asistencia",
       "/entrenador/agenda",
     ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
@@ -85,6 +87,11 @@ describe("page titles of the athlete Pagos screens (S3)", () => {
 
   it("titles the admin schedule as its artboard, not as the 'Horarios' item", () => {
     expect(subpageTitle("/admin/horarios")).toBe("Grupos y horarios");
+  });
+
+  it("titles the coach's home as its artboard, not as the 'Inicio' item", () => {
+    expect(subpageTitle("/entrenador")).toBe("Hoy");
+    expect(subpageTitle("/entrenador/agenda")).toBeNull();
   });
 
   it("leaves every other route to its navigation item", () => {
@@ -128,6 +135,7 @@ describe("mobile bottom bar per role", () => {
     expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
       "Entrenadores",
       "Paquetes",
+      "Asistencia",
       "Configuración",
     ]);
   });

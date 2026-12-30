@@ -1,13 +1,23 @@
 import { z } from "zod";
 
+import { IDENTITY_MESSAGES, firstErrors, optionalName, requiredName } from "@/lib/accounts/identity-schema";
+import {
+  type AddressValues,
+  EMPTY_ADDRESS,
+  addressProblems,
+  addressShape,
+  toAddress,
+} from "@/lib/address/address";
+import type { PersonName } from "@/lib/people/full-name";
+
 /*
  * First-login onboarding forms (S9; ADR-0021, ADR-0022, ADR-0036). Shared by the
  * client (inline validation) and the server actions (source of truth).
  *
  * Consent: two separate acceptances (terms, data policy); for minors the guardian's
- * full name, document, relationship and the legal-representative declaration.
- * Personal data steps: identity (date of birth), contact (phone optional; address,
- * neighborhood and city required; no email), guardian (minors), emergency, health
+ * name, document, relationship and the legal-representative declaration.
+ * Personal data steps: identity (date of birth), contact (phone optional; address by
+ * parts, neighborhood and city required; no email), guardian (minors), emergency, health
  * (optional, sensitive) and a summary.
  */
 
@@ -28,7 +38,8 @@ export const MESSAGES = {
   termsRequired: "Acepta los términos y condiciones para continuar.",
   dataPolicyRequired: "Acepta la política de tratamiento de datos para continuar.",
   declarationRequired: "Confirma que actúas como representante legal de la deportista.",
-  guardianNameRequired: "Escribe el nombre completo del acudiente.",
+  firstNameRequired: IDENTITY_MESSAGES.firstNameRequired,
+  firstSurnameRequired: IDENTITY_MESSAGES.firstSurnameRequired,
   docTypeRequired: "Elige el tipo de documento.",
   docNumberRequired: "Escribe el número de documento.",
   docNumberDigits: "Escribe solo números, sin puntos ni espacios.",
@@ -38,28 +49,16 @@ export const MESSAGES = {
   birthDateRequired: "Escribe la fecha de nacimiento.",
   birthDateInvalid: "Revisa la fecha de nacimiento.",
   phoneInvalid: "Escribe un celular de 10 dígitos.",
-  addressRequired: "Escribe la dirección.",
   neighborhoodRequired: "Escribe el barrio.",
   cityRequired: "Escribe la ciudad.",
   guardianPhoneRequired: "Escribe el celular del acudiente.",
-  secondGuardianNameRequired: "Escribe el nombre completo del segundo acudiente.",
   secondGuardianPhoneRequired: "Escribe el celular del segundo acudiente.",
-  emergencyNameRequired: "Escribe el nombre del contacto de emergencia.",
   emergencyPhoneRequired: "Escribe el celular de emergencia.",
   bloodTypeInvalid: "Elige una opción de la lista.",
   tooLong: (max: number) => `Escribe máximo ${max} caracteres.`,
 } as const;
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
-
-function fieldErrorsOf<K extends string>(error: z.ZodError): FieldErrors<K> {
-  const errors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "");
-    if (key && !errors[key]) errors[key] = issue.message;
-  }
-  return errors as FieldErrors<K>;
-}
 
 function requiredText(message: string, max = 120) {
   return z
@@ -104,6 +103,25 @@ const docNumber = z
 
 const relationship = z.enum(RELATIONSHIPS, { error: MESSAGES.relationshipRequired });
 
+/** Form fields that hold each part of a person's name. */
+type NameKeys<K extends string = string> = Record<keyof PersonName, K>;
+
+/** The validated name of a person asked for with those fields. */
+function nameOf<K extends string>(
+  keys: NameKeys<K>,
+  data: Record<K, string | null>,
+): PersonName {
+  return {
+    firstName: data[keys.firstName] ?? "",
+    secondName: data[keys.secondName],
+    firstSurname: data[keys.firstSurname] ?? "",
+    secondSurname: data[keys.secondSurname],
+  };
+}
+
+const firstName = requiredName(MESSAGES.firstNameRequired);
+const firstSurname = requiredName(MESSAGES.firstSurnameRequired);
+
 // ---------------------------------------------------------------------------
 // Consent (ADR-0021)
 // ---------------------------------------------------------------------------
@@ -111,7 +129,10 @@ const relationship = z.enum(RELATIONSHIPS, { error: MESSAGES.relationshipRequire
 export type ConsentValues = {
   termsAccepted: boolean;
   dataPolicyAccepted: boolean;
-  guardianFullName: string;
+  guardianFirstName: string;
+  guardianSecondName: string;
+  guardianFirstSurname: string;
+  guardianSecondSurname: string;
   guardianDocType: string;
   guardianDocNumber: string;
   guardianRelationship: string;
@@ -120,9 +141,16 @@ export type ConsentValues = {
 
 export type ConsentField = keyof ConsentValues;
 
+export const CONSENT_NAME = {
+  firstName: "guardianFirstName",
+  secondName: "guardianSecondName",
+  firstSurname: "guardianFirstSurname",
+  secondSurname: "guardianSecondSurname",
+} as const satisfies NameKeys;
+
 export type ParsedConsent = {
   guardian: {
-    fullName: string;
+    name: PersonName;
     docType: DocType;
     docNumber: string;
     relationship: string;
@@ -135,7 +163,10 @@ const acceptances = z.object({
 });
 
 const minorConsent = acceptances.extend({
-  guardianFullName: requiredText(MESSAGES.guardianNameRequired),
+  guardianFirstName: firstName,
+  guardianSecondName: optionalName,
+  guardianFirstSurname: firstSurname,
+  guardianSecondSurname: optionalName,
   guardianDocType: z.enum(DOC_TYPES, { error: MESSAGES.docTypeRequired }),
   guardianDocNumber: docNumber,
   guardianRelationship: relationship,
@@ -150,15 +181,15 @@ export function parseConsent(
     const parsed = acceptances.safeParse(values);
     return parsed.success
       ? { success: true, data: { guardian: null } }
-      : { success: false, fieldErrors: fieldErrorsOf<ConsentField>(parsed.error) };
+      : { success: false, fieldErrors: firstErrors<ConsentField>(parsed.error) };
   }
   const parsed = minorConsent.safeParse(values);
-  if (!parsed.success) return { success: false, fieldErrors: fieldErrorsOf<ConsentField>(parsed.error) };
+  if (!parsed.success) return { success: false, fieldErrors: firstErrors<ConsentField>(parsed.error) };
   return {
     success: true,
     data: {
       guardian: {
-        fullName: parsed.data.guardianFullName,
+        name: nameOf(CONSENT_NAME, parsed.data),
         docType: parsed.data.guardianDocType,
         docNumber: parsed.data.guardianDocNumber,
         relationship: parsed.data.guardianRelationship,
@@ -197,17 +228,29 @@ function isValidBirthDate(value: string, today: string) {
 }
 
 export type IdentityValues = { secondName: string; secondSurname: string; birthDate: string };
-export type ContactValues = { phone: string; address: string; neighborhood: string; city: string };
+export type ContactValues = { phone: string; neighborhood: string; city: string } & AddressValues;
 export type GuardianValues = {
   relationship: string;
-  fullName: string;
+  firstName: string;
+  secondName: string;
+  firstSurname: string;
+  secondSurname: string;
   phone: string;
   hasSecond: boolean;
   secondRelationship: string;
-  secondFullName: string;
+  secondFirstName: string;
+  secondSecondName: string;
+  secondFirstSurname: string;
+  secondSecondSurname: string;
   secondPhone: string;
 };
-export type EmergencyValues = { emergencyName: string; emergencyPhone: string };
+export type EmergencyValues = {
+  emergencyFirstName: string;
+  emergencySecondName: string;
+  emergencyFirstSurname: string;
+  emergencySecondSurname: string;
+  emergencyPhone: string;
+};
 export type HealthValues = {
   eps: string;
   bloodType: string;
@@ -226,6 +269,55 @@ export type StepValues = {
 
 export type DataStep = keyof StepValues;
 
+export const GUARDIAN_NAME = {
+  firstName: "firstName",
+  secondName: "secondName",
+  firstSurname: "firstSurname",
+  secondSurname: "secondSurname",
+} as const satisfies NameKeys;
+
+export const SECOND_GUARDIAN_NAME = {
+  firstName: "secondFirstName",
+  secondName: "secondSecondName",
+  firstSurname: "secondFirstSurname",
+  secondSurname: "secondSecondSurname",
+} as const satisfies NameKeys;
+
+export const EMERGENCY_NAME = {
+  firstName: "emergencyFirstName",
+  secondName: "emergencySecondName",
+  firstSurname: "emergencyFirstSurname",
+  secondSurname: "emergencySecondSurname",
+} as const satisfies NameKeys;
+
+export const EMPTY_STEP_VALUES: StepValues = {
+  identidad: { secondName: "", secondSurname: "", birthDate: "" },
+  contacto: { phone: "", ...EMPTY_ADDRESS, neighborhood: "", city: "" },
+  acudiente: {
+    relationship: "",
+    firstName: "",
+    secondName: "",
+    firstSurname: "",
+    secondSurname: "",
+    phone: "",
+    hasSecond: false,
+    secondRelationship: "",
+    secondFirstName: "",
+    secondSecondName: "",
+    secondFirstSurname: "",
+    secondSecondSurname: "",
+    secondPhone: "",
+  },
+  emergencia: {
+    emergencyFirstName: "",
+    emergencySecondName: "",
+    emergencyFirstSurname: "",
+    emergencySecondSurname: "",
+    emergencyPhone: "",
+  },
+  salud: { eps: "", bloodType: "", allergies: "", conditions: "", medications: "" },
+};
+
 function identitySchema(today: string) {
   return z.object({
     secondName: optionalText(60),
@@ -238,50 +330,79 @@ function identitySchema(today: string) {
   });
 }
 
-const contactSchema = z.object({
-  phone: phone(null),
-  address: requiredText(MESSAGES.addressRequired),
-  neighborhood: requiredText(MESSAGES.neighborhoodRequired),
-  city: requiredText(MESSAGES.cityRequired),
-});
-
-const guardianSchema = z
+const contactSchema = z
   .object({
-    relationship,
-    fullName: requiredText(MESSAGES.guardianNameRequired),
-    phone: phone(MESSAGES.guardianPhoneRequired),
-    hasSecond: z.boolean().optional().default(false),
-    secondRelationship: z.string().optional().default(""),
-    secondFullName: z.string().optional().default(""),
-    secondPhone: z.string().optional().default(""),
+    phone: phone(null),
+    ...addressShape,
+    neighborhood: requiredText(MESSAGES.neighborhoodRequired),
+    city: requiredText(MESSAGES.cityRequired),
   })
-  .superRefine((value, ctx) => {
-    if (!value.hasSecond) return;
-    const check = <T>(key: string, schema: z.ZodType<T>, input: unknown) => {
-      const result = schema.safeParse(input);
-      if (!result.success) {
-        ctx.addIssue({ code: "custom", path: [key], message: result.error.issues[0]?.message ?? "" });
+  // `when`: the rules of the address show together with the errors of the other fields.
+  .superRefine(
+    (value, ctx) => {
+      for (const [field, message] of Object.entries(addressProblems(value))) {
+        ctx.addIssue({ code: "custom", path: [field], message });
       }
-    };
-    check("secondRelationship", relationship, value.secondRelationship);
-    check("secondFullName", requiredText(MESSAGES.secondGuardianNameRequired), value.secondFullName);
-    check("secondPhone", phone(MESSAGES.secondGuardianPhoneRequired), value.secondPhone);
-  })
-  .transform((value) => ({
-    primary: { relationship: value.relationship, fullName: value.fullName, phone: value.phone as string },
-    second: value.hasSecond
-      ? {
-          relationship: value.secondRelationship.trim(),
-          fullName: value.secondFullName.trim(),
-          phone: value.secondPhone.replace(/[\s.-]/g, ""),
-        }
-      : null,
+    },
+    { when: ({ value }) => typeof value === "object" && value !== null },
+  )
+  .transform(({ phone, neighborhood, city, ...address }) => ({
+    phone,
+    neighborhood,
+    city,
+    address: toAddress(address),
   }));
 
-const emergencySchema = z.object({
-  emergencyName: requiredText(MESSAGES.emergencyNameRequired),
-  emergencyPhone: phone(MESSAGES.emergencyPhoneRequired),
-});
+const guardianShape = {
+  relationship,
+  firstName,
+  secondName: optionalName,
+  firstSurname,
+  secondSurname: optionalName,
+  phone: phone(MESSAGES.guardianPhoneRequired),
+};
+
+const secondGuardianShape = {
+  secondRelationship: relationship,
+  secondFirstName: firstName,
+  secondSecondName: optionalName,
+  secondFirstSurname: firstSurname,
+  secondSecondSurname: optionalName,
+  secondPhone: phone(MESSAGES.secondGuardianPhoneRequired),
+};
+
+/** The guardian and, when the form has one, the second guardian with the same rules. */
+const guardianSchema = z.discriminatedUnion("hasSecond", [
+  z.object({ hasSecond: z.literal(false), ...guardianShape }).transform((value) => ({
+    primary: guardianOf(GUARDIAN_NAME, value, value.relationship, value.phone),
+    second: null,
+  })),
+  z
+    .object({ hasSecond: z.literal(true), ...guardianShape, ...secondGuardianShape })
+    .transform((value) => ({
+      primary: guardianOf(GUARDIAN_NAME, value, value.relationship, value.phone),
+      second: guardianOf(SECOND_GUARDIAN_NAME, value, value.secondRelationship, value.secondPhone),
+    })),
+]);
+
+function guardianOf<K extends string>(
+  keys: NameKeys<K>,
+  value: Record<K, string | null>,
+  relationship: string,
+  phone: string | null,
+) {
+  return { name: nameOf(keys, value), relationship, phone: phone ?? "" };
+}
+
+const emergencySchema = z
+  .object({
+    emergencyFirstName: firstName,
+    emergencySecondName: optionalName,
+    emergencyFirstSurname: firstSurname,
+    emergencySecondSurname: optionalName,
+    emergencyPhone: phone(MESSAGES.emergencyPhoneRequired),
+  })
+  .transform((value) => ({ name: nameOf(EMERGENCY_NAME, value), phone: value.emergencyPhone ?? "" }));
 
 const healthSchema = z.object({
   eps: optionalText(120),
@@ -333,7 +454,7 @@ export function parseStep<S extends DataStep>(
   const parsed = schema.safeParse(values);
   return parsed.success
     ? { success: true, data: parsed.data as ParsedStep[S] }
-    : { success: false, fieldErrors: fieldErrorsOf(parsed.error) };
+    : { success: false, fieldErrors: firstErrors(parsed.error) };
 }
 
 export function isDataStep(value: unknown): value is DataStep {

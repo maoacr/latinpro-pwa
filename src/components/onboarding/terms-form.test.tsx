@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MESSAGES } from "@/lib/onboarding/schema";
+import { nameValues } from "@/lib/people/full-name";
 
 import { CONSENT_SERVER_ERROR, DECLARATION_LABEL, SENSITIVE_NOTE, TermsForm, type TermsFormProps } from "./terms-form";
 
@@ -75,15 +76,21 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     expect(
       screen.getByText("Como la deportista es menor de edad, los términos los acepta su acudiente."),
     ).toBeInTheDocument();
-    for (const label of ["Nombre completo del acudiente", "Tipo de documento", "Número de documento", "Parentesco"]) {
+    for (const label of ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido", "Tipo de documento", "Número de documento", "Parentesco"]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     await submit();
     expect(action).not.toHaveBeenCalled();
-    expect(screen.getByText(MESSAGES.guardianNameRequired)).toBeInTheDocument();
+    expect(screen.getByLabelText("Primer nombre")).toHaveAccessibleDescription(MESSAGES.firstNameRequired);
+    expect(screen.getByLabelText("Primer apellido")).toHaveAccessibleDescription(MESSAGES.firstSurnameRequired);
+    expect(screen.getByLabelText("Segundo nombre")).not.toHaveAttribute("aria-invalid");
+    expect(
+      screen.getByRole("link", { name: `Primer nombre del acudiente: ${MESSAGES.firstNameRequired}` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(MESSAGES.declarationRequired)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Nombre completo del acudiente"), { target: { value: "Marta Gómez" } });
+    fireEvent.change(screen.getByLabelText("Primer nombre"), { target: { value: "Marta" } });
+    fireEvent.change(screen.getByLabelText("Primer apellido"), { target: { value: "Gómez" } });
     fireEvent.change(screen.getByLabelText("Número de documento"), { target: { value: "52123456" } });
     fireEvent.change(screen.getByLabelText("Parentesco"), { target: { value: "Madre" } });
     check("Acepto los términos como acudiente responsable");
@@ -93,7 +100,10 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     expect(action).toHaveBeenCalledWith({
       termsAccepted: true,
       dataPolicyAccepted: true,
-      guardianFullName: "Marta Gómez",
+      guardianFirstName: "Marta",
+      guardianSecondName: "",
+      guardianFirstSurname: "Gómez",
+      guardianSecondSurname: "",
       guardianDocType: "CC",
       guardianDocNumber: "52123456",
       guardianRelationship: "Madre",
@@ -112,6 +122,24 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     expect(
       screen.getByRole("checkbox", { name: "Acepto la versión 1 de la política de tratamiento de datos" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    // Three words have two readings, so the guardian writes them again.
+    ["Ana Ruiz Gómez", ["", "", "", ""]],
+    ["Marta Gómez", ["Marta", "", "Gómez", ""]],
+  ])("new version: %j, saved in one field, is asked in four", (savedName, expected) => {
+    const none = { firstName: null, secondName: null, firstSurname: null, secondSurname: null };
+    setup({
+      isMinor: true,
+      variant: "new-version",
+      guardian: { name: nameValues(none, savedName), docType: "CC", docNumber: "123456", relationship: "Madre" },
+    });
+    expect(screen.getAllByRole("textbox", { name: /nombre|apellido/i })).toHaveLength(4);
+    const shown = ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido"].map(
+      (name) => screen.getByRole<HTMLInputElement>("textbox", { name }).value,
+    );
+    expect(shown).toEqual(expected);
   });
 
   it("shows the full text of both documents in a sheet", async () => {

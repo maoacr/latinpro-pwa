@@ -1,24 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MESSAGES, type StepValues } from "@/lib/onboarding/schema";
+import { ADDRESS_MESSAGES } from "@/lib/address/address";
+import { EMPTY_STEP_VALUES, MESSAGES, type StepValues } from "@/lib/onboarding/schema";
 
 import { DATA_SERVER_ERROR, DataWizard, type DataWizardProps, HEALTH_NOTE, INCOMPLETE_ERROR } from "./data-wizard";
 
 const EMPTY: StepValues = {
-  identidad: { secondName: "", secondSurname: "", birthDate: "" },
-  contacto: { phone: "", address: "", neighborhood: "", city: "" },
-  acudiente: {
-    relationship: "Madre",
-    fullName: "Marta Gómez",
-    phone: "",
-    hasSecond: false,
-    secondRelationship: "",
-    secondFullName: "",
-    secondPhone: "",
-  },
-  emergencia: { emergencyName: "", emergencyPhone: "" },
-  salud: { eps: "", bloodType: "", allergies: "", conditions: "", medications: "" },
+  ...EMPTY_STEP_VALUES,
+  acudiente: { ...EMPTY_STEP_VALUES.acudiente, relationship: "Madre", firstName: "Marta", firstSurname: "Gómez" },
 };
 
 const NOTHING_DONE = { identidad: false, contacto: false, acudiente: false, emergencia: false, salud: true };
@@ -99,11 +89,52 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Cómo contactarte" })).toHaveFocus();
 
     await click("Continuar");
-    for (const message of [MESSAGES.addressRequired, MESSAGES.neighborhoodRequired, MESSAGES.cityRequired]) {
+    for (const message of [
+      ADDRESS_MESSAGES.roadTypeRequired,
+      ADDRESS_MESSAGES.roadNumberRequired,
+      ADDRESS_MESSAGES.crossNumberRequired,
+      ADDRESS_MESSAGES.plateRequired,
+      ADDRESS_MESSAGES.placeTypeRequired,
+      MESSAGES.neighborhoodRequired,
+      MESSAGES.cityRequired,
+    ]) {
       expect(screen.getAllByText(message, { exact: false }).length).toBeGreaterThan(0);
     }
     expect(screen.getByLabelText("Celular")).not.toHaveAttribute("aria-invalid");
     expect(saveAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("contact: the address by parts reads back as one line and saves every part", async () => {
+    const { saveAction } = setup({ initialStep: "contacto" });
+    fill("Tipo de vía", "carrera");
+    fill("Número de la vía", "7");
+    fill("Letra de la vía", "a bis");
+    fill("Número después del #", "12");
+    fill("Letra después del #", "b");
+    fill("Placa (número después del guion)", "30");
+    expect(screen.queryByLabelText("Nombre del conjunto")).toBeNull();
+    fill("Tipo de vivienda", "complex");
+    fill("Nombre del conjunto", "Altos del Bosque");
+    fill("Torre o bloque", "3");
+    fill("Casa o apartamento", "Apto 502");
+    expect(screen.getByText("Carrera 7A Bis # 12B - 30, Conjunto Altos del Bosque, Torre 3, Apto 502")).toBeInTheDocument();
+    fill("Barrio", "Centro");
+    fill("Ciudad", "Fusagasugá");
+    await click("Continuar");
+    expect(saveAction).toHaveBeenCalledWith(
+      "contacto",
+      expect.objectContaining({ roadType: "carrera", roadNumber: "7", plate: "30", placeName: "Altos del Bosque" }),
+    );
+    expect(screen.getByText("Paso 3 de 6 · Acudiente")).toBeInTheDocument();
+  });
+
+  it("contact: an address without nomenclature is written whole", async () => {
+    setup({ initialStep: "contacto" });
+    fill("Tipo de vía", "other");
+    expect(screen.queryByLabelText("Número de la vía")).toBeNull();
+    expect(screen.queryByLabelText("Tipo de vivienda")).toBeNull();
+    await click("Continuar");
+    expect(screen.getByRole("textbox", { name: "Dirección" })).toHaveAccessibleDescription(ADDRESS_MESSAGES.otherRequired);
   });
 
   it("shows the server error alert when a step cannot be saved", async () => {
@@ -118,11 +149,15 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
   it("guardian step: prefilled from the consent, phone required, optional second guardian", async () => {
     setup({ initialStep: "acudiente" });
     expect(screen.getByText("Paso 3 de 6 · Acudiente")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nombre completo del acudiente")).toHaveValue("Marta Gómez");
+    expect(screen.getByLabelText("Primer nombre")).toHaveValue("Marta");
+    expect(screen.getByLabelText("Primer apellido")).toHaveValue("Gómez");
     await click("Siguiente");
     expect(screen.getAllByText(MESSAGES.guardianPhoneRequired, { exact: false }).length).toBeGreaterThan(0);
     await click("Agregar segundo acudiente");
-    expect(screen.getByLabelText("Nombre completo del segundo acudiente")).toBeInTheDocument();
+    const second = within(screen.getByRole("group", { name: "Segundo acudiente" }));
+    for (const label of ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido", "Celular"]) {
+      expect(second.getByLabelText(label)).toHaveValue("");
+    }
   });
 
   it("health step: every field optional with the sensitive-data note", () => {

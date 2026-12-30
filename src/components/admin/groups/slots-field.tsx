@@ -1,7 +1,9 @@
 "use client";
 
-import { Field } from "@/components/admin/athletes/form-parts";
-import { fieldControl, fieldError, fieldLabel, requiredTag, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";
+import { cn } from "cn";
+
+import { DateControl, Field, FieldGrid, controlA11y } from "@/components/admin/athletes/form-parts";
+import { fieldError, fieldLabel, requiredTag, segmentItem } from "@/components/admin/athletes/styles";
 import {
   type GroupErrorKey,
   type GroupFieldErrors,
@@ -74,7 +76,7 @@ export function SlotsField({
           tabIndex={-1}
           aria-labelledby={`${daysId}-label`}
           aria-describedby={errors.slots ? `${daysId}-error` : undefined}
-          className={segmentTrack}
+          className="grid grid-cols-7 gap-1 rounded-full bg-primary-foreground/5 p-1"
         >
           {WEEKDAYS.map(({ value, short, name }) => {
             const selected = slots.some((slot) => slot.weekday === value);
@@ -85,7 +87,7 @@ export function SlotsField({
                 aria-label={name}
                 aria-pressed={selected}
                 onClick={() => onChange(toggleDay(slots, value), null)}
-                className={`cursor-pointer border-0 ${segmentItem(selected)}`}
+                className={cn(segmentItem(selected), "h-11 cursor-pointer justify-center border-0 px-0")}
               >
                 {short}
               </button>
@@ -100,29 +102,26 @@ export function SlotsField({
       </div>
 
       {slots.map((slot, index) => (
-        <fieldset
-          key={`${slot.weekday}-${index}`}
-          className="m-0 grid min-w-0 gap-4 border-0 p-0 md:grid-cols-2"
-        >
-          <legend className={`mb-2 p-0 ${fieldLabel}`}>{weekdayName(slot.weekday as Weekday)}</legend>
-          {TIMES.map(({ key, label }) => {
-            const errorKey = slotErrorKey(index, key);
-            const id = idOf(errorKey);
-            return (
-              <Field key={key} id={id} label={label} required error={errors[errorKey]}>
-                <input
-                  id={id}
-                  type="time"
-                  value={slot[key]}
-                  onChange={(event) => updateTime(index, key, event.target.value)}
-                  aria-required="true"
-                  aria-invalid={errors[errorKey] ? true : undefined}
-                  aria-describedby={errors[errorKey] ? `${id}-error` : undefined}
-                  className={fieldControl}
-                />
-              </Field>
-            );
-          })}
+        <fieldset key={`${slot.weekday}-${index}`} className="m-0 min-w-0 border-0 p-0">
+          <legend className="mb-3 p-0 text-base leading-[normal] font-bold">
+            {weekdayName(slot.weekday as Weekday)}
+          </legend>
+          <FieldGrid>
+            {TIMES.map(({ key, label }) => {
+              const errorKey = slotErrorKey(index, key);
+              const id = idOf(errorKey);
+              return (
+                <Field key={key} id={id} label={label} required error={errors[errorKey]}>
+                  <DateControl
+                    {...controlA11y(id, { error: errors[errorKey], required: true })}
+                    type="time"
+                    value={slot[key]}
+                    onChange={(event) => updateTime(index, key, event.target.value)}
+                  />
+                </Field>
+              );
+            })}
+          </FieldGrid>
         </fieldset>
       ))}
     </>

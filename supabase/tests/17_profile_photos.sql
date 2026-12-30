@@ -30,10 +30,13 @@ with grp as (
   insert into public.groups (name, discipline_id, modality, level, coach_id)
   select 'Fotos', d.id, 'competitive', 2, '00000000-0000-0000-0000-0000000061c1'
   from public.disciplines d where d.name = 'Gimnasia artística'
-  returning discipline_id
+  returning id, discipline_id
+), enrollment as (
+  insert into public.enrollments (athlete_id, discipline_id, modality, level)
+  select '00000000-0000-0000-0000-0000000061b1', discipline_id, 'competitive', 2 from grp
 )
-insert into public.enrollments (athlete_id, discipline_id, modality, level)
-select '00000000-0000-0000-0000-0000000061b1', discipline_id, 'competitive', 2 from grp;
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+select '00000000-0000-0000-0000-0000000061b1', id, '2026-01-01' from grp;
 
 insert into storage.objects (bucket_id, name, metadata) values
   ('profile-photos', '00000000-0000-0000-0000-0000000061b1/11111111-1111-4111-8111-111111111111.webp', '{"mimetype":"image/webp","size":40000}'),

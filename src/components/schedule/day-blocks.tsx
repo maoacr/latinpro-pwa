@@ -17,7 +17,7 @@ import { scopeShortLabel } from "@/lib/training/scope";
 
 export const EMPTY_DAY = "No hay clases este día.";
 
-type RowAction = (group: ScheduleGroup) => ReactNode;
+type RowAction = (group: ScheduleGroup, block: ClassBlock<ScheduleGroup>) => ReactNode;
 
 /** "Nivel 2 · 12 deportistas", without repeating a name that already is the level. */
 function groupMeta(group: ScheduleGroup): string {
@@ -25,7 +25,7 @@ function groupMeta(group: ScheduleGroup): string {
   return [label === group.name ? null : label, athleteCount(group.athletes)].filter(Boolean).join(" · ");
 }
 
-function GroupRows({ groups, action }: { groups: ScheduleGroup[]; action?: RowAction }) {
+function GroupRows({ groups, action }: { groups: ScheduleGroup[]; action?: (group: ScheduleGroup) => ReactNode }) {
   return (
     <ul className="m-0 list-none p-0">
       {groups.map((group) => (
@@ -51,6 +51,7 @@ function BlockCard({
   action?: RowAction;
 }) {
   const hours = timeRange(block);
+  const rowAction = action && ((group: ScheduleGroup) => action(group, block));
   return (
     <section aria-label={`Clases de ${hours}`} className={cn(sectionCard, "flex flex-col gap-4")}>
       <div className="flex flex-col gap-1">
@@ -61,11 +62,11 @@ function BlockCard({
         groupsByCoach(block.groups).map(({ coachId, coachName, groups }) => (
           <div key={coachId}>
             <h3 className={cn("m-0 text-sm leading-[normal] font-semibold", shellSoftText)}>{coachName}</h3>
-            <GroupRows groups={groups} action={action} />
+            <GroupRows groups={groups} action={rowAction} />
           </div>
         ))
       ) : (
-        <GroupRows groups={block.groups} action={action} />
+        <GroupRows groups={block.groups} action={rowAction} />
       )}
     </section>
   );

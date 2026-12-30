@@ -1,87 +1,13 @@
 "use client";
 
-import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import { forwardRef } from "react";
 
-import {
-  errorCard,
-  errorTitle,
-  fieldControl,
-  fieldError,
-  fieldLabel,
-  optionalTag,
-  requiredTag,
-} from "./styles";
+import { errorCard, errorTitle } from "./styles";
 
 /*
- * Field pieces of the "Primer ingreso" forms: label row with the designed tag
- * ("Obligatorio", "Opcional", "Cargado por el club"), the control, the inline error
- * linked with aria-describedby, and the error summary that links to every field.
+ * Alerts of the "Primer ingreso" forms: the error summary that links to every field and the
+ * server failure. The fields are the ones of every form (components/forms).
  */
-
-export type Tag = "required" | "optional" | "club";
-
-const TAG_TEXT: Record<Tag, string> = {
-  required: "Obligatorio",
-  optional: "Opcional",
-  club: "Cargado por el club",
-};
-
-export function Field({
-  id,
-  label,
-  tag,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  tag: Tag;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className={fieldLabel}>
-          {label}
-        </label>
-        <span aria-hidden="true" className={tag === "required" ? requiredTag : optionalTag}>
-          {TAG_TEXT[tag]}
-        </span>
-      </div>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className={fieldError}>
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/** aria attributes of a control with an optional inline error. */
-export function controlA11y(id: string, error: string | undefined, required: boolean) {
-  return {
-    id,
-    "aria-required": required ? (true as const) : undefined,
-    "aria-invalid": error ? (true as const) : undefined,
-    "aria-describedby": error ? `${id}-error` : undefined,
-  };
-}
-
-export function SelectControl(props: React.ComponentProps<"select">) {
-  return (
-    <span className="relative block">
-      <select {...props} className={cn(fieldControl, "appearance-none pr-10")} />
-      <ChevronDownIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-    </span>
-  );
-}
 
 export const SUMMARY_TITLE = "Revisa los campos marcados:";
 

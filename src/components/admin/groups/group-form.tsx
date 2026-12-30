@@ -9,6 +9,8 @@ import {
   BusyButton,
   ErrorSummary,
   Field,
+  FieldGrid,
+  FormActions,
   SelectControl,
   ServerAlert,
 } from "@/components/admin/athletes/form-parts";
@@ -219,36 +221,38 @@ export function GroupForm({
       <ErrorSummary id={`${baseId}-summary`} items={summary} version={submits} />
       <ServerAlert message={serverError} />
 
-      <Field id={idOf("name")} label={FIELD_LABEL.name} required error={errors.name}>
-        <input
-          id={idOf("name")}
-          type="text"
-          autoComplete="off"
-          placeholder="Escribe el nombre"
-          value={values.name}
-          onChange={(event) => update("name", event.target.value)}
-          aria-required="true"
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? `${idOf("name")}-error` : undefined}
-          className={fieldControl}
-        />
-      </Field>
-      {select("disciplineId", "Elige la disciplina", disciplines.map(({ id, name }) => [id, name]))}
-      {asksModality(disciplines, values.disciplineId)
-        ? select("modality", "Elige la modalidad", MODALITIES.map((value) => [value, MODALITY_LABEL[value]]))
-        : null}
-      {competitive
-        ? select("level", "Elige el nivel", LEVELS.map((level) => [String(level), levelName(level)]))
-        : null}
-      {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
+      <FieldGrid>
+        <Field id={idOf("name")} label={FIELD_LABEL.name} required error={errors.name}>
+          <input
+            id={idOf("name")}
+            type="text"
+            autoComplete="off"
+            placeholder="Escribe el nombre"
+            value={values.name}
+            onChange={(event) => update("name", event.target.value)}
+            aria-required="true"
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? `${idOf("name")}-error` : undefined}
+            className={fieldControl}
+          />
+        </Field>
+        {select("disciplineId", "Elige la disciplina", disciplines.map(({ id, name }) => [id, name]))}
+        {asksModality(disciplines, values.disciplineId)
+          ? select("modality", "Elige la modalidad", MODALITIES.map((value) => [value, MODALITY_LABEL[value]]))
+          : null}
+        {competitive
+          ? select("level", "Elige el nivel", LEVELS.map((level) => [String(level), levelName(level)]))
+          : null}
+        {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
+      </FieldGrid>
       <SlotsField slots={values.slots} errors={errors} idOf={idOf} onChange={updateSlots} />
 
-      <div className="flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton pending={pending}>Guardar grupo</BusyButton>
         <Link href={GROUPS_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
           Cancelar
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

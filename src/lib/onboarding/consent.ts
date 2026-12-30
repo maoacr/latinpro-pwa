@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { DocType, ParsedConsent } from "./schema";
@@ -24,7 +25,7 @@ export type LegalDocument = {
 };
 
 export type GuardianPrefill = {
-  fullName: string;
+  name: PersonNameValues;
   docType: DocType | "";
   docNumber: string;
   relationship: string;
@@ -74,7 +75,7 @@ export async function loadConsentContext(client: Client, userId: string): Promis
     client
       .from("consents")
       .select(
-        "legal_document_id, guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship",
+        "legal_document_id, guardian_full_name, guardian_first_name, guardian_second_name, guardian_first_surname, guardian_second_surname, guardian_doc_type, guardian_doc_number, guardian_relationship",
       )
       .eq("profile_id", userId)
       .order("id", { ascending: false }),
@@ -90,7 +91,15 @@ export async function loadConsentContext(client: Client, userId: string): Promis
     variant: rows.length > 0 ? "new-version" : "first",
     guardian: last
       ? {
-          fullName: last.guardian_full_name ?? "",
+          name: nameValues(
+            {
+              firstName: last.guardian_first_name,
+              secondName: last.guardian_second_name,
+              firstSurname: last.guardian_first_surname,
+              secondSurname: last.guardian_second_surname,
+            },
+            last.guardian_full_name,
+          ),
           docType: last.guardian_doc_type ?? "",
           docNumber: last.guardian_doc_number ?? "",
           relationship: last.guardian_relationship ?? "",
@@ -119,7 +128,11 @@ export async function recordConsents(
     legal_document_id: legalDocumentId,
     ip: input.ip,
     user_agent: input.userAgent ? input.userAgent.slice(0, 512) : null,
-    guardian_full_name: guardian?.fullName ?? null,
+    guardian_full_name: guardian ? fullName(guardian.name) : null,
+    guardian_first_name: guardian?.name.firstName ?? null,
+    guardian_second_name: guardian?.name.secondName ?? null,
+    guardian_first_surname: guardian?.name.firstSurname ?? null,
+    guardian_second_surname: guardian?.name.secondSurname ?? null,
     guardian_doc_type: guardian?.docType ?? null,
     guardian_doc_number: guardian?.docNumber ?? null,
     guardian_relationship: guardian?.relationship ?? null,

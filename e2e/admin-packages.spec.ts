@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { expectAlignedFields } from "./support/form-layout";
 import {
   type TestAccount,
   cleanup,
@@ -153,6 +154,7 @@ test("the price must be more than zero, as designed", async ({ page }) => {
   await expect(page.getByText("El precio debe ser mayor a $0.", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${NEW}$`));
   await screenshot(page, "paquete-precio-invalido");
+  await expectAlignedFields(page);
 });
 
 test("a second active package of the same size, level and discipline is refused", async ({

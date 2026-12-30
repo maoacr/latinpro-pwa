@@ -27,6 +27,10 @@ type ConsentRow = {
   ip: string | null;
   user_agent: string | null;
   guardian_full_name: string | null;
+  guardian_first_name: string | null;
+  guardian_second_name: string | null;
+  guardian_first_surname: string | null;
+  guardian_second_surname: string | null;
   guardian_doc_type: string | null;
   guardian_doc_number: string | null;
   guardian_relationship: string | null;
@@ -37,7 +41,7 @@ export async function consentsOf(client: SupabaseClient, profileId: string) {
   const { data, error } = await client
     .from("consents")
     .select(
-      "profile_id, legal_document_id, accepted_at, ip, user_agent, guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted, legal_documents(kind, version)",
+      "profile_id, legal_document_id, accepted_at, ip, user_agent, guardian_full_name, guardian_first_name, guardian_second_name, guardian_first_surname, guardian_second_surname, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted, legal_documents(kind, version)",
     )
     .eq("profile_id", profileId)
     .order("id");
@@ -51,7 +55,7 @@ export async function personalDataOf(client: SupabaseClient, profileId: string) 
     client.from("health_data").select("*").eq("profile_id", profileId).maybeSingle(),
     client
       .from("guardians")
-      .select("full_name, doc_type, doc_number, relationship, phone, is_primary")
+      .select("full_name, first_name, second_name, first_surname, second_surname, doc_type, doc_number, relationship, phone, is_primary")
       .eq("athlete_id", profileId)
       .order("created_at"),
   ]);

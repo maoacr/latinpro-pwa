@@ -126,7 +126,7 @@ async function screenshot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/latinpro-prof-impl-${name}.png`, fullPage: true });
 }
 
-test("a list row opens the athlete profile with only the Datos and Plan y nivel tabs", async ({
+test("a list row opens the athlete profile with only the tabs that have a screen", async ({
   page,
 }) => {
   await loginAsAdmin(page);
@@ -137,7 +137,7 @@ test("a list row opens the athlete profile with only the Datos and Plan y nivel 
   await expect(main(page).getByRole("heading", { name: "Perfil" })).toBeVisible();
 
   const tabs = page.getByRole("navigation", { name: "Secciones del perfil" });
-  await expect(tabs.getByRole("link")).toHaveText(["Datos", "Plan y nivel", "Pagos"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Datos", "Plan y nivel", "Pagos", "Asistencia"]);
   await expect(chips(page).getByRole("listitem")).toHaveText(["Activa", "Nivel 2", "Gimnasia artística"]);
   const datos = page.getByRole("region", { name: "Datos", exact: true });
   await expect(datos).toContainText(`Cédula de ciudadanía · ${accounts.edit.password}`);

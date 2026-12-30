@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { expectAlignedFields } from "./support/form-layout";
 import { enrollAthlete } from "./support/athletes";
 import {
   type TestAccount,
@@ -255,6 +256,17 @@ test("the form lists what is missing and stays on the page", async ({ page }) =>
   await expect(page.getByRole("link", { name: "Días: Elige al menos un día." })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${NEW}$`));
   await screenshot(page, "errores");
+  await expectAlignedFields(page);
+  // The seven days fill their bar: the same margin on both sides.
+  const days = page.getByRole("group", { name: "Días" });
+  const [bar, first, last] = await Promise.all([
+    days.boundingBox(),
+    days.getByRole("button", { name: "Lunes" }).boundingBox(),
+    days.getByRole("button", { name: "Domingo" }).boundingBox(),
+  ]);
+  const before = first!.x - bar!.x;
+  const after = bar!.x + bar!.width - (last!.x + last!.width);
+  expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
   await expectNoAxeViolations(page);
 });
 

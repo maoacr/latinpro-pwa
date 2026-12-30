@@ -4,12 +4,18 @@ import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields";
+import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
+import { NameFields, nameFieldLabels } from "@/components/forms/name-fields";
 import {
   BLOOD_TYPES,
   type CompleteResult,
   type DataStep,
   type DocType,
+  EMERGENCY_NAME,
+  GUARDIAN_NAME,
   RELATIONSHIPS,
+  SECOND_GUARDIAN_NAME,
   STEP_LABEL,
   type StepId,
   type StepResult,
@@ -18,10 +24,12 @@ import {
   stepsFor,
 } from "@/lib/onboarding/schema";
 
-import { ErrorSummary, Field, SelectControl, ServerAlert, controlA11y } from "./fields";
+import { ErrorSummary, ServerAlert } from "./fields";
 import {
   card,
   fieldControl,
+  fieldGroup,
+  fieldGroupTitle,
   linkButton,
   note,
   pageLead,
@@ -35,8 +43,8 @@ import {
 /*
  * "Primer ingreso · … · datos identidad | datos contacto | acudiente | emergencia |
  * salud | datos resumen" with the ADR overrides (S9; ADR-0021, ADR-0022, ADR-0036):
- * no email field; the date of birth is entered by the athlete; address, neighborhood
- * and city are required; the guardian step only for minors; health optional with the
+ * no email field; the date of birth is entered by the athlete; names and address go by
+ * parts (L71); address, neighborhood and city are required; the guardian step only for minors; health optional with the
  * sensitive-data note; the counter covers only these steps (no discipline, plan or
  * install steps). Every step is saved on "Continuar"/"Siguiente" so the progress is
  * kept; errors show inline and in a summary; server failures in an alert.
@@ -72,21 +80,20 @@ export type DataWizardProps = {
   completeAction: () => Promise<CompleteResult>;
 };
 
+/** Names of the fields in the error summary, in the order they are shown. */
 const FIELD_LABEL: Record<string, string> = {
-  secondName: "Segundo nombre",
-  secondSurname: "Segundo apellido",
+  ...nameFieldLabels(GUARDIAN_NAME),
   birthDate: "Fecha de nacimiento",
+  relationship: "Parentesco",
   phone: "Celular",
-  address: "Dirección",
+  ...ADDRESS_LABEL,
   neighborhood: "Barrio",
   city: "Ciudad",
-  relationship: "Parentesco",
-  fullName: "Nombre completo del acudiente",
+  ...nameFieldLabels(SECOND_GUARDIAN_NAME, "del segundo acudiente"),
   secondRelationship: "Parentesco del segundo acudiente",
-  secondFullName: "Nombre completo del segundo acudiente",
   secondPhone: "Celular del segundo acudiente",
-  emergencyName: "Nombre de contacto de emergencia",
-  emergencyPhone: "Celular de emergencia",
+  ...nameFieldLabels(EMERGENCY_NAME),
+  emergencyPhone: "Celular",
   eps: "EPS",
   bloodType: "Tipo de sangre",
   allergies: "Alergias",
@@ -256,9 +263,9 @@ export function DataWizard({
   ) {
     const error = errors[field];
     return (
-      <Field id={idOf(field)} label={options.label} tag={options.required ? "required" : "optional"} error={error}>
+      <Field id={idOf(field)} label={options.label} required={options.required} error={error}>
         <input
-          {...controlA11y(idOf(field), error, options.required)}
+          {...controlA11y(idOf(field), { error, required: options.required })}
           type={options.type ?? "text"}
           inputMode={options.inputMode}
           autoComplete={options.autoComplete ?? "off"}
@@ -273,29 +280,59 @@ export function DataWizard({
 
   function clubField(id: string, label: string, value: string) {
     return (
-      <Field id={idOf(id)} label={label} tag="club">
+      <Field id={idOf(id)} label={label} required={false} tag="Cargado por el club">
         <input id={idOf(id)} readOnly value={value} className={readOnlyControl} />
       </Field>
     );
   }
 
-  function relationshipSelect(field: "relationship" | "secondRelationship") {
+  function select(
+    stepId: DataStep,
+    field: string,
+    options: { label: string; required: boolean; values: readonly string[]; value: string },
+  ) {
     const error = errors[field];
     return (
-      <Field id={idOf(field)} label="Parentesco" tag="required" error={error}>
+      <Field id={idOf(field)} label={options.label} required={options.required} error={error}>
         <SelectControl
-          {...controlA11y(idOf(field), error, true)}
-          value={values.acudiente[field]}
-          onChange={(event) => update("acudiente", field, event.target.value)}
+          {...controlA11y(idOf(field), { error, required: options.required })}
+          value={options.value}
+          onChange={(event) => update(stepId, field as never, event.target.value as never)}
         >
-          <option value="">Selecciona una opción</option>
-          {RELATIONSHIPS.map((relationship) => (
-            <option key={relationship} value={relationship}>
-              {relationship}
+          <option value="">Elige una opción</option>
+          {options.values.map((value) => (
+            <option key={value} value={value}>
+              {value}
             </option>
           ))}
         </SelectControl>
       </Field>
+    );
+  }
+
+  /** Names, relationship and phone: the same fields for the guardian and the second one. */
+  function guardianFields(second: boolean) {
+    const relationship = second ? "secondRelationship" : "relationship";
+    const shared = {
+      values: values.acudiente as Omit<StepValues["acudiente"], "hasSecond">,
+      errors,
+      idOf,
+    };
+    return (
+      <FieldGrid>
+        {second ? (
+          <NameFields {...shared} keys={SECOND_GUARDIAN_NAME} onChange={(field, value) => update("acudiente", field, value)} />
+        ) : (
+          <NameFields {...shared} keys={GUARDIAN_NAME} onChange={(field, value) => update("acudiente", field, value)} />
+        )}
+        {select("acudiente", relationship, {
+          label: "Parentesco",
+          required: true,
+          values: RELATIONSHIPS,
+          value: values.acudiente[relationship],
+        })}
+        {text("acudiente", second ? "secondPhone" : "phone", { label: "Celular", required: true, ...phoneOptions })}
+      </FieldGrid>
     );
   }
 
@@ -337,7 +374,7 @@ export function DataWizard({
               El club ya registró algunos datos de la deportista. Revísalos, completa los que faltan y
               avísanos si algo está mal.
             </p>
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldGrid>
               {clubField("firstName", "Primer nombre", profile.firstName)}
               {profile.secondName
                 ? clubField("secondName", "Segundo nombre", profile.secondName)
@@ -355,68 +392,61 @@ export function DataWizard({
                     placeholder: "Escribe el segundo apellido",
                   })}
               {clubField("docType", "Tipo de documento", DOC_TYPE_NAME[profile.docType])}
-              {clubField("docNumber", "Número de documento", profile.docNumber)}
-              {text("identidad", "birthDate", {
-                label: "Fecha de nacimiento",
-                required: true,
-                placeholder: "dd/mm/aaaa",
-                type: "date",
-                autoComplete: "bday",
-              })}
-            </div>
+              {clubField("docNumber", "N.º de documento", profile.docNumber)}
+              <Field id={idOf("birthDate")} label="Fecha de nacimiento" required error={errors.birthDate}>
+                <DateControl
+                  {...controlA11y(idOf("birthDate"), { error: errors.birthDate, required: true })}
+                  type="date"
+                  autoComplete="bday"
+                  value={values.identidad.birthDate}
+                  onChange={(event) => update("identidad", "birthDate", event.target.value)}
+                />
+              </Field>
+            </FieldGrid>
           </>
         ) : null}
 
         {step === "contacto" ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {text("contacto", "phone", { label: "Celular", required: false, ...phoneOptions })}
-            {text("contacto", "address", {
-              label: "Dirección",
-              required: true,
-              placeholder: "Escribe la dirección",
-              autoComplete: "street-address",
-            })}
-            {text("contacto", "neighborhood", { label: "Barrio", required: true, placeholder: "Escribe el barrio" })}
-            {text("contacto", "city", {
-              label: "Ciudad",
-              required: true,
-              placeholder: "Escribe la ciudad",
-              autoComplete: "address-level2",
-            })}
-          </div>
+          <>
+            <FieldGrid>
+              {text("contacto", "phone", { label: "Celular", required: false, ...phoneOptions })}
+            </FieldGrid>
+            <fieldset className={fieldGroup}>
+              <legend className={fieldGroupTitle}>Dirección</legend>
+              <AddressFields
+                values={values.contacto}
+                errors={errors}
+                idOf={idOf}
+                onChange={(field, value) => update("contacto", field, value)}
+              />
+            </fieldset>
+            <FieldGrid>
+              {text("contacto", "neighborhood", {
+                label: "Barrio",
+                required: true,
+                placeholder: "Escribe el barrio",
+              })}
+              {text("contacto", "city", {
+                label: "Ciudad",
+                required: true,
+                placeholder: "Escribe la ciudad",
+                autoComplete: "address-level2",
+              })}
+            </FieldGrid>
+          </>
         ) : null}
 
         {step === "acudiente" ? (
           <>
-            <div className="grid gap-4 md:grid-cols-2">
-              {relationshipSelect("relationship")}
-              {text("acudiente", "fullName", {
-                label: "Nombre completo del acudiente",
-                required: true,
-                placeholder: "Escribe el nombre",
-              })}
-              {text("acudiente", "phone", { label: "Celular del acudiente", required: true, ...phoneOptions })}
-            </div>
+            {guardianFields(false)}
             {values.acudiente.hasSecond ? (
-              <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
-                <legend className="mb-4 p-0 text-base leading-[normal] font-bold">Segundo acudiente</legend>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {relationshipSelect("secondRelationship")}
-                  {text("acudiente", "secondFullName", {
-                    label: "Nombre completo del segundo acudiente",
-                    required: true,
-                    placeholder: "Escribe el nombre",
-                  })}
-                  {text("acudiente", "secondPhone", {
-                    label: "Celular del segundo acudiente",
-                    required: true,
-                    ...phoneOptions,
-                  })}
-                </div>
+              <fieldset className={fieldGroup}>
+                <legend className={fieldGroupTitle}>Segundo acudiente</legend>
+                {guardianFields(true)}
                 <button
                   type="button"
                   onClick={() => update("acudiente", "hasSecond", false)}
-                  className={cn(secondaryButton, "w-full")}
+                  className={cn(secondaryButton, "mt-4 w-full")}
                 >
                   Quitar segundo acudiente
                 </button>
@@ -437,34 +467,28 @@ export function DataWizard({
         ) : null}
 
         {step === "emergencia" ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {text("emergencia", "emergencyName", {
-              label: "Nombre de contacto de emergencia",
-              required: true,
-              placeholder: "Escribe el nombre",
-            })}
-            {text("emergencia", "emergencyPhone", { label: "Celular de emergencia", required: true, ...phoneOptions })}
-          </div>
+          <FieldGrid>
+            <NameFields
+              keys={EMERGENCY_NAME}
+              values={values.emergencia}
+              errors={errors}
+              idOf={idOf}
+              onChange={(field, value) => update("emergencia", field, value)}
+            />
+            {text("emergencia", "emergencyPhone", { label: "Celular", required: true, ...phoneOptions })}
+          </FieldGrid>
         ) : null}
 
         {step === "salud" ? (
           <>
-            <div className="grid gap-4 md:grid-cols-2">
+            <FieldGrid>
               {text("salud", "eps", { label: "EPS", required: false, placeholder: "Escribe la EPS" })}
-              <Field id={idOf("bloodType")} label="Tipo de sangre" tag="optional" error={errors.bloodType}>
-                <SelectControl
-                  {...controlA11y(idOf("bloodType"), errors.bloodType, false)}
-                  value={values.salud.bloodType}
-                  onChange={(event) => update("salud", "bloodType", event.target.value)}
-                >
-                  <option value="">Selecciona una opción</option>
-                  {BLOOD_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </SelectControl>
-              </Field>
+              {select("salud", "bloodType", {
+                label: "Tipo de sangre",
+                required: false,
+                values: BLOOD_TYPES,
+                value: values.salud.bloodType,
+              })}
               {text("salud", "allergies", {
                 label: "Alergias",
                 required: false,
@@ -480,7 +504,7 @@ export function DataWizard({
                 required: false,
                 placeholder: "Escribe medicamentos actuales",
               })}
-            </div>
+            </FieldGrid>
             <p className={note}>{HEALTH_NOTE}</p>
           </>
         ) : null}

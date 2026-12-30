@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import {
   type DetailsFormValues,
@@ -29,8 +28,18 @@ import {
   levelName,
 } from "@/lib/training/scope";
 
-import { BusyButton, ErrorSummary, Field, SelectControl, ServerAlert } from "./form-parts";
-import { fieldControl, fieldLabel, note, secondaryButton, sectionCard } from "./styles";
+import {
+  BusyButton,
+  CheckField,
+  DateControl,
+  ErrorSummary,
+  Field,
+  FieldGrid,
+  FormActions,
+  SelectControl,
+  ServerAlert,
+} from "./form-parts";
+import { fieldControl, note, readOnlyControl, secondaryButton, sectionCard } from "./styles";
 import { useProfileForm } from "./use-profile-form";
 
 /*
@@ -47,9 +56,6 @@ export const DETAILS_SAVED = "Datos guardados";
 export const ENROLLMENT_ADDED = "Modalidad agregada";
 export const ENROLLMENT_CHANGED = "Cambio guardado";
 export const LEVEL_NOTE = "El cambio se registra en el historial de la deportista.";
-
-const readOnlyControl =
-  "h-13 w-full rounded-lg border border-dashed border-primary-foreground/18 bg-primary-foreground/3 px-4 text-base font-medium text-[color-mix(in_srgb,var(--foreground)_67%,var(--muted-foreground))]";
 
 const DETAILS_FIELDS = [
   ["firstName", "Primer nombre"],
@@ -99,7 +105,7 @@ export function DetailsForm({
       >
         <ServerAlert message={form.serverError} />
         <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
-        <div className="grid gap-4 md:grid-cols-2">
+        <FieldGrid>
           {DETAILS_FIELDS.map(([field, label]) => {
             const required = field === "firstName" || field === "firstSurname";
             return (
@@ -118,17 +124,13 @@ export function DetailsForm({
               </Field>
             );
           })}
-          <div className="flex items-center gap-3">
-            <Checkbox
-              id={form.idOf("isAdult")}
-              checked={values.isAdult}
-              onCheckedChange={(checked) => update("isAdult", checked === true)}
-            />
-            <label htmlFor={form.idOf("isAdult")} className={cn(fieldLabel, "cursor-pointer")}>
-              Es adulta
-            </label>
-          </div>
-        </div>
+          <CheckField
+            id={form.idOf("isAdult")}
+            label="Es adulta"
+            checked={values.isAdult}
+            onChange={(checked) => update("isAdult", checked)}
+          />
+        </FieldGrid>
         <div className="flex">
           <BusyButton pending={form.pending}>Guardar cambios</BusyButton>
         </div>
@@ -223,7 +225,7 @@ export function AddEnrollmentForm({
       >
         <ServerAlert message={form.serverError} />
         <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
-        <div className="grid gap-4 md:grid-cols-2">
+        <FieldGrid>
           <Field id={form.idOf("disciplineId")} label="Disciplina" required error={form.errors.disciplineId}>
             <SelectControl
               id={form.idOf("disciplineId")}
@@ -271,7 +273,7 @@ export function AddEnrollmentForm({
               />
             </Field>
           ) : null}
-        </div>
+        </FieldGrid>
         <div className="flex">
           <BusyButton pending={form.pending}>Agregar modalidad</BusyButton>
         </div>
@@ -341,23 +343,10 @@ export function ChangeEnrollmentForm({
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
       <section className={sectionCard} aria-label="Nivel y modalidad">
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor={`${form.baseId}-current`} className={fieldLabel}>
-                Nivel actual
-              </label>
-              <span className="text-xs leading-[normal] font-medium text-muted-foreground">
-                Cargado por el club
-              </span>
-            </div>
-            <input
-              id={`${form.baseId}-current`}
-              readOnly
-              value={currentLabel}
-              className={cn(readOnlyControl, "outline-none")}
-            />
-          </div>
+        <FieldGrid>
+          <Field id={`${form.baseId}-current`} label="Nivel actual" required={false} tag="Cargado por el club">
+            <input id={`${form.baseId}-current`} readOnly value={currentLabel} className={readOnlyControl} />
+          </Field>
           {values.modality === "competitive" ? (
             <Field id={form.idOf("level")} label="Nuevo nivel" required error={form.errors.level}>
               <LevelSelect
@@ -386,7 +375,7 @@ export function ChangeEnrollmentForm({
             </SelectControl>
           </Field>
           <Field id={form.idOf("effectiveFrom")} label="Aplica desde" required error={form.errors.effectiveFrom}>
-            <input
+            <DateControl
               id={form.idOf("effectiveFrom")}
               type="date"
               min={registeredOn}
@@ -395,22 +384,21 @@ export function ChangeEnrollmentForm({
               aria-required="true"
               aria-invalid={form.invalid("effectiveFrom")}
               aria-describedby={form.describedBy("effectiveFrom")}
-              className={fieldControl}
             />
           </Field>
-        </div>
+        </FieldGrid>
       </section>
 
       <div role="note" className={note}>
         {LEVEL_NOTE}
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton pending={form.pending}>Guardar cambio</BusyButton>
         <Link href={profilePath} className={cn(secondaryButton, "w-full md:w-auto")}>
           Cancelar
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

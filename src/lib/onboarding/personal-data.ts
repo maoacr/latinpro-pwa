@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { type Address, type AddressValues, EMPTY_ADDRESS, formatAddress } from "@/lib/address/address";
+import { type PersonName, type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
 import type { DataStep, DocType, ParsedStep, StepValues } from "./schema";
@@ -33,7 +35,75 @@ export type DataContext = {
   healthAnswered: boolean;
 };
 
+type PersonalRow = Database["public"]["Tables"]["personal_data"]["Row"];
+
 const text = (value: string | null | undefined) => value ?? "";
+
+/** Columns of a name by parts, the same in guardians and (with a prefix) in the rest. */
+const nameColumns = (name: PersonName) => ({
+  full_name: fullName(name),
+  first_name: name.firstName,
+  second_name: name.secondName,
+  first_surname: name.firstSurname,
+  second_surname: name.secondSurname,
+});
+
+const addressColumns = (address: Address) => ({
+  address: formatAddress(address),
+  address_road_type: address.roadType,
+  address_road_number: address.roadNumber,
+  address_road_suffix: address.roadSuffix,
+  address_cross_number: address.crossNumber,
+  address_cross_suffix: address.crossSuffix,
+  address_plate: address.plate,
+  address_other: address.addressOther,
+  address_place_type: address.placeType,
+  address_place_name: address.placeName,
+  address_tower: address.tower,
+  address_floor: address.floor,
+  address_unit: address.unit,
+  address_detail: address.addressDetail,
+});
+
+/** An address saved before it had parts opens whole, as one without nomenclature. */
+function addressValues(row: PersonalRow | null): AddressValues {
+  if (!row?.address) return EMPTY_ADDRESS;
+  if (!row.address_road_type) return { ...EMPTY_ADDRESS, roadType: "other", addressOther: row.address };
+  return {
+    roadType: row.address_road_type,
+    roadNumber: text(row.address_road_number),
+    roadSuffix: text(row.address_road_suffix),
+    crossNumber: text(row.address_cross_number),
+    crossSuffix: text(row.address_cross_suffix),
+    plate: text(row.address_plate),
+    addressOther: text(row.address_other),
+    placeType: text(row.address_place_type),
+    placeName: text(row.address_place_name),
+    tower: text(row.address_tower),
+    floor: text(row.address_floor),
+    unit: text(row.address_unit),
+    addressDetail: text(row.address_detail),
+  };
+}
+
+type GuardianNameRow = {
+  full_name: string;
+  first_name: string | null;
+  second_name: string | null;
+  first_surname: string | null;
+  second_surname: string | null;
+};
+
+const guardianName = (row: GuardianNameRow | undefined): PersonNameValues =>
+  nameValues(
+    {
+      firstName: row?.first_name ?? null,
+      secondName: row?.second_name ?? null,
+      firstSurname: row?.first_surname ?? null,
+      secondSurname: row?.second_surname ?? null,
+    },
+    row?.full_name,
+  );
 
 function fail(table: string, error: { code: string }): never {
   throw new Error(`${table}: ${error.code}`);
@@ -50,12 +120,14 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     client.from("health_data").select("*").eq("profile_id", userId).maybeSingle(),
     client
       .from("guardians")
-      .select("full_name, relationship, phone, is_primary")
+      .select("full_name, first_name, second_name, first_surname, second_surname, relationship, phone, is_primary")
       .eq("athlete_id", userId)
       .order("created_at"),
     client
       .from("consents")
-      .select("guardian_full_name, guardian_relationship")
+      .select(
+        "full_name:guardian_full_name, first_name:guardian_first_name, second_name:guardian_second_name, first_surname:guardian_first_surname, second_surname:guardian_second_surname, relationship:guardian_relationship",
+      )
       .eq("profile_id", userId)
       .not("guardian_full_name", "is", null)
       .order("id", { ascending: false })
@@ -72,6 +144,17 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
   const h = health.data;
   const primary = guardians.data?.find((g) => g.is_primary);
   const second = guardians.data?.find((g) => !g.is_primary);
+  const secondName = guardianName(second);
+  const emergencyName = nameValues(
+    {
+      firstName: p?.emergency_first_name ?? null,
+      secondName: p?.emergency_second_name ?? null,
+      firstSurname: p?.emergency_first_surname ?? null,
+      secondSurname: p?.emergency_second_surname ?? null,
+    },
+    p?.emergency_name,
+  );
+  const accepted = consent.data ? { ...consent.data, full_name: text(consent.data.full_name) } : undefined;
 
   const values: StepValues = {
     identidad: {
@@ -81,22 +164,28 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     },
     contacto: {
       phone: text(p?.phone),
-      address: text(p?.address),
+      ...addressValues(p),
       neighborhood: text(p?.neighborhood),
       city: text(p?.city),
     },
     acudiente: {
       // Prefilled from the consent the guardian gave (ADR-0021).
-      relationship: primary?.relationship ?? text(consent.data?.guardian_relationship),
-      fullName: primary?.full_name ?? text(consent.data?.guardian_full_name),
+      relationship: primary?.relationship ?? text(accepted?.relationship),
+      ...guardianName(primary ?? accepted),
       phone: text(primary?.phone),
       hasSecond: Boolean(second),
       secondRelationship: text(second?.relationship),
-      secondFullName: text(second?.full_name),
+      secondFirstName: secondName.firstName,
+      secondSecondName: secondName.secondName,
+      secondFirstSurname: secondName.firstSurname,
+      secondSecondSurname: secondName.secondSurname,
       secondPhone: text(second?.phone),
     },
     emergencia: {
-      emergencyName: text(p?.emergency_name),
+      emergencyFirstName: emergencyName.firstName,
+      emergencySecondName: emergencyName.secondName,
+      emergencyFirstSurname: emergencyName.firstSurname,
+      emergencySecondSurname: emergencyName.secondSurname,
       emergencyPhone: text(p?.emergency_phone),
     },
     salud: {
@@ -161,10 +250,10 @@ async function saveGuardians(client: Client, userId: string, data: ParsedStep["a
 
   // The document comes from the consent, when the primary guardian is the person who
   // accepted it (ADR-0021).
-  const fromConsent = consent.data && sameName(consent.data.guardian_full_name, data.primary.fullName);
+  const fromConsent = consent.data && sameName(consent.data.guardian_full_name, fullName(data.primary.name));
   const primaryRow = {
     athlete_id: userId,
-    full_name: data.primary.fullName,
+    ...nameColumns(data.primary.name),
     relationship: data.primary.relationship,
     phone: data.primary.phone,
     doc_type: fromConsent ? consent.data!.guardian_doc_type : null,
@@ -182,7 +271,7 @@ async function saveGuardians(client: Client, userId: string, data: ParsedStep["a
   if (data.second) {
     const secondRow = {
       athlete_id: userId,
-      full_name: data.second.fullName,
+      ...nameColumns(data.second.name),
       relationship: data.second.relationship,
       phone: data.second.phone,
       is_primary: false,
@@ -228,7 +317,7 @@ export async function saveStep<S extends DataStep>(
       const contact = data as ParsedStep["contacto"];
       await upsertPersonal(client, userId, {
         phone: contact.phone,
-        address: contact.address,
+        ...addressColumns(contact.address),
         neighborhood: contact.neighborhood,
         city: contact.city,
       });
@@ -240,8 +329,12 @@ export async function saveStep<S extends DataStep>(
     case "emergencia": {
       const emergency = data as ParsedStep["emergencia"];
       await upsertPersonal(client, userId, {
-        emergency_name: emergency.emergencyName,
-        emergency_phone: emergency.emergencyPhone,
+        emergency_name: fullName(emergency.name),
+        emergency_first_name: emergency.name.firstName,
+        emergency_second_name: emergency.name.secondName,
+        emergency_first_surname: emergency.name.firstSurname,
+        emergency_second_surname: emergency.name.secondSurname,
+        emergency_phone: emergency.phone,
       });
       return;
     }

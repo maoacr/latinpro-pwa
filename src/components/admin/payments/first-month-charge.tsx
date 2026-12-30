@@ -3,8 +3,9 @@
 import { AlertDialog } from "radix-ui";
 import { useId, useState } from "react";
 
-import { shellDangerText } from "@/components/app-shell/shell-styles";
-import { fieldControl, fieldLabel, secondaryButton } from "@/components/onboarding/styles";
+import { Field, controlA11y } from "@/components/forms/field";
+import { fieldControl, textAreaControl } from "@/components/forms/styles";
+import { secondaryButton } from "@/components/onboarding/styles";
 import { ADMIN_TEXT_MAX } from "@/lib/payments/admin";
 import type { AdminPaymentResult } from "@/lib/payments/admin-data";
 import { type ChargeFormErrors, type ChargeFormValues, parseChargeForm } from "@/lib/payments/charge-form";
@@ -72,7 +73,7 @@ export function FirstMonthChargeButton({ kind, summary, current, plan, returnHre
     amount: current ? String(current.amountCop) : "",
     reason: "",
   };
-  const id = useId();
+  const baseId = useId();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ChargeFormErrors>({});
@@ -109,22 +110,23 @@ export function FirstMonthChargeButton({ kind, summary, current, plan, returnHre
     if (parsed.ok) void submit(() => action(values));
   }
 
-  const control = (field: keyof ChargeFormValues) => ({
-    id: `${id}-${field}`,
-    value: values[field],
-    "aria-required": true,
-    "aria-invalid": errors[field] ? true : undefined,
-    "aria-describedby": errors[field] ? `${id}-${field}-error` : undefined,
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(field, event.target.value),
-  });
-  const label = (field: keyof ChargeFormValues, text: string) => (
-    <label htmlFor={`${id}-${field}`} className={fieldLabel}>
-      {text} <span className={shellDangerText}>(obligatorio)</span>
-    </label>
-  );
-  const fieldProblem = (field: keyof ChargeFormValues) => (
-    <ErrorText id={`${id}-${field}-error`} text={errors[field] ?? null} />
-  );
+  const field = (name: keyof ChargeFormValues, label: string) => {
+    const id = `${baseId}-${name}`;
+    const control = {
+      ...controlA11y(id, { error: errors[name], required: true }),
+      value: values[name],
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, event.target.value),
+    };
+    return (
+      <Field id={id} label={label} required error={errors[name]} announceError>
+        {name === "reason" ? (
+          <textarea {...control} maxLength={ADMIN_TEXT_MAX} className={textAreaControl} />
+        ) : (
+          <input {...control} inputMode="numeric" autoComplete="off" className={fieldControl} />
+        )}
+      </Field>
+    );
+  };
 
   return (
     <Sheet
@@ -139,21 +141,9 @@ export function FirstMonthChargeButton({ kind, summary, current, plan, returnHre
     >
       <p className={sheetText}>{summary}</p>
       <AlertDialog.Description className={sheetText}>{copy.text}</AlertDialog.Description>
-      <div className="flex flex-col gap-2">
-        {label("classes", "Clases que paga")}
-        <input {...control("classes")} inputMode="numeric" autoComplete="off" className={fieldControl} />
-        {fieldProblem("classes")}
-      </div>
-      <div className="flex flex-col gap-2">
-        {label("amount", "Valor en COP")}
-        <input {...control("amount")} inputMode="numeric" autoComplete="off" className={fieldControl} />
-        {fieldProblem("amount")}
-      </div>
-      <div className="flex flex-col gap-2">
-        {label("reason", "Motivo")}
-        <textarea {...control("reason")} maxLength={ADMIN_TEXT_MAX} className={`${fieldControl} h-24 py-3`} />
-        {fieldProblem("reason")}
-      </div>
+      {field("classes", "Clases que paga")}
+      {field("amount", "Valor en COP")}
+      {field("reason", "Motivo")}
       <ErrorText text={error} />
       <SheetButtons label={copy.submit} pending={pending} onSubmit={save} />
     </Sheet>

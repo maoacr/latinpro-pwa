@@ -9,10 +9,16 @@ import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 export const ATHLETES_PATH = "/admin/deportistas";
 export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
 
-/** Profile tabs available today: "Datos" and "Plan y nivel" (S8), "Pagos" (P4b). */
-export type ProfileTab = "datos" | "plan" | "pagos";
+/** Profile tabs available today: "Datos" and "Plan y nivel" (S8), "Pagos" (P4b), "Asistencia". */
+export const PROFILE_TAB_VALUES = ["datos", "plan", "pagos", "asistencia"] as const;
+export type ProfileTab = (typeof PROFILE_TAB_VALUES)[number];
 
-/** `/admin/deportistas/<id>` (Datos), `?tab=plan` (Plan y nivel) or `?tab=pagos` (Pagos). */
+/** Tab asked for in the address; "Datos" when it is missing or not one. */
+export function parseProfileTab(value: string): ProfileTab {
+  return PROFILE_TAB_VALUES.find((tab) => tab === value) ?? "datos";
+}
+
+/** `/admin/deportistas/<id>` (Datos) or `?tab=` plan, pagos or asistencia. */
 export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): string {
   const base = `${ATHLETES_PATH}/${id}`;
   return tab === "datos" ? base : `${base}?tab=${tab}`;

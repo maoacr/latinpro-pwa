@@ -143,7 +143,7 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     expect(screen.getByText("SR")).toBeInTheDocument();
   });
 
-  it("shows the header chips and only the Datos, Plan y nivel and Pagos tabs", () => {
+  it("shows the header chips and only the tabs that have a screen", () => {
     renderProfile();
     const chips = screen.getByRole("list", { name: "Estado y plan" });
     expect(within(chips).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -156,10 +156,11 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       "Datos",
       "Plan y nivel",
       "Pagos",
+      "Asistencia",
     ]);
     expect(within(tabs).getByRole("link", { name: "Pagos" })).toHaveAttribute("href", expect.stringMatching(/\?tab=pagos$/));
     expect(within(tabs).getByRole("link", { name: "Datos" })).toHaveAttribute("aria-current", "page");
-    for (const absent of ["Asistencia", "Salud", "Documentos", "Términos", "Personalizados"]) {
+    for (const absent of ["Salud", "Documentos", "Términos", "Personalizados"]) {
       expect(screen.queryByRole("link", { name: absent })).toBeNull();
     }
   });

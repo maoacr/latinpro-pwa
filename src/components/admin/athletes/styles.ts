@@ -1,6 +1,5 @@
 import { cn } from "cn";
 
-import { loginLabelText } from "@/components/auth/login-styles";
 import {
   shellCard,
   shellCyanText,
@@ -17,15 +16,21 @@ import {
  *
  * - section card: white 5 %, blur 22 px, white 12 % border, 28 px radius,
  *   padding 24 px (mobile) / 32 px (tablet, desktop)
- * - field: 52 px, 16 px radius, background 50 %, `input` border (ADR-0031 contrast)
- * - label #D6E0F2 600 14 px; "Obligatorio" #7FF3FF / "Opcional" #9FB0CC 500 12 px
- * - field error #FF8A95 500 13 px
+ * - fields: components/forms/styles
  * - note: primary 14 %, accent 30 % border, #7FF3FF 500 14 px, 20 px radius
  * - segmented filter: white 5 % pill track, 36 px items, current primary 35 %
  * - buttons: 56 px pills, primary / white 6 % with white 18 % border
  */
 
 export { shellFocus as adminFocus };
+export {
+  fieldControl,
+  fieldError,
+  fieldLabel,
+  optionalTag,
+  readOnlyControl,
+  requiredTag,
+} from "@/components/forms/styles";
 
 export const pageTitle =
   "m-0 font-display text-[1.75rem] leading-[1.1] font-normal uppercase italic md:text-[2.25rem]";
@@ -33,20 +38,6 @@ export const pageTitle =
 export const pageSubtitle = cn("m-0 mt-2 text-[0.9375rem] leading-[1.55]", shellSoftText);
 
 export const sectionCard = cn("rounded-[1.75rem] p-6 md:p-8", shellCard);
-
-export const fieldLabel = cn("text-sm leading-[normal] font-semibold", loginLabelText);
-
-export const requiredTag = cn("text-xs leading-[normal] font-medium", shellCyanText);
-
-export const optionalTag = "text-xs leading-[normal] font-medium text-muted-foreground";
-
-export const fieldControl = cn(
-  "h-13 w-full rounded-lg border border-input bg-background/50 px-4 text-base font-medium text-foreground placeholder:text-muted-foreground",
-  "focus-visible:border-input focus-visible:ring-0 aria-invalid:border-destructive-text aria-invalid:ring-1 aria-invalid:ring-destructive-text",
-  shellFocus,
-);
-
-export const fieldError = cn("m-0 text-[0.8125rem] leading-[1.4] font-medium", shellDangerText);
 
 export const note = cn(
   "rounded-[1.25rem] border border-accent/30 bg-primary/14 p-4 text-sm leading-[1.5] font-medium",

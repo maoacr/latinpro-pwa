@@ -18,13 +18,20 @@ import {
  * - top bar: 56/64 px glass pill, secondary 28 %, logo icon + "Primer ingreso"
  * - card: white 5 %, blur 22 px, white 12 % border, 28 px radius, 24/32 px padding
  * - step label #7FF3FF 600 13 px; progress: 6 segments, 4 px, accent / white 12 %
- * - field: 52 px, 16 px radius, background 50 %, `input` border (ADR-0031 contrast);
- *   club-loaded fields: dashed white 18 % border, white 3 % fill
- * - "Obligatorio" #7FF3FF / "Opcional" and "Cargado por el club" #9FB0CC 500 12 px
+ * - fields: components/forms/styles
  * - note: primary 14 %, accent 30 % border, #7FF3FF 500 14 px, 20 px radius
  * - terms sheet: card 90 %, 28 px top radius (mobile) / 28 px card (tablet, desktop)
  * - buttons: 56 px pills, primary / white 6 % with white 18 % border
  */
+
+export {
+  fieldControl,
+  fieldError,
+  fieldLabel,
+  optionalTag,
+  readOnlyControl,
+  requiredTag,
+} from "@/components/forms/styles";
 
 export const onboardingFocus = shellFocus;
 
@@ -44,24 +51,10 @@ export const card = cn("rounded-[1.75rem] p-6 md:p-8", shellCard);
 
 export const stepLabel = cn("m-0 text-[0.8125rem] leading-[normal] font-semibold", shellCyanText);
 
-export const fieldLabel = cn("text-sm leading-[normal] font-semibold", loginLabelText);
+/** Named group of fields inside a form. */
+export const fieldGroup = "m-0 min-w-0 border-0 p-0";
 
-export const requiredTag = cn("text-xs leading-[normal] font-medium", shellCyanText);
-
-export const optionalTag = "text-xs leading-[normal] font-medium text-muted-foreground";
-
-export const fieldControl = cn(
-  "h-13 w-full rounded-lg border border-input bg-background/50 px-4 text-base font-medium text-foreground placeholder:text-muted-foreground",
-  "focus-visible:border-input focus-visible:ring-0 aria-invalid:border-destructive-text aria-invalid:ring-1 aria-invalid:ring-destructive-text",
-  shellFocus,
-);
-
-export const readOnlyControl = cn(
-  "h-13 w-full rounded-lg border border-dashed border-primary-foreground/18 bg-primary-foreground/3 px-4 text-base font-medium text-[color-mix(in_srgb,var(--foreground)_67%,var(--muted-foreground))]",
-  shellFocus,
-);
-
-export const fieldError = cn("m-0 text-[0.8125rem] leading-[1.4] font-medium", shellDangerText);
+export const fieldGroupTitle = "mb-4 p-0 text-base leading-[normal] font-bold";
 
 export const note = cn(
   "m-0 rounded-[1.25rem] border border-accent/30 bg-primary/14 p-4 text-sm leading-[1.5] font-medium",

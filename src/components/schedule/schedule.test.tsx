@@ -36,21 +36,34 @@ const cheer: ScheduleGroup = {
 };
 
 describe("CoachAgenda ('Entrenador · … · agenda')", () => {
-  it("shows the levels she leads at once in one card, read-only and without her name", () => {
-    render(<CoachAgenda groups={[cheer, novice]} day={1} />);
+  // Wednesday, December 30, 2026.
+  const today = "2026-12-30";
+
+  it("shows the levels she leads at once in one card, without her name", () => {
+    render(<CoachAgenda groups={[cheer, novice]} day={1} today={today} />);
     const block = within(screen.getByRole("region", { name: "Clases de 15:30 a 17:30" }));
     expect(block.getByText("2 grupos · 22 deportistas")).toBeInTheDocument();
     expect(block.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Nivel 1 novatoNivel 1 · 8 deportistas",
-      "Porras14 deportistas",
+      "Nivel 1 novatoNivel 1 · 8 deportistasPasar asistencia",
+      "Porras14 deportistasPasar asistencia",
     ]);
     expect(screen.queryByText("Laura Pérez")).toBeNull();
     expect(screen.queryByRole("link", { name: /Editar/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Martes" })).toHaveAttribute("href", "/entrenador/agenda?dia=2");
   });
 
+  it("leads each class of this week up to today to its attendance, and not the coming ones", () => {
+    const { rerender } = render(<CoachAgenda groups={[novice]} day={1} today={today} />);
+    const link = () => screen.queryByRole("link", { name: "Pasar asistencia de Nivel 1 novato" });
+    expect(link()).toHaveAttribute("href", "/entrenador/asistencia?clase=g1_2026-12-28_1530");
+    rerender(<CoachAgenda groups={[novice]} day={3} today={today} />);
+    expect(link()).toHaveAttribute("href", "/entrenador/asistencia?clase=g1_2026-12-30_1530");
+    rerender(<CoachAgenda groups={[novice]} day={3} today="2026-12-29" />);
+    expect(link()).toBeNull();
+  });
+
   it("shows the empty state without groups", () => {
-    render(<CoachAgenda groups={[]} day={1} />);
+    render(<CoachAgenda groups={[]} day={1} today={today} />);
     expect(screen.getByRole("heading", { name: EMPTY_TITLE })).toBeInTheDocument();
   });
 });

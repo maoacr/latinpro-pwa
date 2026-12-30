@@ -6,7 +6,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { IdentityFields } from "@/components/admin/accounts/identity-fields";
-import { BusyButton, ErrorSummary, Field, ServerAlert } from "@/components/admin/athletes/form-parts";
+import {
+  BusyButton,
+  ErrorSummary,
+  Field,
+  FieldGrid,
+  FormActions,
+  ServerAlert,
+} from "@/components/admin/athletes/form-parts";
 import { note, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { readOnlyControl } from "@/components/onboarding/styles";
 import { ProfilePhoto } from "@/components/photos/profile-photo";
@@ -105,7 +112,7 @@ export function CoachEdit({
 
       <form noValidate onSubmit={form.handleSubmit} aria-label={EDIT_TITLE} className="flex flex-col gap-6">
         <section className={sectionCard} aria-label="Identidad">
-          <div className="grid gap-4 md:grid-cols-2">
+          <FieldGrid>
             <IdentityFields
               values={form.values}
               errors={form.errors}
@@ -116,19 +123,19 @@ export function CoachEdit({
             <Field id={usernameId} label="Usuario" required={false} tag="Generado automáticamente">
               <input id={usernameId} readOnly value={coach.username} className={readOnlyControl} />
             </Field>
-          </div>
+          </FieldGrid>
         </section>
 
         <div role="note" className={note}>
           {SIGN_IN_NOTE}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4 md:flex-row">
+        <FormActions>
           <BusyButton pending={form.pending}>Guardar cambios</BusyButton>
           <Link href={COACHES_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
             Cancelar
           </Link>
-        </div>
+        </FormActions>
       </form>
     </div>
   );

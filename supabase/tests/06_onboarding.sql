@@ -4,13 +4,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(84);
+select plan(97);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
 --   A  = active admin                                  ...0a
 --   C1 = coach of G1 (competitive level 3), teaches U1 ...c1
---   C2 = coach of G2 (recreational), teaches nobody     ...c2
+--   C2 = coach of G2 (recreational), teaches U2         ...c2
 --   U1 = athlete, minor, competitive level 3           ...b1
 --   U2 = athlete, adult (is_minor = false)             ...b2
 --   U3 = athlete, minor, level 4 (no coach)            ...b3
@@ -50,6 +50,15 @@ cross join (values
   ('recreational', null, '00000000-0000-0000-0000-0000000000c2')
 ) as v (modality, level, coach_id)
 where d.name = 'Gimnasia artística';
+
+-- A coach reads the athletes of her groups, not everyone of the level.
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+select v.athlete_id::uuid, g.id, '2026-01-01'
+from (values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000c2')
+) as v (athlete_id, coach_id)
+join public.groups g on g.coach_id = v.coach_id::uuid;
 
 -- Personal and health data of U2 and U3 (as the owner) to test reads.
 insert into public.personal_data (profile_id, birth_date, address, neighborhood, city, emergency_name, emergency_phone) values
@@ -222,6 +231,21 @@ select throws_ok(
   'U1: cannot accept an unpublished document'
 );
 select throws_ok(
+  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_first_name,
+      guardian_first_surname, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
+    select '00000000-0000-0000-0000-0000000000b1', id, 'Marta Uno', 'Marta', 'Dos', 'CC', '52123456', 'Madre', true
+    from public.legal_documents where kind = 'terms' and version = 1$$,
+  '23514', null,
+  'the evidence cannot hold two different names (L71)'
+);
+select lives_ok(
+  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_first_name,
+      guardian_first_surname, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
+    select '00000000-0000-0000-0000-0000000000b1', id, 'Marta Uno', 'Marta', 'Uno', 'CC', '52123456', 'Madre', true
+    from public.legal_documents where kind = 'terms' and version = 1$$,
+  'U1 (minor): accepts with the guardian name by parts'
+);
+select throws_ok(
   $$update public.consents set user_agent = 'x'$$,
   '42501', null,
   'U1: consents cannot be updated'
@@ -248,6 +272,51 @@ select throws_ok(
   $$update public.personal_data set completed_at = now() where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
   '23514', 'personal_data: a minor needs a primary guardian with a phone before completing',
   'U1 (minor): cannot complete without a primary guardian'
+);
+-- Address and names by parts (L71). The rows above, without parts, are still valid.
+select lives_ok(
+  $$update public.personal_data set address = 'Carrera 7A Bis # 12B - 30, Casa', address_road_type = 'carrera',
+      address_road_number = '7', address_road_suffix = 'A Bis', address_cross_number = '12',
+      address_cross_suffix = 'B', address_plate = '30', address_place_type = 'house'
+    where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  'U1: saves her address by parts'
+);
+select throws_ok(
+  $$update public.personal_data set address_plate = null where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  '23514', null,
+  'an address with nomenclature needs its plate'
+);
+select throws_ok(
+  $$update public.personal_data set address_road_type = 'pasaje' where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  '23514', null,
+  'an unknown kind of road is rejected'
+);
+select throws_ok(
+  $$update public.personal_data set address_road_type = null where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  '23514', null,
+  'parts without the kind of road are rejected'
+);
+select lives_ok(
+  $$update public.personal_data set address = 'Vereda La Aguadita', address_road_type = 'other',
+      address_other = 'Vereda La Aguadita', address_road_number = null, address_road_suffix = null,
+      address_cross_number = null, address_cross_suffix = null, address_plate = null, address_place_type = null
+    where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  'U1: saves an address without nomenclature'
+);
+select throws_ok(
+  $$update public.personal_data set address_other = ' ' where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  '23514', null,
+  'an address without nomenclature needs its text'
+);
+select lives_ok(
+  $$update public.personal_data set emergency_name = 'Laura Uno', emergency_first_name = 'Laura',
+      emergency_first_surname = 'Uno' where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  'U1: saves the emergency contact by parts'
+);
+select throws_ok(
+  $$update public.personal_data set emergency_name = 'Otra' where profile_id = '00000000-0000-0000-0000-0000000000b1'$$,
+  '23514', null,
+  'the emergency name cannot differ from its parts'
 );
 select throws_ok(
   $$insert into public.personal_data (profile_id, birth_date) values ('00000000-0000-0000-0000-0000000000b3', '2014-01-01')$$,
@@ -276,6 +345,21 @@ select throws_ok(
     values ('00000000-0000-0000-0000-0000000000b1', 'Otra', 'Madre', '3101234500', true)$$,
   '23505', null,
   'U1: only one primary guardian'
+);
+select lives_ok(
+  $$update public.guardians set full_name = 'Marta Lucía Uno', first_name = 'Marta', second_name = 'Lucía',
+      first_surname = 'Uno' where is_primary$$,
+  'U1: her guardian gets the name by parts'
+);
+select throws_ok(
+  $$update public.guardians set first_surname = null where is_primary$$,
+  '23514', null,
+  'a name by parts needs the first surname'
+);
+select throws_ok(
+  $$update public.guardians set full_name = 'Marta' where is_primary$$,
+  '23514', null,
+  'the name of a guardian cannot differ from its parts'
 );
 select lives_ok(
   $$insert into public.guardians (athlete_id, full_name, relationship, phone)
@@ -414,7 +498,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","r
 select is((select count(*)::int from public.personal_data), 3, 'A: reads all personal data');
 select is((select count(*)::int from public.health_data), 2, 'A: reads all health data');
 select is((select count(*)::int from public.guardians), 3, 'A: reads all guardians');
-select is((select count(*)::int from public.consents), 4, 'A: reads all consents');
+select is((select count(*)::int from public.consents), 5, 'A: reads all consents');
 select is((select count(*)::int from public.legal_documents), 3, 'A: reads drafts too');
 select is(
   public.current_consents_ok('00000000-0000-0000-0000-0000000000b1'), true,

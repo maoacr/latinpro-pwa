@@ -40,8 +40,8 @@ import {
 /*
  * "Admin · movil|tablet|escritorio · deportista perfil" (S8): header card (initials,
  * name, status, level and discipline chips), tabs and the "Datos" rows. Only the tabs
- * whose data exists today are rendered: "Datos" and "Plan y nivel" (Pagos, Asistencia,
- * Salud, Documentos, Términos and Personalizados come with their modules). The
+ * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos" and "Asistencia"
+ * (Salud, Documentos, Términos and Personalizados come with their modules). The
  * designed "Acudiente" and health rows are left out for the same reason.
  *
  * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
@@ -59,6 +59,7 @@ export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "datos", label: "Datos" },
   { tab: "plan", label: "Plan y nivel" },
   { tab: "pagos", label: "Pagos" },
+  { tab: "asistencia", label: "Asistencia" },
 ];
 
 export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
@@ -411,8 +412,11 @@ export function AthleteProfileView({
   addEnrollment,
   cancelScheduledChange,
   payments,
+  attendance,
 }: {
+  /** Content of "Pagos" and "Asistencia", when that is the open tab. */
   payments?: React.ReactNode;
+  attendance?: React.ReactNode;
   profile: AthleteProfile;
   name: string;
   /** Short-lived link to her photo; only she can change it (ADR-0035). */
@@ -432,6 +436,8 @@ export function AthleteProfileView({
       <ProfileTabs id={profile.id} current={tab} />
       {tab === "pagos" ? (
         payments
+      ) : tab === "asistencia" ? (
+        attendance
       ) : tab === "plan" ? (
         <PlanTab
           profile={profile}

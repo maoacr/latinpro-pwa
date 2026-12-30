@@ -9,7 +9,7 @@ select plan(54);
 -- ---------------------------------------------------------------------------
 -- Fixtures (as the database owner)
 --   A  = active admin                                       ...0a
---   C1 = coach of G1 (competitive level 4): teaches U1 once her level is 4 ...c1
+--   C1 = coach of G1 (competitive level 4), where U1 trains  ...c1
 --   U1 = athlete: competitive level 3 (E1) + recreational (E1R)  ...b1
 --   U2 = athlete: competitive level 2 (E2), no coach        ...b2
 -- ---------------------------------------------------------------------------
@@ -43,6 +43,11 @@ where d.name = 'Gimnasia artística';
 insert into public.groups (name, discipline_id, modality, level, coach_id)
 select 'Grupo', d.id, 'competitive', 4, '00000000-0000-0000-0000-0000000000c1'
 from public.disciplines d where d.name = 'Gimnasia artística';
+
+-- A coach reads the athletes of her groups, not everyone of the level.
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+select '00000000-0000-0000-0000-0000000000b1', g.id, '2026-01-01'
+from public.groups g where g.coach_id = '00000000-0000-0000-0000-0000000000c1';
 
 -- ---------------------------------------------------------------------------
 -- Schema

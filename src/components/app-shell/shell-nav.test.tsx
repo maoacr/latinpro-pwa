@@ -75,10 +75,10 @@ describe("RailNav", () => {
     render(<RailNav role="coach" />);
     const { nav } = railItems();
 
-    const attendance = within(nav).getByRole("link", { name: "Asistencia" });
-    expect(attendance).toHaveAttribute("aria-disabled", "true");
-    expect(attendance).not.toHaveAttribute("aria-current");
-    expect(attendance).not.toHaveClass("bg-primary/30");
+    const athletes = within(nav).getByRole("link", { name: "Deportistas" });
+    expect(athletes).toHaveAttribute("aria-disabled", "true");
+    expect(athletes).not.toHaveAttribute("aria-current");
+    expect(athletes).not.toHaveClass("bg-primary/30");
   });
 
   it("admin: the compact rail shows all 10 items, each with its icon and visible label", () => {
@@ -267,10 +267,10 @@ describe("ShellTitle", () => {
     expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
   });
 
-  it("coach: same title as admin", () => {
+  it("coach: 'Hoy', with the same style as admin", () => {
     mocks.pathname = "/entrenador";
     render(<ShellTitle role="coach" />);
-    const title = screen.getByRole("heading", { level: 1, name: "Inicio" });
+    const title = screen.getByRole("heading", { level: 1, name: "Hoy" });
     expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
   });
 

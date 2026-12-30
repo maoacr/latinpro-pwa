@@ -92,6 +92,15 @@ cross join (values
 ) as v (modality, level, coach_id)
 where d.name = 'Gimnasia artística';
 
+-- A coach reads the athletes of her groups, not everyone of the level.
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+select v.athlete_id::uuid, g.id, '2026-01-01'
+from (values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000c2')
+) as v (athlete_id, coach_id)
+join public.groups g on g.coach_id = v.coach_id::uuid;
+
 set local role authenticated;
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { athleteFiltersHref, parseAthleteFilters, searchTerms } from "./filters";
+import { athleteFiltersHref, parseAthleteFilters, parseProfileTab, searchTerms } from "./filters";
 
 describe("athlete list filters (S7)", () => {
   it("defaults to active athletes, every level and modality, no search", () => {
@@ -41,5 +41,16 @@ describe("athlete list filters (S7)", () => {
     );
     expect(athleteFiltersHref(current, { level: null })).toBe("/admin/deportistas?q=sofi");
     expect(athleteFiltersHref(parseAthleteFilters({}), {})).toBe("/admin/deportistas");
+  });
+});
+
+describe("parseProfileTab", () => {
+  it("reads the tab of the address, 'Datos' when it is not one", () => {
+    expect(["asistencia", "pagos", "documentos", ""].map(parseProfileTab)).toEqual([
+      "asistencia",
+      "pagos",
+      "datos",
+      "datos",
+    ]);
   });
 });

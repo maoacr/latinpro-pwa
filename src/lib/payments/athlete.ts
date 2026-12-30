@@ -12,8 +12,8 @@
  *   MAX_IMAGE_DIMENSION, which drops EXIF/GPS (ADR-0014).
  */
 
-import { monthClassesLabel } from "./first-month";
-import { PAYMENTS_TIME_ZONE, bogotaDay, bogotaMonth } from "./month";
+import { lastDayOf, monthClassesLabel } from "./first-month";
+import { PAYMENTS_TIME_ZONE } from "./month";
 import { PAYMENT_STATUS_LABELS, type PaymentStatus } from "./status";
 
 /** Badge colors of the design: Pendiente neutral, Por confirmar award, Pagado (Confirmado)
@@ -22,7 +22,7 @@ export type BadgeTone = "neutral" | "award" | "info" | "danger";
 
 export type PaymentBadge = { label: string; tone: BadgeTone };
 
-type PaymentRef = {
+export type PaymentRef = {
   status: PaymentStatus;
   period: string;
   /** Classes of a first-month charge; null or missing for a monthly plan. */
@@ -33,12 +33,17 @@ type PaymentRef = {
 
 export const OVERDUE_LABEL = "Vencido";
 
+/** Last day to pay a charge (YYYY-MM-DD): its own, or the due day of its month. */
+export function dueDay({ period, dueOn }: Pick<PaymentRef, "period" | "dueOn">, dueEndDay: number): string {
+  if (dueOn) return dueOn;
+  const day = `${period.slice(0, 7)}-${String(dueEndDay).padStart(2, "0")}`;
+  const lastDay = lastDayOf(period);
+  return day < lastDay ? day : lastDay;
+}
+
 /** Pending and past its due day (Bogotá). */
 export function isOverdue(payment: PaymentRef, now: Date, dueEndDay: number): boolean {
-  if (payment.status !== "pending") return false;
-  if (payment.dueOn) return bogotaToday(now) > payment.dueOn;
-  const month = bogotaMonth(now);
-  return payment.period < month || (payment.period === month && bogotaDay(now) > dueEndDay);
+  return payment.status === "pending" && bogotaToday(now) > dueDay(payment, dueEndDay);
 }
 
 const TONES: Record<PaymentStatus, BadgeTone> = {

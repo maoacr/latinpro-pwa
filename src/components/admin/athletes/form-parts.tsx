@@ -1,76 +1,19 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronDownIcon, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import {
-  fieldControl,
-  fieldError,
-  fieldLabel,
-  loadErrorCard,
-  loadErrorTitle,
-  optionalTag,
-  primaryButton,
-  requiredTag,
-} from "./styles";
+import { loadErrorCard, loadErrorTitle, primaryButton } from "./styles";
+
+export { CheckField, DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 
 /*
- * Form pieces shared by the admin athlete forms (S7 "deportista crear", S8 profile):
- * labeled field with the "Obligatorio" / "Opcional" tag and its inline error, the
- * select with the designed chevron, the error summary that links to every field, the
- * server alert and the busy submit button.
+ * Form pieces shared by the admin forms: the fields of components/forms, the error summary
+ * that links to every field, the server alert, the row of buttons and the busy submit.
  */
 
 export const SUMMARY_TITLE = "Revisa los campos marcados:";
-
-export function Field({
-  id,
-  label,
-  required,
-  tag,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  required: boolean;
-  /** Replaces the "Obligatorio" / "Opcional" tag (e.g. "Cargado por el club"). */
-  tag?: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className={fieldLabel}>
-          {label}
-        </label>
-        <span aria-hidden="true" className={required && !tag ? requiredTag : optionalTag}>
-          {tag ?? (required ? "Obligatorio" : "Opcional")}
-        </span>
-      </div>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className={fieldError}>
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export function SelectControl(props: React.ComponentProps<"select">) {
-  return (
-    <span className="relative block">
-      <select {...props} className={cn(fieldControl, "appearance-none pr-10")} />
-      <ChevronDownIcon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-    </span>
-  );
-}
 
 /** Server failure alert; takes focus when it appears. */
 export function ServerAlert({ message }: { message: string | null }) {
@@ -149,4 +92,9 @@ export function BusyButton({
       {children}
     </button>
   );
+}
+
+/** Buttons that close a form: the main one first, side by side from tablet on. */
+export function FormActions({ children }: { children: React.ReactNode }) {
+  return <div className="mt-2 flex flex-col gap-4 md:flex-row">{children}</div>;
 }

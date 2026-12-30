@@ -1,0 +1,61 @@
+/*
+ * Dates of the attendance (ADR-0011): "YYYY-MM-DD" days of the academy (America/Bogota).
+ * Shared by the server and the browser, which may keep a page open, or open it without
+ * signal, on a later day than the one it was rendered.
+ */
+
+export const TIME_ZONE = "America/Bogota";
+
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "short" });
+const SHORT = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", weekday: "short", day: "numeric" });
+const LONG = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const MOMENT = new Intl.DateTimeFormat("es-CO", {
+  timeZone: TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const atNoon = (date: string) => new Date(`${date}T12:00:00Z`);
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The day in Bogotá at `now`. */
+export function bogotaDate(now: Date): string {
+  return DAY.format(now);
+}
+
+export function addDays(date: string, days: number): string {
+  const day = atNoon(date);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
+/** ISO weekday: 1 = Monday … 7 = Sunday, as in the schedules. */
+export function isoWeekday(date: string): number {
+  return atNoon(date).getUTCDay() || 7;
+}
+
+export function mondayOf(date: string): string {
+  return addDays(date, 1 - isoWeekday(date));
+}
+
+/** "Hoy", "Ayer" or "Lun 28". */
+export function dayLabel(date: string, today: string): string {
+  if (date === today) return "Hoy";
+  if (date === addDays(today, -1)) return "Ayer";
+  const parts = SHORT.formatToParts(atNoon(date));
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${capitalize(part("weekday").replace(".", ""))} ${part("day")}`;
+}
+
+/** "Lunes 12 de enero" */
+export function longDay(date: string): string {
+  return capitalize(LONG.format(atNoon(date)).replace(",", ""));
+}
+
+/** "30 dic, 16:05" */
+export function momentLabel(at: string): string {
+  return MOMENT.format(new Date(at));
+}
