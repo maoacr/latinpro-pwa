@@ -83,7 +83,7 @@ export function parseNotice(row: { kind: unknown; data: unknown }): NoticeConten
 
 type Slot = { date: string; startsAt: string };
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
 
 /** "Viernes 8 de enero, 16:00" */
@@ -100,7 +100,7 @@ function spokenWhen(item: Slot, today: string): string {
 const classOf = (item: Slot, today: string) => `La clase de ${spokenWhen(item, today)}`.replace(" de el ", " del ");
 
 /** "enero", "enero y febrero", "enero, febrero y marzo" */
-const monthsOf = (periods: readonly string[]) =>
+export const monthsOf = (periods: readonly string[]) =>
   new Intl.ListFormat("es-CO", { type: "conjunction" }).format(periods.map((period) => monthName(period)));
 
 /** "Viernes 8 de enero, 16:00", "Viernes 8 de enero al lunes 11 de enero" */

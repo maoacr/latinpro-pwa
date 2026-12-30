@@ -231,6 +231,19 @@ describe("resolveAccess (S9 first-login gate)", () => {
     });
   });
 
+  it("offers the notices only to an athlete who finished, and holds nobody there", () => {
+    const pathname = "/bienvenida/avisos";
+    const noPlan = { consentsOk: true, personalDataDone: true, planPending: true };
+    expect(resolveAccess({ pathname, session: user("athlete") })).toEqual({ action: "allow" });
+    expect(resolveAccess({ pathname: "/deportista", session: user("athlete") })).toEqual({ action: "allow" });
+    expect(resolveAccess({ pathname, session: user("athlete", noPlan) })).toEqual({
+      action: "redirect",
+      to: "/bienvenida/plan",
+    });
+    expect(resolveAccess({ pathname, session: user("coach") })).toEqual({ action: "redirect", to: "/entrenador" });
+    expect(resolveAccess({ pathname, session: { kind: "none" } })).toEqual({ action: "redirect", to: "/login" });
+  });
+
   it("leaves public pages alone during the onboarding", () => {
     for (const pathname of ["/", "/sesion-expirada"]) {
       expect(resolveAccess({ pathname, session: user("athlete", noConsents) })).toEqual({

@@ -9,6 +9,7 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
+import { fakePush } from "./support/notices";
 import { expectAlignedFields } from "./support/form-layout";
 import { consentsOf, createFirstLoginAccount, personalDataOf } from "./support/onboarding";
 
@@ -75,6 +76,7 @@ test.describe("minor athlete", () => {
       test("first login: guardian terms, every data step with errors, then home", async ({ page }) => {
         test.setTimeout(120_000);
         const ip = randomIp();
+        await fakePush(page, { permission: "denied" });
         await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
         const athlete = await firstLogin({ prefix: "e2eonbmenor", role: "athlete", minor: true });
 
@@ -275,6 +277,8 @@ test.describe("minor athlete", () => {
 
 test("adult athlete: adult terms, 5 data steps without guardian", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  // Goes past the last, optional step: the notices of the phone (e2e/notices.spec.ts).
+  await fakePush(page, { permission: "denied" });
   const athlete = await firstLogin({ prefix: "e2eonbadulta", role: "athlete" });
   await login(page, athlete);
   await expect(page).toHaveURL(TERMS);
@@ -298,6 +302,8 @@ test("adult athlete: adult terms, 5 data steps without guardian", async ({ page 
 for (const role of ["coach", "admin"] as const) {
   test(`${role}: accepts the terms on the first login and lands on her home`, async ({ page }) => {
     await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+    // Goes past the last, optional step: the notices of the phone (e2e/notices.spec.ts).
+    await fakePush(page, { permission: "denied" });
     const account = await firstLogin({ prefix: `e2eonb${role}`, role });
     await login(page, account);
     await expect(page).toHaveURL(TERMS);

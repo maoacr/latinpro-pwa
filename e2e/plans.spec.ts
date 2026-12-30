@@ -9,6 +9,7 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
+import { fakePush } from "./support/notices";
 import {
   type TestPackage,
   bogotaDay,
@@ -69,6 +70,8 @@ async function athlete(prefix: string) {
 
 async function login(page: Page, account: TestAccount) {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  // Goes past the last, optional step: the notices of the phone (e2e/notices.spec.ts).
+  await fakePush(page, { permission: "denied" });
   await page.goto("/login");
   await page.getByLabel("Usuario", { exact: true }).fill(account.username);
   await page.getByLabel("Contraseña", { exact: true }).fill(account.password);
