@@ -909,6 +909,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_profile_photo":
+{ Args: { "p_path"?: string,"p_profile_id": string }; Returns: undefined
+                           },
 "submit_payment_receipt":
 { Args: { "p_payment_id": string,"p_receipt_path": string }; Returns: {
               "athlete_id": string,

@@ -51,7 +51,7 @@ export type AccountSpec = {
 };
 
 export type ProvisionResult =
-  | { status: "created"; username: string }
+  | { status: "created"; username: string; userId: string }
   | { status: "duplicate" }
   | { status: "error" };
 
@@ -180,7 +180,7 @@ async function attemptProvision(
     return fail("audit", audit.error);
   }
 
-  return { status: "created", username };
+  return { status: "created", username, userId };
 }
 
 /** Creates the account described by `spec`. The caller must have been checked already. */

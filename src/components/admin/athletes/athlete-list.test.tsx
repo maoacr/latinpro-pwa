@@ -12,18 +12,22 @@ const athletes: AthleteListItem[] = [
     id: "1",
     username: "sofiaramirezg",
     name: "Sofía Ramírez",
+    initials: "SR",
+    photoUrl: "https://storage.test/sofia",
     enrollments: [{ discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 }],
   },
   {
     id: "2",
     username: "mateogomez",
     name: "Mateo Gómez",
+    initials: "MG",
+    photoUrl: null,
     enrollments: [
       { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 1 },
       { discipline: "Gimnasia artística", hasLevels: true, modality: "recreational", level: null },
     ],
   },
-  { id: "3", username: "anaperez", name: "Ana Pérez", enrollments: [] },
+  { id: "3", username: "anaperez", name: "Ana Pérez", initials: "AP", photoUrl: null, enrollments: [] },
 ];
 
 describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
@@ -33,10 +37,12 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
       "listitem",
     );
     expect(items.map((item) => item.textContent)).toEqual([
-      "Sofía RamírezNivel 2 · Gimnasia artística",
-      "Mateo GómezNivel 1 · Gimnasia artística, Recreativo · Gimnasia artística",
-      "Ana PérezSin disciplina asignada",
+      "SRSofía RamírezNivel 2 · Gimnasia artística",
+      "MGMateo GómezNivel 1 · Gimnasia artística, Recreativo · Gimnasia artística",
+      "APAna PérezSin disciplina asignada",
     ]);
+    expect(items[0].querySelector("img")).toHaveAttribute("src", "https://storage.test/sofia");
+    expect(items[1].querySelector("img")).toBeNull();
     expect(screen.getByRole("link", { name: "Nueva deportista" })).toHaveAttribute(
       "href",
       "/admin/deportistas/nueva",

@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { initialsOf } from "@/lib/photos/photo";
+import { signPhotoUrls } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
 import type { DisciplineOption, TrainingLabelSource } from "@/lib/training/scope";
 
@@ -21,6 +23,9 @@ export type AthleteListItem = {
   username: string;
   name: string;
   enrollments: AthleteListEnrollment[];
+  initials: string;
+  /** Short-lived link to her photo, or null. */
+  photoUrl: string | null;
 };
 
 /** Lowercase without accents, keeping digits: how usernames are stored (ADR-0006). */
@@ -41,7 +46,7 @@ export async function listAthletes(
   let query = client
     .from("profiles")
     .select(
-      "id, username, first_name, first_surname, enrollments(modality, level, disciplines(name, has_levels)), matching:enrollments(id, disciplines!inner(has_levels))",
+      "id, username, first_name, first_surname, enrollments(modality, level, disciplines(name, has_levels)), matching:enrollments(id, disciplines!inner(has_levels)), personal_data(photo_path)",
     )
     .eq("role", "athlete")
     .eq("status", filters.status);
@@ -75,10 +80,15 @@ export async function listAthletes(
     .order("first_surname", { ascending: true });
   if (error) throw new Error(`profiles: ${error.message}`);
 
-  return (data ?? []).map((row) => ({
+  const rows = data ?? [];
+  const photos = await signPhotoUrls(client, rows.map((row) => row.personal_data?.photo_path));
+
+  return rows.map((row) => ({
     id: row.id,
     username: row.username,
     name: `${row.first_name} ${row.first_surname}`,
+    initials: initialsOf(row.first_name, row.first_surname),
+    photoUrl: photos.get(row.personal_data?.photo_path ?? "") ?? null,
     enrollments: row.enrollments
       .map((enrollment) => ({
         discipline: enrollment.disciplines?.name ?? "",

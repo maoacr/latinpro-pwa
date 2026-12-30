@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CreateCoachAction, CreateCoachResult } from "@/lib/coaches/schema";
 
-import { CoachForm, FORBIDDEN_ERROR, SERVER_ERROR } from "./coach-form";
+import { choosePhoto, stubPhotoBrowserApis } from "@/components/photos/testing";
+import { PHOTO_FIELD } from "@/lib/photos/photo";
+
+import { CoachForm, FORBIDDEN_ERROR, PHOTO_FAILED, SERVER_ERROR } from "./coach-form";
 
 const field = (label: string) => screen.getByLabelText(label, { exact: true });
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
@@ -54,14 +57,17 @@ describe("CoachForm ('Admin · … · entrenador alta')", () => {
     const action = setup({ status: "created", username: "lauraperez" });
     fillRequired();
     await submit();
-    expect(action).toHaveBeenCalledExactlyOnceWith({
-      firstName: "Laura",
-      secondName: "",
-      firstSurname: "Pérez",
-      secondSurname: "",
-      docType: "CC",
-      docNumber: "1023456789",
-    });
+    expect(action).toHaveBeenCalledExactlyOnceWith(
+      {
+        firstName: "Laura",
+        secondName: "",
+        firstSurname: "Pérez",
+        secondSurname: "",
+        docType: "CC",
+        docNumber: "1023456789",
+      },
+      undefined,
+    );
     expect(screen.getByRole("heading", { name: "Entrenador creado" })).toHaveFocus();
     expect(screen.getByText("lauraperez")).toBeInTheDocument();
     expect(screen.queryByText("1023456789")).toBeNull();
@@ -90,5 +96,49 @@ describe("CoachForm ('Admin · … · entrenador alta')", () => {
     await submit();
     expect(screen.getByRole("alert")).toHaveTextContent(message);
     expect(field("Primer nombre")).toHaveValue("Laura");
+  });
+
+  describe("photo (optional, ADR-0022)", () => {
+    beforeEach(stubPhotoBrowserApis);
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function usePhoto() {
+      await choosePhoto();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Usar foto" }));
+      });
+    }
+
+    it("keeps the photo until the coach is created and sends both together", async () => {
+      const action = setup({ status: "created", username: "lauraperez" });
+      fillRequired();
+      await usePhoto();
+      expect(action).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Cambiar foto" })).toBeInTheDocument();
+      await submit();
+      expect(action.mock.calls[0][1]?.get(PHOTO_FIELD)).toBeInstanceOf(Blob);
+      expect(screen.queryByText(PHOTO_FAILED)).toBeNull();
+    });
+
+    it("can be taken out before creating the coach", async () => {
+      const action = setup({ status: "created", username: "lauraperez" });
+      fillRequired();
+      await usePhoto();
+      fireEvent.click(screen.getByRole("button", { name: "Quitar foto" }));
+      await act(async () => {
+        fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Quitar foto" }));
+      });
+      await submit();
+      expect(action.mock.calls[0][1]).toBeUndefined();
+    });
+
+    it("still shows the credentials when only the photo fails", async () => {
+      setup({ status: "created", username: "lauraperez", photoFailed: true });
+      fillRequired();
+      await usePhoto();
+      await submit();
+      expect(screen.getByRole("alert")).toHaveTextContent(PHOTO_FAILED);
+      expect(screen.getByText("lauraperez")).toBeInTheDocument();
+    });
   });
 });

@@ -21,6 +21,8 @@ import { statusReasonText } from "@/lib/athletes/status-reasons";
 import { type DisciplineOption, MODALITY_LABEL, levelLabel, scopeLabel } from "@/lib/training/scope";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
+import { Avatar } from "@/components/photos/avatar";
+import { initialsOf } from "@/lib/photos/photo";
 
 import { CancelScheduledChange } from "./cancel-scheduled-change";
 import { AddEnrollmentForm, DetailsForm } from "./profile-forms";
@@ -72,10 +74,6 @@ function groupText(group: GroupOption): string {
   return [group.name, scheduleLabel(group.slots)].filter(Boolean).join(" · ");
 }
 
-function initials(profile: AthleteProfile) {
-  return `${profile.firstName.charAt(0)}${profile.firstSurname.charAt(0)}`.toUpperCase();
-}
-
 const chip =
   "inline-flex h-7.5 items-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-3 text-[0.8125rem] leading-[normal] font-semibold";
 
@@ -94,16 +92,19 @@ function StatusChip({ status }: { status: AthleteProfile["status"] }) {
   );
 }
 
-function ProfileHeader({ profile, name }: { profile: AthleteProfile; name: string }) {
+function ProfileHeader({
+  profile,
+  name,
+  photoUrl,
+}: {
+  profile: AthleteProfile;
+  name: string;
+  photoUrl: string | null;
+}) {
   const disciplines = [...new Set(profile.enrollments.map((enrollment) => enrollment.discipline))];
   return (
     <section className={cn(sectionCard, "flex items-center gap-4 md:gap-4")} aria-label="Deportista">
-      <span
-        aria-hidden="true"
-        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-xl font-bold text-foreground"
-      >
-        {initials(profile)}
-      </span>
+      <Avatar initials={initialsOf(profile.firstName, profile.firstSurname)} photoUrl={photoUrl} size="lg" />
       <div className="flex min-w-0 flex-col gap-2">
         <h3 className="m-0 text-lg leading-[normal] font-bold">{name}</h3>
         <ul aria-label="Estado y plan" className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -402,6 +403,7 @@ function PlanTab({
 export function AthleteProfileView({
   profile,
   name,
+  photoUrl,
   tab,
   groups,
   disciplines,
@@ -413,6 +415,8 @@ export function AthleteProfileView({
   payments?: React.ReactNode;
   profile: AthleteProfile;
   name: string;
+  /** Short-lived link to her photo; only she can change it (ADR-0035). */
+  photoUrl: string | null;
   tab: ProfileTab;
   /** Groups she is in today. */
   groups: readonly GroupOption[];
@@ -424,7 +428,7 @@ export function AthleteProfileView({
   return (
     <div className="flex flex-col gap-6">
       <h2 className={pageTitle}>Perfil</h2>
-      <ProfileHeader profile={profile} name={name} />
+      <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} />
       <ProfileTabs id={profile.id} current={tab} />
       {tab === "pagos" ? (
         payments

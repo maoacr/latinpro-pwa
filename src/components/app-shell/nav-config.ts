@@ -75,6 +75,9 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   athlete: NAV_ITEMS.athlete,
 };
 
+/** "Mi cuenta" of the user menu (ADR-0035): the athlete's exists; the others come later. */
+export const ACCOUNT_HREF: Partial<Record<AppRole, string>> = { athlete: "/deportista/mi-cuenta" };
+
 /** Destination of an admin section, from the side navigation (one source of truth). */
 const adminHref = (label: string) => NAV_ITEMS.admin.find((item) => item.label === label)?.href;
 
@@ -118,6 +121,7 @@ export function subpageTitle(pathname: string): string | null {
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === "/deportista/pagos/historial") return "Historial";
+  if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";
   const match = PAYMENT_MONTH.exec(pathname);
   if (!match) return null;
   if (match[3] === "/bre-b") return "Pagar con Bre-B";

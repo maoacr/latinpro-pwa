@@ -48,6 +48,7 @@ type ProfileRow = {
   status_reason_kind: StatusReasonKind | null;
   created_at: string;
   enrollments: EnrollmentRow[];
+  personal_data: { photo_path: string | null } | null;
 };
 
 type HistoryRow = {
@@ -99,6 +100,8 @@ export type AthleteProfile = {
   statusReasonKind: StatusReasonKind | null;
   /** Registration date (Bogotá, YYYY-MM-DD): "Aplica desde" is never earlier (S11). */
   registeredOn: string;
+  /** File of her photo in the private bucket, or null. */
+  photoPath: string | null;
   enrollments: ProfileEnrollment[];
   /** Every enrollment's history, newest first. */
   levelHistory: LevelHistoryEntry[];
@@ -124,7 +127,7 @@ export async function getAthleteProfile(
   const { data, error } = await db
     .from("profiles")
     .select(
-      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name, has_levels))",
+      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name, has_levels)), personal_data(photo_path)",
     )
     .eq("id", id)
     .eq("role", "athlete")
@@ -161,6 +164,7 @@ export async function getAthleteProfile(
     statusReason: row.status_reason,
     statusReasonKind: row.status_reason_kind,
     registeredOn: registrationDate(row.created_at),
+    photoPath: row.personal_data?.photo_path ?? null,
     enrollments: enrollmentRows.map((enrollment) => {
       const current = currentEntry(
         history.filter((entry) => entry.enrollment_id === enrollment.id),
