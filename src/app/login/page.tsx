@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { login } from "@/app/login/actions";
+import { ForgetPages } from "@/components/auth/forget-pages";
 import { LoginForm } from "@/components/auth/login-form";
 import {
   loginFocus,
@@ -110,6 +111,7 @@ export default function LoginPage() {
           <div className="contents xl:block">
             <div className="mt-8 md:mx-auto md:mt-10 md:w-full md:max-w-[460px] xl:mt-0 xl:max-w-none">
               <LoginForm action={login} />
+              <ForgetPages />
             </div>
 
             <p className="mt-auto text-center text-[0.9375rem] leading-[1.5] text-muted-foreground md:pt-8 xl:mt-7 xl:pt-0">

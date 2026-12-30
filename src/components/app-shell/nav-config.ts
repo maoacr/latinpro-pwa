@@ -1,4 +1,5 @@
 import type { AppRole } from "@/lib/auth/roles";
+import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { ROLE_HOME } from "@/lib/auth/roles";
 
 import type { IconName } from "./icons";
@@ -33,12 +34,12 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
     { label: "Personalizados", icon: "list" },
     { label: "Documentos", icon: "file" },
-    { label: "Asistencia", icon: "check" },
+    { label: "Asistencia", icon: "check", href: ADMIN_ATTENDANCE_PATH },
     { label: "Configuración", icon: "gear", href: "/admin/configuracion" },
   ],
   coach: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
-    { label: "Asistencia", icon: "check" },
+    { label: "Asistencia", icon: "check", href: COACH_ATTENDANCE_PATH },
     { label: "Deportistas", icon: "users" },
     { label: "Agenda", icon: "calendar", href: "/entrenador/agenda" },
   ],

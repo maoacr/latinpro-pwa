@@ -53,10 +53,12 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/horarios",
       "/admin/entrenadores",
       "/admin/paquetes",
+      "/admin/asistencia",
       "/admin/configuracion",
     ]);
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/entrenador",
+      "/entrenador/asistencia",
       "/entrenador/agenda",
     ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
@@ -127,6 +129,7 @@ describe("mobile bottom bar per role", () => {
     expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
       "Entrenadores",
       "Paquetes",
+      "Asistencia",
       "Configuración",
     ]);
   });

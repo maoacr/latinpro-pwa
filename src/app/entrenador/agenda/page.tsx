@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachAgenda } from "@/components/schedule/coach-agenda";
+import { bogotaDate } from "@/lib/attendance/dates";
 import { roleSession } from "@/lib/auth/role-session";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
@@ -18,8 +19,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 async function Agenda({ searchParams }: { searchParams: SearchParams }) {
   const session = await roleSession("coach", { redirectAway: true });
   if (!session) return null;
-  const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(new Date()));
-  return <CoachAgenda groups={await listSchedule(session.supabase, { coachId: session.userId })} day={day} />;
+  const now = new Date();
+  const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(now));
+  const groups = await listSchedule(session.supabase, { coachId: session.userId });
+  return <CoachAgenda groups={groups} day={day} today={bogotaDate(now)} />;
 }
 
 /**
