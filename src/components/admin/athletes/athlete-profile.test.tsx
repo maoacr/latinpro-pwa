@@ -11,6 +11,7 @@ import type { AthleteProfile } from "@/lib/athletes/profile";
 import { PROFILE_MESSAGES, type ProfileActionResult } from "@/lib/athletes/profile-schema";
 
 import type { GroupOption } from "@/lib/groups/options";
+import type { PlanSummary } from "@/lib/plans/plan-summary";
 
 import { AthleteProfileView } from "./athlete-profile";
 import { AthleteGroupForm, GROUP_SAVED } from "./group-form";
@@ -89,6 +90,15 @@ const profile: AthleteProfile = {
   ],
 };
 
+const NO_PLAN: PlanSummary = {
+  month: "2026-12-01",
+  current: null,
+  monthTotalCop: null,
+  charged: false,
+  monthClasses: null,
+  scheduled: null,
+};
+
 const noop = vi.fn(async () => ({ status: "saved" as const }));
 const cancelChange = vi.fn<(entryId: string) => Promise<ProfileActionResult>>(async () => ({ status: "saved" }));
 
@@ -125,6 +135,7 @@ function renderProfile(
       photoUrl={photoUrl}
       tab={tab}
       groups={groups}
+      plan={tab === "plan" ? NO_PLAN : null}
       disciplines={[{ id: "d1", name: "Gimnasia artística", hasLevels: true }]}
       updateDetails={noop}
       addEnrollment={noop}
@@ -206,6 +217,14 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       `/admin/deportistas/${ID}/nivel?inscripcion=e1`,
     );
     expect(screen.getByRole("form", { name: "Agregar modalidad" })).toBeInTheDocument();
+  });
+
+  it("shows her package on Plan y nivel only (ADR-0013)", () => {
+    const { unmount } = renderProfile({}, "plan");
+    expect(screen.getByRole("region", { name: "Paquete" })).toHaveTextContent("Todavía no ha elegido paquete");
+    unmount();
+    renderProfile({}, "datos");
+    expect(screen.queryByRole("region", { name: "Paquete" })).toBeNull();
   });
 
   it("shows Porras by its name, without a level to change (L65)", () => {

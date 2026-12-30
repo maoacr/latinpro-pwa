@@ -22,6 +22,7 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
+import { type TestPackage, bogotaMonth, cop, createPackage, deletePackages, setPlan, spanishMonth } from "./support/plans";
 
 /*
  * Admin athlete profile (S8) against a LOCAL Supabase: list row -> profile, edit
@@ -30,7 +31,8 @@ import {
  * unknown ids and axe (WCAG 2.2 AA) at 390 and 1440. S10: each status reason, "Otro"
  * with its text, and "Aplica desde" past (current) and future ("Programado", current
  * level kept). S11: "Aplica desde" before the registration date is rejected, and a
- * "Programado" entry is cancelled with its confirmation. Skipped when the local env is
+ * "Programado" entry is cancelled with its confirmation. The package she chose reads in
+ * "Plan y nivel" (ADR-0013). Skipped when the local env is
  * not set (see support/local-supabase.ts). Set E2E_SCREENSHOT_DIR to save the
  * implementation screenshots.
  */
@@ -50,6 +52,7 @@ test.describe.configure({ mode: "default" });
 
 type Key = "admin" | "coach" | "edit" | "plan" | "status" | "retire" | "inactive" | "reasons" | "schedule";
 let accounts: Record<Key, TestAccount>;
+let packages: TestPackage[] = [];
 
 test.beforeAll(async () => {
   const client = serviceClient();
@@ -74,6 +77,13 @@ test.beforeAll(async () => {
   await enrollAthlete(client, accounts.schedule.id, { modality: "competitive", level: 2 });
   // Enrolled long ago, so a backdated change after that date becomes current (S10).
   await backdateEnrollment(client, accounts.plan.id, "2019-01-01");
+  // The package of this month and a change for the next one, also for the axe checks.
+  const [current, next] = (packages = [
+    await createPackage(client, { modality: "competitive", level: 2, priceCop: 180000 }),
+    await createPackage(client, { modality: "competitive", level: 2, priceCop: 240000 }),
+  ]);
+  await setPlan(client, accounts.plan.id, { packageId: current.id, personalizedQty: 0, effectiveMonth: bogotaMonth() });
+  await setPlan(client, accounts.plan.id, { packageId: next.id, personalizedQty: 2, effectiveMonth: bogotaMonth(1) });
   // A "Programado" entry for the axe checks of the cancel confirmation (S11).
   await scheduleLevel(client, accounts.plan.id, { level: 5, effectiveFrom: bogotaDate(60), adminId: accounts.admin.id });
 });
@@ -81,6 +91,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!accounts) return;
   await cleanup(serviceClient(), Object.values(accounts));
+  await deletePackages(serviceClient(), packages);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -229,6 +240,24 @@ test("the admin adds the second modality and changes the level", async ({ page }
   );
   const actions = await auditActions(serviceClient(), accounts.plan.id);
   expect(actions).toEqual(expect.arrayContaining(["athlete.enrollment_added", "athlete.enrollment_changed"]));
+});
+
+test("the admin reads the package she chose and her change, without changing it (ADR-0013)", async ({ page }) => {
+  const [current, next] = packages;
+  await loginAsAdmin(page);
+  await page.goto(`${profilePath(accounts.plan)}?tab=plan`);
+  const card = page.getByRole("region", { name: "Paquete", exact: true });
+  const rows = card.getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText(`Este mes${current.name}Nivel 2 · Gimnasia artística`);
+  await expect(rows.nth(1)).toHaveText(`Valor mensual${cop(current.priceCop)}`);
+  await expect(rows.nth(2)).toContainText(`Cambio programadoAplica desde el 1 de ${spanishMonth(bogotaMonth(1))}${next.name}`);
+  await expect(rows.nth(2)).toContainText("2 clases personalizadas");
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expect(card.getByRole("link")).toHaveCount(0);
+
+  await page.goto(`${profilePath(accounts.schedule)}?tab=plan`);
+  await expect(rows).toHaveText(["Este mesSin elegirTodavía no ha elegido paquete"]);
 });
 
 test("a future 'Aplica desde' is Programado and keeps the current level (S10)", async ({ page }) => {

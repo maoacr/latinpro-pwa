@@ -22,6 +22,7 @@ import { hasPlanInForce, loadProfilePayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { bogotaMonth } from "@/lib/payments/month";
 import { signPhotoUrl } from "@/lib/photos/store";
+import { loadAthletePlan } from "@/lib/plans/data";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "./load";
 
@@ -49,10 +50,11 @@ async function Profile({
 }) {
   const { profile, supabase } = await loadProfile(params);
   const tab = parseProfileTab(firstParam((await searchParams).tab));
-  const [photoUrl, disciplines, groups] = await Promise.all([
+  const [photoUrl, disciplines, groups, plan] = await Promise.all([
     signPhotoUrl(supabase, profile.photoPath),
     tab === "plan" ? listActiveDisciplines(supabase) : [],
     tab === "datos" || tab === "plan" ? listAthleteGroups(supabase, profile.id) : [],
+    tab === "plan" ? loadAthletePlan(supabase, profile.id) : null,
   ]);
   let payments: React.ReactNode = null;
   if (tab === "pagos") {
@@ -86,6 +88,7 @@ async function Profile({
       photoUrl={photoUrl}
       tab={tab}
       groups={groups}
+      plan={plan}
       disciplines={disciplines}
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}

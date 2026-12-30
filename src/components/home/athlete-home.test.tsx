@@ -15,6 +15,7 @@ const plan = (change = {}) => ({
   personalizedQty: 0,
   effectiveMonth: "2027-01-01",
   name: "Paquete de 8 clases",
+  active: true,
   training,
   totalCop: 200000,
   ...change,
