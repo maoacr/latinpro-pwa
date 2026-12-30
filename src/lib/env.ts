@@ -75,3 +75,27 @@ export function getServerEnv(
 ): ServerEnv {
   return parse(serverSchema, source);
 }
+
+const senderSchema = z.object({
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: required,
+  VAPID_PRIVATE_KEY: required,
+  VAPID_SUBJECT: required,
+  CRON_SECRET: required.pipe(z.string().min(16)),
+});
+
+export type SenderEnv = z.infer<typeof senderSchema>;
+
+/**
+ * Server-only variables of the phone notices (ADR-0039), or null where they are not set,
+ * as in the previews: there the notices stay in the app and no phone gets them.
+ */
+export function getSenderEnv(
+  source: EnvSource = {
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+    CRON_SECRET: process.env.CRON_SECRET,
+  },
+): SenderEnv | null {
+  return senderSchema.safeParse(source).data ?? null;
+}

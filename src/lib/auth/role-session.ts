@@ -40,3 +40,21 @@ export async function roleSession(role: AppRole, { redirectAway }: { redirectAwa
   }
   return { supabase, userId: user.id };
 }
+
+/** Signed-in, active account of any role, for the actions the three roles share. */
+export async function anySession() {
+  await io();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role, status")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (error) throw new Error(`profiles: ${error.code}`);
+  if (profile?.status !== "active") return null;
+  return { supabase, userId: user.id, role: profile.role };
+}
