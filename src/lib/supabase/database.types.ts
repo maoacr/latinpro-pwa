@@ -55,6 +55,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"attendance": {
+                  Row: {
+                    "athlete_id": string,"class_date": string,"created_at": string,"ends_at": string,"group_id": string | null,"group_name": string,"id": string,"mark_id": string,"marked_at": string,"marked_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "athlete_id": string,"class_date": string,"created_at"?: string,"ends_at": string,"group_id"?: string | null,"group_name": string,"id"?: string,"mark_id": string,"marked_at": string,"marked_by"?: string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "athlete_id"?: string,"class_date"?: string,"created_at"?: string,"ends_at"?: string,"group_id"?: string | null,"group_name"?: string,"id"?: string,"mark_id"?: string,"marked_at"?: string,"marked_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_athlete_id_fkey"
+      columns: ["athlete_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marked_by_fkey"
+      columns: ["marked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"audit_log": {
                   Row: {
                     "action": string,"actor_id": string | null,"at": string,"details": NonNullable<Json>,"entity": string,"entity_id": string | null,"id": number
@@ -601,8 +633,28 @@ isOneToOne: false
 "assert_profile_role":
 { Args: { "p_context": string,"p_profile_id": string,"p_require_active": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
                            },
+"athlete_attendance":
+{ Args: { "p_athlete_id": string,"p_month": string }; Returns: Json
+                           },
 "athlete_has_scope":
 { Args: { "p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
+                           },
+"attendance_board":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"attendance_classes":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "class_date": string,"ends_at": string,"group_id": string,"starts_at": string
+            }[]
+                           },
+"attendance_coach_days":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"attendance_log":
+{ Args: { "p_class_date": string,"p_group_id": string,"p_starts_at": string }; Returns: Json
+                           },
+"bogota_date":
+{ Args: { "p_at": string }; Returns: string
                            },
 "bogota_month":
 { Args: { "p_at": string }; Returns: string
@@ -812,6 +864,9 @@ isOneToOne: false
 "group_sessions_between":
 { Args: { "p_from": string,"p_group_id": string,"p_to": string }; Returns: number
                            },
+"in_group_on":
+{ Args: { "p_athlete_id": string,"p_date": string,"p_group_id": string }; Returns: boolean
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -842,6 +897,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"profile_short_name":
+{ Args: { "p_profile_id": string }; Returns: string
+                           },
 "prorated_amount_cop":
 { Args: { "p_classes": number,"p_classes_per_month": number,"p_price_cop": number }; Returns: number
                            },
@@ -874,6 +932,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"save_attendance":
+{ Args: { "p_class_date": string,"p_group_id": string,"p_marks": Json,"p_sent_at": string,"p_starts_at": string }; Returns: Json
+                           },
 "save_group":
 { Args: { "p_coach_id": string,"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: string
                            },
@@ -968,7 +1029,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1088,7 +1149,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

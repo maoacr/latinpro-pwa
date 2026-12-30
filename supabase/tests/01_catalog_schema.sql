@@ -33,7 +33,8 @@ select results_eq(
 select results_eq(
   'select key, value from public.settings order by key',
   $$values
-    ('class_reminder_lead_minutes'::text, '60'::jsonb),
+    ('attendance_coach_days'::text, '7'::jsonb),
+    ('class_reminder_lead_minutes', '60'),
     ('document_max_bytes', '10485760'),
     ('lockout_ip_max', '30'),
     ('lockout_user_max', '5'),
