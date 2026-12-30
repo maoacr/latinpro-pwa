@@ -633,6 +633,9 @@ isOneToOne: false
 "assert_profile_role":
 { Args: { "p_context": string,"p_profile_id": string,"p_require_active": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
                            },
+"athlete_alerts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "athlete_attendance":
 { Args: { "p_athlete_id": string,"p_month": string }; Returns: Json
                            },
@@ -869,6 +872,9 @@ isOneToOne: false
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"my_class_usage":
+{ Args: { "p_month": string }; Returns: Json
                            },
 "payment_grant_purchased_credits":
 { Args: { "p_payment": Omit<Database["public"]['Tables']["payments"]['Row'], Database["public"]['Tables']["payments"]['ComputedFields']> }; Returns: undefined
