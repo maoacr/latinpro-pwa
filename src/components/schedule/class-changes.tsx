@@ -12,7 +12,7 @@ import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 
 /*
  * Classes that will not happen, why and what comes instead (L75), for athletes and coaches.
- * Until there are push messages this is where they learn of it, so it goes before the rest.
+ * The notice of the phone brings them here (ADR-0039), so it goes before the rest.
  * No artboard: the rows and chips of the other lists.
  */
 

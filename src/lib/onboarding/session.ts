@@ -3,8 +3,8 @@ import "server-only";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { pendingOnboardingPath } from "@/lib/auth/access";
-import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, homeForRole } from "@/lib/auth/roles";
+import { onboardingTarget, pendingOnboardingPath } from "@/lib/auth/access";
+import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 
 import { fetchOnboardingState } from "./state";
@@ -34,7 +34,7 @@ export async function requireOnboardingStep(path: string) {
 
   const role: AppRole = profile.role;
   const state = await fetchOnboardingState(supabase, user.id);
-  const target = pendingOnboardingPath({ role, ...state }) ?? homeForRole(role);
+  const target = onboardingTarget(path, role, pendingOnboardingPath({ role, ...state }));
   if (target !== path) redirect(target);
   return { supabase, userId: user.id, role };
 }

@@ -9,6 +9,7 @@ import { Icon } from "@/components/app-shell/icons";
 import { ClassHours } from "@/components/attendance/class-hours";
 import { useAttendanceSync } from "@/components/attendance/sync-provider";
 import { ClassSection } from "@/components/personalized/class-list";
+import { TurnOnNote } from "@/components/notices/turn-on-note";
 import { ClassChanges } from "@/components/schedule/class-changes";
 import {
   type AttendanceClass,
@@ -91,6 +92,7 @@ export function CoachHome({
     return (
       <div className="flex flex-col gap-4">
         <ClassChanges changes={changes} today={today} />
+        <TurnOnNote role="coach" />
         <NoClassesToday />
       </div>
     );
@@ -108,6 +110,7 @@ export function CoachHome({
         {disciplines.length ? <p className={greetingMeta}>{disciplines.join(" · ")}</p> : null}
       </section>
       <ClassChanges changes={changes} today={today} />
+      <TurnOnNote role="coach" />
       <ClassHours hours={hours} pending={pending} />
       {extras}
       <div className={buttonGrid}>

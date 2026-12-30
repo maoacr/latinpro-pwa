@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { pageSubtitle, primaryButton, secondaryButton, warningNote } from "@/components/admin/athletes/styles";
 import { shellCyanText, shellDangerText, shellFocus } from "@/components/app-shell/shell-styles";
+import { TurnOnNote } from "@/components/notices/turn-on-note";
 import { ATHLETES_PATH, NEW_ATHLETE_PATH, athleteProfilePath } from "@/lib/athletes/filters";
 import { ADMIN_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import {
@@ -81,6 +82,7 @@ export function AdminHome({ data }: { data: AdminHomeData }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <TurnOnNote role="admin" />
       <p className={cn(pageSubtitle, "mt-0")}>{ADMIN_HOME_SUBTITLE}</p>
       <ul aria-label="Indicadores" className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
         <Indicator href={ATHLETES_PATH} label="Deportistas activas" value={String(activeAthletes)} />

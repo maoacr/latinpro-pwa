@@ -7,7 +7,8 @@ import type { RemovePhotoAction, SavePhotoAction } from "@/lib/photos/photo";
  * "Deportista · movil|tablet|escritorio · mi cuenta": the header card with her photo or
  * initials, name and training, plus the "Foto de perfil" actions of the "Admin · … · mi
  * cuenta" artboard, which the athlete's draws only as initials (ADR-0035 gives her the
- * change). The rest of the artboard (her data, notifications) comes in a later task.
+ * change). Her data comes in a later task; the
+ * notifications switch of the artboard is components/notices/device-card.
  */
 
 export const PRIVACY_NOTE = "Es opcional. Solo la ven tú y la administración.";

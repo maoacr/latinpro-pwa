@@ -1,5 +1,6 @@
 import {
   ONBOARDING_DATA_PATH,
+  ONBOARDING_NOTICES_PATH,
   ONBOARDING_PLAN_PATH,
   ONBOARDING_TERMS_PATH,
   isOnboardingPath,
@@ -16,7 +17,8 @@ import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeFo
  * - first-login gate (S9, ADR-0021, ADR-0022): without the current consents (every
  *   role) -> /bienvenida/terminos; athlete without completed personal data ->
  *   /bienvenida/datos; athlete without a plan (S2, ADR-0013) -> /bienvenida/plan;
- *   /bienvenida once done -> the user's home
+ *   /bienvenida once done -> the user's home, but /bienvenida/avisos, which an athlete
+ *   may open and leave as she likes (ADR-0039)
  * - another role's area                     -> the user's own home
  * - /login while signed in                  -> the user's home
  *
@@ -59,6 +61,12 @@ export function pendingOnboardingPath(session: {
   return null;
 }
 
+/** Where a user who opens a /bienvenida page belongs. */
+export function onboardingTarget(pathname: string, role: AppRole, pending: string | null): string {
+  if (pending) return pending;
+  return role === "athlete" && pathname === ONBOARDING_NOTICES_PATH ? pathname : homeForRole(role);
+}
+
 export function resolveAccess({
   pathname,
   session,
@@ -81,7 +89,7 @@ export function resolveAccess({
     const pending = pendingOnboardingPath(session);
 
     if (onboarding) {
-      const target = pending ?? home;
+      const target = onboardingTarget(pathname, session.role, pending);
       return pathname === target ? { action: "allow" } : { action: "redirect", to: target };
     }
     if (pending && (area || pathname === LOGIN_PATH)) return { action: "redirect", to: pending };

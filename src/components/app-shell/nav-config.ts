@@ -1,6 +1,7 @@
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { ACADEMY_HOURS_PATH, COACH_HOURS_PATH } from "@/lib/hours/paths";
+import { NOTICES_PATH, REMINDERS_PATH } from "@/lib/notices/paths";
 import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
 import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { ROLE_HOME } from "@/lib/auth/roles";
@@ -128,16 +129,20 @@ function personalizedTitle(pathname: string): string | null {
 
 const COACH_HOURS = /^\/admin\/entrenadores\/[^/]+\/horario$/;
 
+const NOTICES = new Set<string>(Object.values(NOTICES_PATH));
+
 const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
 
 /**
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
  * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
  * admin's "Grupos y horarios" behind the "Horarios" item, the hours of the academy and of a
- * coach, a class of a group, the personalized classes and the coach's "Hoy" behind "Inicio".
+ * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the coach's "Hoy" behind "Inicio".
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
+  if (NOTICES.has(pathname)) return "Notificaciones";
+  if (pathname === REMINDERS_PATH) return "Recordatorios";
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === ACADEMY_HOURS_PATH) return "Horario de la academia";

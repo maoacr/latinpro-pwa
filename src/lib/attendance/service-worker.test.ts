@@ -34,7 +34,8 @@ function startWorker(fetch: (target: string | { url: string }) => Promise<Respon
   const listeners: Record<string, (event: unknown) => void> = {};
   const self = {
     location: { origin: ORIGIN },
-    clients: { claim: vi.fn() },
+    clients: { claim: vi.fn(), matchAll: async () => [] },
+    registration: { getNotifications: async () => [] },
     skipWaiting: vi.fn(),
     addEventListener: (type: string, listener: (event: unknown) => void) => void (listeners[type] = listener),
   };
@@ -118,6 +119,13 @@ describe("service worker", () => {
     expect((await worker.request("/entrenador"))!.headers.get("Location")).toBe(PAGE);
     expect(worker.request("/entrenador/agenda")).toBeNull();
     expect(worker.request("/deportista/pagos")).toBeNull();
+  });
+
+  it("opens it from the icon of the installed app, which starts on the login", async () => {
+    await keep();
+    expect(await text("/login")).toBe("other");
+    hasSignal = false;
+    expect((await worker.request("/login"))!.headers.get("Location")).toBe(PAGE);
   });
 
   it("uses the network while there is one", async () => {

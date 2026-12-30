@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { pendingOnboardingPath } from "@/lib/auth/access";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { homeForRole } from "@/lib/auth/roles";
+import { getSenderEnv } from "@/lib/env";
 import { currentDocuments, recordConsents } from "@/lib/onboarding/consent";
+import { ONBOARDING_NOTICES_PATH } from "@/lib/onboarding/paths";
 import { completeData, saveStep } from "@/lib/onboarding/personal-data";
 import {
   type CompleteResult,
@@ -59,6 +61,12 @@ function logError(action: string, error: unknown) {
 async function nextPath(session: Session): Promise<string> {
   const state = await fetchOnboardingState(session.supabase, session.userId);
   return pendingOnboardingPath({ role: session.role, ...state }) ?? homeForRole(session.role);
+}
+
+/** After her last step the athlete is offered the notices of the phone, where they can be sent. */
+async function nextAthletePath(session: Session): Promise<string> {
+  const path = await nextPath(session);
+  return path === homeForRole(session.role) && getSenderEnv() ? ONBOARDING_NOTICES_PATH : path;
 }
 
 /** "Aceptar y continuar": records the acceptance of the current terms and data policy. */
@@ -121,7 +129,7 @@ export async function choosePlanAction(values: unknown): Promise<PlanResult> {
     if (!parsed.success) return { status: "invalid" };
     const result = await choosePlan(session.supabase, parsed.data);
     if (result.status !== "saved") return result;
-    destination = await nextPath(session);
+    destination = await nextAthletePath(session);
   } catch (error) {
     logError("choosePlan", error);
     return { status: "error" };
@@ -137,7 +145,7 @@ export async function completeDataAction(): Promise<CompleteResult> {
     if (!session || session.role !== "athlete") return { status: "error" };
     const outcome = await completeData(session.supabase, session.userId);
     if (outcome === "incomplete") return { status: "incomplete" };
-    destination = await nextPath(session);
+    destination = await nextAthletePath(session);
   } catch (error) {
     logError("completeData", error);
     return { status: "error" };
