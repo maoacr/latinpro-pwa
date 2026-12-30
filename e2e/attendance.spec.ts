@@ -83,6 +83,15 @@ const choice = (page: Page, athlete: string, label: "Asiste" | "No asiste") =>
 async function expectNoAxeViolations(page: Page) {
   // Next.js streams the <title> in, also after router.refresh(): wait for it.
   await expect(page).toHaveTitle(/\S/);
+  // A toast that is still fading has no final colors: let the transitions end first.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(({ playState, effect }) => playState === "running" && effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual([]);
 }
 

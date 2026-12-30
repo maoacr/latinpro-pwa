@@ -118,9 +118,10 @@ test("an athlete books, moves and cancels her own class", async ({ page }) => {
   await main.getByRole("link", { name: "Agendar clase" }).click();
   await expect(page).toHaveURL(new RegExp(`${MINE}/agendar$`));
 
-  // Nothing chosen yet: it says what is missing.
+  // No day yet: it says what is missing. The only coach with hours comes already chosen.
+  await form(page).getByLabel("Entrenador", { exact: true }).selectOption(accounts.coach.id);
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
-  await expect(page.getByText("Elige el entrenador.")).toBeVisible();
+  await expect(page.getByText("Elige la fecha.")).toBeVisible();
   await pickHour(page, { day: 1, hour: "09:00" });
   await expectGoodAtEverySize(page, "agendar");
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
@@ -160,7 +161,7 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   await page.goto(`/admin/deportistas/${accounts.mateo.id}?tab=personalizados`);
   await expectGoodAtEverySize(page, "ficha");
   await page.getByRole("link", { name: "Agendar clase" }).click();
-  await expect(page.getByLabel("Deportista", { exact: true })).toHaveValue(accounts.mateo.id);
+  await expect(page.getByRole("combobox", { name: "Deportista", exact: true })).toHaveValue(accounts.mateo.id);
   await pickHour(page, { day: 2, hour: "10:00" });
   await expectGoodAtEverySize(page, "admin-agendar");
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
