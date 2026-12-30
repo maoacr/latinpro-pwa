@@ -40,11 +40,11 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
     { label: "Asistencia", icon: "check" },
     { label: "Deportistas", icon: "users" },
-    { label: "Agenda", icon: "calendar" },
+    { label: "Agenda", icon: "calendar", href: "/entrenador/agenda" },
   ],
   athlete: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.athlete },
-    { label: "Mis clases", icon: "calendar" },
+    { label: "Mis clases", icon: "calendar", href: "/deportista/clases" },
     { label: "Pagos", icon: "card", href: "/deportista/pagos" },
     { label: "Mi plan", icon: "list", href: "/deportista/plan" },
     { label: "Torneos", icon: "trophy", soon: true },

@@ -45,7 +45,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
     expect(torneos?.href).toBeUndefined();
   });
 
-  it("links Inicio to each role home and admin Deportistas and Paquetes to their screens", () => {
+  it("links the items whose screens exist", () => {
     expect(NAV_ITEMS.admin.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/admin",
       "/admin/deportistas",
@@ -55,9 +55,13 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/paquetes",
       "/admin/configuracion",
     ]);
-    expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual(["/entrenador"]);
+    expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual([
+      "/entrenador",
+      "/entrenador/agenda",
+    ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/deportista",
+      "/deportista/clases",
       "/deportista/pagos",
       "/deportista/plan",
     ]);

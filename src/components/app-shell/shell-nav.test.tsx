@@ -75,10 +75,10 @@ describe("RailNav", () => {
     render(<RailNav role="coach" />);
     const { nav } = railItems();
 
-    const agenda = within(nav).getByRole("link", { name: "Agenda" });
-    expect(agenda).toHaveAttribute("aria-disabled", "true");
-    expect(agenda).not.toHaveAttribute("aria-current");
-    expect(agenda).not.toHaveClass("bg-primary/30");
+    const attendance = within(nav).getByRole("link", { name: "Asistencia" });
+    expect(attendance).toHaveAttribute("aria-disabled", "true");
+    expect(attendance).not.toHaveAttribute("aria-current");
+    expect(attendance).not.toHaveClass("bg-primary/30");
   });
 
   it("admin: the compact rail shows all 10 items, each with its icon and visible label", () => {
