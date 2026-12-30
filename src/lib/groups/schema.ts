@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { UUID } from "@/lib/athletes/schema";
+import type { Affected, Confirmation } from "@/lib/hours/hours";
 import { MODALITIES, parseLevel } from "@/lib/training/scope";
 
 import { type Slot, type Weekday, compareSlots, isWeekday, slotsOverlap } from "./week";
@@ -47,6 +48,7 @@ export const GROUP_MESSAGES = {
   endRequired: "Escribe la hora de fin.",
   endAfterStart: "La hora de fin debe ser después de la hora de inicio.",
   slotsOverlap: "Este horario se cruza con otro del mismo grupo.",
+  outsideHours: "La academia no abre a esa hora. Revisa el horario general.",
   notFound: "Este grupo ya no existe.",
 } as const;
 
@@ -140,13 +142,27 @@ export function groupFieldErrors(error: z.ZodError): GroupFieldErrors {
   return errors;
 }
 
+/** The hours of those weekdays do not fit in the ones of the academy (ADR-0010). */
+export function outsideHoursErrors(slots: readonly SlotFormValues[], weekdays: readonly number[]): GroupFieldErrors {
+  return Object.fromEntries(
+    slots.flatMap(({ weekday }, index) =>
+      weekdays.includes(weekday) ? [[slotErrorKey(index, "startsAt"), GROUP_MESSAGES.outsideHours]] : [],
+    ),
+  );
+}
+
 /** Outcomes of the server actions, shaped to what the screens render. */
 export type SaveGroupActionResult =
   | { status: "saved" }
+  /** It takes the hour of booked classes: nothing is saved until the admin confirms (ADR-0038). */
+  | { status: "confirm"; affected: Affected }
   | { status: "invalid"; fieldErrors: GroupFieldErrors }
   | { status: "error"; message?: string };
 
-export type SaveGroupAction = (values: GroupFormValues) => Promise<SaveGroupActionResult>;
+export type SaveGroupAction = (
+  values: GroupFormValues,
+  confirmation: Confirmation | null,
+) => Promise<SaveGroupActionResult>;
 
 export type DeleteGroupResult = { status: "deleted" | "not-found" | "forbidden" | "error" };
 export type DeleteGroupAction = () => Promise<DeleteGroupResult>;

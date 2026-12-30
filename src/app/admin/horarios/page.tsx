@@ -4,9 +4,11 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { GroupSchedule } from "@/components/admin/groups/group-schedule";
+import { bogotaDate } from "@/lib/attendance/dates";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
 import { bogotaWeekday } from "@/lib/groups/week";
+import { loadGroupChanges } from "@/lib/hours/data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -21,7 +23,12 @@ async function ScheduleSection({ searchParams }: { searchParams: SearchParams })
   await io();
   const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(new Date()));
   const supabase = await createClient();
-  return <GroupSchedule groups={await listSchedule(supabase)} day={day} />;
+  const [groups, changes] = await Promise.all([
+    listSchedule(supabase),
+    loadGroupChanges(supabase, bogotaDate(new Date())),
+  ]);
+  const pendingMakeups = changes.filter(({ makeup, makeupDate }) => makeup && makeupDate === null).length;
+  return <GroupSchedule groups={groups} day={day} pendingMakeups={pendingMakeups} />;
 }
 
 /**

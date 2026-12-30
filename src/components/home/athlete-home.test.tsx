@@ -43,11 +43,14 @@ function show(change: Partial<AthleteHomeData> = {}) {
     firstName: "Sofía",
     training: ["Gimnasia artística · Nivel 2"],
     month: "2027-01-01",
-    nextClass: { date: "2027-01-06", startsAt: "16:00", groupName: "Nivel 2 tarde", discipline: "Gimnasia artística" },
+    nextClass: { date: "2027-01-06", startsAt: "16:00", endsAt: "18:00", detail: "Nivel 2 tarde · Gimnasia artística", href: null },
     payments: [payment()],
     dueEndDay: 5,
     plan: { current: plan(), scheduled: null, monthClasses: null },
     usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
+    toBook: 0,
+    changes: [],
+    cancelled: [],
     ...change,
   };
   render(<AthleteHome data={data} now={now} />);
@@ -134,6 +137,32 @@ describe("athlete home", () => {
     const card = screen.getByRole("region", { name: "Tu plan" });
     expect(within(card).getByText("Aplica desde el 1 de febrero")).toBeInTheDocument();
     expect(within(card).queryByRole("progressbar")).toBeNull();
+  });
+
+  it("offers to book the personalized classes she has left", () => {
+    show({ toBook: 2 });
+    const card = within(screen.getByRole("region", { name: "Clases personalizadas" }));
+    expect(card.getByText("2 clases por agendar")).toBeInTheDocument();
+    expect(card.getByRole("link")).toHaveAttribute("href", "/deportista/clases/personalizadas/agendar");
+  });
+
+  it("leads to the detail of a personalized class when it is the next one", () => {
+    show({ nextClass: { date: "2027-01-07", startsAt: "09:00", endsAt: "10:00", detail: "Clase personalizada · con Laura", href: "/x" } });
+    expect(link("Ver detalle")).toHaveAttribute("href", "/x");
+  });
+
+  it("says first which classes the academy cancelled", () => {
+    show({
+      changes: [
+        {
+          id: "x", groupId: "g", groupName: "Nivel 2 tarde", date: "2027-01-11", startsAt: "16:00", endsAt: "18:00",
+          reason: "Reyes Magos", makeup: false, makeupDate: null, makeupStartsAt: null, makeupEndsAt: null,
+        },
+      ],
+    });
+    expect(screen.getByRole("region", { name: "Cambios en tus clases" })).toHaveTextContent(
+      "Lunes 11 de enero · 16:00 a 18:00Nivel 2 tarde · Reyes MagosNo se repone",
+    );
   });
 
   it("says when she has no classes scheduled", () => {

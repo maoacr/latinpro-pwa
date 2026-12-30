@@ -43,6 +43,8 @@ select results_eq(
     ('payment_due_start_day', '1'),
     ('payment_reminder_every_days', '2'),
     ('payment_reminder_hour', '9'),
+    ('personalized_class_minutes', '60'),
+    ('personalized_notice_hours', '24'),
     ('personalized_unit_price_cop', '45000'),
     ('receipt_max_bytes', '5242880'),
     ('receipt_retention_months', '12')$$,

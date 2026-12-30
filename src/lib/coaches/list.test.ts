@@ -12,8 +12,9 @@ function clientWith(answer: { data?: unknown; error?: { message: string } }) {
     data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${path}`, error: null })),
     error: null,
   });
+  const not = async () => ({ data: [{ coach_id: "2" }], error: null });
   const client = {
-    from: () => ({ select: () => ({ eq }) }),
+    from: (table: string) => ({ select: () => (table === "weekly_hours" ? { not } : { eq }) }),
     storage: { from: () => ({ createSignedUrls }) },
   } as unknown as Client;
   return { client, eq };
@@ -31,9 +32,9 @@ describe("listCoaches", () => {
       ],
     });
     expect(await listCoaches(client)).toEqual([
-      { id: "3", name: "Diego Castro", status: "active", disciplines: [], groupCount: 0, initials: "DC", photoUrl: null },
-      { id: "2", name: "Laura Pérez", status: "active", disciplines: ["Gimnasia artística"], groupCount: 2, initials: "LP", photoUrl: "https://storage.test/2/a.webp" },
-      { id: "1", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, initials: "AM", photoUrl: null },
+      { id: "3", name: "Diego Castro", status: "active", disciplines: [], groupCount: 0, hasHours: false, initials: "DC", photoUrl: null },
+      { id: "2", name: "Laura Pérez", status: "active", disciplines: ["Gimnasia artística"], groupCount: 2, hasHours: true, initials: "LP", photoUrl: "https://storage.test/2/a.webp" },
+      { id: "1", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, hasHours: false, initials: "AM", photoUrl: null },
     ]);
     expect(eq).toHaveBeenCalledExactlyOnceWith("role", "coach");
   });

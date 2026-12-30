@@ -1174,9 +1174,8 @@ select throws_ok(
   '23514', null, 'A: a returned credit requires the cancellation reason'
 );
 select lives_ok(
-  $$insert into public.personalized_credit_entries (athlete_id, period, kind, quantity, reason, class_session_id)
-    values ('00000000-0000-0000-0000-0000000000b2', '2031-01-01', 'returned', 1, 'Clase cancelada por el club',
-            '00000000-0000-0000-0000-000000000501')$$,
+  $$insert into public.personalized_credit_entries (athlete_id, period, kind, quantity, reason)
+    values ('00000000-0000-0000-0000-0000000000b2', '2031-01-01', 'returned', 1, 'Clase cancelada por el club')$$,
   'A: cancelling a class returns its credit'
 );
 select results_eq(

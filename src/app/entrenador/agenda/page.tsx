@@ -3,11 +3,14 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachAgenda } from "@/components/schedule/coach-agenda";
-import { bogotaDate } from "@/lib/attendance/dates";
+import { bogotaDate, mondayOf } from "@/lib/attendance/dates";
 import { roleSession } from "@/lib/auth/role-session";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
 import { bogotaWeekday } from "@/lib/groups/week";
+import { loadGroupChanges } from "@/lib/hours/data";
+import { listRange } from "@/lib/personalized/classes";
+import { loadPersonalizedClasses } from "@/lib/personalized/data";
 
 export const metadata: Metadata = {
   title: "Agenda",
@@ -21,12 +24,18 @@ async function Agenda({ searchParams }: { searchParams: SearchParams }) {
   if (!session) return null;
   const now = new Date();
   const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(now));
-  const groups = await listSchedule(session.supabase, { coachId: session.userId });
-  return <CoachAgenda groups={groups} day={day} today={bogotaDate(now)} />;
+  const today = bogotaDate(now);
+  const monday = mondayOf(today);
+  const [groups, personalized, changes] = await Promise.all([
+    listSchedule(session.supabase, { coachId: session.userId }),
+    loadPersonalizedClasses(session.supabase, { from: monday, to: listRange(today).to }),
+    loadGroupChanges(session.supabase, today),
+  ]);
+  return <CoachAgenda groups={groups} personalized={personalized} changes={changes} day={day} today={today} />;
 }
 
 /**
- * Coach "Agenda" ("Entrenador · … · agenda"): her own groups, read with her client (RLS).
+ * Coach "Agenda" ("Entrenador · … · agenda"): her own groups, her personalized classes and what changed, read with her client (RLS).
  * It opens on today; `?dia=1..7` picks another day.
  */
 export default function AgendaPage({ searchParams }: { searchParams: SearchParams }) {

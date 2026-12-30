@@ -9,6 +9,7 @@ export const TIME_ZONE = "America/Bogota";
 const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "short" });
 const SHORT = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", weekday: "short", day: "numeric" });
 const LONG = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const DAY_AND_MONTH = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", day: "numeric", month: "long" });
 const MOMENT = new Intl.DateTimeFormat("es-CO", {
   timeZone: TIME_ZONE,
   day: "numeric",
@@ -53,6 +54,11 @@ export function dayLabel(date: string, today: string): string {
 /** "Lunes 12 de enero" */
 export function longDay(date: string): string {
   return capitalize(LONG.format(atNoon(date)).replace(",", ""));
+}
+
+/** "12 de enero" */
+export function dayAndMonth(date: string): string {
+  return DAY_AND_MONTH.format(atNoon(date));
 }
 
 /** "30 dic, 16:05" */

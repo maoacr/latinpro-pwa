@@ -3,14 +3,19 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { addDays, bogotaDate } from "@/lib/attendance/dates";
 import { listAthleteGroups } from "@/lib/groups/groups";
+import { loadGroupChanges } from "@/lib/hours/data";
+import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
 import { type AthletePayment, loadAthletePayments, loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { bogotaMonth } from "@/lib/payments/month";
+import { type PersonalizedClass, academyCancellations, listRange } from "@/lib/personalized/classes";
+import { loadPersonalizedClasses, loadPersonalizedSummary } from "@/lib/personalized/data";
 import { type MyPlan, loadMyPlan } from "@/lib/plans/data";
 import type { Database } from "@/lib/supabase/database.types";
 import { scopeLevelLabel } from "@/lib/training/scope";
 
-import { type ClassUsage, type NextClass, homePayments, nextClass } from "./athlete";
+import { type ClassUsage, type GroupClass, type NextClass, homePayments, nextClass } from "./athlete";
 
 /*
  * Everything the athlete's "Inicio" shows, read with her own client (RLS: only her rows).
@@ -30,6 +35,12 @@ export type AthleteHomeData = {
   dueEndDay: number;
   plan: Pick<MyPlan, "current" | "scheduled" | "monthClasses">;
   usage: ClassUsage;
+  /** Personalized classes she can book, this month and the next. */
+  toBook: number;
+  /** Cancelled classes of her groups and their make-ups. */
+  changes: GroupClassChange[];
+  /** Personalized classes the academy cancelled. */
+  cancelled: PersonalizedClass[];
 };
 
 async function loadGreeting(client: Client, userId: string): Promise<Pick<AthleteHomeData, "firstName" | "training">> {
@@ -60,23 +71,46 @@ export async function loadClassUsage(client: Client, month: string): Promise<Cla
   return usageSchema.parse(data);
 }
 
+const groupClassesSchema = z.array(
+  z.object({ groupId: z.string(), date: z.string(), startsAt: z.string(), endsAt: z.string() }),
+);
+
+/** Days ahead the next class is looked for: a long closure must not hide it. */
+const AHEAD_DAYS = 31;
+
+async function loadGroupClasses(client: Client, today: string): Promise<GroupClass[]> {
+  const { data, error } = await client.rpc("my_group_classes", { p_from: today, p_to: addDays(today, AHEAD_DAYS) });
+  if (error) throw new Error(`my_group_classes: ${error.code}`);
+  return groupClassesSchema.parse(data);
+}
+
 export async function loadAthleteHome(client: Client, userId: string, now: Date): Promise<AthleteHomeData> {
   const month = bogotaMonth(now);
-  const [greeting, groups, payments, settings, plan, usage] = await Promise.all([
+  const today = bogotaDate(now);
+  const [
+    greeting, groups, payments, settings, plan, usage, groupClasses, personalized, summary, changes,
+  ] = await Promise.all([
     loadGreeting(client, userId),
     listAthleteGroups(client, userId),
     loadAthletePayments(client),
     loadPaymentSettings(client),
     loadMyPlan(client, userId, now),
     loadClassUsage(client, month),
+    loadGroupClasses(client, today),
+    loadPersonalizedClasses(client, { from: today, to: listRange(today).to }),
+    loadPersonalizedSummary(client),
+    loadGroupChanges(client, today),
   ]);
   return {
     ...greeting,
     month,
-    nextClass: nextClass(groups, now),
+    nextClass: nextClass({ groups, groupClasses, personalized }, now),
     payments: homePayments(payments, month),
     dueEndDay: settings.dueEndDay,
     plan,
     usage,
+    toBook: summary.bookable,
+    changes: comingChanges(changes, today),
+    cancelled: academyCancellations(personalized, today),
   };
 }

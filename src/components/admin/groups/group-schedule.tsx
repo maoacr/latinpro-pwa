@@ -6,9 +6,11 @@ import {
   pageSubtitle,
   pageTitle,
   primaryButton,
+  secondaryButton,
   sectionCard,
 } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
+import { badgeTones } from "@/components/payments/styles";
 import { DayBlocks } from "@/components/schedule/day-blocks";
 import { DayFilter } from "@/components/schedule/day-filter";
 import { WeekCalendar } from "@/components/schedule/week-calendar";
@@ -16,6 +18,7 @@ import { blocksOn } from "@/lib/groups/blocks";
 import type { Group, ScheduleGroup } from "@/lib/groups/groups";
 import { GROUPS_PATH, NEW_GROUP_PATH, groupPath } from "@/lib/groups/schema";
 import type { Weekday } from "@/lib/groups/week";
+import { ACADEMY_HOURS_PATH } from "@/lib/hours/paths";
 
 /*
  * "Admin · movil|tablet|escritorio · horarios" and "horarios vacio": the day filter, the
@@ -32,6 +35,16 @@ function NewGroupLink() {
   return (
     <Link href={NEW_GROUP_PATH} className={cn(primaryButton, "w-full md:w-auto")}>
       Nuevo grupo
+    </Link>
+  );
+}
+
+/** Usual week, closures and make-ups (ADR-0038); `pending`: classes still without a make-up date. */
+function AcademyHoursLink({ pending }: { pending: number }) {
+  return (
+    <Link href={ACADEMY_HOURS_PATH} className={cn(secondaryButton, "w-full gap-2 md:w-auto")}>
+      Horario de la academia
+      {pending > 0 ? <span className={badgeTones.award}>{`${pending} por reponer`}</span> : null}
     </Link>
   );
 }
@@ -63,12 +76,22 @@ function EmptySchedule() {
           <p className={pageSubtitle}>{EMPTY_TEXT}</p>
         </div>
         <NewGroupLink />
+        <AcademyHoursLink pending={0} />
       </div>
     </section>
   );
 }
 
-export function GroupSchedule({ groups, day }: { groups: ScheduleGroup[]; day: Weekday }) {
+export function GroupSchedule({
+  groups,
+  day,
+  pendingMakeups = 0,
+}: {
+  groups: ScheduleGroup[];
+  day: Weekday;
+  /** Cancelled classes that still need a make-up date (L75). */
+  pendingMakeups?: number;
+}) {
   if (groups.length === 0) return <EmptySchedule />;
 
   return (
@@ -80,8 +103,9 @@ export function GroupSchedule({ groups, day }: { groups: ScheduleGroup[]; day: W
         showCoaches
         action={(group) => <EditLink group={group} />}
       />
-      <div className="mt-6 flex">
+      <div className="mt-6 flex flex-col gap-4 md:flex-row">
         <NewGroupLink />
+        <AcademyHoursLink pending={pendingMakeups} />
       </div>
       <WeekCalendar groups={groups} showCoaches />
     </div>

@@ -52,11 +52,11 @@ select throws_ok(
   '23514', null, 'a name over 60 characters is rejected'
 );
 select ok(
-  not has_function_privilege('anon', 'public.save_group(text, uuid, public.modality, uuid, jsonb, smallint, uuid)', 'execute'),
+  not has_function_privilege('anon', 'public.save_group(text, uuid, public.modality, uuid, jsonb, smallint, uuid, uuid[])', 'execute'),
   'anon cannot execute save_group'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.save_group(text, uuid, public.modality, uuid, jsonb, smallint, uuid)', 'execute'),
+  has_function_privilege('authenticated', 'public.save_group(text, uuid, public.modality, uuid, jsonb, smallint, uuid, uuid[])', 'execute'),
   'authenticated can execute save_group'
 );
 
@@ -78,7 +78,7 @@ select throws_ok($$select public.save_group('X', gym, 'competitive', coach, slot
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000051aa","role":"authenticated"}';
 select lives_ok(
-  $$insert into saved select public.save_group('  Nivel 2 tarde ', gym, 'competitive', coach, slots, 2::smallint) from fx$$,
+  $$insert into saved select (public.save_group('  Nivel 2 tarde ', gym, 'competitive', coach, slots, 2::smallint) ->> 'id')::uuid from fx$$,
   'admin creates a group'
 );
 select is((select g.name from public.groups g join saved using (id)), 'Nivel 2 tarde', 'the name is trimmed');

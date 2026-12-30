@@ -22,7 +22,7 @@ The home of each role, blank until now, following the design brief §4.1, §5.1 
 | Next class | The one of today until it ends | `nextClass` |
 | Payments of other months | All the open ones, oldest first; the button uploads the oldest | `homePayments` |
 | Rejected receipt | "Rechazado" with the reason, as in the payment screen; the payment is still pending | `athlete-home.tsx` |
-| Bought personalized classes | Named with the plan; not "sin agendar", because nothing can schedule them yet | `athlete-home.tsx` |
+| Bought personalized classes | Named with the plan; the ones still to book have their card (personalized-classes.md) | `athlete-home.tsx` |
 | "Asistencia de hoy" | Who came, of the athletes already marked (L67), with the classes of today below | `todaySummary` |
 | Overdue payments | Counted with the read of their list, so both agree | `admin-data.ts` |
 | Alerts | Active athletes only, also the ones who never signed in | `athlete_alerts` |
@@ -50,4 +50,4 @@ The home of each role, blank until now, following the design brief §4.1, §5.1 
 ## Pending
 
 - The usage bar of the "mi plan" artboard, now that attendance exists.
-- Documents, personalized classes with a date and the notifications notice, once they are built.
+- Documents and the notifications notice, once they are built.

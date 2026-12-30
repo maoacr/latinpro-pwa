@@ -16,6 +16,7 @@ import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { Avatar } from "@/components/photos/avatar";
 import type { CoachListItem, CoachStatus } from "@/lib/coaches/list";
 import { NEW_COACH_PATH, coachPath } from "@/lib/coaches/schema";
+import { coachHoursPath } from "@/lib/hours/paths";
 
 /*
  * Admin coach list ("Admin · movil|tablet|escritorio · entrenadores" and "entrenadores
@@ -36,10 +37,15 @@ const STATUS_LABEL: Record<CoachStatus, string> = {
   retired: "Retirado",
 };
 
-export function coachMeta({ disciplines, groupCount, status }: CoachListItem) {
+export const NO_HOURS = "Sin horas para personalizadas";
+
+export function coachMeta({ disciplines, groupCount, status, hasHours }: CoachListItem) {
   const groups = groupCount === 1 ? "1 grupo" : `${groupCount} grupos`;
-  return [...disciplines, groups, STATUS_LABEL[status]].join(" · ");
+  const hours = status === "active" && !hasHours ? [NO_HOURS] : [];
+  return [...disciplines, groups, STATUS_LABEL[status], ...hours].join(" · ");
 }
+
+const rowLink = cn("text-sm font-semibold no-underline", shellCyanText, adminFocus);
 
 function NewCoachLink() {
   return (
@@ -78,13 +84,14 @@ export function CoachList({ coaches }: { coaches: CoachListItem[] }) {
                 <span className={rowName}>{coach.name}</span>
                 <span className={rowMeta}>{coachMeta(coach)}</span>
               </div>
-              <Link
-                href={coachPath(coach.id)}
-                aria-label={`Editar a ${coach.name}`}
-                className={cn("shrink-0 text-sm font-semibold no-underline", shellCyanText, adminFocus)}
-              >
-                Editar
-              </Link>
+              <div className="flex shrink-0 flex-col items-end gap-3 md:flex-row md:items-center md:gap-6">
+                <Link href={coachHoursPath(coach.id)} aria-label={`Horario de ${coach.name}`} className={rowLink}>
+                  Horario
+                </Link>
+                <Link href={coachPath(coach.id)} aria-label={`Editar a ${coach.name}`} className={rowLink}>
+                  Editar
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

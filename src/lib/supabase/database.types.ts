@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"attendance": {
                   Row: {
-                    "athlete_id": string,"class_date": string,"created_at": string,"ends_at": string,"group_id": string | null,"group_name": string,"id": string,"mark_id": string,"marked_at": string,"marked_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at": string
+                    "athlete_id": string,"class_date": string,"counts_on": string,"created_at": string,"ends_at": string,"group_id": string | null,"group_name": string,"id": string,"mark_id": string,"marked_at": string,"marked_by": string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "athlete_id": string,"class_date": string,"created_at"?: string,"ends_at": string,"group_id"?: string | null,"group_name": string,"id"?: string,"mark_id": string,"marked_at": string,"marked_by"?: string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at"?: string
+                    "athlete_id": string,"class_date": string,"counts_on": string,"created_at"?: string,"ends_at": string,"group_id"?: string | null,"group_name": string,"id"?: string,"mark_id": string,"marked_at": string,"marked_by"?: string | null,"starts_at": string,"status": Database["public"]['Enums']["attendance_status"],"updated_at"?: string
                   }
                   Update: {
-                    "athlete_id"?: string,"class_date"?: string,"created_at"?: string,"ends_at"?: string,"group_id"?: string | null,"group_name"?: string,"id"?: string,"mark_id"?: string,"marked_at"?: string,"marked_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"updated_at"?: string
+                    "athlete_id"?: string,"class_date"?: string,"counts_on"?: string,"created_at"?: string,"ends_at"?: string,"group_id"?: string | null,"group_name"?: string,"id"?: string,"mark_id"?: string,"marked_at"?: string,"marked_by"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -114,6 +114,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"cancelled_group_classes": {
+                  Row: {
+                    "class_date": string,"created_at": string,"created_by": string | null,"ends_at": string,"exception_id": string | null,"group_id": string,"id": string,"makeup": boolean,"makeup_date": string | null,"makeup_ends_at": string | null,"makeup_starts_at": string | null,"reason": string,"starts_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_date": string,"created_at"?: string,"created_by"?: string | null,"ends_at": string,"exception_id"?: string | null,"group_id": string,"id"?: string,"makeup": boolean,"makeup_date"?: string | null,"makeup_ends_at"?: string | null,"makeup_starts_at"?: string | null,"reason": string,"starts_at": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "class_date"?: string,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string,"exception_id"?: string | null,"group_id"?: string,"id"?: string,"makeup"?: boolean,"makeup_date"?: string | null,"makeup_ends_at"?: string | null,"makeup_starts_at"?: string | null,"reason"?: string,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cancelled_group_classes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cancelled_group_classes_exception_id_fkey"
+      columns: ["exception_id"]
+isOneToOne: false
+      referencedRelation: "hours_exceptions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cancelled_group_classes_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"charge_adjustments": {
                   Row: {
@@ -293,6 +325,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"hours_exceptions": {
+                  Row: {
+                    "coach_id": string | null,"created_at": string,"created_by": string | null,"ends_at": string | null,"from_date": string,"id": string,"kind": Database["public"]['Enums']["hours_exception_kind"],"reason": string | null,"starts_at": string | null,"to_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coach_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"from_date": string,"id"?: string,"kind": Database["public"]['Enums']["hours_exception_kind"],"reason"?: string | null,"starts_at"?: string | null,"to_date": string
+                  }
+                  Update: {
+                    "coach_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"ends_at"?: string | null,"from_date"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["hours_exception_kind"],"reason"?: string | null,"starts_at"?: string | null,"to_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "hours_exceptions_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "hours_exceptions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"legal_documents": {
                   Row: {
                     "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["legal_document_kind"],"published_at": string | null,"title": string,"version": number
@@ -463,6 +521,50 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"personalized_classes": {
+                  Row: {
+                    "athlete_id": string,"attendance": Database["public"]['Enums']["attendance_status"] | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"class_date": string,"coach_id": string,"created_at": string,"created_by": string | null,"during": unknown,"ends_at": string,"id": string,"marked_at": string | null,"marked_by": string | null,"moved_from": string | null,"starts_at": string,"status": Database["public"]['Enums']["personalized_class_status"],"updated_at": string,"personalized_change_problem": string | null,"personalized_class_json": Json | null
+                  }
+                  ComputedFields: "personalized_change_problem" | "personalized_class_json"
+                  Insert: {
+                    "athlete_id": string,"attendance"?: Database["public"]['Enums']["attendance_status"] | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"class_date": string,"coach_id": string,"created_at"?: string,"created_by"?: string | null,"during"?: never,"ends_at": string,"id"?: string,"marked_at"?: string | null,"marked_by"?: string | null,"moved_from"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["personalized_class_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "athlete_id"?: string,"attendance"?: Database["public"]['Enums']["attendance_status"] | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"class_date"?: string,"coach_id"?: string,"created_at"?: string,"created_by"?: string | null,"during"?: never,"ends_at"?: string,"id"?: string,"marked_at"?: string | null,"marked_by"?: string | null,"moved_from"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["personalized_class_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "personalized_classes_athlete_id_fkey"
+      columns: ["athlete_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personalized_classes_cancelled_by_fkey"
+      columns: ["cancelled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personalized_classes_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personalized_classes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personalized_classes_marked_by_fkey"
+      columns: ["marked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"personalized_credit_entries": {
                   Row: {
                     "athlete_id": string,"charge_id": string | null,"class_session_id": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["credit_entry_kind"],"period": string,"quantity": number,"reason": string | null
@@ -486,6 +588,12 @@ isOneToOne: false
       columns: ["charge_id"]
 isOneToOne: false
       referencedRelation: "monthly_charges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "personalized_credit_entries_class_fkey"
+      columns: ["class_session_id"]
+isOneToOne: false
+      referencedRelation: "personalized_classes"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "personalized_credit_entries_created_by_fkey"
@@ -589,13 +697,39 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"weekly_hours": {
+                  Row: {
+                    "coach_id": string | null,"created_at": string,"ends_at": string,"id": string,"starts_at": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coach_id"?: string | null,"created_at"?: string,"ends_at": string,"id"?: string,"starts_at": string,"weekday": number
+                  }
+                  Update: {
+                    "coach_id"?: string | null,"created_at"?: string,"ends_at"?: string,"id"?: string,"starts_at"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "weekly_hours_coach_id_fkey"
+      columns: ["coach_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "adjust_first_month_charge":
+            "academy_cancels_class":
+{ Args: { "p_class_id": string,"p_reason": string }; Returns: undefined
+                           },
+"academy_closed_during":
+{ Args: { "p_date": string,"p_ends_at": string,"p_starts_at": string }; Returns: boolean
+                           },
+"adjust_first_month_charge":
 { Args: { "p_amount_cop": number,"p_charge_id": string,"p_classes": number,"p_reason": string }; Returns: {
               "athlete_id": string,
 "classes_included": number | null,
@@ -624,8 +758,14 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"agenda_misfits":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "apply_scheduled_level_changes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"assert_admin":
+{ Args: { "p_context": string }; Returns: undefined
                            },
 "assert_discipline_modality":
 { Args: { "p_discipline_id": string,"p_modality": Database["public"]['Enums']["modality"] }; Returns: undefined
@@ -642,12 +782,15 @@ isOneToOne: false
 "athlete_has_scope":
 { Args: { "p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
                            },
+"athletes_with_personalized_credits":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "attendance_board":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "attendance_classes":
 { Args: { "p_from": string,"p_to": string }; Returns: {
-              "class_date": string,"ends_at": string,"group_id": string,"starts_at": string
+              "class_date": string,"counts_on": string,"ends_at": string,"group_id": string,"starts_at": string
             }[]
                            },
 "attendance_coach_days":
@@ -661,6 +804,21 @@ isOneToOne: false
                            },
 "bogota_month":
 { Args: { "p_at": string }; Returns: string
+                           },
+"bogota_now":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"book_personalized_class":
+{ Args: { "p_athlete_id"?: string,"p_coach_id": string,"p_date": string,"p_starts_at": string }; Returns: Json
+                           },
+"bookable_hours":
+{ Args: { "p_athlete_id"?: string,"p_class_id"?: string }; Returns: Json
+                           },
+"cancel_group_class":
+{ Args: { "p_class_date": string,"p_group_id": string,"p_makeup": boolean,"p_reason": string,"p_starts_at": string }; Returns: Json
+                           },
+"cancel_personalized_class":
+{ Args: { "p_class_id": string,"p_reason"?: string }; Returns: Json
                            },
 "cancel_plan_change":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -856,6 +1014,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"day_hours":
+{ Args: { "p_coach_id": string,"p_date": string }; Returns: unknown
+                           },
+"delete_hours_exception":
+{ Args: { "p_confirmed"?: (string)[],"p_id": string }; Returns: Json
+                           },
 "enrollment_athlete_id":
 { Args: { "p_enrollment_id": string }; Returns: string
                            },
@@ -864,8 +1028,14 @@ isOneToOne: false
               "group_id": string,"join_date": string,"sessions": number
             }[]
                            },
+"group_class_changes":
+{ Args: { "p_from": string }; Returns: Json
+                           },
 "group_sessions_between":
 { Args: { "p_from": string,"p_group_id": string,"p_to": string }; Returns: number
+                           },
+"hours_of":
+{ Args: { "p_date": string,"p_ends_at": string,"p_starts_at": string }; Returns: unknown
                            },
 "in_group_on":
 { Args: { "p_athlete_id": string,"p_date": string,"p_group_id": string }; Returns: boolean
@@ -873,8 +1043,20 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"lock_agenda":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_personalized_class":
+{ Args: { "p_class_id": string,"p_status": Database["public"]['Enums']["attendance_status"] }; Returns: Json
+                           },
+"move_personalized_class":
+{ Args: { "p_class_id": string,"p_coach_id": string,"p_date": string,"p_starts_at": string }; Returns: Json
+                           },
 "my_class_usage":
 { Args: { "p_month": string }; Returns: Json
+                           },
+"my_group_classes":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "payment_grant_purchased_credits":
 { Args: { "p_payment": Omit<Database["public"]['Tables']["payments"]['Row'], Database["public"]['Tables']["payments"]['ComputedFields']> }; Returns: undefined
@@ -885,10 +1067,81 @@ isOneToOne: false
 "person_full_name":
 { Args: { "p_first_name": string,"p_first_surname": string,"p_second_name": string,"p_second_surname": string }; Returns: string
                            },
+"personalized_agenda":
+{ Args: { "p_athlete_id"?: string,"p_from": string,"p_to": string }; Returns: Json
+                           },
+"personalized_athlete":
+{ Args: { "p_athlete_id": string }; Returns: string
+                           },
+"personalized_available":
+{ Args: { "p_athlete_id": string,"p_month": string }; Returns: number
+                           },
+"personalized_bookable":
+{ Args: { "p_athlete_id": string }; Returns: number
+                           },
+"personalized_change_problem":
+{ Args: { "p_class": Omit<Database["public"]['Tables']["personalized_classes"]['Row'], Database["public"]['Tables']["personalized_classes"]['ComputedFields']> }; Returns: string
+                           },
+"personalized_class":
+{ Args: { "p_class_id": string }; Returns: Json
+                           },
+"personalized_class_json":
+{ Args: { "p_class": Omit<Database["public"]['Tables']["personalized_classes"]['Row'], Database["public"]['Tables']["personalized_classes"]['ComputedFields']> }; Returns: Json
+                           },
+"personalized_class_length":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"personalized_class_to_change":
+{ Args: { "p_class_id": string }; Returns: {
+              "athlete_id": string,
+"attendance": Database["public"]['Enums']["attendance_status"] | null,
+"cancel_reason": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"class_date": string,
+"coach_id": string,
+"created_at": string,
+"created_by": string | null,
+"during": unknown,
+"ends_at": string,
+"id": string,
+"marked_at": string | null,
+"marked_by": string | null,
+"moved_from": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["personalized_class_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "personalized_classes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "personalized_credit_balance":
 { Args: { "p_athlete_id": string,"p_month": string }; Returns: {
               "absence_lost": number,"available": number,"carried_in": number,"period": string,"purchased": number,"returned": number,"scheduled": number
             }[]
+                           },
+"personalized_ledger":
+{ Args: { "p_class": Omit<Database["public"]['Tables']["personalized_classes"]['Row'], Database["public"]['Tables']["personalized_classes"]['ComputedFields']>,"p_kind": Database["public"]['Enums']["credit_entry_kind"],"p_reason"?: string }; Returns: undefined
+                           },
+"personalized_limit":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"personalized_notice":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"personalized_slot_problem":
+{ Args: { "p_athlete_id": string,"p_coach_id": string,"p_ignore"?: string,"p_starts": string }; Returns: string
+                           },
+"personalized_slots":
+{ Args: { "p_athlete_id": string,"p_from": string,"p_from_time": string,"p_ignore"?: string,"p_to": string }; Returns: {
+              "coach_id": string,"starts": string
+            }[]
+                           },
+"personalized_summary":
+{ Args: { "p_athlete_id"?: string }; Returns: Json
                            },
 "plan_in_force":
 { Args: { "p_athlete_id": string,"p_month": string }; Returns: {
@@ -945,7 +1198,16 @@ isOneToOne: false
 { Args: { "p_class_date": string,"p_group_id": string,"p_marks": Json,"p_sent_at": string,"p_starts_at": string }; Returns: Json
                            },
 "save_group":
-{ Args: { "p_coach_id": string,"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: string
+{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: Json
+                           },
+"save_hours_exception":
+{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_ends_at"?: string,"p_from": string,"p_kind": Database["public"]['Enums']["hours_exception_kind"],"p_makeup"?: boolean,"p_reason"?: string,"p_starts_at"?: string,"p_to": string }; Returns: Json
+                           },
+"save_weekly_hours":
+{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_hours": Json }; Returns: Json
+                           },
+"schedule_makeup":
+{ Args: { "p_confirmed"?: (string)[],"p_date"?: string,"p_id": string,"p_makeup": boolean,"p_starts_at"?: string }; Returns: Json
                            },
 "set_athlete_group":
 { Args: { "p_athlete_id": string,"p_group_id": string }; Returns: {
@@ -981,6 +1243,9 @@ isOneToOne: false
       } },
 "set_profile_photo":
 { Args: { "p_path"?: string,"p_profile_id": string }; Returns: undefined
+                           },
+"settle_misfits":
+{ Args: { "p_before": (string)[],"p_confirmed": (string)[],"p_reason": string }; Returns: Json
                            },
 "submit_payment_receipt":
 { Args: { "p_payment_id": string,"p_receipt_path": string }; Returns: {
@@ -1038,10 +1303,13 @@ isOneToOne: false
         to: "payments"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"within_weekly_hours":
+{ Args: { "p_ends_at": string,"p_starts_at": string,"p_weekday": number }; Returns: boolean
+                           }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired","doc_type": "CC"|"TI","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1161,7 +1429,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired"],"doc_type": ["CC", "TI"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

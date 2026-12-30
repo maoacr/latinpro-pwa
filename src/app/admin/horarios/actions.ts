@@ -10,8 +10,10 @@ import {
   type GroupFormValues,
   type SaveGroupActionResult,
   groupFieldErrors,
+  outsideHoursErrors,
   parseGroupForm,
 } from "@/lib/groups/schema";
+import { type Confirmation, confirmationSchema } from "@/lib/hours/hours";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -29,7 +31,7 @@ async function client(context: string) {
   }
 }
 
-const ACTION_RESULT: Record<SaveGroupResult["status"], SaveGroupActionResult> = {
+const ACTION_RESULT: Record<Exclude<SaveGroupResult["status"], "outside-hours" | "confirm">, SaveGroupActionResult> = {
   saved: { status: "saved" },
   "discipline-inactive": {
     status: "invalid",
@@ -45,15 +47,22 @@ const ACTION_RESULT: Record<SaveGroupResult["status"], SaveGroupActionResult> = 
 export async function saveGroupAction(
   id: string | null,
   values: GroupFormValues,
+  confirmation: Confirmation | null = null,
 ): Promise<SaveGroupActionResult> {
   const parsed = parseGroupForm(values);
   if (!parsed.success) return { status: "invalid", fieldErrors: groupFieldErrors(parsed.error) };
 
+  const confirmed = confirmationSchema.safeParse(confirmation);
   const supabase = await client("saveGroup");
-  if (!supabase) return { status: "error" };
-  const { status } = await saveGroup(supabase, { id, input: parsed.data });
-  if (status === "saved") revalidatePath(GROUPS_PATH);
-  return ACTION_RESULT[status];
+  if (!supabase || !confirmed.success) return { status: "error" };
+  const result = await saveGroup(supabase, { id, input: parsed.data, confirmation: confirmed.data });
+  if (result.status === "confirm") return result;
+  if (result.status === "outside-hours") {
+    return { status: "invalid", fieldErrors: outsideHoursErrors(values.slots, result.weekdays) };
+  }
+  // A group that moves can cancel personalized classes of the other areas.
+  if (result.status === "saved") revalidatePath("/", "layout");
+  return ACTION_RESULT[result.status];
 }
 
 /** "¿Borrar el grupo…?" */

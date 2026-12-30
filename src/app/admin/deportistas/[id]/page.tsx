@@ -11,6 +11,7 @@ import { AthleteProfileView } from "@/components/admin/athletes/athlete-profile"
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { confirmManualPaymentAction, createFirstMonthChargeAction } from "@/app/admin/pagos/actions";
 import { AthleteAttendance } from "@/components/attendance/athlete-attendance";
+import { ProfileClasses } from "@/components/personalized/profile-classes";
 import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
 import { athleteProfilePath, parseProfileTab } from "@/lib/athletes/filters";
 import { loadAthleteMonth } from "@/lib/attendance/data";
@@ -18,6 +19,8 @@ import { bogotaDate } from "@/lib/attendance/dates";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
+import { listRange } from "@/lib/personalized/classes";
+import { loadPersonalizedClasses, loadPersonalizedSummary } from "@/lib/personalized/data";
 import { hasPlanInForce, loadProfilePayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { bogotaMonth } from "@/lib/payments/month";
@@ -39,6 +42,15 @@ async function AttendanceTab({ supabase, id, name }: { supabase: Client; id: str
     supabase.auth.getUser(),
   ]);
   return data.user ? <AthleteAttendance month={month} athlete={{ id, name }} userId={data.user.id} /> : null;
+}
+
+async function PersonalizedTab({ supabase, id, isActive }: { supabase: Client; id: string; isActive: boolean }) {
+  const today = bogotaDate(new Date());
+  const [summary, classes] = await Promise.all([
+    loadPersonalizedSummary(supabase, id),
+    loadPersonalizedClasses(supabase, { ...listRange(today), athleteId: id }),
+  ]);
+  return <ProfileClasses athleteId={id} summary={summary} classes={classes} today={today} isActive={isActive} />;
 }
 
 async function Profile({
@@ -93,15 +105,19 @@ async function Profile({
       updateDetails={updateAthleteDetailsAction.bind(null, profile.id)}
       addEnrollment={addEnrollmentAction.bind(null, profile.id)}
       cancelScheduledChange={cancelScheduledLevelChangeAction.bind(null, profile.id)}
-      payments={payments}
-      attendance={
-        tab === "asistencia" ? <AttendanceTab supabase={supabase} id={profile.id} name={athleteDisplayName(profile)} /> : null
-      }
-    />
+    >
+      {tab === "pagos" ? (
+        payments
+      ) : tab === "asistencia" ? (
+        <AttendanceTab supabase={supabase} id={profile.id} name={athleteDisplayName(profile)} />
+      ) : tab === "personalizados" ? (
+        <PersonalizedTab supabase={supabase} id={profile.id} isActive={profile.status === "active"} />
+      ) : null}
+    </AthleteProfileView>
   );
 }
 
-/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel", "Pagos" (P4b) and "Asistencia". */
+/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel", "Pagos" (P4b), "Asistencia" and "Personalizados". */
 export default function AthleteProfilePage({
   params,
   searchParams,

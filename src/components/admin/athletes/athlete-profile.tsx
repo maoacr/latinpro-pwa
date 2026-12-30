@@ -42,8 +42,8 @@ import {
 /*
  * "Admin · movil|tablet|escritorio · deportista perfil" (S8): header card (initials,
  * name, status, level and discipline chips), tabs and the "Datos" rows. Only the tabs
- * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos" and "Asistencia"
- * (Salud, Documentos, Términos and Personalizados come with their modules). The
+ * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos", "Asistencia" and
+ * "Personalizados" (Salud, Documentos and Términos come with their modules). The
  * designed "Acudiente" and health rows are left out for the same reason.
  *
  * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
@@ -64,6 +64,7 @@ export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "plan", label: "Plan y nivel" },
   { tab: "pagos", label: "Pagos" },
   { tab: "asistencia", label: "Asistencia" },
+  { tab: "personalizados", label: "Personalizados" },
 ];
 
 export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
@@ -419,12 +420,10 @@ export function AthleteProfileView({
   updateDetails,
   addEnrollment,
   cancelScheduledChange,
-  payments,
-  attendance,
+  children,
 }: {
-  /** Content of "Pagos" and "Asistencia", when that is the open tab. */
-  payments?: React.ReactNode;
-  attendance?: React.ReactNode;
+  /** Content of "Pagos", "Asistencia" or "Personalizados", when that is the open tab. */
+  children?: React.ReactNode;
   profile: AthleteProfile;
   name: string;
   /** Short-lived link to her photo; only she can change it (ADR-0035). */
@@ -444,11 +443,7 @@ export function AthleteProfileView({
       <h2 className={pageTitle}>Perfil</h2>
       <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} />
       <ProfileTabs id={profile.id} current={tab} />
-      {tab === "pagos" ? (
-        payments
-      ) : tab === "asistencia" ? (
-        attendance
-      ) : tab === "plan" ? (
+      {tab === "plan" ? (
         <PlanTab
           profile={profile}
           groups={groups}
@@ -457,8 +452,10 @@ export function AthleteProfileView({
           addEnrollment={addEnrollment}
           cancelScheduledChange={cancelScheduledChange}
         />
-      ) : (
+      ) : tab === "datos" ? (
         <DatosTab profile={profile} groups={groups} updateDetails={updateDetails} />
+      ) : (
+        children
       )}
     </div>
   );

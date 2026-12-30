@@ -1,7 +1,8 @@
-import { addDays, bogotaDate, isoWeekday, longDay, TIME_ZONE } from "@/lib/attendance/dates";
+import { addDays, bogotaDate, longDay, TIME_ZONE } from "@/lib/attendance/dates";
 import { percent } from "@/lib/attendance/classes";
 import type { Group } from "@/lib/groups/groups";
-import { type Weekday, classesOn } from "@/lib/groups/week";
+import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { type PaymentRef, bogotaToday, dueDay, isOverdue } from "@/lib/payments/athlete";
 
 /*
@@ -11,7 +12,18 @@ import { type PaymentRef, bogotaToday, dueDay, isOverdue } from "@/lib/payments/
 
 /* -- Next class ----------------------------------------------------------------------- */
 
-export type NextClass = { date: string; startsAt: string; groupName: string; discipline: string };
+/** One class of one of her groups on a date: closures left out and make-ups in (ADR-0038). */
+export type GroupClass = { groupId: string; date: string; startsAt: string; endsAt: string };
+
+export type NextClass = {
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  /** "Nivel 2 tarde · Gimnasia artística" or "Clase personalizada · con Laura Pérez" */
+  detail: string;
+  /** Only a personalized class has its own screen. */
+  href: string | null;
+};
 
 const TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE,
@@ -20,19 +32,38 @@ const TIME = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-/** The first class of her groups that has not ended, from now to the same day next week. */
-export function nextClass(groups: readonly Group[], now: Date): NextClass | null {
-  const today = bogotaDate(now);
-  const time = TIME.format(now);
-  for (let days = 0; days <= 7; days += 1) {
-    const date = addDays(today, days);
-    const entry = classesOn(groups, isoWeekday(date) as Weekday).find(({ slot }) => days > 0 || slot.endsAt > time);
-    if (entry) {
-      const { name, discipline } = entry.group;
-      return { date, startsAt: entry.slot.startsAt, groupName: name, discipline };
-    }
-  }
-  return null;
+type NextClassSource = {
+  groups: ReadonlyArray<Pick<Group, "id" | "name" | "discipline">>;
+  groupClasses: readonly GroupClass[];
+  personalized: readonly PersonalizedClass[];
+};
+
+/** The first class, of her groups or personalized, that has not ended. */
+export function nextClass({ groups, groupClasses, personalized }: NextClassSource, now: Date): NextClass | null {
+  const nowAt = `${bogotaDate(now)} ${TIME.format(now)}`;
+  const names = new Map(groups.map(({ id, name, discipline }) => [id, [...new Set([name, discipline])].join(" · ")]));
+  const classes: NextClass[] = [
+    ...groupClasses.map(({ groupId, date, startsAt, endsAt }) => ({
+      date,
+      startsAt,
+      endsAt,
+      detail: names.get(groupId) ?? "Clase de grupo",
+      href: null,
+    })),
+    ...personalized
+      .filter(({ status }) => status === "scheduled")
+      .map(({ id, date, startsAt, endsAt, coachName }) => ({
+        date,
+        startsAt,
+        endsAt,
+        detail: `Clase personalizada · con ${coachName}`,
+        href: ATHLETE_PERSONALIZED.detail(id),
+      })),
+  ];
+  const [first = null] = classes
+    .filter(({ date, endsAt }) => `${date} ${endsAt}` > nowAt)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startsAt.localeCompare(b.startsAt));
+  return first;
 }
 
 /** "Hoy · 16:00", "Mañana · 16:00", "Lunes 4 de enero · 16:00". */

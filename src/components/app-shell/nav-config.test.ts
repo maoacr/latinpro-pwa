@@ -53,6 +53,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/horarios",
       "/admin/entrenadores",
       "/admin/paquetes",
+      "/admin/personalizados",
       "/admin/asistencia",
       "/admin/configuracion",
     ]);
@@ -67,6 +68,24 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/deportista/pagos",
       "/deportista/plan",
     ]);
+  });
+});
+
+describe("page titles of the hours and the personalized classes (ADR-0038)", () => {
+  it.each([
+    ["/admin/horarios/academia", "Horario de la academia"],
+    ["/admin/entrenadores/6f1c2a4e/horario", "Horario del entrenador"],
+    ["/admin/personalizados", "Clases personalizadas"],
+    ["/admin/personalizados/agendar", "Agendar clase"],
+    ["/admin/personalizados/6f1c2a4e", "Clase personalizada"],
+    ["/admin/personalizados/6f1c2a4e/mover", "Mover clase"],
+    ["/deportista/clases/personalizadas", "Clases personalizadas"],
+    ["/deportista/clases/personalizadas/agendar", "Agendar clase"],
+  ])("%s is %s", (path, title) => expect(subpageTitle(path)).toBe(title));
+
+  it("keeps the label of the section elsewhere", () => {
+    expect(subpageTitle("/admin/entrenadores/6f1c2a4e")).toBeNull();
+    expect(subpageTitle("/deportista/clases")).toBeNull();
   });
 });
 
@@ -135,6 +154,7 @@ describe("mobile bottom bar per role", () => {
     expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
       "Entrenadores",
       "Paquetes",
+      "Personalizados",
       "Asistencia",
       "Configuración",
     ]);

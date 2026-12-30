@@ -1,0 +1,236 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+import type { Slot } from "@/lib/groups/week";
+import type { Affected, ChangeResult, ConfirmableAction, GroupClassChange, HourValues } from "@/lib/hours/hours";
+import { HOURS_MESSAGES } from "@/lib/hours/hours";
+import type { PersonalizedClass } from "@/lib/personalized/classes";
+
+import { CANCEL_CLASS, CLASS_REQUIRED, CancelGroupClass } from "./cancel-group-class";
+import { AFFECTED_TITLE, CLASSES_TITLE, GROUPS_TITLE, MAKEUP_QUESTION, MAKEUP_REQUIRED } from "./confirmed-change";
+import { ACADEMY_WORDS, COACH_WORDS, Holidays, HoursExceptions } from "./hours-exceptions";
+import { Makeups } from "./makeups";
+import { WeeklyHoursForm, copyToWeek } from "./weekly-hours-form";
+
+const TODAY = "2026-12-30";
+const saved = async (): Promise<ChangeResult> => ({ status: "saved" });
+
+const booked = {
+  id: "p1",
+  athleteName: "Sofía Ramírez",
+  coachName: "Laura Pérez",
+  date: "2027-01-02",
+  startsAt: "09:00",
+  endsAt: "10:00",
+} as PersonalizedClass;
+const affected: Affected = {
+  classes: [booked],
+  groupClasses: [{ name: "Nivel 2 tarde", count: 1 }],
+  groups: [{ name: "Porras", weekday: 6, startsAt: "16:00", endsAt: "18:00" }],
+};
+
+const click = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("WeeklyHoursForm", () => {
+  const morning: Slot = { weekday: 1, startsAt: "08:00", endsAt: "12:00" };
+
+  function setup({ action = vi.fn<ConfirmableAction<HourValues[]>>(saved), hours = [morning], allowEmpty = false } = {}) {
+    render(
+      <WeeklyHoursForm hours={hours} title="Horario general" intro="Las horas." closedLabel="Cerrado" allowEmpty={allowEmpty} action={action} />,
+    );
+    return action;
+  }
+
+  it("shows the days without hours as closed, and adds the afternoon after the morning", async () => {
+    const action = setup();
+    expect(screen.getAllByText("Cerrado")).toHaveLength(6);
+    await click("Agregar horas al lunes");
+    const times = within(screen.getByRole("group", { name: "Lunes" })).getAllByLabelText(/Lunes, (desde|hasta)/);
+    expect(times.map((input) => (input as HTMLInputElement).value)).toEqual(["08:00", "12:00", "14:00", "20:00"]);
+    await click("Guardar horario");
+    expect(action).toHaveBeenCalledExactlyOnceWith([morning, { weekday: 1, startsAt: "14:00", endsAt: "20:00" }], null);
+  });
+
+  it("repeats a day in the whole week", async () => {
+    expect(copyToWeek([morning, { weekday: 2, startsAt: "09:00", endsAt: "10:00" }], 1)).toHaveLength(7);
+    setup();
+    await click("Usar las horas del lunes toda la semana");
+    expect(screen.queryByText("Cerrado")).toBeNull();
+  });
+
+  it("names the day of a wrong range in the summary", async () => {
+    const action = setup();
+    change("Lunes, hasta", "07:00");
+    await click("Guardar horario");
+    expect(screen.getByRole("link", { name: `Lunes, hasta: ${HOURS_MESSAGES.endAfterStart}` })).toBeInTheDocument();
+    expect(screen.getByLabelText("Lunes, hasta")).toHaveAccessibleDescription(HOURS_MESSAGES.endAfterStart);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("does not leave the academy without hours, but a coach can have none", async () => {
+    const academy = setup();
+    await click(/Quitar las horas/);
+    await click("Guardar horario");
+    expect(screen.getByRole("alert")).toHaveTextContent(HOURS_MESSAGES.empty);
+    expect(academy).not.toHaveBeenCalled();
+  });
+
+  it("shows what the change affects, and sends it again with what was seen", async () => {
+    const action = vi.fn<ConfirmableAction<HourValues[]>>(saved);
+    action.mockResolvedValueOnce({ status: "confirm", affected: { ...affected, groupClasses: [] } });
+    setup({ action, hours: [], allowEmpty: true });
+    await click("Guardar horario");
+    const dialog = within(screen.getByRole("alertdialog", { name: AFFECTED_TITLE }));
+    expect(dialog.getByRole("region", { name: CLASSES_TITLE })).toHaveTextContent(
+      "Sofía RamírezSábado 2 de enero · 09:00 a 10:00 · con Laura Pérez",
+    );
+    expect(dialog.getByRole("region", { name: GROUPS_TITLE })).toHaveTextContent("PorrasSábado · 16:00 a 18:00");
+    await click("Confirmar cambio");
+    expect(action).toHaveBeenLastCalledWith([], { classIds: ["p1"], makeup: null });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("HoursExceptions", () => {
+  const setup = (save = vi.fn(saved), owner: string | null = null, words = ACADEMY_WORDS) => {
+    render(
+      <HoursExceptions
+        owner={owner}
+        words={words}
+        exceptions={[
+          { id: "e1", kind: "closed", fromDate: "2027-01-01", toDate: "2027-01-01", startsAt: null, endsAt: null, reason: "Año Nuevo" },
+        ]}
+        today={TODAY}
+        save={save}
+        remove={remove}
+      />,
+    );
+    return save;
+  };
+  const remove = vi.fn(saved);
+
+  it("closes a day only after deciding whether its group classes are made up", async () => {
+    const save = vi.fn(saved);
+    save.mockResolvedValueOnce({ status: "confirm", affected } as never);
+    setup(save);
+    await click("Agregar cierre o fecha");
+    change("Primer día", "2027-01-11");
+    change("Motivo", "Reyes Magos");
+    await click("Guardar fecha");
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByRole("group", { name: MAKEUP_QUESTION })).toBeInTheDocument();
+    await click("Confirmar cambio");
+    expect(dialog.getByRole("alert")).toHaveTextContent(MAKEUP_REQUIRED);
+    expect(save).toHaveBeenCalledOnce();
+    await click("No se reponen");
+    expect(dialog.getByText("No se les descuentan a las deportistas de su paquete.")).toBeInTheDocument();
+    await click("Confirmar cambio");
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ fromDate: "2027-01-11", allDay: true }), {
+      classIds: ["p1"],
+      makeup: false,
+    });
+    expect(screen.getByRole("button", { name: "Agregar cierre o fecha" })).toBeInTheDocument();
+  });
+
+  it("asks for the reason of a closure and the hours of part of a day", async () => {
+    const save = setup();
+    await click("Agregar cierre o fecha");
+    change("Primer día", "2027-01-11");
+    fireEvent.click(screen.getByLabelText("Todo el día"));
+    await click("Guardar fecha");
+    expect(screen.getByLabelText("Desde")).toHaveAccessibleDescription(HOURS_MESSAGES.startRequired);
+    expect(screen.getByLabelText("Motivo")).toHaveAccessibleDescription(
+      `${HOURS_MESSAGES.reasonRequired} ${ACADEMY_WORDS.reasonHint}`,
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("does not ask why a coach does not come", async () => {
+    const save = setup(undefined, "c1", COACH_WORDS);
+    await click("Agregar fecha");
+    change("Primer día", "2027-01-11");
+    await click("Guardar fecha");
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("removes a date", async () => {
+    setup();
+    await click("Quitar: Viernes 1 de enero");
+    expect(remove).toHaveBeenCalledExactlyOnceWith("e1", null);
+    expect(router.refresh).toHaveBeenCalled();
+  });
+});
+
+describe("Holidays", () => {
+  it("offers to close each one, and never closes by itself", async () => {
+    const save = vi.fn(saved);
+    render(
+      <Holidays
+        holidays={[
+          { date: "2027-01-01", name: "Año Nuevo", closed: true },
+          { date: "2027-01-11", name: "Reyes Magos", closed: false },
+        ]}
+        save={save}
+      />,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await click("Cerrar el lunes 11 de enero");
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: "closed", allDay: true, fromDate: "2027-01-11", reason: "Festivo: Reyes Magos" }),
+      null,
+    );
+  });
+});
+
+describe("classes of a group that do not happen (L75)", () => {
+  const pending: GroupClassChange = {
+    id: "x1",
+    groupId: "g1",
+    groupName: "Nivel 2 tarde",
+    date: "2027-01-01",
+    startsAt: "16:00",
+    endsAt: "18:00",
+    reason: "Año Nuevo",
+    makeup: true,
+    makeupDate: null,
+    makeupStartsAt: null,
+    makeupEndsAt: null,
+  };
+
+  it("sets the date of a make-up, or gives it up", async () => {
+    const action = vi.fn(saved);
+    render(<Makeups changes={[pending]} today={TODAY} action={action} />);
+    expect(screen.getByText("Por reponer")).toBeInTheDocument();
+    await click(/Poner fecha a la reposición de Nivel 2 tarde/);
+    await click("Guardar reposición");
+    expect(screen.getByRole("alert")).toHaveTextContent("Elige la fecha y la hora.");
+    change("Fecha", "2027-01-09");
+    await click("Guardar reposición");
+    expect(action).toHaveBeenCalledExactlyOnceWith("x1", { makeup: true, date: "2027-01-09", startsAt: "16:00" }, null);
+    await click(/Poner fecha/);
+    await click("No se va a reponer");
+    expect(action).toHaveBeenLastCalledWith("x1", { makeup: false, date: null, startsAt: null }, null);
+  });
+
+  it("cancels one class with its reason and the decision for the whole group", async () => {
+    const action = vi.fn(saved);
+    render(<CancelGroupClass classes={[{ date: "2027-01-08", startsAt: "16:00", endsAt: "18:00" }]} action={action} />);
+    await click(CANCEL_CLASS);
+    await click("Cancelar clase");
+    expect(screen.getByLabelText("Clase")).toHaveAccessibleDescription(CLASS_REQUIRED);
+    expect(screen.getByText(MAKEUP_REQUIRED)).toBeInTheDocument();
+    expect(action).not.toHaveBeenCalled();
+    change("Clase", "2027-01-08 16:00");
+    change("Motivo", "Evento");
+    await click("Se repone");
+    await click("Cancelar clase");
+    expect(action).toHaveBeenCalledExactlyOnceWith({ date: "2027-01-08", startsAt: "16:00", reason: "Evento", makeup: true });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});

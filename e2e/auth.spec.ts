@@ -516,6 +516,7 @@ test.describe("mobile structure at 390px", () => {
     const built: Record<string, string> = {
       Entrenadores: "/admin/entrenadores",
       Paquetes: "/admin/paquetes",
+      Personalizados: "/admin/personalizados",
       Asistencia: "/admin/asistencia",
       "Configuración": "/admin/configuracion",
     };

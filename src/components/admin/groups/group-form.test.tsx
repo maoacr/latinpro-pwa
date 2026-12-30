@@ -5,6 +5,8 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import type { Group } from "@/lib/groups/groups";
+import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { AFFECTED_TITLE } from "@/components/admin/hours/confirmed-change";
 import type { SaveGroupAction, SaveGroupActionResult } from "@/lib/groups/schema";
 
 import { GroupForm, SERVER_ERROR } from "./group-form";
@@ -136,7 +138,7 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
         { weekday: 1, startsAt: "16:00", endsAt: "17:30" },
         { weekday: 3, startsAt: "16:00", endsAt: "17:30" },
       ],
-    });
+    }, null);
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/admin/horarios?dia=1");
   });
 
@@ -148,7 +150,35 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
     await submit();
     expect(action).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ disciplineId: CHEER.id, modality: "recreational", level: "" }),
+      null,
     );
+  });
+
+  it("asks before it takes the hour of a booked class, and saves with exactly what was shown", async () => {
+    const booked = {
+      id: "3f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d",
+      athleteName: "Sofía Ramírez",
+      coachName: LAURA.name,
+      date: "2027-01-13",
+      startsAt: "16:00",
+      endsAt: "17:00",
+    } as PersonalizedClass;
+    const action = setup({
+      group: GROUP,
+      result: { status: "confirm", affected: { classes: [booked], groupClasses: [], groups: [] } },
+    });
+    await submit();
+    const dialog = screen.getByRole("alertdialog", { name: AFFECTED_TITLE });
+    expect(within(dialog).getByText("Sofía Ramírez")).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+
+    action.mockResolvedValueOnce({ status: "saved" });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar cambio" })));
+    expect(action).toHaveBeenLastCalledWith(expect.objectContaining({ name: GROUP.name }), {
+      classIds: [booked.id],
+      makeup: null,
+    });
+    expect(router.push).toHaveBeenCalledExactlyOnceWith("/admin/horarios?dia=3");
   });
 
   it("offers Prenivel before level 1 and keeps it when editing", () => {
