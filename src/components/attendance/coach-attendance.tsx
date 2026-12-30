@@ -1,31 +1,22 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
 import { useState } from "react";
 
-import { listDivider, note, rowMeta, rowName, sectionCard, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";
-import { shellFocus } from "@/components/app-shell/shell-styles";
-import { badgeTones } from "@/components/payments/styles";
+import { note, rowMeta, sectionCard, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";
 import { EMPTY_DAY } from "@/components/schedule/day-blocks";
 import { EmptyClasses } from "@/components/schedule/empty-classes";
 import {
-  type AttendanceClass,
   COACH_ATTENDANCE_PATH,
-  classHref,
   classKey,
-  classScope,
-  classState,
   coachDates,
   hoursOn,
   markWindow,
 } from "@/lib/attendance/classes";
 import { dayLabel, longDay } from "@/lib/attendance/dates";
-import { markKey } from "@/lib/attendance/marks";
-import { athleteCount, timeRange } from "@/lib/groups/blocks";
 
 import { AttendanceRoll, type Drafts } from "./attendance-roll";
-import { PENDING, RECORDED, TO_SYNC, UNSAVED } from "./labels";
+import { ClassHours } from "./class-hours";
 import { SyncStatus } from "./sync-status";
 import { useAttendanceSync } from "./sync-provider";
 import { type BoardData, useBoard } from "./use-board";
@@ -38,21 +29,6 @@ import { type BoardData, useBoard } from "./use-board";
  */
 
 export const CLASS_NOT_FOUND = "Esa clase no está entre las que puedes marcar.";
-
-type MarkSet = ReadonlyMap<string, unknown>;
-
-function ClassChip({ item, drafts, pending }: { item: AttendanceClass; drafts: Drafts; pending: MarkSet }) {
-  const has = (marks: MarkSet) => item.athletes.some(({ id }) => marks.has(markKey({ ...item, athleteId: id })));
-  if (has(drafts)) return <span className={badgeTones.award}>{UNSAVED}</span>;
-  if (has(pending)) return <span className={badgeTones.award}>{TO_SYNC}</span>;
-  const state = classState(item.athletes);
-  if (state === "empty") return null;
-  return state === "recorded" ? (
-    <span className={badgeTones.info}>{RECORDED}</span>
-  ) : (
-    <span className={badgeTones.award}>{PENDING}</span>
-  );
-}
 
 function DayPicker({
   dates,
@@ -130,37 +106,7 @@ export function CoachAttendance({ coachDays, ...data }: BoardData & { coachDays:
                 <p className={cn(rowMeta, "py-4 text-center")}>{EMPTY_DAY}</p>
               </div>
             ) : null}
-            {hours.map((hour) => (
-              <section key={hour.key} aria-label={`Clases de ${timeRange(hour)}`} className={sectionCard}>
-                <h2 className="m-0 text-lg leading-[1.3] font-bold">{timeRange(hour)}</h2>
-                <ul className="m-0 list-none p-0">
-                  {hour.classes.map((item) => (
-                    <li key={item.groupId} className={listDivider}>
-                      <Link
-                        href={classHref(COACH_ATTENDANCE_PATH, item)}
-                        prefetch={false}
-                        onNavigate={(event) => {
-                          event.preventDefault();
-                          openClass(item);
-                        }}
-                        className={cn(
-                          "flex items-center justify-between gap-4 rounded-lg py-4 text-foreground no-underline",
-                          shellFocus,
-                        )}
-                      >
-                        <span className="flex min-w-0 flex-col gap-1">
-                          <span className={rowName}>{item.groupName}</span>
-                          <span className={rowMeta}>
-                            {[classScope(item), athleteCount(item.athletes.length)].filter(Boolean).join(" · ")}
-                          </span>
-                        </span>
-                        <ClassChip item={item} drafts={drafts} pending={pending} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            <ClassHours hours={hours} drafts={drafts} pending={pending} onOpen={openClass} />
           </section>
         </>
       )}

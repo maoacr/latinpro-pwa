@@ -7,6 +7,7 @@ import { useState } from "react";
 import { listDivider, note, rowMeta, rowName, sectionCard, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";
 import { shellFocus } from "@/components/app-shell/shell-styles";
 import { badgeTones } from "@/components/payments/styles";
+import { ProgressBar } from "@/components/progress-bar";
 import {
   ADMIN_ATTENDANCE_PATH,
   type AttendanceClass,
@@ -46,24 +47,6 @@ export const NO_CLASSES: Record<Period, string> = {
 };
 export const ADMIN_CLASS_NOT_FOUND = "Esa clase no es de los últimos días. Corrígela desde el perfil de la deportista.";
 
-function Progress({ value, label }: { value: number; label: string }) {
-  return (
-    <span
-      role="progressbar"
-      aria-label={label}
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="block h-2 overflow-hidden rounded-full bg-primary-foreground/12"
-    >
-      <span
-        className="block h-full rounded-full bg-linear-to-r from-primary to-accent"
-        style={{ width: `${value}%` }}
-      />
-    </span>
-  );
-}
-
 function ClassRow({ item, today, onOpen }: { item: AttendanceClass; today: string; onOpen: () => void }) {
   const { total, present, marked } = summarize(item.athletes);
   const state = classState(item.athletes);
@@ -96,7 +79,7 @@ function ClassRow({ item, today, onOpen }: { item: AttendanceClass; today: strin
           ) : null}
         </span>
         <span className={rowMeta}>{[dayLabel(item.date, today), detail].join(" · ")}</span>
-        {state === "recorded" ? <Progress value={share} label={`Asistencia de ${classTitle(item)}`} /> : null}
+        {state === "recorded" ? <ProgressBar value={share} label={`Asistencia de ${classTitle(item)}`} /> : null}
       </Link>
     </li>
   );
