@@ -115,15 +115,15 @@ select ok(has_function_privilege('authenticated', 'public.athlete_alerts()', 'ex
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', ana, 'role', 'authenticated')::text, true) from fx;
 
-select is(public.my_class_usage(today), '{"paidClasses": 8, "takenClasses": 2}', 'she sees the classes she pays and the ones she came to') from fx;
-select is(public.my_class_usage((month - interval '1 month')::date), '{"paidClasses": 3, "takenClasses": 1}', 'a first month counts the classes she was charged') from fx;
-select is(public.my_class_usage((month + interval '1 month')::date), '{"paidClasses": null, "takenClasses": 0}', 'without a charge there are no paid classes') from fx;
+select is(public.my_class_usage(today), '{"paidClasses": 8, "takenClasses": 2, "missedClasses": 1}', 'she sees the classes she pays, the ones she came to and the one she missed') from fx;
+select is(public.my_class_usage((month - interval '1 month')::date), '{"paidClasses": 3, "takenClasses": 1, "missedClasses": 0}', 'a first month counts the classes she was charged') from fx;
+select is(public.my_class_usage((month + interval '1 month')::date), '{"paidClasses": null, "takenClasses": 0, "missedClasses": 0}', 'without a charge there are no paid classes') from fx;
 select throws_ok('select public.my_class_usage(null)', '23514', null, 'a month is required');
 select is((select count(*)::integer from public.attendance), 0, 'the classes themselves stay hidden from her');
 select throws_ok('select public.athlete_alerts()', '42501', null, 'an athlete does not see the alerts');
 
 select set_config('request.jwt.claims', json_build_object('sub', bea, 'role', 'authenticated')::text, true) from fx;
-select is(public.my_class_usage(today), '{"paidClasses": null, "takenClasses": 1}', 'another athlete sees her own') from fx;
+select is(public.my_class_usage(today), '{"paidClasses": null, "takenClasses": 1, "missedClasses": 0}', 'another athlete sees her own') from fx;
 
 select set_config('request.jwt.claims', json_build_object('sub', eva, 'role', 'authenticated')::text, true) from fx;
 select throws_ok('select public.my_class_usage(current_date)', '42501', null, 'an inactive athlete sees nothing');
