@@ -119,17 +119,29 @@ describe("paymentLine", () => {
 });
 
 describe("usageView", () => {
+  const usage = (paidClasses: number | null, takenClasses: number, missedClasses = 0) => ({ paidClasses, takenClasses, missedClasses });
+
   it.each([
-    [{ paidClasses: 8, takenClasses: 5 }, { label: "5 de 8 clases tomadas este mes", share: 63, left: "Te quedan 3 clases." }],
-    [{ paidClasses: 8, takenClasses: 7 }, { label: "7 de 8 clases tomadas este mes", share: 88, left: "Te queda 1 clase." }],
-    [{ paidClasses: 1, takenClasses: 0 }, { label: "0 de 1 clase tomada este mes", share: 0, left: "Te queda 1 clase." }],
+    [usage(8, 5), { label: "5 de 8 clases tomadas este mes", share: 63, left: "Te quedan 3 clases.", missed: null }],
+    [usage(8, 7), { label: "7 de 8 clases tomadas este mes", share: 88, left: "Te queda 1 clase.", missed: null }],
+    [usage(1, 0), { label: "0 de 1 clase tomada este mes", share: 0, left: "Te queda 1 clase.", missed: null }],
     [
-      { paidClasses: 8, takenClasses: 9 },
-      { label: "9 de 8 clases tomadas este mes", share: 100, left: "Ya tomaste todas tus clases de este mes." },
+      usage(8, 9),
+      { label: "9 de 8 clases tomadas este mes", share: 100, left: "Ya tomaste todas tus clases de este mes.", missed: null },
     ],
-    [{ paidClasses: null, takenClasses: 1 }, { label: "1 clase tomada este mes", share: null, left: null }],
-    [{ paidClasses: null, takenClasses: 0 }, null],
-  ])("%o", (usage, view) => {
-    expect(usageView(usage)).toEqual(view);
+    [usage(null, 1), { label: "1 clase tomada este mes", share: null, left: null, missed: null }],
+    [usage(null, 0), null],
+  ])("%o", (counts, view) => {
+    expect(usageView(counts)).toEqual(view);
+  });
+
+  it.each([
+    [usage(8, 5, 1), "5 de 8 clases tomadas este mes", "Te quedan 2 clases.", "Faltaste a 1 clase, que también se descuenta."],
+    [usage(8, 5, 2), "5 de 8 clases tomadas este mes", "Te queda 1 clase.", "Faltaste a 2 clases, que también se descuentan."],
+    [usage(8, 7, 1), "7 de 8 clases tomadas este mes", "No te quedan clases este mes.", "Faltaste a 1 clase, que también se descuenta."],
+    [usage(8, 7, 3), "7 de 8 clases tomadas este mes", "No te quedan clases este mes.", "Faltaste a 3 clases, que también se descuentan."],
+    [usage(null, 0, 1), "0 clases tomadas este mes", null, "Faltaste a 1 clase."],
+  ])("subtracts the missed classes too (L70): %o", (counts, label, left, missed) => {
+    expect(usageView(counts)).toMatchObject({ label, left, missed });
   });
 });

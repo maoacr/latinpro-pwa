@@ -121,7 +121,11 @@ export async function listActiveCoaches(client: Client): Promise<CoachOption[]> 
   return (data ?? []).map((row) => ({ id: row.id, name: fullName(row) }));
 }
 
-/** Groups an athlete is in today, one per discipline and modality (ADR-0037 L59). */
+/**
+ * Groups an athlete is in today, one per discipline and modality (ADR-0037 L59). RLS shows
+ * an athlete only the groups of her enrollments: after a level change the membership can
+ * outlive that, and its group comes back null until the admin moves her.
+ */
 export async function listAthleteGroups(client: Client, athleteId: string): Promise<Group[]> {
   const { data, error } = await client
     .from("athlete_group_memberships")
@@ -129,7 +133,10 @@ export async function listAthleteGroups(client: Client, athleteId: string): Prom
     .eq("athlete_id", athleteId)
     .is("to_date", null);
   if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
-  return (data ?? []).map((row) => toGroup(row.groups));
+  return (data ?? [])
+    .map((row) => row.groups as Row | null)
+    .filter((group) => group !== null)
+    .map(toGroup);
 }
 
 /** Active athletes who are in the group today. */

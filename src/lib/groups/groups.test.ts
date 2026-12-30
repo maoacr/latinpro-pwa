@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ callerIsActiveAdmin: vi.fn(), disciplinesAreAc
 vi.mock("@/lib/accounts/provision-account", () => ({ callerIsActiveAdmin: mocks.callerIsActiveAdmin }));
 vi.mock("@/lib/athletes/create-athlete", () => ({ disciplinesAreActive: mocks.disciplinesAreActive }));
 
-import { countGroupAthletes, deleteGroup, getGroup, listSchedule, saveGroup } from "./groups";
+import { countGroupAthletes, deleteGroup, getGroup, listAthleteGroups, listSchedule, saveGroup } from "./groups";
 import type { GroupInput } from "./schema";
 
 type Client = Parameters<typeof saveGroup>[0];
@@ -49,6 +49,25 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("listAthleteGroups", () => {
+  const group = {
+    id: ID,
+    name: "Nivel 2 tarde",
+    discipline_id: DISCIPLINE,
+    modality: "competitive",
+    level: 2,
+    coach_id: COACH,
+    disciplines: { name: "Gimnasia artística", has_levels: true },
+    profiles: null,
+    schedules: [],
+  };
+
+  it("leaves out a group that RLS hides from her, as after a level change", async () => {
+    const { client } = fakeClient({ data: [{ groups: null }, { groups: group }] });
+    expect((await listAthleteGroups(client, "athlete-id")).map(({ name }) => name)).toEqual(["Nivel 2 tarde"]);
+  });
+});
 
 describe("saveGroup", () => {
   it("creates the group and its slots with one call", async () => {
