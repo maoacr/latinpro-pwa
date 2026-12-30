@@ -112,6 +112,7 @@ test("admin creates an athlete, sees the credentials once and the athlete logs i
   await expect(field(page, "Disciplina").locator("option")).toHaveText([
     "Elige la disciplina",
     "Gimnasia artística",
+    "Porras",
   ]);
   await field(page, "Modalidad").selectOption("competitive");
   await field(page, "Nivel").selectOption("2");
