@@ -8,6 +8,7 @@ import type { PersonalizedClass } from "@/lib/personalized/classes";
 import { AthleteClasses } from "./athlete-classes";
 import { CoachAgenda } from "./coach-agenda";
 import { CHANGES_TITLE } from "./class-changes";
+import { EMPTY_DAY } from "./day-blocks";
 import { EMPTY_TITLE } from "./empty-classes";
 
 const novice: ScheduleGroup = {
@@ -115,6 +116,15 @@ describe("personalized classes and changes in the coach's agenda (ADR-0038)", ()
     expect(day.getByRole("link")).toHaveTextContent("Sofía RamírezSábado 2 de enero · 09:00 a 10:00Agendada");
     const following = within(screen.getByRole("region", { name: "Próximas personalizadas" }));
     expect(following.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("does not call empty a day that only has personalized classes", () => {
+    const { rerender } = render(
+      <CoachAgenda groups={[novice]} changes={[]} personalized={[booked]} day={6} today={today} />,
+    );
+    expect(screen.queryByText(EMPTY_DAY)).toBeNull();
+    rerender(<CoachAgenda groups={[novice]} changes={[]} personalized={[booked]} day={7} today={today} />);
+    expect(screen.getByText(EMPTY_DAY)).toBeInTheDocument();
   });
 
   it("shows them to a coach without groups, and says what changed", () => {

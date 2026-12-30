@@ -64,6 +64,8 @@ export function CoachAgenda({
   const coming = comingChanges(changes, today);
   if (groups.length + booked.length + coming.length === 0) return <EmptyClasses />;
   const date = addDays(mondayOf(today), day - 1);
+  const blocks = blocksOn(groups, day);
+  const bookedToday = booked.filter((item) => item.date === date);
   const rows = { reader: "coach", today, hrefFor: coachClassPath } as const;
 
   return (
@@ -71,20 +73,22 @@ export function CoachAgenda({
       <p className={cn(pageSubtitle, "mt-0")}>{AGENDA_SUBTITLE}</p>
       <ClassChanges changes={coming} today={today} />
       <DayFilter path={AGENDA_PATH} day={day} />
-      <DayBlocks
-        day={day}
-        blocks={blocksOn(groups, day)}
-        showCoaches={false}
-        action={
-          date <= today
-            ? (group, { startsAt }) => <AttendanceLink group={group} date={date} startsAt={startsAt} />
-            : undefined
-        }
-      />
+      {blocks.length || !bookedToday.length ? (
+        <DayBlocks
+          day={day}
+          blocks={blocks}
+          showCoaches={false}
+          action={
+            date <= today
+              ? (group, { startsAt }) => <AttendanceLink group={group} date={date} startsAt={startsAt} />
+              : undefined
+          }
+        />
+      ) : null}
       <ClassSection
         id="personalizadas-dia"
         title="Clases personalizadas"
-        classes={booked.filter((item) => item.date === date)}
+        classes={bookedToday}
         {...rows}
       />
       {groups.length ? <WeekCalendar groups={groups} showCoaches={false} /> : null}
