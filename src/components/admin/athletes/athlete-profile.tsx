@@ -18,12 +18,14 @@ import {
 import { type GroupOption, sameScope } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
+import type { PlanSummary } from "@/lib/plans/plan-summary";
 import { type DisciplineOption, MODALITY_LABEL, levelLabel, scopeLabel } from "@/lib/training/scope";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { Avatar } from "@/components/photos/avatar";
 import { initialsOf } from "@/lib/photos/photo";
 
+import { AthletePlan } from "./athlete-plan";
 import { CancelScheduledChange } from "./cancel-scheduled-change";
 import { AddEnrollmentForm, DetailsForm } from "./profile-forms";
 import {
@@ -53,6 +55,8 @@ import {
  *
  * P5: "Datos" has the designed "Grupo" row and "Plan y nivel" assigns or changes the
  * group of each enrollment (ADR-0037 L59).
+ *
+ * "Plan y nivel" also shows the package she chose, read-only (ADR-0013).
  */
 
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
@@ -367,12 +371,14 @@ function EnrollmentRows({
 function PlanTab({
   profile,
   groups,
+  plan,
   disciplines,
   addEnrollment,
   cancelScheduledChange,
 }: {
   profile: AthleteProfile;
   groups: readonly GroupOption[];
+  plan: PlanSummary | null;
   disciplines: DisciplineOption[];
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
   cancelScheduledChange: CancelScheduled;
@@ -395,6 +401,7 @@ function PlanTab({
           <p className={cn(rowMeta, "text-center")}>{NO_ENROLLMENTS}</p>
         )}
       </section>
+      {plan ? <AthletePlan plan={plan} /> : null}
       <LevelHistory entries={profile.levelHistory} cancelScheduledChange={cancelScheduledChange} />
       <AddEnrollmentForm disciplines={disciplines} action={addEnrollment} />
     </>
@@ -407,6 +414,7 @@ export function AthleteProfileView({
   photoUrl,
   tab,
   groups,
+  plan,
   disciplines,
   updateDetails,
   addEnrollment,
@@ -424,6 +432,8 @@ export function AthleteProfileView({
   tab: ProfileTab;
   /** Groups she is in today. */
   groups: readonly GroupOption[];
+  /** The package she chose; only "Plan y nivel" needs it. */
+  plan: PlanSummary | null;
   disciplines: DisciplineOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
   addEnrollment: (values: EnrollmentFormValues) => Promise<ProfileActionResult>;
@@ -442,6 +452,7 @@ export function AthleteProfileView({
         <PlanTab
           profile={profile}
           groups={groups}
+          plan={plan}
           disciplines={disciplines}
           addEnrollment={addEnrollment}
           cancelScheduledChange={cancelScheduledChange}
