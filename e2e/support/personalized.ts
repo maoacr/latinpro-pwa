@@ -41,9 +41,3 @@ export async function storedClasses(client: SupabaseClient, athlete: TestAccount
   if (error) throw new Error(`personalized_classes: ${error.message}`);
   return data as StoredClass[];
 }
-
-/** A coach with classes cannot be deleted: these go first. */
-export async function deleteClasses(client: SupabaseClient, coach: TestAccount) {
-  const { error } = await client.from("personalized_classes").delete().eq("coach_id", coach.id);
-  if (error) throw new Error(`personalized_classes: ${error.message}`);
-}

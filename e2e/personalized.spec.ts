@@ -12,7 +12,7 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
-import { deleteClasses, giveCredits, setCoachHours, storedClasses } from "./support/personalized";
+import { giveCredits, setCoachHours, storedClasses } from "./support/personalized";
 import { bogotaMonth } from "./support/plans";
 
 /*
@@ -64,10 +64,11 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!accounts) return;
   const client = serviceClient();
-  await deleteClasses(client, accounts.coach);
+  // Her classes leave with the athlete: the credits they used are append-only on their own.
+  await cleanup(client, [accounts.sofia, accounts.mateo]);
   const { error } = await client.from("groups").delete().eq("coach_id", accounts.coach.id);
   if (error) throw new Error(`groups cleanup: ${error.message}`);
-  await cleanup(client, Object.values(accounts));
+  await cleanup(client, [accounts.admin, accounts.coach]);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -170,7 +171,8 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   await expect(row).toContainText("10:00 a 11:00");
   await expectGoodAtEverySize(page, "admin");
 
-  const coach = await browser.newPage({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const coachContext = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const coach = await coachContext.newPage();
   await login(coach, accounts.coach, /\/entrenador$/);
   await coach.goto("/entrenador/agenda");
   const booked = coach.getByRole("link", { name: new RegExp(`Mateo ${surname}`) });
@@ -180,7 +182,7 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   await expect(coach.getByRole("heading", { level: 1, name: "Clase personalizada" })).toBeVisible();
   await expect(coach.getByRole("button", { name: "Cancelar clase" })).toHaveCount(0);
   await expectNoAxeViolations(coach);
-  await coach.close();
+  await coachContext.close();
 
   await row.click();
   await page.getByRole("button", { name: "Cancelar clase" }).click();
@@ -189,12 +191,13 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   await dialog.getByRole("button", { name: "Cancelar clase" }).click();
   await expect(page.getByText("Motivo: Evento en la academia")).toBeVisible();
 
-  const athlete = await browser.newPage({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const athleteContext = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+  const athlete = await athleteContext.newPage();
   await login(athlete, accounts.mateo, /\/deportista$/);
   await expect(athlete.getByRole("region", { name: "Cambios en tus clases" })).toContainText("Evento en la academia");
   await expect(athlete.getByText("1 clase por agendar")).toBeVisible();
   await expectGoodAtEverySize(athlete, "inicio-cambios");
-  await athlete.close();
+  await athleteContext.close();
 });
 
 test("closing some hours asks whether the group classes are made up", async ({ page }) => {
