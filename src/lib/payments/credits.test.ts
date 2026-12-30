@@ -95,4 +95,14 @@ describe("personalized credits (bought = scheduled + available)", () => {
     ];
     expect(creditBalance(entries, "2031-01-01")).toMatchObject({ absenceLost: 1, available: 0 });
   });
+
+  it("frees the credit of a class she cancels herself, only for its own month (ADR-0038)", () => {
+    const entries = [
+      e("2031-01-01", "purchased", 2),
+      e("2031-01-01", "scheduled", 2),
+      e("2031-01-01", "released", 1),
+    ];
+    expect(creditBalance(entries, "2031-01-01")).toMatchObject({ scheduled: 1, available: 1 });
+    expect(creditBalance(entries, "2031-02-01").available).toBe(0);
+  });
 });

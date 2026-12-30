@@ -1,7 +1,9 @@
 /*
  * Personalized-class credits (ADR-0013, ADR-0037). Same computation as
  * public.personalized_credit_balance(): purchased credits are usable only in their
- * month; credits returned by an admin cancellation in month M are usable in M and M+1.
+ * month; credits returned by an admin cancellation in month M are usable in M and M+1. A
+ * class the athlete cancels or moves to another month is released: it stops being scheduled,
+ * and its credit keeps its own month (ADR-0038).
  * Credits are consumed earliest-expiry first; absence_lost and expired entries do not
  * change availability. Bought credits exist only once the payment is confirmed
  * (ADR-0037 L57; public.payment_grant_purchased_credits).
@@ -10,7 +12,7 @@
 import { addMonths } from "./month";
 import type { PaymentStatus } from "./status";
 
-export type CreditKind = "purchased" | "scheduled" | "returned" | "absence_lost" | "expired";
+export type CreditKind = "purchased" | "scheduled" | "released" | "returned" | "absence_lost" | "expired";
 
 export type CreditEntry = { period: string; kind: CreditKind; quantity: number };
 
@@ -44,6 +46,7 @@ function totalsFor(entries: readonly CreditEntry[], period: string): Totals {
     if (entry.period !== period) continue;
     if (entry.kind === "purchased") totals.purchased += entry.quantity;
     else if (entry.kind === "scheduled") totals.scheduled += entry.quantity;
+    else if (entry.kind === "released") totals.scheduled -= entry.quantity;
     else if (entry.kind === "returned") totals.returned += entry.quantity;
     else if (entry.kind === "absence_lost") totals.absenceLost += entry.quantity;
   }
