@@ -110,7 +110,7 @@ export function WeeklyHoursForm({
           return (
             <fieldset
               key={weekday}
-              className={cn("m-0 grid min-w-0 gap-3 border-0 px-0 py-5 md:grid-cols-[8rem_minmax(0,1fr)]", listDivider)}
+              className={cn("m-0 grid min-w-0 gap-3 border-0 px-0 py-5 md:grid-cols-[11rem_minmax(0,1fr)]", listDivider)}
             >
               <legend className="sr-only">{name}</legend>
               <div className="flex items-center justify-between gap-2 md:h-13">
