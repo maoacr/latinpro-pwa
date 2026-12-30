@@ -174,9 +174,12 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   const coachContext = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const coach = await coachContext.newPage();
   await login(coach, accounts.coach, /\/entrenador$/);
-  await coach.goto("/entrenador/agenda");
-  const booked = coach.getByRole("link", { name: new RegExp(`Mateo ${surname}`) });
-  await expect(booked).toContainText("10:00 a 11:00");
+  // In this week it is in its day; later, with the following ones.
+  const [stored] = await storedClasses(serviceClient(), accounts.mateo);
+  await coach.goto(`/entrenador/agenda?dia=${new Date(`${stored.class_date}T12:00:00Z`).getUTCDay() || 7}`);
+  const list = coach.getByRole("region", { name: /^(Personalizadas de 10:00|Próximas personalizadas)/ });
+  await expect(list).toContainText("10:00 a 11:00");
+  const booked = list.getByRole("link", { name: new RegExp(`Mateo ${surname}`) });
   await expectGoodAtEverySize(coach, "agenda");
   await booked.click();
   await expect(coach.getByRole("heading", { level: 1, name: "Clase personalizada" })).toBeVisible();

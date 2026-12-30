@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { segmentItem, segmentTrack } from "./athletes/styles";
+import { segmentItem, segmentTrack, wideSegmentItem, wideSegmentTrack } from "./athletes/styles";
 
 export type SegmentLink = {
   label: string;
@@ -11,16 +11,25 @@ export type SegmentLink = {
 };
 
 /** Designed segmented filter of the admin lists, as links so it works on the server. */
-export function SegmentedLinks({ label, items }: { label: string; items: SegmentLink[] }) {
+export function SegmentedLinks({
+  label,
+  items,
+  wide = false,
+}: {
+  label: string;
+  items: SegmentLink[];
+  /** As wide as the page with equal parts ("Lista / Semana" of "mis clases"). */
+  wide?: boolean;
+}) {
   return (
-    <div role="group" aria-label={label} className={segmentTrack}>
+    <div role="group" aria-label={label} className={wide ? wideSegmentTrack : segmentTrack}>
       {items.map((item) => (
         <Link
           key={item.label}
           href={item.href}
           aria-label={item.name}
           aria-current={item.current ? "true" : undefined}
-          className={segmentItem(item.current)}
+          className={(wide ? wideSegmentItem : segmentItem)(item.current)}
         >
           {item.label}
         </Link>

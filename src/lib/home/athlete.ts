@@ -1,8 +1,9 @@
 import { addDays, bogotaDate, longDay, TIME_ZONE } from "@/lib/attendance/dates";
-import { percent } from "@/lib/attendance/classes";
+import { classKey, percent } from "@/lib/attendance/classes";
 import type { Group } from "@/lib/groups/groups";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
+import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { type PaymentRef, bogotaToday, dueDay, isOverdue } from "@/lib/payments/athlete";
 
 /*
@@ -21,8 +22,8 @@ export type NextClass = {
   endsAt: string;
   /** "Nivel 2 tarde · Gimnasia artística" or "Clase personalizada · con Laura Pérez" */
   detail: string;
-  /** Only a personalized class has its own screen. */
-  href: string | null;
+  /** Its detail. */
+  href: string;
 };
 
 const TIME = new Intl.DateTimeFormat("en-GB", {
@@ -48,7 +49,7 @@ export function nextClass({ groups, groupClasses, personalized }: NextClassSourc
       startsAt,
       endsAt,
       detail: names.get(groupId) ?? "Clase de grupo",
-      href: null,
+      href: `${GROUP_CLASSES_PATH}/${classKey({ groupId, date, startsAt })}`,
     })),
     ...personalized
       .filter(({ status }) => status === "scheduled")

@@ -1,7 +1,8 @@
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
-import { ACADEMY_HOURS_PATH } from "@/lib/hours/paths";
+import { ACADEMY_HOURS_PATH, COACH_HOURS_PATH } from "@/lib/hours/paths";
 import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
+import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { ROLE_HOME } from "@/lib/auth/roles";
 
 import type { IconName } from "./icons";
@@ -133,7 +134,7 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
  * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
  * admin's "Grupos y horarios" behind the "Horarios" item, the hours of the academy and of a
- * coach, the personalized classes and the coach's "Hoy" behind "Inicio".
+ * coach, a class of a group, the personalized classes and the coach's "Hoy" behind "Inicio".
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
@@ -141,6 +142,8 @@ export function subpageTitle(pathname: string): string | null {
   if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === ACADEMY_HOURS_PATH) return "Horario de la academia";
   if (COACH_HOURS.test(pathname)) return "Horario del entrenador";
+  if (pathname === COACH_HOURS_PATH) return "Mis horas";
+  if (pathname.startsWith(`${GROUP_CLASSES_PATH}/`)) return "Clase de grupo";
   if (pathname === ROLE_HOME.coach) return "Hoy";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";

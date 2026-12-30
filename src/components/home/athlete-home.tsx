@@ -74,7 +74,7 @@ function NextClassCard({ next, now }: { next: AthleteHomeData["nextClass"]; now:
       </h2>
       <p className={cardValue}>{next ? nextClassLabel(next, now) : EMPTY_TITLE}</p>
       <p className={cardText}>{next ? next.detail : EMPTY_TEXT}</p>
-      {next?.href ? (
+      {next ? (
         <Link href={next.href} className={cn(textButton, "self-start")}>
           Ver detalle
         </Link>

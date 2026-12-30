@@ -34,7 +34,7 @@ describe("nextClass", () => {
       startsAt: "16:00",
       endsAt: "18:00",
       detail: "Nivel 2 · Gimnasia artística",
-      href: null,
+      href: "/deportista/clases/grupales/g_2026-12-30_1600",
     });
     expect(find(classes, at("17:59"))?.date).toBe("2026-12-30");
     expect(find(classes, at("18:00"))?.date).toBe("2027-01-01");

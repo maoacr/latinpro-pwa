@@ -52,18 +52,6 @@ export function compareSlots(a: Slot, b: Slot): number {
   return a.weekday - b.weekday || a.startsAt.localeCompare(b.startsAt) || a.endsAt.localeCompare(b.endsAt);
 }
 
-export type ClassEntry<G> = { group: G; slot: Slot };
-
-/** Classes of a weekday across groups, by start time and then by group name. */
-export function classesOn<G extends { name: string; slots: readonly Slot[] }>(
-  groups: readonly G[],
-  weekday: Weekday,
-): ClassEntry<G>[] {
-  return groups
-    .flatMap((group) => group.slots.filter((slot) => slot.weekday === weekday).map((slot) => ({ group, slot })))
-    .sort((a, b) => compareSlots(a.slot, b.slot) || a.group.name.localeCompare(b.group.name, "es"));
-}
-
 const LIST = new Intl.ListFormat("es", { type: "conjunction" });
 
 /** "Martes y jueves · 16:00": days with the same start time together, in week order. */

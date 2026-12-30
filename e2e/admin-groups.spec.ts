@@ -98,9 +98,16 @@ async function screenshot(page: Page, name: string) {
   if (dir) await page.screenshot({ path: `${dir}/latinpro-group-impl-${name}.png`, fullPage: true });
 }
 
-/** Row of the day list; the "Semana" calendar of wide screens names every group too. */
+/** Row of the open day; the "Semana" calendar of wide screens names every group too. */
 const row = (page: Page, name: string) =>
-  page.getByRole("region", { name: /^Clases del/ }).getByRole("listitem").filter({ hasText: name });
+  page
+    .getByRole("region", { name: /^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d/ })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+
+/** Opens a day of the week; the headings of the calendar lead to it too. */
+const openDay = (page: Page, day: string) =>
+  page.getByRole("group", { name: "Día", exact: true }).getByRole("link", { name: new RegExp(`^${day} `) }).click();
 
 test("admin creates, edits and deletes a group", async ({ page }) => {
   await loginAsAdmin(page);
@@ -134,7 +141,7 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar grupo" }).click();
   await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
   await expect(page.getByRole("region", { name: "Clases de 10:00 a 12:00" })).toContainText(name);
-  await page.getByRole("link", { name: "Sábado" }).click();
+  await openDay(page, "Sábado");
   await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=6$`));
   await expect(row(page, name)).toHaveCount(0);
 
@@ -146,7 +153,7 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
     .from("athlete_group_memberships")
     .insert({ athlete_id: accounts.athlete.id, group_id: group.data.id, from_date: "2026-01-01" });
   if (member.error) throw new Error(`athlete_group_memberships: ${member.error.message}`);
-  await page.getByRole("link", { name: "Domingo" }).click();
+  await openDay(page, "Domingo");
   await page.getByRole("link", { name: `Editar ${name}` }).click();
   await page.getByRole("button", { name: "Borrar grupo" }).click();
   const dialog = page.getByRole("alertdialog", { name: `¿Borrar el grupo ${name}?` });
@@ -184,7 +191,7 @@ test("one coach leads several levels at the same time, shown together (L65)", as
   // The week calendar is the desktop component; smaller screens keep the day view.
   const week = page.getByRole("region", { name: "Semana" });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(week.getByText(names.join(", "))).toBeVisible();
+  for (const name of names) await expect(week.getByText(name)).toBeVisible();
   await screenshot(page, "semana-1440");
   await expectNoAxeViolations(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -233,7 +240,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
   await expect(page).toHaveURL(/\/entrenador$/);
   await page.getByRole("link", { name: "Agenda", exact: true }).first().click();
   await expect(page).toHaveURL(/\/entrenador\/agenda$/);
-  await page.getByRole("link", { name: "Sábado" }).click();
+  await openDay(page, "Sábado");
   await expect(row(page, name)).toContainText("Nivel 5 · 1 deportista");
   await expect(page.getByRole("link", { name: /^Editar/ })).toHaveCount(0);
   await screenshot(page, "agenda");

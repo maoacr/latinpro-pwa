@@ -8,9 +8,10 @@ import { roleSession } from "@/lib/auth/role-session";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
 import { bogotaWeekday } from "@/lib/groups/week";
-import { loadGroupChanges } from "@/lib/hours/data";
+import { loadExceptions, loadGroupChanges } from "@/lib/hours/data";
 import { listRange } from "@/lib/personalized/classes";
 import { loadPersonalizedClasses } from "@/lib/personalized/data";
+import { weekAgenda } from "@/lib/schedule/agenda";
 
 export const metadata: Metadata = {
   title: "Agenda",
@@ -26,12 +27,21 @@ async function Agenda({ searchParams }: { searchParams: SearchParams }) {
   const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(now));
   const today = bogotaDate(now);
   const monday = mondayOf(today);
-  const [groups, personalized, changes] = await Promise.all([
+  const [groups, personalized, changes, exceptions] = await Promise.all([
     listSchedule(session.supabase, { coachId: session.userId }),
     loadPersonalizedClasses(session.supabase, { from: monday, to: listRange(today).to }),
-    loadGroupChanges(session.supabase, today),
+    loadGroupChanges(session.supabase, monday),
+    loadExceptions(session.supabase, null, monday),
   ]);
-  return <CoachAgenda groups={groups} personalized={personalized} changes={changes} day={day} today={today} />;
+  return (
+    <CoachAgenda
+      days={weekAgenda({ groups, changes, exceptions, personalized }, { monday, today })}
+      personalized={personalized}
+      changes={changes}
+      day={day}
+      today={today}
+    />
+  );
 }
 
 /**

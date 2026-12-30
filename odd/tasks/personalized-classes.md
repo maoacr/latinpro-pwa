@@ -56,4 +56,3 @@ The admin sets when the academy opens and when each coach works; an athlete book
 - Web Push and the notifications center: until then a cancellation is read when opening the app.
 - Fields for `personalized_class_minutes` and `personalized_notice_hours` in "Configuración".
 - The first-month charge does not subtract closed days (docs, Open topics).
-- The "Semana" view of "Mis clases" and the detail of a group class.
