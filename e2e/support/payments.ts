@@ -52,6 +52,9 @@ export async function removeReceipts(client: SupabaseClient, athleteIds: readonl
   }
 }
 
+/** Ends only this session: by default signOut() also ends the one open in the browser. */
+const LOCAL = { scope: "local" } as const;
+
 /** A client signed in as the given account (anon key + password). */
 async function signedIn(account: TestAccount): Promise<SupabaseClient> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -70,7 +73,7 @@ export async function rejectPayment(admin: TestAccount, paymentId: string, reaso
   const client = await signedIn(admin);
   const { error } = await client.rpc("reject_payment", { p_payment_id: paymentId, p_reason: reason });
   if (error) throw new Error(`reject_payment: ${error.message}`);
-  await client.auth.signOut();
+  await client.auth.signOut(LOCAL);
 }
 
 /** The athlete uploads a PDF receipt and submits it with a reference, as the app does. */
@@ -87,7 +90,7 @@ export async function submitReceiptAs(athlete: TestAccount, paymentId: string, r
     p_transfer_reference: reference,
   });
   if (error) throw new Error(`submit_payment_receipt: ${error.message}`);
-  await client.auth.signOut();
+  await client.auth.signOut(LOCAL);
   return path;
 }
 

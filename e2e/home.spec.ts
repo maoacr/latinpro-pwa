@@ -43,10 +43,13 @@ test.skip(skipReason !== null, skipReason ?? "");
 let accounts: Record<"admin" | "coach" | "sofia" | "mateo", TestAccount>;
 let pkg: TestPackage;
 let training: TestClass;
+/** Surname of the athletes of this worker: with two workers there is a Mateo in each. */
+let surname: string;
 
 test.beforeAll(async () => {
   const client = serviceClient();
   const suffix = runSuffix();
+  surname = `Inicio${suffix}`;
   accounts = {
     admin: await createAccount(client, { username: `e2ehomeadmin${suffix}`, role: "admin" }),
     coach: await createAccount(client, { username: `e2ehomecoach${suffix}`, role: "coach" }),
@@ -54,8 +57,8 @@ test.beforeAll(async () => {
     mateo: await createAccount(client, { username: `e2ehomemateo${suffix}`, role: "athlete" }),
   };
   await rename(client, accounts.coach, "Laura", "Pérez");
-  await rename(client, accounts.sofia, "Sofía", `Inicio${suffix}`);
-  await rename(client, accounts.mateo, "Mateo", `Inicio${suffix}`);
+  await rename(client, accounts.sofia, "Sofía", surname);
+  await rename(client, accounts.mateo, "Mateo", surname);
   await enrollAthlete(client, accounts.mateo.id, { modality: "recreational", level: null });
 
   pkg = await createPackage(client, { modality: "competitive", level: 5, priceCop: 200_000 });
@@ -166,9 +169,9 @@ test("the admin sees who has no plan and opens the profile", async ({ page }) =>
   await expect(main.getByRole("list", { name: "Indicadores" }).getByRole("link")).toHaveCount(4);
   const alert = main.getByRole("group").filter({ hasText: /un plan\./ });
   await alert.getByText(/un plan\./).click();
-  const mateo = alert.getByRole("link", { name: /^Mateo Inicio/ });
+  const mateo = alert.getByRole("link", { name: `Mateo ${surname}` });
   await expect(mateo).toBeVisible();
-  await expect(alert.getByRole("link", { name: /^Sofía Inicio/ })).toHaveCount(0);
+  await expect(alert.getByRole("link", { name: `Sofía ${surname}` })).toHaveCount(0);
   await expectGoodAtEverySize(page, "admin");
 
   await mateo.click();
