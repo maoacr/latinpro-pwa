@@ -49,7 +49,7 @@ export function sessionsBetween(weekdays: readonly number[], from: string, to: s
 }
 
 /** Last day (YYYY-MM-DD) of a month written YYYY-MM-01. */
-function lastDayOf(month: string): string {
+export function lastDayOf(month: string): string {
   const [year, monthNumber] = month.split("-").map(Number);
   return new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
 }

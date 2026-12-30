@@ -1,0 +1,182 @@
+import { cn } from "cn";
+import Link from "next/link";
+
+import { pageSubtitle, pageTitle, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { Icon } from "@/components/app-shell/icons";
+import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
+import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
+import { amountLarge, reasonBox, sectionTitle } from "@/components/payments/styles";
+import { ProgressBar } from "@/components/progress-bar";
+import { EMPTY_TEXT, EMPTY_TITLE } from "@/components/schedule/empty-classes";
+import { nextClassLabel, paymentLine, usageView } from "@/lib/home/athlete";
+import type { AthleteHomeData } from "@/lib/home/athlete-data";
+import { paymentBadge } from "@/lib/payments/athlete";
+import type { AthletePayment } from "@/lib/payments/athlete-data";
+import { monthClassesLabel } from "@/lib/payments/first-month";
+import { appliesFromLabel, formatCop, monthName, personalizedLabel } from "@/lib/plans/plan-choice";
+import { whatsappUrl } from "@/lib/site";
+
+import { buttonGrid, cardLabel, cardText, cardValue, greeting, greetingMeta } from "./styles";
+
+/*
+ * "Deportista · movil|tablet|escritorio · inicio [vacio]" (brief 4.1; ADR-0012, ADR-0013):
+ * her next class, the payments that need her and the classes of her month, with the usage
+ * bar of the "mi plan" artboard. No rooms (ADR-0036). Not shown because they do not exist
+ * yet: the missing document note, the notifications notice and the personalized classes
+ * waiting for a date.
+ */
+
+export const NO_PLAN_TITLE = "Aún no tienes un plan";
+
+const CLASSES_PATH = "/deportista/clases";
+const paymentPath = ({ period }: { period: string }) => `/deportista/pagos/${period.slice(0, 7)}`;
+
+/** Sent back by the academy: she has to upload the receipt again (ADR-0012). */
+const isRejected = (payment: AthletePayment) => payment.status === "pending" && payment.rejectionReason !== null;
+
+function NoPlan() {
+  return (
+    <section className={sectionCard} aria-labelledby="sin-plan">
+      <div className="flex flex-col items-center gap-4 p-6 text-center">
+        <Icon name="list" className="size-10 text-muted-foreground" />
+        <div>
+          <h2 id="sin-plan" className={cn(pageTitle, "md:text-[1.75rem]")}>
+            {NO_PLAN_TITLE}
+          </h2>
+          <p className={pageSubtitle}>
+            La academia configurará tu plan pronto. Si tienes preguntas,{" "}
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn("rounded-lg underline underline-offset-4", shellCyanText, shellFocus)}
+            >
+              escríbenos por WhatsApp
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function NextClassCard({ next, now }: { next: AthleteHomeData["nextClass"]; now: Date }) {
+  return (
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="proxima-clase">
+      <h2 id="proxima-clase" className={cardLabel}>
+        Próxima clase
+      </h2>
+      <p className={cardValue}>{next ? nextClassLabel(next, now) : EMPTY_TITLE}</p>
+      <p className={cardText}>
+        {next ? [...new Set([next.groupName, next.discipline])].join(" · ") : EMPTY_TEXT}
+      </p>
+    </section>
+  );
+}
+
+function PaymentCard({ payment, now, dueEndDay }: { payment: AthletePayment; now: Date; dueEndDay: number }) {
+  const rejected = isRejected(payment);
+  return (
+    <Link
+      href={paymentPath(payment)}
+      className={cn(sectionCard, "flex flex-col gap-4 text-foreground no-underline", shellFocus)}
+    >
+      <span className="flex items-center justify-between gap-4">
+        <span className={sectionTitle}>Pago de {monthName(payment.period)}</span>
+        {rejected ? <RejectedBadge /> : <PaymentBadge badge={paymentBadge(payment, now, dueEndDay)} />}
+      </span>
+      <span className={amountLarge}>{formatCop(payment.totalCop)}</span>
+      {rejected ? <span className={reasonBox}>Motivo: {payment.rejectionReason}</span> : null}
+      <span className={cardText}>{paymentLine(payment, now, dueEndDay)}</span>
+    </Link>
+  );
+}
+
+type PlanText = { label: string; name: string; detail: string | null };
+
+function planText({ current, scheduled, monthClasses }: AthleteHomeData["plan"], month: string): PlanText {
+  const label = `Plan de ${monthName(month)}`;
+  if (current) {
+    const { name, personalizedQty } = current;
+    return {
+      label,
+      name: name ?? "Paquete no disponible",
+      detail: personalizedQty > 0 ? personalizedLabel(personalizedQty) : null,
+    };
+  }
+  const starts = scheduled ? appliesFromLabel(scheduled.effectiveMonth) : null;
+  if (monthClasses === null) return { label: "Tu plan", name: scheduled?.name ?? "Paquete no disponible", detail: starts };
+  // In the month she joined she pays some classes, and her plan starts the next one (L59).
+  return {
+    label,
+    name: monthClassesLabel(monthClasses, month),
+    detail: [scheduled?.name, starts].filter(Boolean).join(" · ") || null,
+  };
+}
+
+function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan" | "usage">) {
+  const { label, name, detail } = planText(plan, month);
+  const view = usageView(usage);
+  return (
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="plan-del-mes">
+      <h2 id="plan-del-mes" className={cardLabel}>
+        {label}
+      </h2>
+      <p className={cardValue}>{name}</p>
+      {detail ? <p className={cardText}>{detail}</p> : null}
+      {view ? (
+        <div className="flex flex-col gap-2">
+          <p className={cn(cardText, "flex justify-between gap-4 text-[0.8125rem]")}>
+            <span>{view.label}</span>
+            {view.share === null ? null : <span>{`${view.share} %`}</span>}
+          </p>
+          {view.share === null ? null : <ProgressBar value={view.share} label="Clases tomadas este mes" />}
+          {view.left ? <p className={cardText}>{view.left}</p> : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date }) {
+  const { firstName, training, month, payments, dueEndDay, plan, usage } = data;
+  const hasPlan = plan.current !== null || plan.scheduled !== null || plan.monthClasses !== null;
+  const toPay = payments.filter(({ status }) => status === "pending");
+  const [first] = toPay;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {hasPlan ? (
+        <section className={cn(sectionCard, "flex flex-col gap-2")} aria-label="Bienvenida">
+          <p className={greeting}>Hola, {firstName}</p>
+          {training.map((label) => (
+            <p key={label} className={greetingMeta}>
+              {label}
+            </p>
+          ))}
+        </section>
+      ) : (
+        <NoPlan />
+      )}
+      {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
+      {payments.map((payment) => (
+        <PaymentCard key={payment.id} payment={payment} now={now} dueEndDay={dueEndDay} />
+      ))}
+      {hasPlan ? <PlanCard month={month} plan={plan} usage={usage} /> : null}
+      {hasPlan || first ? (
+        <div className={buttonGrid}>
+          {first ? (
+            <Link href={`${paymentPath(first)}/comprobante`} className={primaryButton}>
+              {isRejected(first) ? "Subir de nuevo" : "Subir comprobante"}
+              {toPay.length > 1 ? ` de ${monthName(first.period)}` : null}
+            </Link>
+          ) : null}
+          <Link href={CLASSES_PATH} className={secondaryButton}>
+            Ver mis clases
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}

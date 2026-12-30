@@ -89,6 +89,11 @@ describe("page titles of the athlete Pagos screens (S3)", () => {
     expect(subpageTitle("/admin/horarios")).toBe("Grupos y horarios");
   });
 
+  it("titles the coach's home as its artboard, not as the 'Inicio' item", () => {
+    expect(subpageTitle("/entrenador")).toBe("Hoy");
+    expect(subpageTitle("/entrenador/agenda")).toBeNull();
+  });
+
   it("leaves every other route to its navigation item", () => {
     expect(subpageTitle("/deportista/pagos")).toBeNull();
     expect(subpageTitle("/deportista/plan")).toBeNull();

@@ -267,10 +267,10 @@ describe("ShellTitle", () => {
     expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
   });
 
-  it("coach: same title as admin", () => {
+  it("coach: 'Hoy', with the same style as admin", () => {
     mocks.pathname = "/entrenador";
     render(<ShellTitle role="coach" />);
-    const title = screen.getByRole("heading", { level: 1, name: "Inicio" });
+    const title = screen.getByRole("heading", { level: 1, name: "Hoy" });
     expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
   });
 

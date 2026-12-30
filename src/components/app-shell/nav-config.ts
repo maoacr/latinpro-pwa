@@ -114,13 +114,15 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
 
 /**
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
- * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", and
- * the admin's "Grupos y horarios" behind the "Horarios" item.
+ * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
+ * admin's "Grupos y horarios" behind the "Horarios" item and the coach's "Hoy" behind
+ * "Inicio".
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
+  if (pathname === ROLE_HOME.coach) return "Hoy";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";
   const match = PAYMENT_MONTH.exec(pathname);

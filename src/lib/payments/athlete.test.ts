@@ -7,6 +7,7 @@ import {
   periodFromSegment,
   chargeDetailLabel,
   dueDateLabel,
+  dueDay,
   fitWithin,
   historyRows,
   isOverdue,
@@ -32,6 +33,14 @@ describe("Vencido (L60): label only, pending past the due day of its month in Bo
 
   it("is overdue for a pending charge of an earlier month", () => {
     expect(isOverdue({ status: "pending", period: "2030-12-01" }, jan5Late, 5)).toBe(true);
+  });
+
+  it("is due the last day of a month shorter than the due day", () => {
+    expect(dueDay({ period: "2031-02-01" }, 31)).toBe("2031-02-28");
+    expect(dueDay({ period: "2031-02-01" }, 5)).toBe("2031-02-05");
+    expect(dueDay({ period: "2031-02-01", dueOn: "2031-03-02" }, 5)).toBe("2031-03-02");
+    expect(isOverdue({ status: "pending", period: "2031-02-01" }, new Date("2031-02-28T17:00:00Z"), 31)).toBe(false);
+    expect(isOverdue({ status: "pending", period: "2031-02-01" }, new Date("2031-03-01T17:00:00Z"), 31)).toBe(true);
   });
 
   it("is never overdue once the receipt was sent or the payment confirmed", () => {

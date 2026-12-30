@@ -1,0 +1,163 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { AthleteHomeData } from "@/lib/home/athlete-data";
+import type { AthletePayment } from "@/lib/payments/athlete-data";
+
+import { AthleteHome, NO_PLAN_TITLE } from "./athlete-home";
+
+// Wednesday, January 6, 2027, 8 AM in Bogotá.
+const now = new Date("2027-01-06T13:00:00Z");
+const training = { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 } as const;
+
+const plan = (change = {}) => ({
+  packageId: "p",
+  personalizedQty: 0,
+  effectiveMonth: "2027-01-01",
+  name: "Paquete de 8 clases",
+  training,
+  totalCop: 200000,
+  ...change,
+});
+
+const payment = (change: Partial<AthletePayment> = {}): AthletePayment => ({
+  id: "1",
+  period: "2027-01-01",
+  totalCop: 200000,
+  classesIncluded: null,
+  dueOn: null,
+  status: "to_confirm",
+  rejectionReason: null,
+  submittedAt: null,
+  confirmedAt: null,
+  createdAt: "2027-01-01T05:01:00Z",
+  receiptPath: null,
+  receiptMimeType: null,
+  receiptDeleted: false,
+  ...change,
+});
+
+function show(change: Partial<AthleteHomeData> = {}) {
+  const data: AthleteHomeData = {
+    firstName: "Sofía",
+    training: ["Gimnasia artística · Nivel 2"],
+    month: "2027-01-01",
+    nextClass: { date: "2027-01-06", startsAt: "16:00", groupName: "Nivel 2 tarde", discipline: "Gimnasia artística" },
+    payments: [payment()],
+    dueEndDay: 5,
+    plan: { current: plan(), scheduled: null, monthClasses: null },
+    usage: { paidClasses: 8, takenClasses: 5 },
+    ...change,
+  };
+  render(<AthleteHome data={data} now={now} />);
+}
+
+const link = (name: string | RegExp) => screen.queryByRole("link", { name });
+
+describe("athlete home", () => {
+  it("shows the designed cards: greeting, next class, payment and the classes of the month", () => {
+    show();
+    expect(screen.getByText("Hola, Sofía")).toBeInTheDocument();
+    expect(screen.getByText("Gimnasia artística · Nivel 2")).toBeInTheDocument();
+
+    const next = screen.getByRole("region", { name: "Próxima clase" });
+    expect(within(next).getByText("Hoy · 16:00")).toBeInTheDocument();
+    expect(within(next).getByText("Nivel 2 tarde · Gimnasia artística")).toBeInTheDocument();
+
+    const card = link(/Pago de enero/)!;
+    expect(card).toHaveAttribute("href", "/deportista/pagos/2027-01");
+    expect(card).toHaveTextContent("Por confirmar");
+    expect(card).toHaveTextContent("$200.000 COP");
+    expect(card).toHaveTextContent("Tu comprobante está en revisión.");
+
+    const month = screen.getByRole("region", { name: "Plan de enero" });
+    expect(within(month).getByText("Paquete de 8 clases")).toBeInTheDocument();
+    expect(within(month).getByText("5 de 8 clases tomadas este mes")).toBeInTheDocument();
+    expect(within(month).getByText("Te quedan 3 clases.")).toBeInTheDocument();
+    expect(within(month).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "63");
+
+    expect(link("Ver mis clases")).toHaveAttribute("href", "/deportista/clases");
+    expect(link(/Subir/)).toBeNull();
+  });
+
+  it("offers to upload the receipt of a payment that is due", () => {
+    show({ payments: [payment({ status: "pending" })] });
+    expect(link(/Pago de enero/)).toHaveTextContent("Vencido");
+    expect(link(/Pago de enero/)).toHaveTextContent("Venció el 5 de enero.");
+    expect(link("Subir comprobante")).toHaveAttribute("href", "/deportista/pagos/2027-01/comprobante");
+  });
+
+  it("shows why a receipt was rejected and offers to send it again", () => {
+    show({ payments: [payment({ status: "pending", rejectionReason: "Ilegible: no se ve el monto" })] });
+    const card = link(/Pago de enero/);
+    expect(card).toHaveTextContent("Rechazado");
+    expect(card).toHaveTextContent("Motivo: Ilegible: no se ve el monto");
+    expect(card).toHaveTextContent("Venció el 5 de enero.");
+    expect(link("Subir de nuevo")).toHaveAttribute("href", "/deportista/pagos/2027-01/comprobante");
+  });
+
+  it("names the month of the oldest one when two are due", () => {
+    show({
+      payments: [
+        payment({ id: "0", period: "2026-12-01", status: "pending", dueOn: "2027-01-03", classesIncluded: 3 }),
+        payment({ status: "pending" }),
+      ],
+    });
+    expect(link(/Pago de diciembre/)).toBeInTheDocument();
+    expect(link(/Pago de enero/)).toBeInTheDocument();
+    expect(link("Subir comprobante de diciembre")).toHaveAttribute("href", "/deportista/pagos/2026-12/comprobante");
+  });
+
+  it("names the personalized classes of the plan", () => {
+    show({ plan: { current: plan({ personalizedQty: 2 }), scheduled: null, monthClasses: null } });
+    expect(screen.getByText("2 clases personalizadas")).toBeInTheDocument();
+  });
+
+  it("explains the month she joined: some classes now, her plan next month (L59)", () => {
+    show({
+      plan: { current: null, scheduled: plan({ effectiveMonth: "2027-02-01" }), monthClasses: 5 },
+      usage: { paidClasses: 5, takenClasses: 0 },
+    });
+    const month = screen.getByRole("region", { name: "Plan de enero" });
+    expect(within(month).getByText("5 clases de enero")).toBeInTheDocument();
+    expect(within(month).getByText("Paquete de 8 clases · Aplica desde el 1 de febrero")).toBeInTheDocument();
+    expect(within(month).getByText("0 de 5 clases tomadas este mes")).toBeInTheDocument();
+  });
+
+  it("says when a plan that has not started begins", () => {
+    show({
+      plan: { current: null, scheduled: plan({ effectiveMonth: "2027-02-01" }), monthClasses: null },
+      usage: { paidClasses: null, takenClasses: 0 },
+      payments: [],
+    });
+    const card = screen.getByRole("region", { name: "Tu plan" });
+    expect(within(card).getByText("Aplica desde el 1 de febrero")).toBeInTheDocument();
+    expect(within(card).queryByRole("progressbar")).toBeNull();
+  });
+
+  it("says when she has no classes scheduled", () => {
+    show({ nextClass: null });
+    expect(screen.getByText("No tienes clases programadas")).toBeInTheDocument();
+  });
+
+  describe("without a plan", () => {
+    const empty = {
+      plan: { current: null, scheduled: null, monthClasses: null },
+      usage: { paidClasses: null, takenClasses: 0 },
+      payments: [],
+    };
+
+    it("shows the designed empty state alone, with a way to ask", () => {
+      show({ ...empty, nextClass: null });
+      expect(screen.getByRole("heading", { name: NO_PLAN_TITLE })).toBeInTheDocument();
+      expect(screen.getAllByRole("link").map(({ textContent }) => textContent)).toEqual(["escríbenos por WhatsApp"]);
+      expect(screen.queryByRole("region", { name: "Próxima clase" })).toBeNull();
+    });
+
+    it("keeps her classes and a payment that is due", () => {
+      show({ ...empty, payments: [payment({ period: "2026-12-01", status: "pending" })] });
+      expect(screen.getByRole("region", { name: "Próxima clase" })).toBeInTheDocument();
+      expect(link("Subir comprobante")).toHaveAttribute("href", "/deportista/pagos/2026-12/comprobante");
+    });
+  });
+});
