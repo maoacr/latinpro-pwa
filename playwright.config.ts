@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${PORT}`;
 const TERMS_VERSION_SPEC = /terms-version\.spec\.ts$/;
+const NO_SUPABASE = /@no-supabase/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,6 +29,13 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
       testIgnore: TERMS_VERSION_SPEC,
+      grepInvert: NO_SUPABASE,
+    },
+    {
+      // Needs an app built and started without Supabase, so CI runs it in its own job.
+      name: "no-supabase",
+      use: { ...devices["Desktop Chrome"] },
+      grep: NO_SUPABASE,
     },
     {
       // Publishing a new terms version sends every onboarded account back to

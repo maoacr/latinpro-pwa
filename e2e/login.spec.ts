@@ -89,7 +89,7 @@ for (const viewport of viewports) {
       await expect(password).toHaveAttribute("type", "password");
     });
 
-    // CI runs the @no-supabase tests on their own, against a build without Supabase.
+    // The "no-supabase" project (playwright.config.ts) runs this one.
     test("shows the unavailable alert when Supabase is not configured", { tag: "@no-supabase" }, async ({ page }) => {
       // Only when the app has no Supabase: with the variable blanked (otherwise Next.js
       // may load it from .env.local). With a local Supabase the real outcomes are

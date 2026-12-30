@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Blank on purpose: the @no-supabase E2E tests need an app without Supabase.
+      # Blank on purpose: the no-supabase E2E project needs an app without Supabase.
       NEXT_PUBLIC_SUPABASE_URL: ""
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E tests without Supabase
-        run: pnpm test:e2e --grep @no-supabase
+        run: pnpm test:e2e --project no-supabase
 
       - name: Upload Playwright report
         if: failure()
@@ -66,7 +66,7 @@ jobs:
   database-e2e:
     name: Database and E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -106,7 +106,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E tests
-        run: pnpm test:e2e --grep-invert @no-supabase
+        run: pnpm test:e2e --project chromium --project terms-version
 
       - name: Upload Playwright report
         if: failure()

@@ -146,7 +146,7 @@ assumes no collisions).
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
 
-- **Lint, typecheck and unit**, plus the `@no-supabase` E2E tests against a build without Supabase.
+- **Lint, typecheck and unit**, plus the E2E tests tagged `@no-supabase` against a build without Supabase.
 - **Database and E2E**: a local Supabase with the pull request's migrations, the pgTAP suite, and
   every other E2E test. It uses the demo keys of that throwaway stack, never a remote project.
 
