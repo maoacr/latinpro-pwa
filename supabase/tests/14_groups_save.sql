@@ -30,6 +30,7 @@ select
   '00000000-0000-0000-0000-0000000051c1'::uuid as coach,
   '00000000-0000-0000-0000-0000000051c2'::uuid as coach_off,
   '[{"weekday":1,"starts_at":"16:00","ends_at":"17:30"},{"weekday":3,"starts_at":"16:00","ends_at":"17:30"}]'::jsonb as slots;
+update public.disciplines set active = false where name = 'Porras';
 create temp table saved (id uuid);
 create temp table kept (id uuid);
 grant select on fx to public;
@@ -93,7 +94,7 @@ select is(
 
 select throws_ok($$select public.save_group('X', gym, 'competitive', coach, '[]'::jsonb, 2::smallint) from fx$$, '23514', null, 'no slots: rejected');
 select throws_ok($$select public.save_group('X', gym, 'competitive', coach, null, 2::smallint) from fx$$, '23514', null, 'null slots: rejected');
-select throws_ok($$select public.save_group('X', cheer, 'competitive', coach, slots, 2::smallint) from fx$$, '23514', null, 'inactive discipline (Porras, phase 2): rejected');
+select throws_ok($$select public.save_group('X', cheer, 'competitive', coach, slots, 2::smallint) from fx$$, '23514', null, 'inactive discipline: rejected');
 select throws_ok($$select public.save_group('X', gym, 'competitive', coach_off, slots, 2::smallint) from fx$$, '23514', null, 'inactive coach: rejected');
 select throws_ok($$select public.save_group('X', gym, 'competitive', coach, slots) from fx$$, '23514', null, 'competitive without level: rejected');
 select throws_ok(

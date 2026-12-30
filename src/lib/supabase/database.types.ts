@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"disciplines": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"name": string,"updated_at": string
+                    "active": boolean,"created_at": string,"has_levels": boolean,"id": string,"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name": string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"has_levels"?: boolean,"id"?: string,"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"has_levels"?: boolean,"id"?: string,"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -594,6 +594,9 @@ isOneToOne: false
       } },
 "apply_scheduled_level_changes":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"assert_discipline_modality":
+{ Args: { "p_discipline_id": string,"p_modality": Database["public"]['Enums']["modality"] }; Returns: undefined
                            },
 "assert_profile_role":
 { Args: { "p_context": string,"p_profile_id": string,"p_require_active": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
