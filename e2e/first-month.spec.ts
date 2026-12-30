@@ -27,7 +27,7 @@ import {
  * First month of an athlete who joins after the due days (P5 / S5; ADR-0037 L59, L64) against
  * a LOCAL Supabase: the admin sets her group, she sees and gets the charge of the classes
  * left, and the admin adjusts it. The group trains every day, so there is always a class
- * left. The charge test needs a day after payment_due_end_day and is skipped before it.
+ * left. On the due days there is no first-month charge: she pays the full package (L58).
  */
 
 const WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
@@ -90,6 +90,8 @@ async function login(page: Page, account: TestAccount) {
 async function expectNoAxeViolations(page: Page, shot: string) {
   const dir = process.env.E2E_SCREENSHOT_DIR;
   if (dir) await page.screenshot({ path: `${dir}/latinpro-first-month-impl-${shot}.png`, fullPage: true });
+  // Next.js streams the <title> in, also after router.refresh(): wait for it.
+  await expect(page).toHaveTitle(/\S/);
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual([]);
 }
 
@@ -136,10 +138,10 @@ test("the admin sets the group while creating the athlete", async ({ page }) => 
   expect(data).toEqual([{ group_id: group.id, to_date: null, created_by: admin.id }]);
 });
 
-test("she pays the classes left this month and the admin adjusts the charge", async ({ page, browser }) => {
+test("she pays the classes left this month, or the package on the due days, and the admin adjusts the charge", async ({ page, browser }) => {
   test.setTimeout(120_000);
   const client = serviceClient();
-  test.skip(bogotaDay() <= (await paymentDueEndDay(client)), "Needs a day after payment_due_end_day");
+  const onDueDays = bogotaDay() <= (await paymentDueEndDay(client));
 
   const athlete = await createAthleteWithoutPlan(client, { username: `e2efirstath${runSuffix()}`, level: LEVEL });
   accounts.push(athlete);
@@ -167,6 +169,16 @@ test("she pays the classes left this month and the admin adjusts the charge", as
   await login(own, athlete);
   await expect(own).toHaveURL(/\/bienvenida\/plan$/);
   await own.getByText(pkg.name, { exact: true }).click();
+  if (onDueDays) {
+    await expect(own.getByTestId("plan-total")).toHaveText(cop(pkg.priceCop));
+    await expect(own.getByTestId("plan-first-month")).toHaveCount(0);
+    await own.getByRole("button", { name: "Continuar" }).click();
+    await expect(own).toHaveURL(/\/deportista$/);
+    await own.goto(`/deportista/pagos/${bogotaMonth().slice(0, 7)}`);
+    await expect(own.getByText(cop(pkg.priceCop)).first()).toBeVisible();
+    await context.close();
+    return;
+  }
   await expect(own.getByTestId("plan-first-month")).toHaveText(`Este mes · ${label}${cop(amount)}`);
   await expect(own.getByText(`Total del mes desde ${nextMonth}`)).toBeVisible();
   await expect(own.getByTestId("plan-total")).toHaveText(cop(pkg.priceCop));
