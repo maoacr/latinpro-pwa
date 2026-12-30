@@ -235,7 +235,7 @@ test("an athlete goes through her week and the detail of a class", async ({ page
   });
 
   await page.getByRole("link", { name: "Semana", exact: true }).click();
-  await expect(page).toHaveURL(/vista=semana$/);
+  await expect(page).toHaveURL(/vista=semana&dia=\d$/);
   await goToTheWeek(page);
   await page.setViewportSize(SIZES[0]);
   await strip(page).getByRole("link", { name: longDay(TUESDAY) }).click();

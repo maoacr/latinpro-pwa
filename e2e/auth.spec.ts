@@ -608,6 +608,8 @@ test.describe("mobile structure at 390px", () => {
 
       const dir = process.env.E2E_SCREENSHOT_DIR;
       if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-${role}-390.png` });
+      // The title streams in after the content.
+      await expect(page).toHaveTitle(/\S/);
       expect(
         (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
       ).toEqual([]);
