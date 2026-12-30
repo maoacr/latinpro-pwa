@@ -27,6 +27,17 @@ describe("UserMenu (Menú + Cerrar sesión artboards, S4)", () => {
     expect(within(menu).getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
   });
 
+  it("links to 'Mi cuenta' for the roles that have it (ADR-0035)", async () => {
+    render(<UserMenu name="Ana Prueba" username="anaprueba" logoutAction={vi.fn()} accountHref="/deportista/mi-cuenta" />);
+    fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
+    const link = await screen.findByRole("link", { name: "Mi cuenta" });
+    expect(link).toHaveAttribute("href", "/deportista/mi-cuenta");
+    // jsdom does not navigate; only the click handler of the menu matters here.
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("asks for confirmation with the designed copy (usuario instead of correo)", async () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));

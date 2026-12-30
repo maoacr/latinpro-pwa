@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { initialsOf } from "@/lib/photos/photo";
+import { signPhotoUrls } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
 
 /*
@@ -20,6 +22,9 @@ export type CoachListItem = {
   /** Disciplines of the groups she coaches, without repeats. */
   disciplines: string[];
   groupCount: number;
+  initials: string;
+  /** Short-lived link to her photo, or null. */
+  photoUrl: string | null;
 };
 
 const byName = (a: CoachListItem, b: CoachListItem) => a.name.localeCompare(b.name, "es");
@@ -29,11 +34,14 @@ const inactiveLast = (coach: CoachListItem) => (coach.status === "active" ? 0 : 
 export async function listCoaches(client: Client): Promise<CoachListItem[]> {
   const { data, error } = await client
     .from("profiles")
-    .select("id, first_name, first_surname, status, groups(id, disciplines(name))")
+    .select("id, first_name, first_surname, status, groups(id, disciplines(name)), personal_data(photo_path)")
     .eq("role", "coach");
   if (error) throw new Error(`profiles: ${error.message}`);
 
-  return (data ?? [])
+  const rows = data ?? [];
+  const photos = await signPhotoUrls(client, rows.map((row) => row.personal_data?.photo_path));
+
+  return rows
     .map((row) => ({
       id: row.id,
       name: `${row.first_name} ${row.first_surname}`,
@@ -42,6 +50,8 @@ export async function listCoaches(client: Client): Promise<CoachListItem[]> {
         ...new Set(row.groups.flatMap((group) => group.disciplines?.name ?? [])),
       ].sort((a, b) => a.localeCompare(b, "es")),
       groupCount: row.groups.length,
+      initials: initialsOf(row.first_name, row.first_surname),
+      photoUrl: photos.get(row.personal_data?.photo_path ?? "") ?? null,
     }))
     .sort((a, b) => inactiveLast(a) - inactiveLast(b) || byName(a, b));
 }

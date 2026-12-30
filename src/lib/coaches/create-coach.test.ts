@@ -8,6 +8,9 @@ vi.mock("@/lib/accounts/provision-account", async (original) => ({
   ...mocks,
 }));
 
+const saveProfilePhoto = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/photos/store", () => ({ saveProfilePhoto }));
+
 import type { AccountClients } from "@/lib/accounts/provision-account";
 
 import { createCoach } from "./create-coach";
@@ -17,6 +20,7 @@ import type { CoachFormValues } from "./schema";
 
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const DOC = "1023456789";
+const COACH_ID = "22222222-2222-4222-8222-222222222222";
 const clients = { session: {}, admin: {} } as unknown as AccountClients;
 
 const input = (override: Partial<CoachFormValues> = {}): CoachFormValues => ({
@@ -31,7 +35,8 @@ const input = (override: Partial<CoachFormValues> = {}): CoachFormValues => ({
 
 beforeEach(() => {
   mocks.callerIsActiveAdmin.mockReset().mockResolvedValue(ADMIN_ID);
-  mocks.provisionAccount.mockReset().mockResolvedValue({ status: "created", username: "lauraperez" });
+  mocks.provisionAccount.mockReset().mockResolvedValue({ status: "created", username: "lauraperez", userId: COACH_ID });
+  saveProfilePhoto.mockReset().mockResolvedValue({ status: "saved" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -53,6 +58,27 @@ describe("createCoach (ADR-0006)", () => {
       actorId: ADMIN_ID,
       logPrefix: "createCoach",
       audit: { action: "coach.created", details: {} },
+    });
+  });
+
+  it("saves the optional photo once the account exists", async () => {
+    const photo = new Blob(["x"]);
+    expect(await createCoach(input(), clients, photo)).toEqual({ status: "created", username: "lauraperez" });
+    expect(saveProfilePhoto).toHaveBeenCalledExactlyOnceWith(clients, COACH_ID, photo);
+
+    saveProfilePhoto.mockClear();
+    await createCoach(input(), clients);
+    mocks.provisionAccount.mockResolvedValue({ status: "duplicate" });
+    expect(await createCoach(input(), clients, photo)).toEqual({ status: "duplicate" });
+    expect(saveProfilePhoto).not.toHaveBeenCalled();
+  });
+
+  it("keeps the coach and says so when only the photo fails", async () => {
+    saveProfilePhoto.mockResolvedValue({ status: "error" });
+    expect(await createCoach(input(), clients, new Blob(["x"]))).toEqual({
+      status: "created",
+      username: "lauraperez",
+      photoFailed: true,
     });
   });
 

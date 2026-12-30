@@ -71,6 +71,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
 describe("page titles of the athlete Pagos screens (S3)", () => {
   it("titles each Pagos screen as its artboard", () => {
     expect(subpageTitle("/deportista/pagos/historial")).toBe("Historial");
+    expect(subpageTitle("/deportista/mi-cuenta")).toBe("Mi cuenta");
     expect(subpageTitle("/deportista/pagos/2031-03")).toBe("Pago de marzo");
     expect(subpageTitle("/deportista/pagos/2031-01/bre-b")).toBe("Pagar con Bre-B");
     expect(subpageTitle("/deportista/pagos/2031-01/comprobante")).toBe("Subir comprobante");
