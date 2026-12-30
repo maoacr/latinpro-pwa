@@ -14,9 +14,9 @@ import {
 
 /*
  * Admin groups and schedules against a LOCAL Supabase: create, edit and delete a group,
- * the day view, role protection and axe (WCAG 2.2 AA). Skipped when the local env is not
- * set (see support/local-supabase.ts). Set E2E_SCREENSHOT_DIR to save the implementation
- * screenshots.
+ * the grouped day view, the coach's and the athlete's schedules, role protection and axe
+ * (WCAG 2.2 AA). Skipped when the local env is not set (see support/local-supabase.ts).
+ * Set E2E_SCREENSHOT_DIR to save the implementation screenshots.
  *
  * Every group belongs to the coach of this run and is deleted in afterAll. The groups use
  * Sunday and Saturday so other data on the local stack does not get in the way.
@@ -117,8 +117,9 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar grupo" }).click();
 
   await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=6$`));
-  await expect(row(page, name)).toContainText("09:00");
-  await expect(row(page, name)).toContainText("Nivel 5 · Prueba Coach · Hasta las 11:00");
+  const block = page.getByRole("region", { name: "Clases de 09:00 a 11:00" });
+  await expect(block).toContainText("Prueba Coach");
+  await expect(row(page, name)).toContainText("Nivel 5 · 0 deportistas");
   await screenshot(page, "dia");
   await expectNoAxeViolations(page);
 
@@ -129,7 +130,7 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
   await setDay(page, "Domingo", "10:00", "12:00");
   await page.getByRole("button", { name: "Guardar grupo" }).click();
   await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
-  await expect(row(page, name)).toContainText("Hasta las 12:00");
+  await expect(page.getByRole("region", { name: "Clases de 10:00 a 12:00" })).toContainText(name);
   await page.getByRole("link", { name: "Sábado" }).click();
   await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=6$`));
   await expect(row(page, name)).toHaveCount(0);
@@ -159,40 +160,89 @@ test("admin creates, edits and deletes a group", async ({ page }) => {
   expect(count).toBe(0);
 });
 
-test("a coach with two classes at once gets a warning that does not block", async ({ page }) => {
+test("one coach leads several levels at the same time, shown together (L65)", async ({ page }) => {
   await loginAsAdmin(page);
-  for (const [name, startsAt, endsAt] of [
-    [`Choque A ${suffix}`, "15:00", "16:30"],
-    [`Choque B ${suffix}`, "16:00", "17:00"],
-  ]) {
+  const names = [`Juntos A ${suffix}`, `Juntos B ${suffix}`];
+  for (const name of names) {
     await page.goto(NEW);
     await fillGroup(page, name);
-    await setDay(page, "Domingo", startsAt, endsAt);
-    if (name.startsWith("Choque B")) {
-      await expect(form(page).getByRole("status")).toHaveText(
-        "Choque: Prueba Coach tiene otra clase a las 16:00 el domingo. Revisa la hora o el entrenador.",
-      );
-      await screenshot(page, "choque-formulario");
-      await expectNoAxeViolations(page);
-    }
+    await setDay(page, "Domingo", "15:30", "17:30");
+    await expect(page.getByText(/Choque/)).toHaveCount(0);
     await page.getByRole("button", { name: "Guardar grupo" }).click();
     await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
   }
 
-  await expect(
-    page.getByText("Choque: Prueba Coach tiene dos clases a las 16:00 este día. Revisa el horario."),
-  ).toBeVisible();
+  const block = page.getByRole("region", { name: "Clases de 15:30 a 17:30" });
+  await expect(block).toHaveCount(1);
+  for (const name of names) await expect(block).toContainText(name);
+  await expect(page.getByText(/Choque/)).toHaveCount(0);
   await expectNoAxeViolations(page);
 
   // The week calendar is the desktop component; smaller screens keep the day view.
   const week = page.getByRole("region", { name: "Semana" });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(week.getByText(`16:00 · Choque B ${suffix} · Choque`)).toBeVisible();
+  await expect(week.getByText(names.join(", "))).toBeVisible();
   await screenshot(page, "semana-1440");
   await expectNoAxeViolations(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(week).toBeHidden();
   await screenshot(page, "dia-390");
+  await expectNoAxeViolations(page);
+});
+
+test("Porras asks neither modality nor level", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.goto(NEW);
+  await field(page, "Disciplina").selectOption({ label: "Porras" });
+  await expect(field(page, "Modalidad")).toHaveCount(0);
+  await expect(field(page, "Nivel")).toHaveCount(0);
+  await screenshot(page, "porras");
+  await expectNoAxeViolations(page);
+});
+
+test("the coach and the athlete see their own classes", async ({ page }) => {
+  const client = serviceClient();
+  const discipline = await client.from("disciplines").select("id").eq("name", "Gimnasia artística").single();
+  if (discipline.error) throw new Error(`disciplines: ${discipline.error.message}`);
+  const name = `Agenda ${suffix}`;
+  const group = await client
+    .from("groups")
+    .insert({
+      name,
+      discipline_id: discipline.data.id,
+      modality: "competitive",
+      level: 5,
+      coach_id: accounts.coach.id,
+    })
+    .select("id")
+    .single();
+  if (group.error) throw new Error(`groups: ${group.error.message}`);
+  const slot = await client
+    .from("schedules")
+    .insert({ group_id: group.data.id, weekday: 6, starts_at: "10:00", ends_at: "12:00" });
+  if (slot.error) throw new Error(`schedules: ${slot.error.message}`);
+  const member = await client
+    .from("athlete_group_memberships")
+    .insert({ athlete_id: accounts.athlete.id, group_id: group.data.id, from_date: "2026-01-01" });
+  if (member.error) throw new Error(`athlete_group_memberships: ${member.error.message}`);
+
+  await login(page, accounts.coach);
+  await expect(page).toHaveURL(/\/entrenador$/);
+  await page.getByRole("link", { name: "Agenda", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/entrenador\/agenda$/);
+  await page.getByRole("link", { name: "Sábado" }).click();
+  await expect(row(page, name)).toContainText("Nivel 5 · 1 deportista");
+  await expect(page.getByRole("link", { name: /^Editar/ })).toHaveCount(0);
+  await screenshot(page, "agenda");
+  await expectNoAxeViolations(page);
+
+  await page.context().clearCookies();
+  await login(page, accounts.athlete);
+  await expect(page).toHaveURL(/\/deportista$/);
+  await page.getByRole("link", { name: "Mis clases", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/deportista\/clases$/);
+  await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Sábado · 10:00 a 12:00");
+  await screenshot(page, "mis-clases");
   await expectNoAxeViolations(page);
 });
 
