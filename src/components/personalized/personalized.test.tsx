@@ -27,6 +27,7 @@ const hours: BookableHours = {
     { month: "2026-12-01", available: 1 },
     { month: "2027-01-01", available: 0 },
   ],
+  bookable: 1,
   coaches: [
     { id: DIEGO, name: "Diego Castro", days: [{ date: "2027-01-02", hours: ["09:00"] }] },
     {
@@ -66,7 +67,7 @@ const summary = (over: Partial<PersonalizedSummary> = {}): PersonalizedSummary =
   taken: 3,
   missed: 0,
   available: 3,
-  availableNext: 0,
+  bookable: 3,
   ...over,
 });
 
@@ -253,7 +254,7 @@ describe("the lists", () => {
   });
 
   it("athlete without any: how she gets them", () => {
-    const none = summary({ purchased: 0, scheduled: 0, taken: 0, available: 0 });
+    const none = summary({ purchased: 0, scheduled: 0, taken: 0, available: 0, bookable: 0 });
     render(<AthletePersonalized summary={none} classes={[]} noticeHours={24} today={TODAY} />);
     expect(screen.getByRole("note")).toHaveTextContent(NOTHING_TO_BOOK);
     expect(screen.queryByRole("link", { name: "Agendar clase" })).toBeNull();

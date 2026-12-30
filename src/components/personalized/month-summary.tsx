@@ -30,12 +30,13 @@ export function SummaryTiles({ items }: { items: ReadonlyArray<{ label: string; 
 }
 
 /** What else counts this month: the ones that came from last month, a missed one, the next month's. */
-export function summaryNotes({ carriedIn, missed, availableNext, month }: PersonalizedSummary): string[] {
+export function summaryNotes({ carriedIn, missed, available, bookable, month }: PersonalizedSummary): string[] {
+  const nextOnly = bookable - available;
   const next = monthName(`${nextMonth(month)}-01`);
   return [
     carriedIn > 0 ? `${count(carriedIn, "clase viene", "clases vienen")} del mes pasado.` : null,
     missed > 0 ? `Faltaste a ${count(missed, "clase, que se descuenta", "clases, que se descuentan")}.` : null,
-    availableNext > 0 ? `Ya puedes agendar ${count(availableNext, "clase", "clases")} de ${next}.` : null,
+    nextOnly > 0 ? `Ya puedes agendar ${count(nextOnly, "clase", "clases")} de ${next}.` : null,
   ].filter((text) => text !== null);
 }
 

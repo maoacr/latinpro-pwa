@@ -1076,6 +1076,9 @@ isOneToOne: false
 "personalized_available":
 { Args: { "p_athlete_id": string,"p_month": string }; Returns: number
                            },
+"personalized_bookable":
+{ Args: { "p_athlete_id": string }; Returns: number
+                           },
 "personalized_change_problem":
 { Args: { "p_class": Omit<Database["public"]['Tables']["personalized_classes"]['Row'], Database["public"]['Tables']["personalized_classes"]['ComputedFields']> }; Returns: string
                            },

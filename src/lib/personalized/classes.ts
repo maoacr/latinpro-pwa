@@ -38,7 +38,8 @@ export type PersonalizedSummary = {
   taken: number;
   missed: number;
   available: number;
-  availableNext: number;
+  /** This month and the next together: a returned class counts once. */
+  bookable: number;
 };
 
 export type BookableCoach = { id: string; name: string; days: Array<{ date: string; hours: string[] }> };
@@ -46,7 +47,10 @@ export type BookableCoach = { id: string; name: string; days: Array<{ date: stri
 export type BookableHours = {
   classMinutes: number;
   noticeHours: number;
+  /** What she can book in each month: a returned class shows in both. */
   months: Array<{ month: string; available: number }>;
+  /** In both together. */
+  bookable: number;
   coaches: BookableCoach[];
 };
 
@@ -115,11 +119,14 @@ export function academyCancellations(classes: readonly PersonalizedClass[], toda
   return classes.filter((item) => item.status === "cancelled" && !item.cancelledByAthlete && item.date >= today);
 }
 
-/** The month whose classes someone can still book, first this one: "3 clases en enero y 1 en febrero". */
-export function creditsLabel(months: BookableHours["months"]): string | null {
+/** What someone can still book: "3 clases para enero y 1 para febrero", or "1 clase entre enero y febrero". */
+export function creditsLabel({ months, bookable }: Pick<BookableHours, "months" | "bookable">): string | null {
   const open = months.filter(({ available }) => available > 0);
   if (open.length === 0) return null;
   const [first, second] = open;
+  if (second && first.available + second.available > bookable) {
+    return `${classCount(bookable)} entre ${monthName(first.month)} y ${monthName(second.month)}`;
+  }
   const start = `${classCount(first.available)} para ${monthName(first.month)}`;
   return second ? `${start} y ${second.available} para ${monthName(second.month)}` : start;
 }

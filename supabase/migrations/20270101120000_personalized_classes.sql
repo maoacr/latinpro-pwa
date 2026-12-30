@@ -272,6 +272,21 @@ $$;
 
 revoke all on function public.personalized_available(uuid, date) from public, anon, authenticated;
 
+-- Classes she can still book in both months together. A returned credit is available in the
+-- two of them, so adding the months would count it twice.
+create function public.personalized_bookable(p_athlete_id uuid)
+returns integer
+language sql
+stable
+set search_path = ''
+as $$
+  select greatest(this.available - next.carried_in, 0) + public.personalized_available(p_athlete_id, next.period)
+  from public.personalized_credit_balance(p_athlete_id, public.bogota_month(now())) this,
+       public.personalized_credit_balance(p_athlete_id, (public.bogota_month(now()) + interval '1 month')::date) next;
+$$;
+
+revoke all on function public.personalized_bookable(uuid) from public, anon, authenticated;
+
 create or replace function public.personalized_credit_entries_before_insert()
 returns trigger
 language plpgsql
@@ -501,6 +516,7 @@ begin
       jsonb_build_object('month', v_this, 'available', public.personalized_available(v_athlete, v_this)),
       jsonb_build_object('month', v_next, 'available', public.personalized_available(v_athlete, v_next))
     ),
+    'bookable', public.personalized_bookable(v_athlete),
     'coaches', coalesce((
       select jsonb_agg(
         jsonb_build_object('id', coach.id, 'name', coach.name, 'days', coach.days)
@@ -913,7 +929,8 @@ begin
       'taken', count(c.id) filter (where c.attendance = 'present'),
       'missed', count(c.id) filter (where c.attendance = 'absent'),
       'available', public.personalized_available(v_athlete, v_month),
-      'availableNext', public.personalized_available(v_athlete, v_next)
+      -- This month and the next one together.
+      'bookable', public.personalized_bookable(v_athlete)
     )
     from public.personalized_credit_balance(v_athlete, v_month) b
     left join public.personalized_classes c
@@ -937,8 +954,6 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  v_month date := public.bogota_month(now());
 begin
   if not public.is_admin() then
     raise exception 'athletes_with_personalized_credits: only an admin' using errcode = '42501';
@@ -947,11 +962,7 @@ begin
     select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'available', a.available) order by a.name, a.id)
     from (
       select p.id, public.profile_short_name(p.id) as name,
-             -- A returned credit shows in both months: the larger count is what she can book.
-             greatest(
-               public.personalized_available(p.id, v_month),
-               public.personalized_available(p.id, (v_month + interval '1 month')::date)
-             ) as available
+             public.personalized_bookable(p.id) as available
       from public.profiles p
       where p.role = 'athlete' and p.status = 'active'
         and exists (select 1 from public.personalized_credit_entries e where e.athlete_id = p.id)

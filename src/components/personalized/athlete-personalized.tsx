@@ -29,7 +29,7 @@ export function AthletePersonalized({
   today: string;
 }) {
   const { upcoming, past } = splitClasses(classes, today);
-  const canBook = summary.available + summary.availableNext > 0;
+  const canBook = summary.bookable > 0;
   const hasAny = summary.purchased + summary.carriedIn > 0 || classes.length > 0;
   return (
     <div className="flex flex-col gap-6">

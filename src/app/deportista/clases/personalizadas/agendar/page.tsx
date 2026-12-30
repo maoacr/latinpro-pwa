@@ -23,7 +23,7 @@ async function Book() {
   const session = await athleteSession({ redirectAway: true });
   if (!session) return null;
   const hours = await loadBookableHours(session.supabase);
-  const credits = creditsLabel(hours.months);
+  const credits = creditsLabel(hours);
   if (!credits) redirect(ATHLETE_PERSONALIZED.list);
   return (
     <div className="flex flex-col gap-6">

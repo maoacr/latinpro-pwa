@@ -109,7 +109,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     dueEndDay: settings.dueEndDay,
     plan,
     usage,
-    toBook: summary.available + summary.availableNext,
+    toBook: summary.bookable,
     changes: comingChanges(changes, today),
     cancelled: academyCancellations(personalized, today),
   };

@@ -45,7 +45,7 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
       {athlete && hours ? (
         <>
           <p role="note" className={cn(note, "m-0")}>
-            {`Puede agendar ${creditsLabel(hours.months)}.`}
+            {`Puede agendar ${creditsLabel(hours)}.`}
           </p>
           <HourPicker
             key={athlete.id}

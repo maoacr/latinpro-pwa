@@ -49,13 +49,14 @@ const summarySchema = z.object({
   taken: z.number(),
   missed: z.number(),
   available: z.number(),
-  availableNext: z.number(),
+  bookable: z.number(),
 });
 
 const bookableSchema = z.object({
   classMinutes: z.number(),
   noticeHours: z.number(),
   months: z.array(z.object({ month: z.string(), available: z.number() })),
+  bookable: z.number(),
   coaches: z.array(
     z.object({
       id: z.string(),

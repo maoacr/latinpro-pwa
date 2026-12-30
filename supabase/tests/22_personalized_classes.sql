@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(91);
+select plan(93);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000082aa', 'prs-admin@test.local'),
@@ -255,13 +255,15 @@ select is(jsonb_array_length(public.personalized_agenda(today - 30, later + 31, 
 -- Counters
 -- ---------------------------------------------------------------------------
 
+select is(pg_temp.status(public.cancel_personalized_class(pg_temp.id('fer1'), 'Festivo')), 'saved', 'the academy returns a class of this month');
+select is((public.bookable_hours(fer) ->> 'bookable')::integer, 1, 'one class to book, though it works in two months') from fx;
 select results_eq(
   $$select a ->> 'name', (a ->> 'available')::integer from jsonb_array_elements(public.athletes_with_personalized_credits()) a where a ->> 'name' in ('Bea Uno', 'Eva Dos', 'Fer Tres')$$,
-  $$values ('Bea Uno', 1), ('Eva Dos', 1)$$, 'the admin sees who can still book, and how many');
+  $$values ('Bea Uno', 1), ('Eva Dos', 1), ('Fer Tres', 1)$$, 'the admin sees who can still book, and how many');
 select pg_temp.login('b2');
 select throws_ok($$select public.athletes_with_personalized_credits()$$, '42501', null, 'an athlete does not');
 select throws_ok($$select public.personalized_summary(bea) from fx$$, '42501', null, 'nor the counters of another');
-select ok((select s ->> 'month' = date_trunc('month', today)::date::text and (s ->> 'availableNext')::integer = 1 from fx, public.personalized_summary() s), 'she has hers');
+select ok((select s ->> 'month' = date_trunc('month', today)::date::text and (s ->> 'bookable')::integer = 1 from fx, public.personalized_summary() s), 'she has hers');
 
 -- An athlete who is not active cannot be booked for.
 reset role;

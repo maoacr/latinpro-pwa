@@ -61,14 +61,19 @@ describe("words of a personalized class", () => {
   });
 
   it("says how many she can book in each month", () => {
-    const months = (first: number, second: number) => [
-      { month: "2027-01-01", available: first },
-      { month: "2027-02-01", available: second },
-    ];
-    expect(creditsLabel(months(1, 0))).toBe("1 clase para enero");
-    expect(creditsLabel(months(3, 1))).toBe("3 clases para enero y 1 para febrero");
-    expect(creditsLabel(months(0, 2))).toBe("2 clases para febrero");
-    expect(creditsLabel(months(0, 0))).toBeNull();
+    const credits = (first: number, second: number, bookable = first + second) => ({
+      months: [
+        { month: "2027-01-01", available: first },
+        { month: "2027-02-01", available: second },
+      ],
+      bookable,
+    });
+    expect(creditsLabel(credits(1, 0))).toBe("1 clase para enero");
+    expect(creditsLabel(credits(3, 1))).toBe("3 clases para enero y 1 para febrero");
+    expect(creditsLabel(credits(0, 2))).toBe("2 clases para febrero");
+    expect(creditsLabel(credits(0, 0))).toBeNull();
+    // Returned by the academy: one class, for either month.
+    expect(creditsLabel(credits(1, 1, 1))).toBe("1 clase entre enero y febrero");
   });
 
   it("explains every refusal, naming the notice", () => {

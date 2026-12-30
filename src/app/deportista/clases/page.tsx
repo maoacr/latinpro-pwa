@@ -30,7 +30,7 @@ async function Classes() {
       groups={groups}
       changes={changes}
       personalized={personalized}
-      toBook={summary.available + summary.availableNext}
+      toBook={summary.bookable}
       today={today}
     />
   );

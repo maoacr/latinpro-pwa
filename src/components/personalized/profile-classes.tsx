@@ -24,7 +24,7 @@ export function ProfileClasses({
   isActive: boolean;
 }) {
   const { upcoming, past } = splitClasses(classes, today);
-  const { available, availableNext, scheduled } = summary;
+  const { available, bookable, scheduled } = summary;
   const rows = { reader: "profile", today, hrefFor: ADMIN_PERSONALIZED.detail } as const;
   return (
     <>
@@ -34,7 +34,7 @@ export function ProfileClasses({
           { label: "Agendadas este mes", value: scheduled },
         ]}
       />
-      {available + availableNext > 0 && isActive ? (
+      {bookable > 0 && isActive ? (
         <div className="flex">
           <Link href={bookForHref(athleteId)} className={cn(primaryButton, "w-full md:w-auto")}>
             Agendar clase
