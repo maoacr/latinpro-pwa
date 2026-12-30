@@ -3,9 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
+import type { DisciplineOption, TrainingLabelSource } from "@/lib/training/scope";
 
 import { type AthleteFilters, searchTerms } from "./filters";
-import type { Modality } from "./schema";
 
 /*
  * Reads for the admin athlete screens with the signed-in admin's client: RLS lets an
@@ -14,11 +14,7 @@ import type { Modality } from "./schema";
 
 type Client = SupabaseClient<Database>;
 
-export type AthleteListEnrollment = {
-  discipline: string;
-  modality: Modality;
-  level: number | null;
-};
+export type AthleteListEnrollment = TrainingLabelSource;
 
 export type AthleteListItem = {
   id: string;
@@ -26,8 +22,6 @@ export type AthleteListItem = {
   name: string;
   enrollments: AthleteListEnrollment[];
 };
-
-export type DisciplineOption = { id: string; name: string };
 
 /** Lowercase without accents, keeping digits: how usernames are stored (ADR-0006). */
 function fold(term: string) {
@@ -47,7 +41,7 @@ export async function listAthletes(
   let query = client
     .from("profiles")
     .select(
-      "id, username, first_name, first_surname, enrollments(modality, level, disciplines(name)), matching:enrollments(id)",
+      "id, username, first_name, first_surname, enrollments(modality, level, disciplines(name, has_levels)), matching:enrollments(id, disciplines!inner(has_levels))",
     )
     .eq("role", "athlete")
     .eq("status", filters.status);
@@ -66,7 +60,10 @@ export async function listAthletes(
   }
 
   if (filters.modality || filters.level !== null) {
-    if (filters.modality) query = query.eq("matching.modality", filters.modality);
+    // Porras is stored as recreational but has no modality (L65): it is not "Recreativo".
+    if (filters.modality) {
+      query = query.eq("matching.modality", filters.modality).eq("matching.disciplines.has_levels", true);
+    }
     if (filters.level !== null) {
       query = query.eq("matching.modality", "competitive").eq("matching.level", filters.level);
     }
@@ -85,6 +82,7 @@ export async function listAthletes(
     enrollments: row.enrollments
       .map((enrollment) => ({
         discipline: enrollment.disciplines?.name ?? "",
+        hasLevels: enrollment.disciplines?.has_levels ?? true,
         modality: enrollment.modality,
         level: enrollment.level,
       }))
@@ -96,9 +94,9 @@ export async function listAthletes(
 export async function listActiveDisciplines(client: Client): Promise<DisciplineOption[]> {
   const { data, error } = await client
     .from("disciplines")
-    .select("id, name")
+    .select("id, name, has_levels")
     .eq("active", true)
     .order("name", { ascending: true });
   if (error) throw new Error(`disciplines: ${error.message}`);
-  return data ?? [];
+  return (data ?? []).map((row) => ({ id: row.id, name: row.name, hasLevels: row.has_levels }));
 }

@@ -1,22 +1,30 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Group } from "@/lib/groups/groups";
+import type { ScheduleGroup } from "@/lib/groups/groups";
 
 import { GroupSchedule } from "./group-schedule";
 
-const group = (override: Partial<Group> = {}): Group => ({
+const group = (override: Partial<ScheduleGroup> = {}): ScheduleGroup => ({
   id: "g1",
   name: "Nivel 2 tarde",
   disciplineId: "d",
   discipline: "Gimnasia artística",
+  hasLevels: true,
   modality: "competitive",
   level: 2,
   coachId: "c1",
   coachName: "Laura Pérez",
-  slots: [{ weekday: 3, startsAt: "16:00", endsAt: "17:30" }],
+  slots: [{ weekday: 3, startsAt: "15:30", endsAt: "17:30" }],
+  athletes: 12,
   ...override,
 });
+
+const SAME_HOUR = [
+  group({ id: "g3", name: "Nivel 3", level: 3, athletes: 1 }),
+  group({ id: "g5", name: "Nivel 5", level: 5, coachId: "c2", coachName: "Ana Díaz", athletes: 4 }),
+  group(),
+];
 
 describe("GroupSchedule ('Admin · … · horarios')", () => {
   it("offers the seven days and marks the current one", () => {
@@ -27,55 +35,49 @@ describe("GroupSchedule ('Admin · … · horarios')", () => {
     expect(screen.getByRole("link", { name: "Sábado" })).toHaveAttribute("href", "/admin/horarios?dia=6");
   });
 
-  it("lists the classes of the day by time, with level, coach and end time and no room", () => {
+  it("shows the groups of the same hours in one card, by coach, with no clash warning (L65)", () => {
+    render(<GroupSchedule groups={SAME_HOUR} day={3} />);
+    const block = within(screen.getByRole("region", { name: "Clases de 15:30 a 17:30" }));
+    expect(block.getByText("3 grupos · 17 deportistas")).toBeInTheDocument();
+    expect(block.getAllByRole("heading", { level: 3 }).map((coach) => coach.textContent)).toEqual([
+      "Ana Díaz",
+      "Laura Pérez",
+    ]);
+    // The meta does not repeat a name that already is the level.
+    expect(block.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "Nivel 54 deportistasEditar",
+      "Nivel 2 tardeNivel 2 · 12 deportistasEditar",
+      "Nivel 31 deportistaEditar",
+    ]);
+    expect(block.getByRole("link", { name: "Editar Nivel 2 tarde" })).toHaveAttribute("href", "/admin/horarios/g1");
+    expect(screen.queryByText(/Choque/)).toBeNull();
+  });
+
+  it("separates the hours of the day, in order", () => {
     render(
       <GroupSchedule
         day={3}
         groups={[
-          group({ id: "g2", name: "Recreativo", modality: "recreational", level: null, slots: [{ weekday: 3, startsAt: "08:00", endsAt: "09:00" }] }),
+          group({ id: "late", name: "Nivel 1 avanzado", slots: [{ weekday: 3, startsAt: "17:30", endsAt: "19:30" }] }),
           group(),
-          group({ id: "g3", name: "Otro día", slots: [{ weekday: 4, startsAt: "08:00", endsAt: "09:00" }] }),
+          group({ id: "other", name: "Otro día", slots: [{ weekday: 4, startsAt: "08:00", endsAt: "09:00" }] }),
         ]}
       />,
     );
-    const rows = within(screen.getByRole("region", { name: "Clases del miércoles" })).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "08:00 · RecreativoRecreativo · Laura Pérez · Hasta las 09:00Editar",
-      "16:00 · Nivel 2 tardeNivel 2 · Laura Pérez · Hasta las 17:30Editar",
+    const day = within(screen.getByRole("region", { name: "Clases del miércoles" }));
+    expect(day.getAllByRole("heading", { level: 2 }).map((hours) => hours.textContent)).toEqual([
+      "15:30 a 17:30",
+      "17:30 a 19:30",
     ]);
-    expect(within(rows[1]).getByRole("link", { name: "Editar Nivel 2 tarde" })).toHaveAttribute(
-      "href",
-      "/admin/horarios/g1",
-    );
+    expect(day.queryByText("Otro día")).toBeNull();
   });
 
-  it("warns once when a coach has overlapping classes that day", () => {
-    const same = [{ weekday: 3 as const, startsAt: "16:00", endsAt: "17:30" }];
-    const groups = [group(), group({ id: "g2", name: "B", slots: same }), group({ id: "g3", name: "C", slots: same })];
-    const { rerender } = render(<GroupSchedule groups={groups} day={3} />);
-    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
-      "Choque: Laura Pérez tiene dos clases a las 16:00 este día. Revisa el horario.",
-    ]);
-    rerender(<GroupSchedule groups={groups} day={4} />);
-    expect(screen.queryByRole("note")).toBeNull();
-  });
-
-  it("shows the whole week by day, marking clashes with text as well as color", () => {
-    render(
-      <GroupSchedule
-        day={1}
-        groups={[
-          group({ slots: [{ weekday: 1, startsAt: "09:00", endsAt: "10:00" }, { weekday: 3, startsAt: "16:00", endsAt: "17:30" }] }),
-          group({ id: "g2", name: "Nivel 3", slots: [{ weekday: 3, startsAt: "17:00", endsAt: "18:00" }] }),
-        ]}
-      />,
-    );
+  it("shows the whole week by day, one card per time", () => {
+    render(<GroupSchedule day={1} groups={SAME_HOUR} />);
     const week = within(screen.getByRole("region", { name: "Semana" }));
     expect(week.getAllByRole("heading", { level: 3 })).toHaveLength(7);
     expect(week.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "09:00 · Nivel 2 tarde",
-      "16:00 · Nivel 2 tarde · Choque",
-      "17:00 · Nivel 3 · Choque",
+      "15:30 a 17:30Ana DíazNivel 5Laura PérezNivel 2 tarde, Nivel 3",
     ]);
   });
 

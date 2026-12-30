@@ -13,7 +13,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toaster } from "@/components/ui/sonner";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
-import type { DisciplineOption } from "@/lib/athletes/list";
 import type { GroupOption } from "@/lib/groups/options";
 import {
   ATHLETE_MESSAGES,
@@ -22,13 +21,19 @@ import {
   type AthleteFormValues,
   type CreateAthleteAction,
   type CreateAthleteResult,
-  LEVELS,
-  MODALITIES,
-  MODALITY_LABEL,
   athleteFieldErrors,
   parseAthleteForm,
 } from "@/lib/athletes/schema";
 import { generateUsername } from "@/lib/auth/username";
+import {
+  type DisciplineOption,
+  LEVELS,
+  MODALITIES,
+  MODALITY_LABEL,
+  asksModality,
+  changeScope,
+  levelName,
+} from "@/lib/training/scope";
 
 import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
 import { GroupField } from "./group-field";
@@ -148,10 +153,10 @@ export function AthleteForm({
 
   function update<K extends keyof AthleteFormValues>(field: K, value: AthleteFormValues[K]) {
     setValues((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "modality" && value !== "competitive") next.level = "";
-      if (field === "disciplineId" || field === "modality" || field === "level") next.groupId = "";
-      return next;
+      if (field === "disciplineId" || field === "modality" || field === "level") {
+        return { ...changeScope(current, field, String(value), disciplines), groupId: "" };
+      }
+      return { ...current, [field]: value };
     });
     if (errors[field as AthleteField]) {
       setErrors((current) => ({ ...current, [field]: undefined }));
@@ -303,6 +308,7 @@ export function AthleteForm({
                 ))}
               </SelectControl>
             </Field>
+            {asksModality(disciplines, values.disciplineId) ? (
             <Field id={idOf("modality")} label="Modalidad" required={false} error={errors.modality}>
               <SelectControl
                 id={idOf("modality")}
@@ -319,6 +325,7 @@ export function AthleteForm({
                 ))}
               </SelectControl>
             </Field>
+            ) : null}
             {competitive ? (
               <Field id={idOf("level")} label="Nivel" required error={errors.level}>
                 <SelectControl
@@ -332,7 +339,7 @@ export function AthleteForm({
                   <option value="">Elige el nivel</option>
                   {LEVELS.map((level) => (
                     <option key={level} value={String(level)}>
-                      {`Nivel ${level}`}
+                      {levelName(level)}
                     </option>
                   ))}
                 </SelectControl>

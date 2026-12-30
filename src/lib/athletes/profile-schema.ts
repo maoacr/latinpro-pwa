@@ -1,12 +1,12 @@
 import { z } from "zod";
 
+import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
+
 import type { AthleteStatus } from "./filters";
 import { formatEffectiveDate, isIsoDate } from "./level-history";
 import {
   ATHLETE_MESSAGES,
   type DocType,
-  MODALITIES,
-  type Modality,
   UUID,
   optionalName,
   requiredName,
@@ -19,8 +19,8 @@ import { type StatusReasonKind, isStatusReasonKind } from "./status-reasons";
  *
  * - Details: names and "Es adulta" only. Username and document stay read-only
  *   (ADR-0006, ADR-0035), so they are not part of the schema.
- * - Enrollment: discipline + modality + level (1-5 for competitive, none for
- *   recreational, ADR-0009).
+ * - Enrollment: discipline + modality + level (Prenivel or 1-5 for competitive, none for
+ *   recreational, ADR-0009, L65).
  * - Level change: modality + level and the "Aplica desde" date, past or future
  *   (S10, ADR-0036), never earlier than the athlete's registration date (S11).
  * - Group: one of the enrollment's discipline, modality and level (ADR-0037 L59).
@@ -92,13 +92,13 @@ const modalityAndLevel = z
       ctx.addIssue({ code: "custom", path: ["modality"], message: ATHLETE_MESSAGES.modalityRequired });
       return;
     }
-    if (value.modality === "competitive" && !/^[1-5]$/.test(value.level)) {
+    if (value.modality === "competitive" && parseLevel(value.level) === null) {
       ctx.addIssue({ code: "custom", path: ["level"], message: ATHLETE_MESSAGES.levelRequired });
     }
   })
   .transform((value) => ({
     modality: value.modality as Modality,
-    level: value.modality === "competitive" ? Number(value.level) : null,
+    level: value.modality === "competitive" ? parseLevel(value.level) : null,
   }));
 
 const enrollmentSchema = z

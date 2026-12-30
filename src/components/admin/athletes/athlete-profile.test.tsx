@@ -46,6 +46,7 @@ const profile: AthleteProfile = {
       id: "e1",
       disciplineId: "d1",
       discipline: "Gimnasia artística",
+      hasLevels: true,
       modality: "competitive",
       level: 2,
     },
@@ -55,6 +56,7 @@ const profile: AthleteProfile = {
       id: "h3",
       enrollmentId: "e1",
       discipline: "Gimnasia artística",
+      hasLevels: true,
       modality: "competitive",
       level: 5,
       effectiveFrom: "2999-03-01",
@@ -65,6 +67,7 @@ const profile: AthleteProfile = {
       id: "h2",
       enrollmentId: "e1",
       discipline: "Gimnasia artística",
+      hasLevels: true,
       modality: "competitive",
       level: 2,
       effectiveFrom: "2020-01-15",
@@ -75,6 +78,7 @@ const profile: AthleteProfile = {
       id: "h1",
       enrollmentId: "e1",
       discipline: "Gimnasia artística",
+      hasLevels: true,
       modality: "recreational",
       level: null,
       effectiveFrom: "2019-06-01",
@@ -118,7 +122,7 @@ function renderProfile(
       name="Sofía Ramírez"
       tab={tab}
       groups={groups}
-      disciplines={[{ id: "d1", name: "Gimnasia artística" }]}
+      disciplines={[{ id: "d1", name: "Gimnasia artística", hasLevels: true }]}
       updateDetails={noop}
       addEnrollment={noop}
       cancelScheduledChange={cancelChange}
@@ -189,6 +193,15 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       `/admin/deportistas/${ID}/nivel?inscripcion=e1`,
     );
     expect(screen.getByRole("form", { name: "Agregar modalidad" })).toBeInTheDocument();
+  });
+
+  it("shows Porras by its name, without a level to change (L65)", () => {
+    const cheer = { id: "e9", disciplineId: "d2", discipline: "Porras", hasLevels: false, modality: "recreational", level: null } as const;
+    renderProfile({ enrollments: [cheer], levelHistory: [] }, "plan");
+    const chips = screen.getByRole("list", { name: "Estado y plan" });
+    expect(within(chips).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Activa", "Porras"]);
+    expect(screen.queryByRole("link", { name: /^Cambiar Porras/ })).toBeNull();
+    expect(screen.queryByText("Recreativo", { selector: "p" })).toBeNull();
   });
 
   it("shows the level history newest first with date, modality, level, who and Programado (S10)", () => {

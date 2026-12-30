@@ -14,10 +14,10 @@ import {
   type PlanOption,
   type PlanResult,
   formatCop,
-  levelLabel,
   monthName,
   monthTotalCop,
 } from "@/lib/plans/plan-choice";
+import { scopeShortLabel } from "@/lib/training/scope";
 
 import { card, errorCard, errorTitle, fieldError, pageLead, pageTitle, primaryButton, secondaryButton } from "../onboarding/styles";
 import {
@@ -167,7 +167,7 @@ export function PlanChooser({
                     {option.name}
                   </span>
                   <span id={metaId} className={optionMeta}>
-                    {`${formatCop(option.priceCop)} por mes · ${levelLabel(option.modality, option.level)}`}
+                    {`${formatCop(option.priceCop)} por mes · ${scopeShortLabel(option)}`}
                   </span>
                 </span>
                 <input

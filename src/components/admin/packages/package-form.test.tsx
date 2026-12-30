@@ -5,9 +5,9 @@ const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
-import type { DisciplineOption } from "@/lib/athletes/list";
 import type { PackageDetail } from "@/lib/catalog/packages";
 import { PACKAGE_MESSAGES } from "@/lib/catalog/packages-schema";
+import type { DisciplineOption } from "@/lib/training/scope";
 
 import {
   EDIT_TITLE,
@@ -18,7 +18,8 @@ import {
 } from "./package-form";
 
 const DISCIPLINES: DisciplineOption[] = [
-  { id: "7f9d9b1e-0000-4000-8000-000000000001", name: "Gimnasia artística" },
+  { id: "7f9d9b1e-0000-4000-8000-000000000001", name: "Gimnasia artística", hasLevels: true },
+  { id: "7f9d9b1e-0000-4000-8000-000000000002", name: "Porras", hasLevels: false },
 ];
 
 const PACKAGE: PackageDetail = {
@@ -26,6 +27,7 @@ const PACKAGE: PackageDetail = {
   name: "Paquete de 8 clases",
   disciplineId: DISCIPLINES[0].id,
   discipline: "Gimnasia artística",
+  hasLevels: true,
   modality: "competitive",
   level: 2,
   classesPerMonth: 8,
@@ -132,6 +134,27 @@ describe("PackageForm (S12, 'Admin · … · paquete editar')", () => {
         expect.objectContaining({ modality: "recreational", level: "" }),
       ),
     );
+  });
+
+  it("asks neither modality nor level for Porras, and saves it without them (L65)", async () => {
+    const action: SavePackageAction = vi.fn(async () => ({ status: "saved" as const }));
+    setup({ pkg: PACKAGE, action });
+
+    fireEvent.change(field("Disciplina"), { target: { value: DISCIPLINES[1].id } });
+    expect(screen.queryByLabelText("Modalidad", { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nivel", { exact: true })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith(
+        expect.objectContaining({ disciplineId: DISCIPLINES[1].id, modality: "recreational", level: "" }),
+      ),
+    );
+  });
+
+  it("opens a Prenivel package with its level chosen", () => {
+    setup({ pkg: { ...PACKAGE, level: 0 } });
+    expect(field("Nivel")).toHaveDisplayValue("Prenivel");
   });
 
   it("shows the designed price error without calling the server", async () => {

@@ -53,10 +53,6 @@ export const note = cn(
   shellCyanText,
 );
 
-/** Warning note ("Choque: …"): award 14 %, award 40 % border, #F0CF8A. */
-export const warningNote =
-  "rounded-[1.25rem] border border-award/40 bg-award/14 p-4 text-sm leading-[1.5] font-medium text-[color-mix(in_srgb,var(--award)_60%,var(--primary-foreground))]";
-
 /* Solid primary like the login button: the design's #1A7BFF gradient top gives white
    text under 4.5:1 (WCAG 2.2 AA, ADR-0026). */
 export const primaryButton = cn(

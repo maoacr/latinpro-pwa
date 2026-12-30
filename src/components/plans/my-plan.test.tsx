@@ -10,9 +10,7 @@ const plan: MyPlanView = {
   personalizedQty: 0,
   effectiveMonth: "2031-02-01",
   name: "Paquete de 8 clases",
-  discipline: "Gimnasia artística",
-  modality: "competitive",
-  level: 2,
+  training: { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 },
   totalCop: 180000,
 };
 

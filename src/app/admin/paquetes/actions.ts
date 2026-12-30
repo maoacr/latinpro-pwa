@@ -27,10 +27,10 @@ const UNAVAILABLE: SavePackageActionResult = { status: "error" };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
-/** Name of the chosen discipline, for the duplicate message. */
-async function disciplineName(client: Client, id: string): Promise<string> {
-  const disciplines = await listActiveDisciplines(client);
-  return disciplines.find((discipline) => discipline.id === id)?.name ?? "";
+/** The chosen discipline, for the duplicate message. */
+async function disciplineLabel(client: Client, id: string): Promise<{ discipline: string; hasLevels: boolean }> {
+  const chosen = (await listActiveDisciplines(client)).find((discipline) => discipline.id === id);
+  return { discipline: chosen?.name ?? "", hasLevels: chosen?.hasLevels ?? true };
 }
 
 /** "Nuevo paquete" and "Editar paquete" (S12). `id` is null when creating one. */
@@ -64,7 +64,7 @@ export async function savePackageAction(
           classesPerMonth: parsed.data.classesPerMonth,
           modality: parsed.data.modality,
           level: parsed.data.level,
-          disciplineName: await disciplineName(client, parsed.data.disciplineId),
+          ...(await disciplineLabel(client, parsed.data.disciplineId)),
         }),
       };
     case "discipline-inactive":

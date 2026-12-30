@@ -5,8 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FirstMonthContext, GroupMembership } from "@/lib/payments/first-month";
 import { bogotaMonth } from "@/lib/payments/month";
 import type { Database } from "@/lib/supabase/database.types";
+import type { Modality } from "@/lib/training/scope";
 
-import type { Modality } from "./plan-choice";
 
 /*
  * What firstMonthCharge() needs to show an athlete the price of her first month before

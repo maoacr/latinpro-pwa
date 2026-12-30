@@ -61,7 +61,7 @@ describe("parsePackageForm (S12)", () => {
     ["no modality", { modality: "" }, "modality", PACKAGE_MESSAGES.modalityRequired],
     ["an unknown modality", { modality: "mixta" }, "modality", PACKAGE_MESSAGES.modalityRequired],
     ["competitive without level", { level: "" }, "level", PACKAGE_MESSAGES.levelRequired],
-    ["a level out of 1-5", { level: "6" }, "level", PACKAGE_MESSAGES.levelRequired],
+    ["a level above 5", { level: "6" }, "level", PACKAGE_MESSAGES.levelRequired],
     ["no classes", { classesPerMonth: "" }, "classesPerMonth", PACKAGE_MESSAGES.classesRequired],
     ["zero classes", { classesPerMonth: "0" }, "classesPerMonth", PACKAGE_MESSAGES.classesPositive],
     ["fractional classes", { classesPerMonth: "8.5" }, "classesPerMonth", PACKAGE_MESSAGES.classesInteger],
@@ -101,7 +101,8 @@ describe("duplicatePackageMessage (S12)", () => {
         classesPerMonth: 8,
         modality: "competitive",
         level: 2,
-        disciplineName: "Gimnasia artística",
+        discipline: "Gimnasia artística",
+        hasLevels: true,
       }),
     ).toBe("Ya existe un paquete de 8 clases para Nivel 2 en Gimnasia artística.");
   });
@@ -112,20 +113,22 @@ describe("duplicatePackageMessage (S12)", () => {
         classesPerMonth: 4,
         modality: "recreational",
         level: null,
-        disciplineName: "Gimnasia artística",
+        discipline: "Gimnasia artística",
+        hasLevels: true,
       }),
     ).toBe("Ya existe un paquete de 4 clases para Recreativo en Gimnasia artística.");
   });
 
-  it("writes one class in singular", () => {
+  it("writes one class in singular, and no level for Porras", () => {
     expect(
       duplicatePackageMessage({
         classesPerMonth: 1,
-        modality: "competitive",
-        level: 5,
-        disciplineName: "Porras",
+        modality: "recreational",
+        level: null,
+        discipline: "Porras",
+        hasLevels: false,
       }),
-    ).toBe("Ya existe un paquete de 1 clase para Nivel 5 en Porras.");
+    ).toBe("Ya existe un paquete de 1 clase en Porras.");
   });
 });
 
@@ -135,6 +138,7 @@ describe("packageMeta (S12)", () => {
       packageMeta({
         priceCop: 180000,
         discipline: "Gimnasia artística",
+        hasLevels: true,
         modality: "competitive",
         level: 2,
       }),
@@ -146,10 +150,18 @@ describe("packageMeta (S12)", () => {
       packageMeta({
         priceCop: 90000,
         discipline: "Gimnasia artística",
+        hasLevels: true,
         modality: "recreational",
         level: null,
       }),
     ).toBe("$90.000 COP al mes · Gimnasia artística · Recreativo");
+  });
+
+  it("names only the discipline for Porras, and Prenivel by its name (L65)", () => {
+    const cheer = { priceCop: 90000, discipline: "Porras", hasLevels: false, modality: "recreational", level: null } as const;
+    expect(packageMeta(cheer)).toBe("$90.000 COP al mes · Porras");
+    const prelevel = { ...cheer, discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 0 } as const;
+    expect(packageMeta(prelevel)).toBe("$90.000 COP al mes · Gimnasia artística · Competitivo · Prenivel");
   });
 });
 

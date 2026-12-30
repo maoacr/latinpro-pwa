@@ -4,7 +4,6 @@ import {
   GROUP_MESSAGES,
   type GroupFormValues,
   groupFieldErrors,
-  levelLabel,
   parseDay,
   parseGroupForm,
 } from "./schema";
@@ -46,6 +45,7 @@ describe("parseGroupForm", () => {
 
   it("drops the level of a recreational group (ADR-0009)", () => {
     expect(parseGroupForm(values({ modality: "recreational", level: "4" })).data?.level).toBeNull();
+    expect(parseGroupForm(values({ level: "0" })).data?.level).toBe(0);
   });
 
   it("drops the seconds some browsers add to a time", () => {
@@ -115,12 +115,5 @@ describe("parseDay", () => {
     ["lunes", 2],
   ] as const)("%j → %s", (value, expected) => {
     expect(parseDay(value as string | string[] | undefined, 2)).toBe(expected);
-  });
-});
-
-describe("levelLabel", () => {
-  it("names the level, or the modality without levels", () => {
-    expect(levelLabel({ modality: "competitive", level: 2 })).toBe("Nivel 2");
-    expect(levelLabel({ modality: "recreational", level: null })).toBe("Recreativo");
   });
 });

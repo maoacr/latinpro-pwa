@@ -6,7 +6,6 @@ import {
   athleteActionPath,
   athleteProfilePath,
 } from "@/lib/athletes/filters";
-import type { DisciplineOption } from "@/lib/athletes/list";
 import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import type { AthleteProfile, LevelHistoryEntry, ProfileEnrollment } from "@/lib/athletes/profile";
 import {
@@ -18,8 +17,8 @@ import {
 } from "@/lib/athletes/profile-schema";
 import { type GroupOption, sameScope } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
-import { MODALITY_LABEL } from "@/lib/athletes/schema";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
+import { type DisciplineOption, MODALITY_LABEL, levelLabel, scopeLabel } from "@/lib/training/scope";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
 
@@ -77,12 +76,6 @@ function initials(profile: AthleteProfile) {
   return `${profile.firstName.charAt(0)}${profile.firstSurname.charAt(0)}`.toUpperCase();
 }
 
-export function enrollmentTitle(enrollment: Pick<ProfileEnrollment, "modality" | "level">) {
-  return enrollment.modality === "competitive" && enrollment.level !== null
-    ? `Nivel ${enrollment.level}`
-    : MODALITY_LABEL[enrollment.modality];
-}
-
 const chip =
   "inline-flex h-7.5 items-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-3 text-[0.8125rem] leading-[normal] font-semibold";
 
@@ -117,11 +110,13 @@ function ProfileHeader({ profile, name }: { profile: AthleteProfile; name: strin
           <li>
             <StatusChip status={profile.status} />
           </li>
-          {profile.enrollments.map((enrollment) => (
-            <li key={enrollment.id}>
-              <span className={chip}>{enrollmentTitle(enrollment)}</span>
-            </li>
-          ))}
+          {profile.enrollments
+            .filter((enrollment) => enrollment.hasLevels)
+            .map((enrollment) => (
+              <li key={enrollment.id}>
+                <span className={chip}>{levelLabel(enrollment)}</span>
+              </li>
+            ))}
           {disciplines.map((discipline) => (
             <li key={discipline}>
               <span className={chip}>{discipline}</span>
@@ -301,9 +296,15 @@ function LevelHistory({
         {entries.map((entry) => (
           <li key={entry.id} className={rowItem}>
             <div className="flex min-w-0 flex-col gap-1">
-              <p className={rowName}>{`${enrollmentTitle(entry)} · ${entry.discipline}`}</p>
+              <p className={rowName}>{scopeLabel(entry)}</p>
               <p className={rowMeta}>
-                {`${MODALITY_LABEL[entry.modality]} · Desde ${formatEffectiveDate(entry.effectiveFrom)} · ${entry.author ?? INITIAL_ENTRY}`}
+                {[
+                  entry.hasLevels ? MODALITY_LABEL[entry.modality] : null,
+                  `Desde ${formatEffectiveDate(entry.effectiveFrom)}`,
+                  entry.author ?? INITIAL_ENTRY,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             {entry.scheduled ? (
@@ -311,7 +312,7 @@ function LevelHistory({
                 <span className={chip}>{SCHEDULED}</span>
                 <CancelScheduledChange
                   entryId={entry.id}
-                  label={`${enrollmentTitle(entry)} · ${entry.discipline}`}
+                  label={scopeLabel(entry)}
                   date={formatEffectiveDate(entry.effectiveFrom)}
                   action={cancelScheduledChange}
                 />
@@ -334,14 +335,20 @@ function EnrollmentRows({
   enrollment: ProfileEnrollment;
   group: GroupOption | undefined;
 }) {
-  const title = `${enrollmentTitle(enrollment)} · ${enrollment.discipline}`;
+  const title = scopeLabel(enrollment);
   return (
     <>
-      <ActionRow
-        title={title}
-        meta={MODALITY_LABEL[enrollment.modality]}
-        action={{ href: athleteActionPath(profileId, "nivel", enrollment.id), label: "Cambiar", hint: title }}
-      />
+      {enrollment.hasLevels ? (
+        <ActionRow
+          title={title}
+          meta={MODALITY_LABEL[enrollment.modality]}
+          action={{ href: athleteActionPath(profileId, "nivel", enrollment.id), label: "Cambiar", hint: title }}
+        />
+      ) : (
+        <li className={rowItem}>
+          <p className={rowName}>{title}</p>
+        </li>
+      )}
       <ActionRow
         title="Grupo"
         meta={group ? groupText(group) : NO_GROUP}

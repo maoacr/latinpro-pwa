@@ -14,10 +14,10 @@ import {
   type PlanResult,
   appliesFromLabel,
   formatCop,
-  levelLabel,
   monthName,
   personalizedLabel,
 } from "@/lib/plans/plan-choice";
+import { type TrainingLabelSource, scopeLevelLabel, scopeShortLabel } from "@/lib/training/scope";
 
 import { card, errorCard, errorTitle, note, pageLead, primaryButton, secondaryButton } from "../onboarding/styles";
 import { PlanChooser } from "./plan-chooser";
@@ -56,9 +56,8 @@ export type MyPlanView = {
   personalizedQty: number;
   effectiveMonth: string;
   name: string | null;
-  discipline: string | null;
-  modality: "competitive" | "recreational" | null;
-  level: number | null;
+  /** What the package is for; null without the package. */
+  training: TrainingLabelSource | null;
   totalCop: number | null;
 };
 
@@ -82,7 +81,7 @@ const amount = (value: number | null) => (value === null ? NO_AMOUNT : formatCop
 /** "Paquete de 8 clases · Nivel 2 · 2 clases personalizadas". */
 function planSummary(plan: MyPlanView, withTotal = false): string {
   const parts = [plan.name ?? "Paquete no disponible"];
-  if (plan.modality) parts.push(levelLabel(plan.modality, plan.level));
+  if (plan.training) parts.push(scopeShortLabel(plan.training));
   if (plan.personalizedQty > 0) parts.push(personalizedLabel(plan.personalizedQty));
   if (withTotal) parts.push(amount(plan.totalCop));
   return parts.join(" · ");
@@ -127,8 +126,8 @@ export function MyPlan(props: MyPlanProps) {
           <p className={rowLabel}>{current.name ?? "Paquete no disponible"}</p>
           <p className={optionMeta}>
             {[
-              current.discipline,
-              current.modality ? levelLabel(current.modality, current.level) : null,
+              current.training?.discipline,
+              current.training && scopeLevelLabel(current.training),
               current.personalizedQty > 0 ? personalizedLabel(current.personalizedQty) : null,
             ]
               .filter(Boolean)

@@ -6,6 +6,8 @@ import { PLAN_REQUIRED, PLAN_SERVER_ERROR, PLAN_UNAVAILABLE, PlanChooser, type P
 const P8 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
 const P12 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f61";
 
+const LEVEL_2 = { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 } as const;
+
 function setup(props: Partial<PlanChooserProps> = {}) {
   const submitAction = vi.fn<PlanChooserProps["submitAction"]>().mockResolvedValue({ status: "saved" });
   render(
@@ -13,8 +15,8 @@ function setup(props: Partial<PlanChooserProps> = {}) {
       heading="h1"
       lead="Puedes cambiarlo el mes siguiente desde Mi plan."
       packages={[
-        { id: P8, name: "Paquete de 8 clases", modality: "competitive", level: 2, priceCop: 180000 },
-        { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
+        { id: P8, name: "Paquete de 8 clases", ...LEVEL_2, priceCop: 180000 },
+        { id: P12, name: "Paquete de 12 clases", ...LEVEL_2, priceCop: 240000 },
       ]}
       unitPriceCop={45000}
       month="2031-01-01"
@@ -99,12 +101,11 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
         {
           id: P8,
           name: "Paquete de 8 clases",
-          modality: "competitive",
-          level: 2,
+          ...LEVEL_2,
           priceCop: 180000,
           firstMonth: { period: "2031-01-01", classes: 5, amountCop: 112500, planFrom: "2031-02-01" },
         },
-        { id: P12, name: "Paquete de 12 clases", modality: "competitive", level: 2, priceCop: 240000 },
+        { id: P12, name: "Paquete de 12 clases", ...LEVEL_2, priceCop: 240000 },
       ],
       month: "2031-01-01",
     });
@@ -125,8 +126,7 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
         {
           id: P8,
           name: "Paquete de 8 clases",
-          modality: "competitive",
-          level: 2,
+          ...LEVEL_2,
           priceCop: 180000,
           firstMonth: { period: "2030-12-01", classes: 3, amountCop: 67500, planFrom: "2031-01-01" },
         },

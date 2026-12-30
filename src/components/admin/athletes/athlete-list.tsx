@@ -13,8 +13,8 @@ import {
   athleteFiltersHref,
   athleteProfilePath,
 } from "@/lib/athletes/filters";
-import type { AthleteListEnrollment, AthleteListItem } from "@/lib/athletes/list";
-import { LEVELS, MODALITIES, MODALITY_LABEL } from "@/lib/athletes/schema";
+import type { AthleteListItem } from "@/lib/athletes/list";
+import { LEVELS, MODALITIES, MODALITY_LABEL, levelName, scopeLabel } from "@/lib/training/scope";
 
 import {
   adminFocus,
@@ -37,17 +37,9 @@ export const EMPTY_TITLE = "Aún no hay deportistas";
 export const NO_MATCHES = "Ninguna deportista coincide con la búsqueda o los filtros.";
 export const NO_ENROLLMENT = "Sin disciplina asignada";
 
-function enrollmentLabel(enrollment: AthleteListEnrollment) {
-  const first =
-    enrollment.modality === "competitive" && enrollment.level !== null
-      ? `Nivel ${enrollment.level}`
-      : MODALITY_LABEL[enrollment.modality];
-  return `${first} · ${enrollment.discipline}`;
-}
-
 export function athleteMeta(athlete: AthleteListItem) {
   return athlete.enrollments.length
-    ? athlete.enrollments.map(enrollmentLabel).join(", ")
+    ? athlete.enrollments.map(scopeLabel).join(", ")
     : NO_ENROLLMENT;
 }
 
@@ -115,7 +107,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
               current: filters.level === null,
             },
             ...LEVELS.map((level) => ({
-              label: `Nivel ${level}`,
+              label: levelName(level),
               href: athleteFiltersHref(filters, { level }),
               current: filters.level === level,
             })),

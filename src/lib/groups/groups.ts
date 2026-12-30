@@ -4,8 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { callerIsActiveAdmin } from "@/lib/accounts/provision-account";
 import { disciplinesAreActive } from "@/lib/athletes/create-athlete";
-import { type Modality, UUID } from "@/lib/athletes/schema";
+import { UUID } from "@/lib/athletes/schema";
 import type { Database } from "@/lib/supabase/database.types";
+import type { Modality, TrainingLabelSource } from "@/lib/training/scope";
 
 import type { DeleteGroupResult, GroupInput } from "./schema";
 import { type Slot, type Weekday, compareSlots } from "./week";
@@ -19,13 +20,10 @@ import { type Slot, type Weekday, compareSlots } from "./week";
 
 type Client = SupabaseClient<Database>;
 
-export type Group = {
+export type Group = TrainingLabelSource & {
   id: string;
   name: string;
   disciplineId: string;
-  discipline: string;
-  modality: Modality;
-  level: number | null;
   coachId: string;
   coachName: string;
   /** In chronological order. */
@@ -35,7 +33,7 @@ export type Group = {
 export type CoachOption = { id: string; name: string };
 
 const COLUMNS =
-  "id, name, discipline_id, modality, level, coach_id, disciplines(name), profiles(first_name, first_surname), schedules(weekday, starts_at, ends_at)";
+  "id, name, discipline_id, modality, level, coach_id, disciplines(name, has_levels), profiles(first_name, first_surname), schedules(weekday, starts_at, ends_at)";
 
 type Row = {
   id: string;
@@ -44,7 +42,7 @@ type Row = {
   modality: Modality;
   level: number | null;
   coach_id: string;
-  disciplines: { name: string } | null;
+  disciplines: { name: string; has_levels: boolean } | null;
   profiles: { first_name: string; first_surname: string } | null;
   schedules: Array<{ weekday: number; starts_at: string; ends_at: string }>;
 };
@@ -58,6 +56,7 @@ function toGroup(row: Row): Group {
     name: row.name,
     disciplineId: row.discipline_id,
     discipline: row.disciplines?.name ?? "",
+    hasLevels: row.disciplines?.has_levels ?? true,
     modality: row.modality,
     level: row.level,
     coachId: row.coach_id,
@@ -76,6 +75,28 @@ export async function listGroups(client: Client): Promise<Group[]> {
   const { data, error } = await client.from("groups").select(COLUMNS).order("name", { ascending: true });
   if (error) throw new Error(`groups: ${error.message}`);
   return (data ?? []).map(toGroup);
+}
+
+/** A group with how many active athletes it has today. */
+export type ScheduleGroup = Group & { athletes: number };
+
+/**
+ * The groups of the schedule. RLS gives the admin every group and a coach only her own;
+ * `coachId` asks for one coach's groups explicitly.
+ */
+export async function listSchedule(client: Client, { coachId }: { coachId?: string } = {}): Promise<ScheduleGroup[]> {
+  let query = client
+    .from("groups")
+    .select(
+      `${COLUMNS}, members:athlete_group_memberships(count, profiles!athlete_group_memberships_athlete_id_fkey!inner())`,
+    )
+    .is("members.to_date", null)
+    .eq("members.profiles.status", "active")
+    .order("name", { ascending: true });
+  if (coachId) query = query.eq("coach_id", coachId);
+  const { data, error } = await query;
+  if (error) throw new Error(`groups: ${error.message}`);
+  return (data ?? []).map((row) => ({ ...toGroup(row), athletes: row.members[0]?.count ?? 0 }));
 }
 
 export async function getGroup(client: Client, id: string): Promise<Group | null> {

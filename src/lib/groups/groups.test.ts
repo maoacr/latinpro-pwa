@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ callerIsActiveAdmin: vi.fn(), disciplinesAreAc
 vi.mock("@/lib/accounts/provision-account", () => ({ callerIsActiveAdmin: mocks.callerIsActiveAdmin }));
 vi.mock("@/lib/athletes/create-athlete", () => ({ disciplinesAreActive: mocks.disciplinesAreActive }));
 
-import { countGroupAthletes, deleteGroup, getGroup, saveGroup } from "./groups";
+import { countGroupAthletes, deleteGroup, getGroup, listSchedule, saveGroup } from "./groups";
 import type { GroupInput } from "./schema";
 
 type Client = Parameters<typeof saveGroup>[0];
@@ -156,6 +156,36 @@ describe("getGroup", () => {
     const { client, from } = fakeClient({});
     expect(await getGroup(client, "abc")).toBeNull();
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("listSchedule", () => {
+  const row = (over: object) => ({
+    id: ID,
+    name: "Prenivel",
+    discipline_id: DISCIPLINE,
+    modality: "competitive",
+    level: 0,
+    coach_id: COACH,
+    disciplines: { name: "Gimnasia artística", has_levels: true },
+    profiles: { first_name: "Laura", first_surname: "Pérez" },
+    schedules: [{ weekday: 2, starts_at: "16:00:00", ends_at: "18:00:00" }],
+    members: [{ count: 7 }],
+    ...over,
+  });
+
+  it("reads the groups with their active athletes, all of them or one coach's", async () => {
+    const all = fakeClient({ data: [row({}), row({ members: [] })] });
+    const groups = await listSchedule(all.client);
+    expect(groups.map(({ athletes }) => athletes)).toEqual([7, 0]);
+    expect(groups[0]).toMatchObject({ level: 0, hasLevels: true, coachName: "Laura Pérez" });
+    expect(all.calls).toContainEqual(["is", "members.to_date", null]);
+    expect(all.calls).toContainEqual(["eq", "members.profiles.status", "active"]);
+    expect(all.calls).not.toContainEqual(["eq", "coach_id", COACH]);
+
+    const own = fakeClient({ data: [] });
+    expect(await listSchedule(own.client, { coachId: COACH })).toEqual([]);
+    expect(own.calls).toContainEqual(["eq", "coach_id", COACH]);
   });
 });
 

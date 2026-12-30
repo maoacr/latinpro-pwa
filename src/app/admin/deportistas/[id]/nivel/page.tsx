@@ -24,7 +24,8 @@ async function ChangeLevel({
   const { profile } = await loadProfile(params);
   const enrollmentId = firstParam((await searchParams).inscripcion);
   const enrollment = profile.enrollments.find((item) => item.id === enrollmentId);
-  if (!enrollment) notFound();
+  // Porras has no levels to change (L65).
+  if (!enrollment?.hasLevels) notFound();
   return (
     <div className="flex flex-col gap-6">
       <ProfileScreenTitle

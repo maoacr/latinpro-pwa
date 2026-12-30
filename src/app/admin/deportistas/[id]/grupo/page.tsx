@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { setAthleteGroupAction } from "@/app/admin/deportistas/actions";
-import { ProfileScreenTitle, enrollmentTitle } from "@/components/admin/athletes/athlete-profile";
+import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { AthleteGroupForm } from "@/components/admin/athletes/group-form";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { listAthleteGroups, listGroups } from "@/lib/groups/groups";
 import { sameScope, toGroupOption } from "@/lib/groups/options";
+import { scopeLabel } from "@/lib/training/scope";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "../load";
 
@@ -32,7 +33,7 @@ async function AthleteGroup({
     <div className="flex flex-col gap-6">
       <ProfileScreenTitle
         title="Grupo"
-        subtitle={`${athleteDisplayName(profile)} · ${enrollmentTitle(enrollment)} · ${enrollment.discipline}`}
+        subtitle={`${athleteDisplayName(profile)} · ${scopeLabel(enrollment)}`}
       />
       <AthleteGroupForm
         athleteId={profile.id}

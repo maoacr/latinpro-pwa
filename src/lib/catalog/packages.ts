@@ -5,8 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { callerIsActiveAdmin, disciplinesAreActive } from "@/lib/athletes/create-athlete";
 import { UUID } from "@/lib/athletes/schema";
 import type { Database } from "@/lib/supabase/database.types";
+import type { Modality } from "@/lib/training/scope";
 
-import type { Modality, PackageInput } from "./packages-schema";
+import type { PackageInput } from "./packages-schema";
 
 /*
  * Package catalog (S12; ADR-0009, ADR-0036), read and written with the signed-in
@@ -23,6 +24,7 @@ export type PackageListItem = {
   id: string;
   name: string;
   discipline: string;
+  hasLevels: boolean;
   modality: Modality;
   level: number | null;
   classesPerMonth: number;
@@ -33,7 +35,7 @@ export type PackageListItem = {
 export type PackageDetail = PackageListItem & { disciplineId: string };
 
 const COLUMNS =
-  "id, name, discipline_id, modality, level, classes_per_month, price_cop, active, disciplines(name)";
+  "id, name, discipline_id, modality, level, classes_per_month, price_cop, active, disciplines(name, has_levels)";
 
 type Row = {
   id: string;
@@ -44,7 +46,7 @@ type Row = {
   classes_per_month: number;
   price_cop: number;
   active: boolean;
-  disciplines: { name: string } | null;
+  disciplines: { name: string; has_levels: boolean } | null;
 };
 
 function toDetail(row: Row): PackageDetail {
@@ -53,6 +55,7 @@ function toDetail(row: Row): PackageDetail {
     name: row.name,
     disciplineId: row.discipline_id,
     discipline: row.disciplines?.name ?? "",
+    hasLevels: row.disciplines?.has_levels ?? true,
     modality: row.modality,
     level: row.level,
     classesPerMonth: row.classes_per_month,

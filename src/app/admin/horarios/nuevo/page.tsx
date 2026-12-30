@@ -6,8 +6,7 @@ import { CoachList } from "@/components/admin/coaches/coach-list";
 import { GroupForm } from "@/components/admin/groups/group-form";
 import { PackageListLoading } from "@/components/admin/packages/package-list-states";
 import { listActiveDisciplines } from "@/lib/athletes/list";
-import { busySlots } from "@/lib/groups/clashes";
-import { listActiveCoaches, listGroups } from "@/lib/groups/groups";
+import { listActiveCoaches } from "@/lib/groups/groups";
 import { createClient } from "@/lib/supabase/server";
 
 import { saveGroupAction } from "../actions";
@@ -20,10 +19,9 @@ export const metadata: Metadata = {
 async function NewGroupSection() {
   await io();
   const supabase = await createClient();
-  const [disciplines, coaches, groups] = await Promise.all([
+  const [disciplines, coaches] = await Promise.all([
     listActiveDisciplines(supabase),
     listActiveCoaches(supabase),
-    listGroups(supabase),
   ]);
   // Every group needs an active coach: without one, the designed "Aún no hay
   // entrenadores" leads to the screen that comes first.
@@ -33,7 +31,6 @@ async function NewGroupSection() {
       group={null}
       disciplines={disciplines}
       coaches={coaches}
-      busy={busySlots(groups)}
       action={saveGroupAction.bind(null, null)}
     />
   );

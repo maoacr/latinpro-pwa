@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-import type { BusySlot } from "@/lib/groups/clashes";
 import type { Group } from "@/lib/groups/groups";
 import type { SaveGroupAction, SaveGroupActionResult } from "@/lib/groups/schema";
 
 import { GroupForm, SERVER_ERROR } from "./group-form";
 
-const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística" };
+const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística", hasLevels: true };
+const CHEER = { id: "4f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Porras", hasLevels: false };
 const LAURA = { id: "6f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Laura Pérez" };
 
 const GROUP: Group = {
@@ -18,6 +18,7 @@ const GROUP: Group = {
   name: "Nivel 2 tarde",
   disciplineId: GYM.id,
   discipline: GYM.name,
+  hasLevels: true,
   modality: "competitive",
   level: 2,
   coachId: LAURA.id,
@@ -37,15 +38,13 @@ function setup({
   group = null,
   result = { status: "saved" },
   coaches = [LAURA],
-  busy = [],
 }: {
   group?: Group | null;
   result?: SaveGroupActionResult;
   coaches?: (typeof LAURA)[];
-  busy?: BusySlot[];
 } = {}) {
   const action = vi.fn<SaveGroupAction>(async () => result);
-  render(<GroupForm group={group} disciplines={[GYM]} coaches={coaches} busy={busy} action={action} />);
+  render(<GroupForm group={group} disciplines={[GYM, CHEER]} coaches={coaches} action={action} />);
   return action;
 }
 
@@ -66,7 +65,7 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
     expect(screen.queryByLabelText("Nivel")).toBeNull();
     expect(screen.queryByText(/sala/i)).toBeNull();
     fill("Modalidad", "competitive");
-    expect(within(field("Nivel")).getAllByRole("option")).toHaveLength(6);
+    expect(within(field("Nivel")).getAllByRole("option")).toHaveLength(7);
     fill("Modalidad", "recreational");
     expect(screen.queryByLabelText("Nivel")).toBeNull();
   });
@@ -141,19 +140,23 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/admin/horarios?dia=1");
   });
 
-  it("warns when the coach has another class at that time, and still lets her save", async () => {
-    const action = setup({
-      group: GROUP,
-      busy: [{ coachId: LAURA.id, slot: { weekday: 3, startsAt: "17:00", endsAt: "18:00" } }],
-    });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Choque: Laura Pérez tiene otra clase a las 17:00 el miércoles. Revisa la hora o el entrenador.",
-    );
+  it("asks neither modality nor level for Porras (L65)", async () => {
+    const action = setup({ group: GROUP });
+    fill("Disciplina", CHEER.id);
+    expect(screen.queryByLabelText("Modalidad", { exact: true })).toBeNull();
+    expect(screen.queryByLabelText("Nivel", { exact: true })).toBeNull();
     await submit();
-    expect(action).toHaveBeenCalledOnce();
+    expect(action).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ disciplineId: CHEER.id, modality: "recreational", level: "" }),
+    );
+  });
 
-    fireEvent.change(times("Miércoles").end, { target: { value: "17:00" } });
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  it("offers Prenivel before level 1 and keeps it when editing", () => {
+    setup({ group: { ...GROUP, level: 0 } });
+    expect(field("Nivel")).toHaveDisplayValue("Prenivel");
+    expect(within(field("Nivel")).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Elige el nivel", "Prenivel", "Nivel 1", "Nivel 2", "Nivel 3", "Nivel 4", "Nivel 5",
+    ]);
   });
 
   it("loads the group being edited", () => {

@@ -18,7 +18,8 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
-const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística" };
+const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística", hasLevels: true };
+const CHEER = { id: "4f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Porras", hasLevels: false };
 
 const GROUPS: GroupOption[] = [
   {
@@ -33,10 +34,12 @@ const GROUPS: GroupOption[] = [
     ],
   },
   { id: "g3", name: "Nivel 3", disciplineId: GYM.id, modality: "competitive", level: 3, slots: [] },
+  { id: "g0", name: "Prenivel", disciplineId: GYM.id, modality: "competitive", level: 0, slots: [] },
+  { id: "gp", name: "Porras", disciplineId: CHEER.id, modality: "recreational", level: null, slots: [] },
 ];
 
 function setup(action: CreateAthleteAction = vi.fn()) {
-  render(<AthleteForm disciplines={[GYM]} groups={GROUPS} action={action} />);
+  render(<AthleteForm disciplines={[GYM, CHEER]} groups={GROUPS} action={action} />);
   return action;
 }
 
@@ -93,7 +96,7 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     ).toEqual(["CC · Cédula de ciudadanía", "TI · Tarjeta de identidad"]);
     expect(
       within(field("Disciplina")).getAllByRole("option").map((o) => o.textContent),
-    ).toEqual(["Elige la disciplina", "Gimnasia artística"]);
+    ).toEqual(["Elige la disciplina", "Gimnasia artística", "Porras"]);
   });
 
   it("starts with Es adulta unchecked", () => {
@@ -133,6 +136,21 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     await submit();
     expect(field("Nivel")).toHaveAccessibleDescription("Elige el nivel.");
     expect(action).not.toHaveBeenCalled();
+  });
+
+  it("asks only the group for Porras, and offers the Prenivel groups (L65)", () => {
+    setup();
+    const groups = () => within(field("Grupo")).getAllByRole("option").map((option) => option.textContent);
+    fill("Disciplina", CHEER.id);
+    expect(screen.queryByLabelText("Modalidad")).toBeNull();
+    expect(screen.queryByLabelText("Nivel")).toBeNull();
+    expect(groups()).toEqual(["Elige el grupo", expect.stringContaining("Porras")]);
+
+    fill("Disciplina", GYM.id);
+    expect(field("Modalidad")).toHaveValue("");
+    fill("Modalidad", "competitive");
+    fill("Nivel", "0");
+    expect(groups()).toEqual(["Elige el grupo", expect.stringContaining("Prenivel")]);
   });
 
   it("offers the groups of the chosen level with their schedule, and forgets one of another level", () => {

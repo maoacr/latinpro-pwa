@@ -7,11 +7,11 @@ import { bogotaMonth } from "@/lib/payments/month";
 import { planInForce } from "@/lib/payments/plan";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import type { Database } from "@/lib/supabase/database.types";
+import type { Modality, TrainingLabelSource } from "@/lib/training/scope";
 
 import { firstMonthContext, loadFirstMonth } from "./first-month-data";
 
 import {
-  type Modality,
   type PlanChoice,
   type PlanOption,
   type PlanResult,
@@ -40,7 +40,7 @@ export async function loadPlanOptions(client: Client, userId: string, now: Date 
   const [packages, tiers, unit, firstMonth] = await Promise.all([
     client
       .from("packages")
-      .select("id, name, discipline_id, modality, level, price_cop, classes_per_month")
+      .select("id, name, discipline_id, modality, level, price_cop, classes_per_month, disciplines(name, has_levels)")
       .eq("active", true)
       .order("modality", { ascending: true })
       .order("level", { ascending: true, nullsFirst: true })
@@ -60,7 +60,9 @@ export async function loadPlanOptions(client: Client, userId: string, now: Date 
     packages: packages.data.map((row) => ({
       id: row.id,
       name: row.name,
-      modality: row.modality as Modality,
+      discipline: row.disciplines?.name ?? "",
+      hasLevels: row.disciplines?.has_levels ?? true,
+      modality: row.modality,
       level: row.level,
       priceCop: row.price_cop,
       firstMonth: firstMonthCharge(
@@ -84,9 +86,8 @@ export type PlanView = PlanChoice & {
   effectiveMonth: string;
   /** Package name; null when her package is no longer visible to her (deactivated). */
   name: string | null;
-  discipline: string | null;
-  modality: Modality | null;
-  level: number | null;
+  /** What the package is for; null without the package. */
+  training: TrainingLabelSource | null;
   /** Price of the month with the current prices; null without the package. */
   totalCop: number | null;
 };
@@ -113,7 +114,7 @@ type SelectionRow = {
     modality: Modality;
     level: number | null;
     price_cop: number;
-    disciplines: { name: string } | null;
+    disciplines: { name: string; has_levels: boolean } | null;
   } | null;
 };
 
@@ -122,7 +123,7 @@ export async function loadMyPlan(client: Client, userId: string, now: Date = new
   const [selections, charge, options] = await Promise.all([
     client
       .from("plan_selections")
-      .select("package_id, personalized_qty, effective_month, packages(name, modality, level, price_cop, disciplines(name))")
+      .select("package_id, personalized_qty, effective_month, packages(name, modality, level, price_cop, disciplines(name, has_levels))")
       .eq("athlete_id", userId)
       .order("effective_month", { ascending: false }),
     client
@@ -142,9 +143,12 @@ export async function loadMyPlan(client: Client, userId: string, now: Date = new
     personalizedQty: row.personalized_qty,
     effectiveMonth: row.effective_month,
     name: row.packages?.name ?? null,
-    discipline: row.packages?.disciplines?.name ?? null,
-    modality: row.packages?.modality ?? null,
-    level: row.packages?.level ?? null,
+    training: row.packages && {
+      discipline: row.packages.disciplines?.name ?? "",
+      hasLevels: row.packages.disciplines?.has_levels ?? true,
+      modality: row.packages.modality,
+      level: row.packages.level,
+    },
     totalCop: monthTotalCop({
       packagePriceCop: row.packages?.price_cop ?? null,
       personalized: row.personalized_qty > 0,

@@ -6,6 +6,7 @@ import {
   firstErrors,
   identityShape,
 } from "@/lib/accounts/identity-schema";
+import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 
 /*
  * Create-athlete form (S7; ADR-0006, ADR-0009, ADR-0021, ADR-0036).
@@ -14,9 +15,10 @@ import {
  * name and second surname are optional. "Es adulta" defaults to false (every athlete
  * is a minor unless the admin marks her as an adult, ADR-0021). The enrollment
  * (discipline, modality, level) is optional as a whole; when given, competitive needs
- * a level 1-5 and recreational has none (ADR-0009), and the group of that enrollment can
- * be chosen too: its schedule sets the first-month charge (ADR-0037 L59). Shared by the client form (inline
- * validation) and the server (the source of truth).
+ * a level (Prenivel, 1-5) and recreational has none (ADR-0009, L65), and the group of
+ * that enrollment can be chosen too: its schedule sets the first-month charge (ADR-0037
+ * L59). Shared by the client form (inline validation) and the server (the source of
+ * truth).
  */
 
 export {
@@ -26,16 +28,6 @@ export {
   optionalName,
   requiredName,
 } from "@/lib/accounts/identity-schema";
-
-export const MODALITIES = ["competitive", "recreational"] as const;
-export type Modality = (typeof MODALITIES)[number];
-
-export const MODALITY_LABEL: Record<Modality, string> = {
-  competitive: "Competitivo",
-  recreational: "Recreativo",
-};
-
-export const LEVELS = [1, 2, 3, 4, 5] as const;
 
 export const ATHLETE_MESSAGES = {
   ...IDENTITY_MESSAGES,
@@ -87,7 +79,7 @@ const athleteSchema = z
       ctx.addIssue({ code: "custom", path: ["modality"], message: ATHLETE_MESSAGES.modalityRequired });
       return;
     }
-    if (value.modality === "competitive" && !/^[1-5]$/.test(value.level)) {
+    if (value.modality === "competitive" && parseLevel(value.level) === null) {
       ctx.addIssue({ code: "custom", path: ["level"], message: ATHLETE_MESSAGES.levelRequired });
     }
     if (value.groupId !== "" && !UUID.test(value.groupId)) {
@@ -109,7 +101,7 @@ const athleteSchema = z
             {
               disciplineId: value.disciplineId,
               modality: value.modality as Modality,
-              level: value.modality === "competitive" ? Number(value.level) : null,
+              level: value.modality === "competitive" ? parseLevel(value.level) : null,
             },
           ],
     groupId: value.disciplineId === "" || value.groupId === "" ? null : value.groupId,

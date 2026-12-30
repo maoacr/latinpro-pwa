@@ -17,19 +17,13 @@ import {
   pageTitle,
   secondaryButton,
   sectionCard,
-  warningNote,
 } from "@/components/admin/athletes/styles";
-import type { DisciplineOption } from "@/lib/athletes/list";
-import { type BusySlot, coachBusyAt } from "@/lib/groups/clashes";
 import type { CoachOption, Group } from "@/lib/groups/groups";
 import {
   GROUPS_PATH,
   type GroupErrorKey,
   type GroupFieldErrors,
   type GroupFormValues,
-  LEVELS,
-  MODALITIES,
-  MODALITY_LABEL,
   type SaveGroupAction,
   type SaveGroupActionResult,
   dayHref,
@@ -37,16 +31,24 @@ import {
   parseGroupForm,
   slotErrorKey,
 } from "@/lib/groups/schema";
-import { type Slot, weekdayName } from "@/lib/groups/week";
+import {
+  type DisciplineOption,
+  LEVELS,
+  MODALITIES,
+  MODALITY_LABEL,
+  asksModality,
+  changeScope,
+  levelName,
+} from "@/lib/training/scope";
 
 import { SlotsField, slotFieldLabel } from "./slots-field";
 
 /*
  * "Admin · movil|tablet|escritorio · grupo nuevo", used for creating and editing. ADR
- * overrides: modality and level are asked (ADR-0010), only active disciplines are offered
- * (Porras is phase 2, ADR-0023), a group has one or more weekdays with start and end
- * time, and there is no room (ADR-0036), so the designed "Choque" note is about the
- * coach. It warns and does not block "Guardar grupo" (brief §6.5).
+ * overrides: modality and level are asked (ADR-0010) except in Porras, which has neither
+ * (L65), only active disciplines are offered, a group has one or more weekdays with start
+ * and end time, and there is no room (ADR-0036). The designed "Choque" note is not shown:
+ * a coach leading several levels at the same time is normal at the academy (L65).
  *
  * Validation runs here with the same schema as the server, which stays the source of
  * truth.
@@ -71,7 +73,7 @@ function initialValues(group: Group | null, coaches: CoachOption[]): GroupFormVa
     name: group?.name ?? "",
     disciplineId: group?.disciplineId ?? "",
     modality: group?.modality ?? "",
-    level: group?.level ? String(group.level) : "",
+    level: String(group?.level ?? ""),
     // A coach who is no longer active is not an option: the admin has to pick another.
     coachId: coaches.some((coach) => coach.id === group?.coachId) ? (group?.coachId ?? "") : "",
     slots: group?.slots.map((slot) => ({ ...slot })) ?? [],
@@ -92,40 +94,10 @@ function summaryOf(errors: GroupFieldErrors, slots: GroupFormValues["slots"]) {
   return [...fields, ["slots", "Días"] as [GroupErrorKey, string], ...times].filter(([key]) => errors[key]);
 }
 
-/** Warns, while the admin edits, that the coach already has a class at that time. */
-function ClashWarning({
-  values,
-  coaches,
-  busy,
-}: {
-  values: GroupFormValues;
-  coaches: CoachOption[];
-  busy: readonly BusySlot[];
-}) {
-  const coach = coaches.find(({ id }) => id === values.coachId);
-  const complete = values.slots.filter(
-    ({ startsAt, endsAt }) => startsAt !== "" && endsAt !== "" && startsAt < endsAt,
-  ) as Slot[];
-  const clashes = coach ? coachBusyAt(coach.id, complete, busy) : [];
-
-  // The live region is always there, so a screen reader announces a clash when it appears.
-  return (
-    <div role="status" className="flex flex-col gap-4">
-      {clashes.map(({ weekday, time }) => (
-        <p key={`${weekday}-${time}`} className={cn(warningNote, "m-0")}>
-          Choque: {coach?.name} tiene otra clase a las {time} el {weekdayName(weekday).toLowerCase()}. Revisa la
-          hora o el entrenador.
-        </p>
-      ))}
-    </div>
-  );
-}
-
 export function GroupForm({
   group,
   disciplines,
   coaches,
-  busy,
   action,
 }: {
   /** The group being edited, or null when creating one. */
@@ -133,8 +105,6 @@ export function GroupForm({
   disciplines: DisciplineOption[];
   /** Active coaches. */
   coaches: CoachOption[];
-  /** Slots the coaches already have in other groups, for the clash warning. */
-  busy: readonly BusySlot[];
   action: SaveGroupAction;
 }) {
   const [values, setValues] = useState(() => initialValues(group, coaches));
@@ -152,12 +122,11 @@ export function GroupForm({
   }
 
   function update(field: TextField, value: string) {
-    setValues((current) => {
-      const next = { ...current, [field]: value };
-      // The level belongs to the modality: a stale one would be submitted unseen.
-      if (field === "modality" && value !== "competitive") next.level = "";
-      return next;
-    });
+    setValues((current) =>
+      field === "disciplineId" || field === "modality"
+        ? changeScope(current, field, value, disciplines)
+        : { ...current, [field]: value },
+    );
     clearError(field);
   }
 
@@ -265,13 +234,14 @@ export function GroupForm({
         />
       </Field>
       {select("disciplineId", "Elige la disciplina", disciplines.map(({ id, name }) => [id, name]))}
-      {select("modality", "Elige la modalidad", MODALITIES.map((value) => [value, MODALITY_LABEL[value]]))}
+      {asksModality(disciplines, values.disciplineId)
+        ? select("modality", "Elige la modalidad", MODALITIES.map((value) => [value, MODALITY_LABEL[value]]))
+        : null}
       {competitive
-        ? select("level", "Elige el nivel", LEVELS.map((level) => [String(level), `Nivel ${level}`]))
+        ? select("level", "Elige el nivel", LEVELS.map((level) => [String(level), levelName(level)]))
         : null}
       {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
       <SlotsField slots={values.slots} errors={errors} idOf={idOf} onChange={updateSlots} />
-      <ClashWarning values={values} coaches={coaches} busy={busy} />
 
       <div className="flex flex-col gap-4 md:flex-row">
         <BusyButton pending={pending}>Guardar grupo</BusyButton>

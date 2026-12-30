@@ -144,12 +144,16 @@ describe("athlete create schema (S7; ADR-0006, ADR-0036)", () => {
     });
   });
 
-  it("accepts levels 1 to 5 only", () => {
-    for (const level of ["0", "6", "2.5"]) {
+  it("accepts Prenivel and levels 1 to 5 only (L65)", () => {
+    for (const level of ["-1", "6", "2.5"]) {
       expect(
         errorsOf(values({ disciplineId: DISCIPLINE, modality: "competitive", level })),
       ).toEqual({ level: ATHLETE_MESSAGES.levelRequired });
     }
+    expect(
+      parseAthleteForm(values({ disciplineId: DISCIPLINE, modality: "competitive", level: "0" })).data
+        ?.enrollments[0]?.level,
+    ).toBe(0);
     expect(
       parseAthleteForm(values({ disciplineId: DISCIPLINE, modality: "competitive", level: "5" }))
         .success,

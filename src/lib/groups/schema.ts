@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { LEVELS, MODALITIES, MODALITY_LABEL, type Modality, UUID } from "@/lib/athletes/schema";
+import { UUID } from "@/lib/athletes/schema";
+import { MODALITIES, parseLevel } from "@/lib/training/scope";
 
 import { type Slot, type Weekday, compareSlots, isWeekday, slotsOverlap } from "./week";
 
@@ -13,17 +14,16 @@ import { type Slot, type Weekday, compareSlots, isWeekday, slotsOverlap } from "
  * and the server action (the source of truth).
  */
 
-export { LEVELS, MODALITIES, MODALITY_LABEL };
-export type { Modality };
-
 export const GROUPS_PATH = "/admin/horarios";
 export const NEW_GROUP_PATH = `${GROUPS_PATH}/nuevo`;
 export const groupPath = (id: string) => `${GROUPS_PATH}/${id}`;
 
+/** The coach's own schedule. */
+export const AGENDA_PATH = "/entrenador/agenda";
 export const DAY_PARAM = "dia";
 
-/** The day view of `weekday`. */
-export const dayHref = (weekday: Weekday) => `${GROUPS_PATH}?${DAY_PARAM}=${weekday}`;
+/** The day view of `weekday`, in the admin's schedule unless another one is given. */
+export const dayHref = (weekday: Weekday, path: string = GROUPS_PATH) => `${path}?${DAY_PARAM}=${weekday}`;
 
 /** Day asked for in the address, or `fallback` when it is missing or not a day. */
 export function parseDay(value: string | string[] | undefined, fallback: Weekday): Weekday {
@@ -111,13 +111,13 @@ const groupSchema = z
       }),
   })
   .superRefine((value, ctx) => {
-    if (value.modality === "competitive" && !/^[1-5]$/.test(value.level)) {
+    if (value.modality === "competitive" && parseLevel(value.level) === null) {
       ctx.addIssue({ code: "custom", path: ["level"], message: GROUP_MESSAGES.levelRequired });
     }
   })
   .transform((value) => ({
     ...value,
-    level: value.modality === "competitive" ? Number(value.level) : null,
+    level: value.modality === "competitive" ? parseLevel(value.level) : null,
     slots: (value.slots as Slot[]).toSorted(compareSlots),
   }));
 
@@ -138,11 +138,6 @@ export function groupFieldErrors(error: z.ZodError): GroupFieldErrors {
     errors[key] ??= issue.message;
   }
   return errors;
-}
-
-/** "Nivel 2" or "Recreativo". */
-export function levelLabel(group: { modality: Modality; level: number | null }): string {
-  return group.level === null ? MODALITY_LABEL[group.modality] : `Nivel ${group.level}`;
 }
 
 /** Outcomes of the server actions, shaped to what the screens render. */

@@ -7,8 +7,7 @@ import { DeleteGroup } from "@/components/admin/groups/delete-group";
 import { GroupForm } from "@/components/admin/groups/group-form";
 import { PackageListLoading } from "@/components/admin/packages/package-list-states";
 import { listActiveDisciplines } from "@/lib/athletes/list";
-import { busySlots } from "@/lib/groups/clashes";
-import { countGroupAthletes, getGroup, listActiveCoaches, listGroups } from "@/lib/groups/groups";
+import { countGroupAthletes, getGroup, listActiveCoaches } from "@/lib/groups/groups";
 import { createClient } from "@/lib/supabase/server";
 
 import { deleteGroupAction, saveGroupAction } from "../actions";
@@ -27,10 +26,9 @@ async function EditGroupSection({ params }: { params: Params }) {
   const group = await getGroup(supabase, id);
   if (!group) notFound();
 
-  const [disciplines, coaches, groups, athletes] = await Promise.all([
+  const [disciplines, coaches, athletes] = await Promise.all([
     listActiveDisciplines(supabase),
     listActiveCoaches(supabase),
-    listGroups(supabase),
     countGroupAthletes(supabase, group.id),
   ]);
 
@@ -40,7 +38,6 @@ async function EditGroupSection({ params }: { params: Params }) {
         group={group}
         disciplines={disciplines}
         coaches={coaches}
-        busy={busySlots(groups, group.id)}
         action={saveGroupAction.bind(null, group.id)}
       />
       <div className="flex">

@@ -1,4 +1,4 @@
-import type { Modality } from "@/lib/athletes/schema";
+import type { Modality } from "@/lib/training/scope";
 
 import type { Slot } from "./week";
 

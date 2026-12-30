@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/lib/supabase/database.types";
+import type { Modality } from "@/lib/training/scope";
 
 import { type AthleteClients, callerIsActiveAdmin, disciplinesAreActive } from "./create-athlete";
 import type { AthleteStatus } from "./filters";
@@ -19,7 +20,7 @@ import {
   parseRetireForm,
   profileFieldErrors,
 } from "./profile-schema";
-import { ATHLETE_MESSAGES, type Modality, UUID } from "./schema";
+import { ATHLETE_MESSAGES, UUID } from "./schema";
 import type { StatusReasonKind } from "./status-reasons";
 
 /*

@@ -8,7 +8,6 @@ import { toast } from "sonner";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { athleteProfilePath } from "@/lib/athletes/filters";
-import type { DisciplineOption } from "@/lib/athletes/list";
 import {
   type DetailsFormValues,
   type EnrollmentChangeValues,
@@ -18,7 +17,17 @@ import {
   parseEnrollmentChange,
   parseEnrollmentForm,
 } from "@/lib/athletes/profile-schema";
-import { LEVELS, MODALITIES, MODALITY_LABEL, type Modality } from "@/lib/athletes/schema";
+import {
+  type DisciplineOption,
+  LEVELS,
+  MODALITIES,
+  MODALITY_LABEL,
+  type Modality,
+  asksModality,
+  changeScope,
+  levelLabel,
+  levelName,
+} from "@/lib/training/scope";
 
 import { BusyButton, ErrorSummary, Field, SelectControl, ServerAlert } from "./form-parts";
 import { fieldControl, fieldLabel, note, secondaryButton, sectionCard } from "./styles";
@@ -159,7 +168,7 @@ function LevelSelect({
       <option value="">Elige el nivel</option>
       {LEVELS.map((level) => (
         <option key={level} value={String(level)}>
-          {`Nivel ${level}`}
+          {levelName(level)}
         </option>
       ))}
     </SelectControl>
@@ -194,11 +203,7 @@ export function AddEnrollmentForm({
   });
 
   function update(field: keyof EnrollmentFormValues, value: string) {
-    setValues((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "modality" && value !== "competitive") next.level = "";
-      return next;
-    });
+    setValues((current) => changeScope(current, field, value, disciplines));
     form.clearError(field);
   }
 
@@ -236,23 +241,25 @@ export function AddEnrollmentForm({
               ))}
             </SelectControl>
           </Field>
-          <Field id={form.idOf("modality")} label="Modalidad" required error={form.errors.modality}>
-            <SelectControl
-              id={form.idOf("modality")}
-              value={values.modality}
-              onChange={(event) => update("modality", event.target.value)}
-              aria-required="true"
-              aria-invalid={form.invalid("modality")}
-              aria-describedby={form.describedBy("modality")}
-            >
-              <option value="">Elige la modalidad</option>
-              {MODALITIES.map((modality) => (
-                <option key={modality} value={modality}>
-                  {MODALITY_LABEL[modality]}
-                </option>
-              ))}
-            </SelectControl>
-          </Field>
+          {asksModality(disciplines, values.disciplineId) ? (
+            <Field id={form.idOf("modality")} label="Modalidad" required error={form.errors.modality}>
+              <SelectControl
+                id={form.idOf("modality")}
+                value={values.modality}
+                onChange={(event) => update("modality", event.target.value)}
+                aria-required="true"
+                aria-invalid={form.invalid("modality")}
+                aria-describedby={form.describedBy("modality")}
+              >
+                <option value="">Elige la modalidad</option>
+                {MODALITIES.map((modality) => (
+                  <option key={modality} value={modality}>
+                    {MODALITY_LABEL[modality]}
+                  </option>
+                ))}
+              </SelectControl>
+            </Field>
+          ) : null}
           {values.modality === "competitive" ? (
             <Field id={form.idOf("level")} label="Nivel" required error={form.errors.level}>
               <LevelSelect
@@ -319,7 +326,7 @@ export function ChangeEnrollmentForm({
     form.clearError(field);
   }
 
-  const currentLabel = current.level === null ? MODALITY_LABEL[current.modality] : `Nivel ${current.level}`;
+  const currentLabel = levelLabel(current);
 
   return (
     <form

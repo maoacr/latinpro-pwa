@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { GroupSchedule } from "@/components/admin/groups/group-schedule";
-import { listGroups } from "@/lib/groups/groups";
+import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
 import { bogotaWeekday } from "@/lib/groups/week";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,7 @@ async function ScheduleSection({ searchParams }: { searchParams: SearchParams })
   await io();
   const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(new Date()));
   const supabase = await createClient();
-  return <GroupSchedule groups={await listGroups(supabase)} day={day} />;
+  return <GroupSchedule groups={await listSchedule(supabase)} day={day} />;
 }
 
 /**
