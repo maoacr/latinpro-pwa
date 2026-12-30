@@ -1058,6 +1058,11 @@ isOneToOne: false
 "my_group_classes":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"my_group_coaches":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "coach_name": string,"group_id": string
+            }[]
+                           },
 "payment_grant_purchased_credits":
 { Args: { "p_payment": Omit<Database["public"]['Tables']["payments"]['Row'], Database["public"]['Tables']["payments"]['ComputedFields']> }; Returns: undefined
                            },
