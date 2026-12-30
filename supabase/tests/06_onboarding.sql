@@ -10,7 +10,7 @@ select plan(84);
 -- Fixtures (as the database owner)
 --   A  = active admin                                  ...0a
 --   C1 = coach of G1 (competitive level 3), teaches U1 ...c1
---   C2 = coach of G2 (recreational), teaches nobody     ...c2
+--   C2 = coach of G2 (recreational), teaches U2         ...c2
 --   U1 = athlete, minor, competitive level 3           ...b1
 --   U2 = athlete, adult (is_minor = false)             ...b2
 --   U3 = athlete, minor, level 4 (no coach)            ...b3
@@ -50,6 +50,15 @@ cross join (values
   ('recreational', null, '00000000-0000-0000-0000-0000000000c2')
 ) as v (modality, level, coach_id)
 where d.name = 'Gimnasia artística';
+
+-- A coach reads the athletes of her groups, not everyone of the level.
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date)
+select v.athlete_id::uuid, g.id, '2026-01-01'
+from (values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000c2')
+) as v (athlete_id, coach_id)
+join public.groups g on g.coach_id = v.coach_id::uuid;
 
 -- Personal and health data of U2 and U3 (as the owner) to test reads.
 insert into public.personal_data (profile_id, birth_date, address, neighborhood, city, emergency_name, emergency_phone) values
