@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type Slot, bogotaWeekday, classesOn, isWeekday, scheduleLabel, slotsOverlap } from "./week";
+import { type Slot, bogotaWeekday, isWeekday, scheduleLabel, slotsOverlap } from "./week";
 
 const slot = (weekday: Slot["weekday"], startsAt: string, endsAt: string): Slot => ({
   weekday,
@@ -36,23 +36,6 @@ describe("slotsOverlap", () => {
   ] as const)("%s", (_, other, expected) => {
     expect(slotsOverlap(base, other)).toBe(expected);
     expect(slotsOverlap(other, base)).toBe(expected);
-  });
-});
-
-describe("classesOn", () => {
-  it("lists the classes of the day by start time, then by group name", () => {
-    const groups = [
-      { name: "B", slots: [slot(1, "16:00", "17:00"), slot(3, "08:00", "09:00")] },
-      { name: "A", slots: [slot(1, "16:00", "17:00")] },
-      { name: "C", slots: [slot(1, "09:00", "10:00"), slot(1, "18:00", "19:00")] },
-    ];
-    expect(classesOn(groups, 1).map((entry) => `${entry.slot.startsAt} ${entry.group.name}`)).toEqual([
-      "09:00 C",
-      "16:00 A",
-      "16:00 B",
-      "18:00 C",
-    ]);
-    expect(classesOn(groups, 7)).toEqual([]);
   });
 });
 

@@ -43,7 +43,7 @@ function show(change: Partial<AthleteHomeData> = {}) {
     firstName: "Sofía",
     training: ["Gimnasia artística · Nivel 2"],
     month: "2027-01-01",
-    nextClass: { date: "2027-01-06", startsAt: "16:00", endsAt: "18:00", detail: "Nivel 2 tarde · Gimnasia artística", href: null },
+    nextClass: { date: "2027-01-06", startsAt: "16:00", endsAt: "18:00", detail: "Nivel 2 tarde · Gimnasia artística", href: "/deportista/clases/grupales/g_2026-12-30_1600" },
     payments: [payment()],
     dueEndDay: 5,
     plan: { current: plan(), scheduled: null, monthClasses: null },

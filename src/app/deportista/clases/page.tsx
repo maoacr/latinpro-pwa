@@ -4,43 +4,54 @@ import { Suspense } from "react";
 import { AthleteClasses } from "@/components/schedule/athlete-classes";
 import { bogotaDate, mondayOf } from "@/lib/attendance/dates";
 import { listAthleteGroups } from "@/lib/groups/groups";
-import { loadGroupChanges } from "@/lib/hours/data";
+import { loadExceptions, loadGroupChanges } from "@/lib/hours/data";
 import { listRange } from "@/lib/personalized/classes";
 import { loadPersonalizedClasses, loadPersonalizedSummary } from "@/lib/personalized/data";
 import { athleteSession } from "@/lib/plans/session";
+import { weekAgenda } from "@/lib/schedule/agenda";
+import { parseMyClasses } from "@/lib/schedule/my-classes";
 
 export const metadata: Metadata = {
   title: "Mis clases",
   robots: { index: false },
 };
 
-async function Classes() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function Classes({ searchParams }: { searchParams: SearchParams }) {
   const session = await athleteSession({ redirectAway: true });
   if (!session) return null;
   const { supabase, userId } = session;
   const today = bogotaDate(new Date());
-  const [groups, changes, personalized, summary] = await Promise.all([
+  const view = parseMyClasses(await searchParams, today);
+  const thisMonday = mondayOf(today);
+  const [groups, changes, exceptions, personalized, summary] = await Promise.all([
     listAthleteGroups(supabase, userId),
-    loadGroupChanges(supabase, mondayOf(today)),
-    loadPersonalizedClasses(supabase, { from: today, to: listRange(today).to }),
+    loadGroupChanges(supabase, thisMonday),
+    loadExceptions(supabase, null, thisMonday),
+    loadPersonalizedClasses(supabase, { from: thisMonday, to: listRange(today).to }),
     loadPersonalizedSummary(supabase),
   ]);
   return (
     <AthleteClasses
-      groups={groups}
+      view={view}
+      days={weekAgenda({ groups, changes, exceptions, personalized }, view)}
       changes={changes}
       personalized={personalized}
       toBook={summary.bookable}
-      today={today}
     />
   );
 }
 
-/** Athlete "Mis clases" ("Deportista · … · mis clases"): the classes of her groups, what changed and her personalized ones. */
-export default function ClassesPage() {
+/**
+ * Athlete "Mis clases" ("Deportista · … · mis clases"): the classes of her groups, what changed
+ * and her personalized ones. `?vista=semana` shows a week (`?semana=`, `?dia=`) and
+ * `?ver=grupales|personalizadas` one kind of class.
+ */
+export default function ClassesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={null}>
-      <Classes />
+      <Classes searchParams={searchParams} />
     </Suspense>
   );
 }

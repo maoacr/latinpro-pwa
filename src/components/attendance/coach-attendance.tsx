@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useState } from "react";
 
 import { note, rowMeta, sectionCard, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";
-import { EMPTY_DAY } from "@/components/schedule/day-blocks";
+import { EMPTY_DAY } from "@/components/schedule/agenda-day";
 import { EmptyClasses } from "@/components/schedule/empty-classes";
 import {
   COACH_ATTENDANCE_PATH,

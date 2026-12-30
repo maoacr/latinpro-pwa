@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import Link from "next/link";
 
-import { listDivider, note, primaryButton, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { note, primaryButton, rowMeta, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
 import {
   type CancelAction,
@@ -17,6 +17,7 @@ import { whatsappUrl } from "@/lib/site";
 
 import { CancelClass } from "./cancel-class";
 import type { Reader } from "./class-list";
+import { DetailRow, detailValue } from "./detail-row";
 import { MarkClass } from "./mark-class";
 import { stateBadge } from "./styles";
 
@@ -28,17 +29,6 @@ import { stateBadge } from "./styles";
 
 export const lateChangeText = (noticeHours: number) =>
   `Los cambios se hacen mínimo ${count(noticeHours, "hora", "horas")} antes. Si necesitas algo,`;
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <li className={cn("flex flex-col gap-1 py-4 first:pt-0 last:pb-0", listDivider)}>
-      <p className={rowMeta}>{label}</p>
-      {children}
-    </li>
-  );
-}
-
-const DETAIL = cn(rowName, "break-words");
 
 export type ClassDetailProps = {
   item: PersonalizedClass;
@@ -65,29 +55,29 @@ export function ClassDetail({ item, reader, today, noticeHours = 0, backHref, mo
           <span className={stateBadge(state.tone)}>{state.label}</span>
         </div>
         <ul className="m-0 list-none p-0">
-          <Row label="Día y hora">
-            <p className={DETAIL}>{whenLabel(item, today)}</p>
+          <DetailRow label="Día y hora">
+            <p className={detailValue}>{whenLabel(item, today)}</p>
             {moved ? <p className={rowMeta}>{moved}</p> : null}
-          </Row>
+          </DetailRow>
           {reader === "athlete" ? null : (
-            <Row label="Deportista">
-              <p className={DETAIL}>{item.athleteName}</p>
-            </Row>
+            <DetailRow label="Deportista">
+              <p className={detailValue}>{item.athleteName}</p>
+            </DetailRow>
           )}
           {reader === "coach" ? null : (
-            <Row label="Entrenador">
-              <p className={DETAIL}>{item.coachName}</p>
-            </Row>
+            <DetailRow label="Entrenador">
+              <p className={detailValue}>{item.coachName}</p>
+            </DetailRow>
           )}
           {item.status === "cancelled" ? (
-            <Row label="Por qué se canceló">
-              <p className={DETAIL}>{reader === "athlete" && item.cancelledByAthlete ? "La cancelaste tú." : cancelText(item)}</p>
-            </Row>
+            <DetailRow label="Por qué se canceló">
+              <p className={detailValue}>{reader === "athlete" && item.cancelledByAthlete ? "La cancelaste tú." : cancelText(item)}</p>
+            </DetailRow>
           ) : null}
           {markAction ? (
-            <Row label="Asistencia">
+            <DetailRow label="Asistencia">
               <MarkClass item={item} action={markAction} />
-            </Row>
+            </DetailRow>
           ) : null}
         </ul>
       </section>

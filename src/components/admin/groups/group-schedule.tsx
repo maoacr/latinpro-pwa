@@ -11,21 +11,25 @@ import {
 } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
 import { badgeTones } from "@/components/payments/styles";
-import { DayBlocks } from "@/components/schedule/day-blocks";
-import { DayFilter } from "@/components/schedule/day-filter";
-import { WeekCalendar } from "@/components/schedule/week-calendar";
-import { blocksOn } from "@/lib/groups/blocks";
+import { AgendaDayView } from "@/components/schedule/agenda-day";
+import { AgendaWeek } from "@/components/schedule/agenda-week";
+import { DayStrip } from "@/components/schedule/day-strip";
+import { WeekNav } from "@/components/schedule/week-nav";
 import type { Group, ScheduleGroup } from "@/lib/groups/groups";
 import { GROUPS_PATH, NEW_GROUP_PATH, groupPath } from "@/lib/groups/schema";
 import type { Weekday } from "@/lib/groups/week";
 import { ACADEMY_HOURS_PATH } from "@/lib/hours/paths";
+import { ADMIN_PERSONALIZED } from "@/lib/personalized/paths";
+import type { AgendaDay } from "@/lib/schedule/agenda";
+import { weekHref } from "@/lib/schedule/week";
 
 /*
- * "Admin · movil|tablet|escritorio · horarios" and "horarios vacio": the day filter, the
- * classes of that day and "Nuevo grupo", plus the "Semana" calendar on desktop. Groups
- * that train at the same time share one card, separated by coach, and there are no
- * "Choque" notes (L65) nor rooms (ADR-0036). The page title comes from the shell.
- * Rendered on the server; the filter and "Editar" are links.
+ * "Admin · movil|tablet|escritorio · horarios" and "horarios vacio" as the only calendar of
+ * the academy: the groups and the personalized classes of a week with its closures, cancelled
+ * classes and make-ups (ADR-0038). On desktop the whole week goes first, and at every size the
+ * chosen day. Groups that train at the same time share one card, separated by coach, and there
+ * are no "Choque" notes (L65) nor rooms (ADR-0036). The page title comes from the shell.
+ * Rendered on the server; the week, the days and "Editar" are links.
  */
 
 export const EMPTY_TITLE = "Aún no hay grupos";
@@ -84,30 +88,48 @@ function EmptySchedule() {
 
 export function GroupSchedule({
   groups,
+  days,
   day,
+  monday,
+  today,
   pendingMakeups = 0,
 }: {
-  groups: ScheduleGroup[];
+  groups: readonly ScheduleGroup[];
+  /** The seven days of the week that starts on `monday`. */
+  days: ReadonlyArray<AgendaDay<ScheduleGroup>>;
   day: Weekday;
+  monday: string;
+  /** "YYYY-MM-DD" in Bogotá. */
+  today: string;
   /** Cancelled classes that still need a make-up date (L75). */
   pendingMakeups?: number;
 }) {
-  if (groups.length === 0) return <EmptySchedule />;
+  if (groups.length === 0 && days.every(({ blocks }) => blocks.length === 0)) return <EmptySchedule />;
+  const week = { monday, today };
 
   return (
     <div className="flex flex-col gap-6">
-      <DayFilter path={GROUPS_PATH} day={day} />
-      <DayBlocks
-        day={day}
-        blocks={blocksOn(groups, day)}
+      <WeekNav path={GROUPS_PATH} {...week} />
+      <AgendaWeek
+        days={days}
+        today={today}
         showCoaches
-        action={(group) => <EditLink group={group} />}
+        dayHref={({ weekday }) => weekHref(GROUPS_PATH, week, weekday)}
+        personalizedHref={ADMIN_PERSONALIZED.detail}
+        personalizedName={({ athleteName }) => athleteName}
+      />
+      <DayStrip path={GROUPS_PATH} days={days} day={day} {...week} />
+      <AgendaDayView
+        day={days[day - 1]}
+        today={today}
+        showCoaches
+        action={({ group }) => <EditLink group={group} />}
+        personalizedHref={ADMIN_PERSONALIZED.detail}
       />
       <div className="mt-6 flex flex-col gap-4 md:flex-row">
         <NewGroupLink />
         <AcademyHoursLink pending={pendingMakeups} />
       </div>
-      <WeekCalendar groups={groups} showCoaches />
     </div>
   );
 }

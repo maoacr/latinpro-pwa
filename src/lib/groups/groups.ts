@@ -142,6 +142,16 @@ export async function listAthleteGroups(client: Client, athleteId: string): Prom
     .map(toGroup);
 }
 
+/**
+ * Who teaches each group of the signed-in athlete, by group. She cannot read the profile of
+ * her coach, so listAthleteGroups leaves the name empty for her: the database gives only it.
+ */
+export async function loadMyCoachNames(client: Client): Promise<Map<string, string>> {
+  const { data, error } = await client.rpc("my_group_coaches");
+  if (error) throw new Error(`my_group_coaches: ${error.code}`);
+  return new Map(data.map(({ group_id, coach_name }) => [group_id, coach_name]));
+}
+
 /** Active athletes who are in the group today. */
 export async function countGroupAthletes(client: Client, groupId: string): Promise<number> {
   const { count, error } = await client

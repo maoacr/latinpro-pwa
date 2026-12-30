@@ -33,6 +33,9 @@ export function addDays(date: string, days: number): string {
   return day.toISOString().slice(0, 10);
 }
 
+/** Whether an address has a real day: "2027-02-31" is not one. */
+export const isDate = (value: string) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value) && addDays(value, 0) === value;
+
 /** ISO weekday: 1 = Monday … 7 = Sunday, as in the schedules. */
 export function isoWeekday(date: string): number {
   return atNoon(date).getUTCDay() || 7;

@@ -10,27 +10,49 @@ import {
   secondaryButton,
   sectionCard,
 } from "@/components/admin/athletes/styles";
-import { badgeTones } from "@/components/payments/styles";
+import { SegmentedLinks } from "@/components/admin/segmented-links";
+import { Icon } from "@/components/app-shell/icons";
 import { ClassSection } from "@/components/personalized/class-list";
-import { addDays, mondayOf } from "@/lib/attendance/dates";
+import { rowLink } from "@/components/personalized/styles";
+import { isoWeekday } from "@/lib/attendance/dates";
 import { timeRange } from "@/lib/groups/blocks";
 import type { Group } from "@/lib/groups/groups";
-import { WEEKDAYS, classesOn } from "@/lib/groups/week";
+import { type Weekday, weekdayName } from "@/lib/groups/week";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
 import { type PersonalizedClass, academyCancellations, classCount, splitClasses } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
+import { type AgendaDay, type GroupEntry, groupEntries } from "@/lib/schedule/agenda";
+import {
+  CLASS_FILTERS,
+  type MyClassesView,
+  filterDays,
+  groupClassHref,
+  myClassesHref,
+  viewParams,
+} from "@/lib/schedule/my-classes";
+import { MY_CLASSES_PATH } from "@/lib/schedule/paths";
 
+import { AgendaWeek } from "./agenda-week";
 import { ClassChanges } from "./class-changes";
+import { DayStrip } from "./day-strip";
 import { EmptyClasses } from "./empty-classes";
+import { ExceptionNotes } from "./exception-notes";
+import { StateBadge } from "./state-badge";
+import { WeekNav } from "./week-nav";
 
 /*
- * "Deportista · movil|tablet|escritorio · mis clases" (brief §5.1), "Lista" view: a row
- * per class of her groups, in week order, with the day and the hours first, and the ones
- * cancelled this week marked. What changed goes first and her personalized classes last
- * (ADR-0038). Not built yet: the "Semana" view and the detail of a group class.
+ * "Deportista · movil|tablet|escritorio · mis clases [vacio]" (brief §4.2): "Lista", a row per
+ * class of her groups this week and then her personalized ones, or "Semana", with the calendar
+ * of "Componentes · calendario": a day at a time on phones and tablets, and the seven days on
+ * desktop. What changed goes first (ADR-0038). Every class leads to its detail. No rooms
+ * (ADR-0036).
  */
 
 export const CLASSES_SUBTITLE = "Tus clases de esta semana.";
+export const NO_GROUP_CLASSES = "No tienes clases de grupo esta semana.";
+export const NO_CLASSES_DAY = "No tienes clases este día.";
+export const NO_CLASSES_WEEK = "No tienes clases esta semana.";
+export const NOTHING_BOOKED = "No tienes clases personalizadas agendadas.";
 
 /** "Nivel 1 novato · Gimnasia artística", or "Porras" when the group is the discipline. */
 function classMeta({ name, discipline }: Group): string {
@@ -38,82 +60,199 @@ function classMeta({ name, discipline }: Group): string {
 }
 
 export type AthleteClassesProps = {
-  groups: Group[];
+  view: MyClassesView;
+  /** The week of `view`, from Monday. */
+  days: ReadonlyArray<AgendaDay<Group>>;
   /** From Monday of this week on. */
   changes: readonly GroupClassChange[];
-  /** From today on, cancelled ones included. */
+  /** From Monday of this week on, cancelled ones included. */
   personalized: readonly PersonalizedClass[];
   /** Personalized classes she can still book. */
   toBook: number;
-  /** "YYYY-MM-DD" in Bogotá. */
-  today: string;
 };
 
-function PersonalizedCard({ classes, toBook, today }: { classes: readonly PersonalizedClass[]; toBook: number; today: string }) {
+function Row({ href, name, meta, children }: { href: string; name: string; meta: string; children?: React.ReactNode }) {
+  return (
+    <li className={listDivider}>
+      <Link href={href} className={rowLink}>
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className={rowName}>{name}</span>
+          <span className={rowMeta}>{meta}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-3">
+          {children}
+          <Icon name="chevron" className="size-4.5 text-muted-foreground" />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+const Note = ({ children }: { children: string }) => <p className={cn(rowMeta, "py-4 text-center")}>{children}</p>;
+
+/** "Lista" and "Semana", and the kinds of class of the "vacio" artboard. */
+function Controls({ view }: { view: MyClassesView }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <SegmentedLinks
+        wide
+        label="Vista"
+        items={[
+          { label: "Lista", href: myClassesHref({ ...view, isWeek: false }), current: !view.isWeek },
+          { label: "Semana", href: myClassesHref({ ...view, isWeek: true }), current: view.isWeek },
+        ]}
+      />
+      <SegmentedLinks
+        wide
+        label="Tipo de clase"
+        items={CLASS_FILTERS.map(({ value, label }) => ({
+          label,
+          href: myClassesHref({ ...view, filter: value }),
+          current: value === view.filter,
+        }))}
+      />
+    </div>
+  );
+}
+
+function GroupList({ entries, view }: { entries: ReadonlyArray<GroupEntry<Group>>; view: MyClassesView }) {
+  return (
+    <section className={sectionCard} aria-label="Clases de grupo">
+      {entries.length ? (
+        <ul className="m-0 list-none p-0">
+          {entries.map((entry) => (
+            <Row
+              key={`${entry.group.id}-${entry.date}-${entry.startsAt}-${entry.state}`}
+              href={groupClassHref({ ...entry, groupId: entry.group.id }, view)}
+              name={`${weekdayName(isoWeekday(entry.date) as Weekday)} · ${timeRange(entry)}`}
+              meta={classMeta(entry.group)}
+            >
+              <StateBadge state={entry.state} />
+            </Row>
+          ))}
+        </ul>
+      ) : (
+        <Note>{NO_GROUP_CLASSES}</Note>
+      )}
+    </section>
+  );
+}
+
+function DayCard({ day, view }: { day: AgendaDay<Group>; view: MyClassesView }) {
+  return (
+    <section className={sectionCard} aria-label={`Clases del ${weekdayName(day.weekday).toLowerCase()}`}>
+      {day.blocks.length ? (
+        <ul className="m-0 list-none p-0">
+          {day.blocks.flatMap((block) =>
+            block.kind === "group"
+              ? block.entries.map((entry) => (
+                  <Row
+                    key={`${block.key}-${entry.group.id}-${entry.state}`}
+                    href={groupClassHref({ ...entry, groupId: entry.group.id }, view)}
+                    name={timeRange(block)}
+                    meta={classMeta(entry.group)}
+                  >
+                    <StateBadge state={entry.state} />
+                  </Row>
+                ))
+              : block.classes.map((item) => (
+                  <Row
+                    key={item.id}
+                    href={ATHLETE_PERSONALIZED.detail(item.id)}
+                    name={timeRange(block)}
+                    meta={`Clase personalizada · con ${item.coachName}`}
+                  />
+                )),
+          )}
+        </ul>
+      ) : (
+        <Note>{NO_CLASSES_DAY}</Note>
+      )}
+    </section>
+  );
+}
+
+function WeekView({ days, view }: { days: ReadonlyArray<AgendaDay<Group>>; view: MyClassesView }) {
+  const week = { monday: view.monday, today: view.today, params: viewParams(view) };
+  const day = days[view.day - 1];
   return (
     <>
-      <ClassSection
-        id="personalizadas"
-        title="Clases personalizadas"
-        empty={`${classCount(toBook)} por agendar.`}
-        classes={classes}
-        reader="athlete"
-        today={today}
-        hrefFor={ATHLETE_PERSONALIZED.detail}
+      <WeekNav path={MY_CLASSES_PATH} {...week} />
+      <AgendaWeek
+        days={days}
+        today={view.today}
+        showCoaches={false}
+        groupHref={(entry) => groupClassHref({ ...entry, groupId: entry.group.id }, view)}
+        personalizedHref={ATHLETE_PERSONALIZED.detail}
+        personalizedName={({ coachName }) => `Con ${coachName}`}
       />
-      <div className="flex flex-col gap-4 md:flex-row">
-        {toBook > 0 ? (
-          <Link href={ATHLETE_PERSONALIZED.book} className={cn(primaryButton, "w-full md:w-auto")}>
-            Agendar clase
-          </Link>
-        ) : null}
-        <Link href={ATHLETE_PERSONALIZED.list} className={cn(secondaryButton, "w-full md:w-auto")}>
-          Ver mis personalizadas
-        </Link>
+      {days.some(({ blocks }) => blocks.length > 0) ? null : (
+        <p className={cn(rowMeta, "hidden text-center xl:block")}>{NO_CLASSES_WEEK}</p>
+      )}
+      <div className="flex flex-col gap-4 xl:hidden">
+        <DayStrip path={MY_CLASSES_PATH} days={days} day={view.day} {...week} />
+        <ExceptionNotes exceptions={day.exceptions} />
+        <DayCard day={day} view={view} />
       </div>
     </>
   );
 }
 
-export function AthleteClasses({ groups, changes, personalized, toBook, today }: AthleteClassesProps) {
-  const hasGroupClasses = groups.some(({ slots }) => slots.length > 0);
+function PersonalizedButtons({ toBook }: { toBook: number }) {
+  return (
+    <div className="flex flex-col gap-4 md:flex-row">
+      {toBook > 0 ? (
+        <Link href={ATHLETE_PERSONALIZED.book} className={cn(primaryButton, "w-full md:w-auto")}>
+          Agendar clase
+        </Link>
+      ) : null}
+      <Link href={ATHLETE_PERSONALIZED.list} className={cn(secondaryButton, "w-full md:w-auto")}>
+        Ver mis personalizadas
+      </Link>
+    </div>
+  );
+}
+
+export function AthleteClasses({ view, days: allDays, changes, personalized, toBook }: AthleteClassesProps) {
+  const { today, filter } = view;
+  const withGroups = filter !== "personalizadas";
+  const withPersonalized = filter !== "grupales";
   const { upcoming } = splitClasses(personalized, today);
   const cancelled = academyCancellations(personalized, today);
   const coming = comingChanges(changes, today);
   const hasPersonalized = upcoming.length > 0 || toBook > 0;
-  if (!hasGroupClasses && !hasPersonalized && coming.length + cancelled.length === 0) return <EmptyClasses />;
-
-  const monday = mondayOf(today);
-  const isCancelled = (groupId: string, weekday: number, startsAt: string) =>
-    changes.some(
-      (change) =>
-        change.groupId === groupId && change.date === addDays(monday, weekday - 1) && change.startsAt === startsAt,
-    );
+  const days = filterDays(allDays, filter);
+  const entries = groupEntries(days);
+  const isEmpty =
+    allDays.every(({ blocks }) => blocks.length === 0) && !hasPersonalized && coming.length + cancelled.length === 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <p className={cn(pageSubtitle, "mt-0")}>{CLASSES_SUBTITLE}</p>
-      <ClassChanges changes={coming} cancelled={cancelled} today={today} />
-      {hasGroupClasses ? (
-        <section className={sectionCard} aria-label="Clases">
-          <ul className="m-0 list-none p-0">
-            {WEEKDAYS.flatMap(({ value, name: day }) =>
-              classesOn(groups, value).map(({ group, slot }) => (
-                <li key={`${group.id}-${value}-${slot.startsAt}`} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className={rowName}>
-                      {day} · {timeRange(slot)}
-                    </span>
-                    <span className={rowMeta}>{classMeta(group)}</span>
-                  </span>
-                  {isCancelled(group.id, value, slot.startsAt) ? <span className={badgeTones.danger}>Cancelada</span> : null}
-                </li>
-              )),
-            )}
-          </ul>
-        </section>
-      ) : null}
-      {hasPersonalized ? <PersonalizedCard classes={upcoming} toBook={toBook} today={today} /> : null}
+      {view.isWeek ? null : <p className={cn(pageSubtitle, "mt-0")}>{CLASSES_SUBTITLE}</p>}
+      <Controls view={view} />
+      {isEmpty && !view.isWeek ? (
+        <EmptyClasses />
+      ) : (
+        <>
+          <ClassChanges changes={withGroups ? coming : []} cancelled={withPersonalized ? cancelled : []} today={today} />
+          {view.isWeek ? <WeekView days={days} view={view} /> : null}
+          {!view.isWeek && withGroups && (entries.length > 0 || filter === "grupales") ? (
+            <GroupList entries={entries} view={view} />
+          ) : null}
+          {!view.isWeek && withPersonalized && (hasPersonalized || filter === "personalizadas") ? (
+            <ClassSection
+              id="personalizadas"
+              title="Clases personalizadas"
+              empty={toBook > 0 ? `${classCount(toBook)} por agendar.` : NOTHING_BOOKED}
+              classes={upcoming}
+              reader="athlete"
+              today={today}
+              hrefFor={ATHLETE_PERSONALIZED.detail}
+            />
+          ) : null}
+          {withPersonalized && (hasPersonalized || filter === "personalizadas") ? <PersonalizedButtons toBook={toBook} /> : null}
+        </>
+      )}
     </div>
   );
 }

@@ -75,6 +75,13 @@ export function segmentItem(current: boolean) {
   );
 }
 
+/** "Lista / Semana" of "mis clases": the same track as wide as the page, 40 px equal parts. The 14 px
+ *  text starts at 640 px, so "Personalizadas" also fits in a third of a 360 px phone. */
+export const wideSegmentTrack = "flex gap-1 rounded-full bg-primary-foreground/5 p-1";
+
+export const wideSegmentItem = (current: boolean) =>
+  cn(segmentItem(current), "h-10 min-w-0 flex-1 basis-0 justify-center px-0 sm:text-sm");
+
 export const rowName = "m-0 text-[0.9375rem] leading-[normal] font-semibold";
 
 export const rowMeta = "m-0 text-[0.8125rem] leading-[1.4] font-medium text-muted-foreground";
