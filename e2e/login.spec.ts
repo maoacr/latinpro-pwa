@@ -89,13 +89,14 @@ for (const viewport of viewports) {
       await expect(password).toHaveAttribute("type", "password");
     });
 
-    test("shows the unavailable alert when Supabase is not configured", async ({ page }) => {
-      // Only when the app has no Supabase: in CI, or locally with the variables blanked
-      // (otherwise Next.js may load them from .env.local). With a local Supabase the
-      // real outcomes are covered by e2e/auth.spec.ts.
+    // The "no-supabase" project (playwright.config.ts) runs this one.
+    test("shows the unavailable alert when Supabase is not configured", { tag: "@no-supabase" }, async ({ page }) => {
+      // Only when the app has no Supabase: with the variable blanked (otherwise Next.js
+      // may load it from .env.local). With a local Supabase the real outcomes are
+      // covered by e2e/auth.spec.ts.
       test.skip(
-        process.env.NEXT_PUBLIC_SUPABASE_URL !== "" && !process.env.CI,
-        "Needs an app without Supabase: run in CI or with NEXT_PUBLIC_SUPABASE_URL= (blank)",
+        process.env.NEXT_PUBLIC_SUPABASE_URL !== "",
+        "Needs an app without Supabase: build and run with NEXT_PUBLIC_SUPABASE_URL= (blank)",
       );
       await page.getByLabel("Usuario", { exact: true }).fill("mariagomezp");
       await page.getByLabel("Contraseña", { exact: true }).fill("1234567890");

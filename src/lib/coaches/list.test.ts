@@ -8,25 +8,32 @@ type Client = Parameters<typeof listCoaches>[0];
 
 function clientWith(answer: { data?: unknown; error?: { message: string } }) {
   const eq = vi.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null }));
-  const client = { from: () => ({ select: () => ({ eq }) }) } as unknown as Client;
+  const createSignedUrls = async (paths: string[]) => ({
+    data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${path}`, error: null })),
+    error: null,
+  });
+  const client = {
+    from: () => ({ select: () => ({ eq }) }),
+    storage: { from: () => ({ createSignedUrls }) },
+  } as unknown as Client;
   return { client, eq };
 }
 
 const gym = { id: "g", disciplines: { name: "Gimnasia artística" } };
 
 describe("listCoaches", () => {
-  it("counts groups, joins disciplines once and puts inactive coaches last", async () => {
+  it("counts groups, joins disciplines once, links photos and puts inactive coaches last", async () => {
     const { client, eq } = clientWith({
       data: [
-        { id: "1", first_name: "Ana", first_surname: "Moreno", status: "inactive", groups: [] },
-        { id: "2", first_name: "Laura", first_surname: "Pérez", status: "active", groups: [gym, gym] },
-        { id: "3", first_name: "Diego", first_surname: "Castro", status: "active", groups: [] },
+        { id: "1", first_name: "Ana", first_surname: "Moreno", status: "inactive", groups: [], personal_data: null },
+        { id: "2", first_name: "Laura", first_surname: "Pérez", status: "active", groups: [gym, gym], personal_data: { photo_path: "2/a.webp" } },
+        { id: "3", first_name: "Diego", first_surname: "Castro", status: "active", groups: [], personal_data: { photo_path: null } },
       ],
     });
     expect(await listCoaches(client)).toEqual([
-      { id: "3", name: "Diego Castro", status: "active", disciplines: [], groupCount: 0 },
-      { id: "2", name: "Laura Pérez", status: "active", disciplines: ["Gimnasia artística"], groupCount: 2 },
-      { id: "1", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0 },
+      { id: "3", name: "Diego Castro", status: "active", disciplines: [], groupCount: 0, initials: "DC", photoUrl: null },
+      { id: "2", name: "Laura Pérez", status: "active", disciplines: ["Gimnasia artística"], groupCount: 2, initials: "LP", photoUrl: "https://storage.test/2/a.webp" },
+      { id: "1", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, initials: "AM", photoUrl: null },
     ]);
     expect(eq).toHaveBeenCalledExactlyOnceWith("role", "coach");
   });

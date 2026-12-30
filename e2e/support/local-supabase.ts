@@ -7,7 +7,8 @@ import { type SupabaseClient, createClient } from "@supabase/supabase-js";
  *
  * The suite runs only when the three variables below are set in the process
  * environment AND point to a local stack (127.0.0.1 / localhost). It never touches a
- * remote project; without them (GitHub CI) it is skipped.
+ * remote project; without them it is skipped. GitHub CI starts its own local stack and
+ * fails if any test is skipped (scripts/no-skipped-tests-reporter.ts).
  *
  *   pnpm exec supabase start   # or: pnpm db:start
  *   pnpm exec supabase db reset --local

@@ -41,6 +41,7 @@ const profile: AthleteProfile = {
   statusReason: null,
   statusReasonKind: null,
   registeredOn: "2019-06-01",
+  photoPath: null,
   enrollments: [
     {
       id: "e1",
@@ -115,11 +116,13 @@ function renderProfile(
   overrides: Partial<AthleteProfile> = {},
   tab: "datos" | "plan" = "datos",
   groups: GroupOption[] = [],
+  photoUrl: string | null = null,
 ) {
   return render(
     <AthleteProfileView
       profile={{ ...profile, ...overrides }}
       name="Sofía Ramírez"
+      photoUrl={photoUrl}
       tab={tab}
       groups={groups}
       disciplines={[{ id: "d1", name: "Gimnasia artística", hasLevels: true }]}
@@ -131,6 +134,15 @@ function renderProfile(
 }
 
 describe("AthleteProfileView (S8, 'deportista perfil')", () => {
+  it("shows her photo, or her initials; the admin sees it and does not change it (ADR-0035)", () => {
+    const { container, unmount } = renderProfile({}, "datos", [], "https://storage.test/sofia");
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://storage.test/sofia");
+    expect(screen.queryByRole("button", { name: /foto/i })).toBeNull();
+    unmount();
+    renderProfile();
+    expect(screen.getByText("SR")).toBeInTheDocument();
+  });
+
   it("shows the header chips and only the tabs that have a screen", () => {
     renderProfile();
     const chips = screen.getByRole("list", { name: "Estado y plan" });

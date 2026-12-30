@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 
 import { SegmentedLinks } from "@/components/admin/segmented-links";
+import { Avatar } from "@/components/photos/avatar";
 import {
   ATHLETES_PATH,
   type AthleteFilters,
@@ -167,12 +168,15 @@ export function AthleteList({
                   <Link
                     href={athleteProfilePath(athlete.id)}
                     className={cn(
-                      "flex flex-col gap-1 rounded-lg py-4 text-foreground no-underline",
+                      "flex items-center gap-4 rounded-lg py-4 text-foreground no-underline",
                       adminFocus,
                     )}
                   >
-                    <span className={cn(rowName, "block")}>{athlete.name}</span>
-                    <span className={cn(rowMeta, "block")}>{athleteMeta(athlete)}</span>
+                    <Avatar initials={athlete.initials} photoUrl={athlete.photoUrl} />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className={rowName}>{athlete.name}</span>
+                      <span className={rowMeta}>{athleteMeta(athlete)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}

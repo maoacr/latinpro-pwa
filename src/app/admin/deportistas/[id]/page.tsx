@@ -21,6 +21,7 @@ import { manualPaymentTarget } from "@/lib/payments/admin";
 import { hasPlanInForce, loadProfilePayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { bogotaMonth } from "@/lib/payments/month";
+import { signPhotoUrl } from "@/lib/photos/store";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "./load";
 
@@ -48,7 +49,8 @@ async function Profile({
 }) {
   const { profile, supabase } = await loadProfile(params);
   const tab = parseProfileTab(firstParam((await searchParams).tab));
-  const [disciplines, groups] = await Promise.all([
+  const [photoUrl, disciplines, groups] = await Promise.all([
+    signPhotoUrl(supabase, profile.photoPath),
     tab === "plan" ? listActiveDisciplines(supabase) : [],
     tab === "datos" || tab === "plan" ? listAthleteGroups(supabase, profile.id) : [],
   ]);
@@ -81,6 +83,7 @@ async function Profile({
     <AthleteProfileView
       profile={profile}
       name={athleteDisplayName(profile)}
+      photoUrl={photoUrl}
       tab={tab}
       groups={groups}
       disciplines={disciplines}

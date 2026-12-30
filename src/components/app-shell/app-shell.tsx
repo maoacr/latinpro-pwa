@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/roles";
 import { siteName } from "@/lib/site";
 
+import { ACCOUNT_HREF } from "./nav-config";
 import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
 import { shellBackground, shellGlass, shellTriggerAvatar } from "./shell-styles";
 import { UserMenu } from "./user-menu";
@@ -48,6 +49,7 @@ async function HeaderUserMenu({
       name={fullName(account)}
       username={account.username}
       logoutAction={logout}
+      accountHref={ACCOUNT_HREF[role]}
       trigger={trigger}
     />
   );

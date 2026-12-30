@@ -2,9 +2,11 @@
 
 import { Field, SelectControl } from "@/components/admin/athletes/form-parts";
 import { fieldControl } from "@/components/admin/athletes/styles";
+import { readOnlyControl } from "@/components/onboarding/styles";
 import {
   DOC_TYPES,
   DOC_TYPE_LABEL,
+  type DocType,
   type IdentityFormValues,
 } from "@/lib/accounts/identity-schema";
 
@@ -62,14 +64,25 @@ export function IdentityFields({
   errors,
   idOf,
   onChange,
+  readOnly = [],
 }: {
   values: IdentityFormValues;
   errors: Partial<Record<IdentityField, string>>;
   idOf: (field: IdentityField) => string;
   onChange: (field: IdentityField, value: string) => void;
+  /** Fields shown with the "Cargado por el club" style, without editing them. */
+  readOnly?: readonly IdentityField[];
 }) {
   return FIELDS.map(({ name, label, required, placeholder, inputMode }) => {
     const id = idOf(name);
+    if (readOnly.includes(name)) {
+      const value = name === "docType" ? DOC_TYPE_LABEL[values.docType as DocType] : values[name];
+      return (
+        <Field key={name} id={id} label={label} required={required} tag="Cargado por el club">
+          <input id={id} readOnly value={value} className={readOnlyControl} />
+        </Field>
+      );
+    }
     const control = {
       id,
       value: values[name],

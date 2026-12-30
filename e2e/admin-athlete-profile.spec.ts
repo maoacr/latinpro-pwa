@@ -114,6 +114,8 @@ const main = (page: Page) => page.getByRole("main");
 const chips = (page: Page) => page.getByRole("list", { name: "Estado y plan" });
 
 async function expectNoAxeViolations(page: Page) {
+  // Next.js streams the <title> in, also after router.refresh(): wait for it.
+  await expect(page).toHaveTitle(/\S/);
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual(
     [],
   );
@@ -209,7 +211,9 @@ test("the admin adds the second modality and changes the level", async ({ page }
   await expect(page.getByText("Cambio guardado")).toBeVisible();
   await expect(plan.getByRole("listitem")).toHaveText([
     /Nivel 4 · Gimnasia artística/,
+    NO_GROUP,
     /Recreativo · Gimnasia artística/,
+    NO_GROUP,
   ]);
   const history = page.getByRole("region", { name: "Historial de nivel" });
   await expect(history.getByRole("listitem").filter({ hasText: "15 de enero de 2020" })).toHaveText(

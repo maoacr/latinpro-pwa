@@ -2,6 +2,7 @@ import { cn } from "cn";
 import Link from "next/link";
 
 import {
+  adminFocus,
   listDivider,
   pageSubtitle,
   pageTitle,
@@ -11,16 +12,19 @@ import {
   sectionCard,
 } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
+import { shellCyanText } from "@/components/app-shell/shell-styles";
+import { Avatar } from "@/components/photos/avatar";
 import type { CoachListItem, CoachStatus } from "@/lib/coaches/list";
-import { NEW_COACH_PATH } from "@/lib/coaches/schema";
+import { NEW_COACH_PATH, coachPath } from "@/lib/coaches/schema";
 
 /*
  * Admin coach list ("Admin · movil|tablet|escritorio · entrenadores" and "entrenadores
- * vacio"): one row per coach with her disciplines, number of groups and status, and
- * "Nuevo entrenador". The page title comes from the shell. Rendered on the server.
+ * vacio"): one row per coach with her photo, disciplines, number of groups and
+ * status, and "Nuevo entrenador". The page title comes from the shell. Rendered on the
+ * server.
  *
  * The artboard's "Ver" opens a coach profile that has no design yet (ADR-0030: no
- * screen without its design), so the rows are not links.
+ * screen without its design); in its place, "Editar" opens her data.
  */
 
 export const EMPTY_TITLE = "Aún no hay entrenadores";
@@ -68,9 +72,19 @@ export function CoachList({ coaches }: { coaches: CoachListItem[] }) {
       <section className={sectionCard} aria-label="Lista de entrenadores">
         <ul className="m-0 list-none p-0">
           {coaches.map((coach) => (
-            <li key={coach.id} className={cn("flex min-w-0 flex-col gap-1 py-4", listDivider)}>
-              <span className={cn(rowName, "block")}>{coach.name}</span>
-              <span className={cn(rowMeta, "block")}>{coachMeta(coach)}</span>
+            <li key={coach.id} className={cn("flex items-center gap-4 py-4", listDivider)}>
+              <Avatar initials={coach.initials} photoUrl={coach.photoUrl} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className={rowName}>{coach.name}</span>
+                <span className={rowMeta}>{coachMeta(coach)}</span>
+              </div>
+              <Link
+                href={coachPath(coach.id)}
+                aria-label={`Editar a ${coach.name}`}
+                className={cn("shrink-0 text-sm font-semibold no-underline", shellCyanText, adminFocus)}
+              >
+                Editar
+              </Link>
             </li>
           ))}
         </ul>

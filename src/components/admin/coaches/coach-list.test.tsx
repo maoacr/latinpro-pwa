@@ -11,20 +11,31 @@ const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   status: "active",
   disciplines: ["Gimnasia artística"],
   groupCount: 3,
+  initials: "LP",
+  photoUrl: null,
   ...override,
 });
 
 describe("CoachList ('Admin · … · entrenadores')", () => {
   it("shows each coach with discipline, groups and status", () => {
-    render(<CoachList coaches={[coach(), coach({ id: "2", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0 })]} />);
+    render(<CoachList coaches={[coach(), coach({ id: "2", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, initials: "AM" })]} />);
     const rows = within(screen.getByRole("region", { name: "Lista de entrenadores" })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "Laura PérezGimnasia artística · 3 grupos · Activo",
-      "Ana Moreno0 grupos · Inactivo",
+      "LPLaura PérezGimnasia artística · 3 grupos · ActivoEditar",
+      "AMAna Moreno0 grupos · InactivoEditar",
     ]);
     expect(screen.getByRole("link", { name: "Nuevo entrenador" })).toHaveAttribute(
       "href",
       "/admin/entrenadores/nuevo",
+    );
+  });
+
+  it("shows her photo in the circle, and a link to edit her", () => {
+    const { container } = render(<CoachList coaches={[coach({ photoUrl: "https://storage.test/laura" })]} />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://storage.test/laura");
+    expect(screen.getByRole("link", { name: "Editar a Laura Pérez" })).toHaveAttribute(
+      "href",
+      "/admin/entrenadores/1",
     );
   });
 

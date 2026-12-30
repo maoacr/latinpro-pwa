@@ -103,7 +103,7 @@ export async function createAthlete(
     level,
   }));
 
-  return provisionAccount(admin, {
+  const result = await provisionAccount(admin, {
     role: "athlete",
     isMinor: !isAdult,
     identity,
@@ -122,4 +122,5 @@ export async function createAthlete(
       return assigned.error ? { context: "group", error: assigned.error } : null;
     },
   });
+  return result.status === "created" ? { status: "created", username: result.username } : result;
 }

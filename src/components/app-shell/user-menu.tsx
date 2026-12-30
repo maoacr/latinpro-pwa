@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "cn";
+import Link from "next/link";
 import { AlertDialog, Dialog } from "radix-ui";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -20,6 +21,8 @@ type UserMenuProps = {
   name: string;
   username: string;
   logoutAction: () => Promise<void>;
+  /** "Mi cuenta" of the role (ADR-0035); without it the item is shown but not active yet. */
+  accountHref?: string;
   /** "board": the neutral avatar of the "· movil|tablet|escritorio · *" artboards. */
   trigger?: keyof typeof shellTriggerAvatar;
 };
@@ -108,7 +111,7 @@ export function LogoutConfirm({
  * confirmation ("Cerrar sesion movil/tablet/escritorio"). The username replaces the
  * email of the design (ADR-0006, ADR-0036).
  */
-export function UserMenu({ name, username, logoutAction, trigger = "default" }: UserMenuProps) {
+export function UserMenu({ name, username, logoutAction, accountHref, trigger = "default" }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -152,15 +155,25 @@ export function UserMenu({ name, username, logoutAction, trigger = "default" }: 
                 </p>
               </div>
             </div>
-            {/* "Mi cuenta" (ADR-0035) is built in a later task: shown as designed, not active yet. */}
-            <button
-              type="button"
-              aria-disabled="true"
-              className={cn(itemClass, "cursor-default text-foreground")}
-            >
-              <Icon name="user" className="size-5" />
-              Mi cuenta
-            </button>
+            {accountHref ? (
+              <Link
+                href={accountHref}
+                onClick={() => setMenuOpen(false)}
+                className={cn(itemClass, "text-foreground no-underline")}
+              >
+                <Icon name="user" className="size-5" />
+                Mi cuenta
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-disabled="true"
+                className={cn(itemClass, "cursor-default text-foreground")}
+              >
+                <Icon name="user" className="size-5" />
+                Mi cuenta
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
