@@ -95,12 +95,14 @@ const logSchema = z.array(
   }),
 );
 
-export async function loadLog(client: Client, ref: ClassRef): Promise<LogEntry[]> {
+/** Changes of a class, or null when who asks is not an admin. */
+export async function loadLog(client: Client, ref: ClassRef): Promise<LogEntry[] | null> {
   const { data, error } = await client.rpc("attendance_log", {
     p_group_id: ref.groupId,
     p_class_date: ref.date,
     p_starts_at: ref.startsAt,
   });
+  if (error?.code === "42501") return null;
   if (error) throw new Error(`attendance_log: ${error.code}`);
   return logSchema.parse(data);
 }

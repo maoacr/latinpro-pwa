@@ -58,7 +58,8 @@ export async function GET(request: NextRequest) {
     if (!parsed.success) return empty(400);
     const session = await signedIn();
     if (!session) return empty(401);
-    return json({ entries: await loadLog(session.supabase, parsed.data) });
+    const entries = await loadLog(session.supabase, parsed.data);
+    return entries ? json({ entries }) : empty(403);
   } catch (error) {
     return failed(error);
   }

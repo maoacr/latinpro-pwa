@@ -74,5 +74,7 @@ describe("GET /api/asistencia", () => {
     expect((await get(String(new URLSearchParams(ref)))).status).toBe(200);
     expect(mocks.loadLog).toHaveBeenCalledWith(expect.anything(), ref);
     expect((await get("groupId=x")).status).toBe(400);
+    mocks.loadLog.mockResolvedValue(null);
+    expect((await get(String(new URLSearchParams(ref)))).status).toBe(403);
   });
 });
