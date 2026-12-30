@@ -18,7 +18,7 @@ import {
 } from "@/lib/athletes/profile-schema";
 import { STATUS_REASON_KINDS, STATUS_REASON_LABEL } from "@/lib/athletes/status-reasons";
 
-import { BusyButton, ErrorSummary, Field, SelectControl, ServerAlert } from "./form-parts";
+import { BusyButton, ErrorSummary, Field, FormActions, SelectControl, ServerAlert } from "./form-parts";
 import { fieldControl, rowMeta, secondaryButton, sectionCard } from "./styles";
 import { useProfileForm } from "./use-profile-form";
 
@@ -184,10 +184,10 @@ export function InactivateForm({
           }}
         />
       </section>
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton pending={form.pending}>Pasar a Inactiva</BusyButton>
         <CancelLink athleteId={athleteId} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -268,7 +268,7 @@ export function RetireForm({
           />
         </Field>
       </section>
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton
           pending={form.pending}
           className={cn(
@@ -279,7 +279,7 @@ export function RetireForm({
           Retirar deportista
         </BusyButton>
         <CancelLink athleteId={athleteId} />
-      </div>
+      </FormActions>
     </form>
   );
 }
@@ -339,10 +339,10 @@ export function ReactivateForm({
           <p className="m-0 text-[0.9375rem] leading-[1.5] font-semibold">{reason ?? "Sin motivo registrado"}</p>
         </div>
       </section>
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton pending={form.pending}>Reactivar</BusyButton>
         <CancelLink athleteId={athleteId} />
-      </div>
+      </FormActions>
     </form>
   );
 }

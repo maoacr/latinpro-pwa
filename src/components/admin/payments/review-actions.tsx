@@ -4,8 +4,10 @@ import { cn } from "cn";
 import { AlertDialog } from "radix-ui";
 import { useId, useState } from "react";
 
-import { shellDangerText, shellFocus } from "@/components/app-shell/shell-styles";
-import { fieldControl, fieldLabel, linkButton, primaryButton, secondaryButton } from "@/components/onboarding/styles";
+import { shellFocus } from "@/components/app-shell/shell-styles";
+import { Field, controlA11y } from "@/components/forms/field";
+import { textAreaControl } from "@/components/forms/styles";
+import { linkButton, primaryButton, secondaryButton } from "@/components/onboarding/styles";
 import { reasonBox } from "@/components/payments/styles";
 import {
   ADMIN_TEXT_MAX,
@@ -91,7 +93,7 @@ function ConfirmPayment(props: ReviewActionsProps) {
 }
 
 function RejectPayment(props: ReviewActionsProps) {
-  const ids = { text: useId(), error: useId() };
+  const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [quick, setQuick] = useState<QuickReason | null>(null);
   const [text, setText] = useState("");
@@ -141,22 +143,16 @@ function RejectPayment(props: ReviewActionsProps) {
           </button>
         ))}
       </div>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={ids.text} className={fieldLabel}>
-          Motivo del rechazo <span className={shellDangerText}>(obligatorio)</span>
-        </label>
+      <Field id={fieldId} label="Motivo del rechazo" required error={fieldProblem ?? undefined}>
         <textarea
-          id={ids.text}
+          {...controlA11y(fieldId, { error: fieldProblem ?? undefined, required: true })}
           value={text}
           maxLength={ADMIN_TEXT_MAX}
           placeholder="Escribe el motivo"
-          aria-invalid={fieldProblem ? true : undefined}
-          aria-describedby={fieldProblem ? ids.error : undefined}
           onChange={(event) => setText(event.target.value)}
-          className={cn(fieldControl, "h-24 py-3")}
+          className={textAreaControl}
         />
-        <ErrorText id={ids.error} text={fieldProblem} />
-      </div>
+      </Field>
       <ErrorText text={error} />
       <SheetButtons
         label="Rechazar pago"
@@ -182,7 +178,7 @@ export type ManualPaymentButtonProps = {
 
 /** "Registrar pago manual" with the L61 warning and the mandatory note (viewer and profile). */
 export function ManualPaymentButton(props: ManualPaymentButtonProps) {
-  const ids = { text: useId(), error: useId() };
+  const fieldId = useId();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [fieldProblem, setFieldProblem] = useState<string | null>(null);
@@ -212,21 +208,15 @@ export function ManualPaymentButton(props: ManualPaymentButtonProps) {
     >
       {props.summary && <p className={sheetText}>{props.summary}</p>}
       <AlertDialog.Description className={reasonBox}>{MANUAL_WARNING}</AlertDialog.Description>
-      <div className="flex flex-col gap-2">
-        <label htmlFor={ids.text} className={fieldLabel}>
-          Motivo del pago manual <span className={shellDangerText}>(obligatorio)</span>
-        </label>
+      <Field id={fieldId} label="Motivo del pago manual" required error={fieldProblem ?? undefined}>
         <textarea
-          id={ids.text}
+          {...controlA11y(fieldId, { error: fieldProblem ?? undefined, required: true })}
           value={note}
           maxLength={ADMIN_TEXT_MAX}
-          aria-invalid={fieldProblem ? true : undefined}
-          aria-describedby={fieldProblem ? ids.error : undefined}
           onChange={(event) => setNote(event.target.value)}
-          className={cn(fieldControl, "h-24 py-3")}
+          className={textAreaControl}
         />
-        <ErrorText id={ids.error} text={fieldProblem} />
-      </div>
+      </Field>
       <ErrorText text={error} />
       <SheetButtons
         label="Registrar pago manual"

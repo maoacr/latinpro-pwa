@@ -10,7 +10,6 @@ import {
   IDENTITY_FIELD_ORDER,
   IdentityFields,
 } from "@/components/admin/accounts/identity-fields";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Toaster } from "@/components/ui/sonner";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
 import type { GroupOption } from "@/lib/groups/options";
@@ -37,16 +36,15 @@ import {
 
 import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
 import { GroupField } from "./group-field";
-import { Field, SUMMARY_TITLE, SelectControl } from "./form-parts";
+import { CheckField, Field, FieldGrid, FormActions, SUMMARY_TITLE, SelectControl } from "./form-parts";
 import {
-  fieldLabel,
   loadErrorCard,
   loadErrorTitle,
   note,
-  optionalTag,
   pageSubtitle,
   pageTitle,
   primaryButton,
+  readOnlyControl,
   secondaryButton,
   sectionCard,
 } from "./styles";
@@ -264,33 +262,18 @@ export function AthleteForm({
 
       <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-6">
         <section className={sectionCard}>
-          <div className="grid gap-4 md:grid-cols-2">
+          <FieldGrid>
             <IdentityFields values={values} errors={errors} idOf={idOf} onChange={update} />
 
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor={`${baseId}-usuario`} className={fieldLabel}>
-                  Usuario de acceso
-                </label>
-                <span className={optionalTag}>Generado automáticamente</span>
-              </div>
-              <input
-                id={`${baseId}-usuario`}
-                readOnly
-                value={preview}
-                className="h-13 w-full rounded-lg border border-dashed border-primary-foreground/18 bg-primary-foreground/3 px-4 text-base font-medium text-[color-mix(in_srgb,var(--foreground)_67%,var(--muted-foreground))] outline-none"
-              />
-            </div>
-            <div className="flex items-center gap-3 md:pt-7.5">
-              <Checkbox
-                id={`${baseId}-adulta`}
-                checked={values.isAdult}
-                onCheckedChange={(checked) => update("isAdult", checked === true)}
-              />
-              <label htmlFor={`${baseId}-adulta`} className={cn(fieldLabel, "cursor-pointer")}>
-                Es adulta
-              </label>
-            </div>
+            <Field id={`${baseId}-usuario`} label="Usuario de acceso" required={false} tag="Generado automáticamente">
+              <input id={`${baseId}-usuario`} readOnly value={preview} className={readOnlyControl} />
+            </Field>
+            <CheckField
+              id={`${baseId}-adulta`}
+              label="Es adulta"
+              checked={values.isAdult}
+              onChange={(checked) => update("isAdult", checked)}
+            />
 
             <Field id={idOf("disciplineId")} label="Disciplina" required={false} error={errors.disciplineId}>
               <SelectControl
@@ -360,14 +343,14 @@ export function AthleteForm({
                 error={errors.groupId}
               />
             ) : null}
-          </div>
+          </FieldGrid>
         </section>
 
         <div role="note" className={note}>
           {USERNAME_NOTE}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4 md:flex-row">
+        <FormActions>
           <button
             type="submit"
             disabled={pending}
@@ -382,7 +365,7 @@ export function AthleteForm({
           <Link href={ATHLETES_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
             Cancelar
           </Link>
-        </div>
+        </FormActions>
       </form>
     </div>
   );

@@ -3,8 +3,7 @@
 import { type GroupOption, type TrainingScope, sameScope } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
 
-import { Field, SelectControl } from "./form-parts";
-import { rowMeta } from "./styles";
+import { Field, SelectControl, controlA11y } from "./form-parts";
 
 /*
  * "Grupo" of an athlete (P5; ADR-0010, ADR-0037 L59): the groups of her discipline,
@@ -34,16 +33,12 @@ export function GroupField({
 }) {
   const options = groups.filter((group) => sameScope(group, scope));
   const hint = options.length === 0 ? NO_GROUPS_HINT : value === "" ? NO_GROUP_HINT : null;
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ");
   return (
-    <Field id={id} label="Grupo" required={required} error={error}>
+    <Field id={id} label="Grupo" required={required} hint={hint} error={error}>
       <SelectControl
-        id={id}
+        {...controlA11y(id, { error, hint: hint !== null, required })}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
       >
         <option value="">Elige el grupo</option>
         {options.map((group) => (
@@ -52,11 +47,6 @@ export function GroupField({
           </option>
         ))}
       </SelectControl>
-      {hint ? (
-        <p id={`${id}-hint`} className={rowMeta}>
-          {hint}
-        </p>
-      ) : null}
     </Field>
   );
 }

@@ -6,7 +6,11 @@ import { Dialog } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
+import { NAME_PARTS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
+import { EMPTY_NAME, type PersonNameValues } from "@/lib/people/full-name";
 import {
+  CONSENT_NAME,
   type ConsentField,
   type ConsentResult,
   type ConsentValues,
@@ -17,11 +21,13 @@ import {
   parseConsent,
 } from "@/lib/onboarding/schema";
 
-import { ErrorSummary, Field, SelectControl, ServerAlert, controlA11y } from "./fields";
+import { ErrorSummary, ServerAlert } from "./fields";
 import {
   checkboxLabel,
   fieldControl,
   fieldError,
+  fieldGroup,
+  fieldGroupTitle,
   note,
   pageLead,
   pageTitle,
@@ -35,7 +41,7 @@ import {
  * terminos texto completo" with the ADR-0021 overrides (S9):
  *
  * - two separate checkboxes (terms, data policy) in every variant, new version included;
- * - minors: the guardian's full name, document type and number, relationship and the
+ * - minors: the guardian's name by parts (L71), document type and number, relationship and the
  *   legal-representative declaration are collected WITH the acceptance;
  * - the consent states that health data is sensitive and optional (ADR-0022).
  *
@@ -49,7 +55,7 @@ export type TermsFormProps = {
   variant: "first" | "new-version";
   documents: TermsDocument[];
   guardian: {
-    fullName: string;
+    name: PersonNameValues;
     docType: string;
     docNumber: string;
     relationship: string;
@@ -63,7 +69,7 @@ export const SENSITIVE_NOTE =
 export const DECLARATION_LABEL = "Declaro que actúo como representante legal de la deportista";
 
 const FIELD_ORDER: ConsentField[] = [
-  "guardianFullName",
+  ...NAME_PARTS.map((part) => CONSENT_NAME[part]),
   "guardianDocType",
   "guardianDocNumber",
   "guardianRelationship",
@@ -194,10 +200,14 @@ function FullText({ documents }: { documents: TermsDocument[] }) {
 }
 
 export function TermsForm({ isMinor, variant, documents, guardian, action }: TermsFormProps) {
+  const guardianName = guardian?.name ?? EMPTY_NAME;
   const [values, setValues] = useState<ConsentValues>({
     termsAccepted: false,
     dataPolicyAccepted: false,
-    guardianFullName: guardian?.fullName ?? "",
+    guardianFirstName: guardianName.firstName,
+    guardianSecondName: guardianName.secondName,
+    guardianFirstSurname: guardianName.firstSurname,
+    guardianSecondSurname: guardianName.secondSurname,
     guardianDocType: guardian?.docType || "CC",
     guardianDocNumber: guardian?.docNumber ?? "",
     guardianRelationship: guardian?.relationship ?? "",
@@ -257,7 +267,7 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
   }
 
   const label: Record<ConsentField, string> = {
-    guardianFullName: "Nombre completo del acudiente",
+    ...nameFieldLabels(CONSENT_NAME, "del acudiente"),
     guardianDocType: "Tipo de documento del acudiente",
     guardianDocNumber: "Número de documento del acudiente",
     guardianRelationship: "Parentesco",
@@ -294,23 +304,13 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
         ) : null}
 
         {isMinor ? (
-          <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
-            <legend className="mb-4 p-0 text-base leading-[normal] font-bold">Datos del acudiente</legend>
-            <Field id={idOf("guardianFullName")} label="Nombre completo del acudiente" tag="required" error={errors.guardianFullName}>
-              <input
-                {...controlA11y(idOf("guardianFullName"), errors.guardianFullName, true)}
-                type="text"
-                autoComplete="off"
-                placeholder="Escribe el nombre"
-                value={values.guardianFullName}
-                onChange={(event) => update("guardianFullName", event.target.value)}
-                className={fieldControl}
-              />
-            </Field>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field id={idOf("guardianDocType")} label="Tipo de documento" tag="required" error={errors.guardianDocType}>
+          <fieldset className={fieldGroup}>
+            <legend className={fieldGroupTitle}>Datos del acudiente</legend>
+            <FieldGrid>
+              <NameFields keys={CONSENT_NAME} values={values} errors={errors} idOf={idOf} onChange={update} />
+              <Field id={idOf("guardianDocType")} label="Tipo de documento" required error={errors.guardianDocType}>
                 <SelectControl
-                  {...controlA11y(idOf("guardianDocType"), errors.guardianDocType, true)}
+                  {...controlA11y(idOf("guardianDocType"), { error: errors.guardianDocType, required: true })}
                   value={values.guardianDocType}
                   onChange={(event) => update("guardianDocType", event.target.value)}
                 >
@@ -321,9 +321,9 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
                   ))}
                 </SelectControl>
               </Field>
-              <Field id={idOf("guardianDocNumber")} label="Número de documento" tag="required" error={errors.guardianDocNumber}>
+              <Field id={idOf("guardianDocNumber")} label="Número de documento" required error={errors.guardianDocNumber}>
                 <input
-                  {...controlA11y(idOf("guardianDocNumber"), errors.guardianDocNumber, true)}
+                  {...controlA11y(idOf("guardianDocNumber"), { error: errors.guardianDocNumber, required: true })}
                   type="text"
                   inputMode="numeric"
                   autoComplete="off"
@@ -333,21 +333,21 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
                   className={fieldControl}
                 />
               </Field>
-            </div>
-            <Field id={idOf("guardianRelationship")} label="Parentesco" tag="required" error={errors.guardianRelationship}>
-              <SelectControl
-                {...controlA11y(idOf("guardianRelationship"), errors.guardianRelationship, true)}
-                value={values.guardianRelationship}
-                onChange={(event) => update("guardianRelationship", event.target.value)}
-              >
-                <option value="">Selecciona una opción</option>
-                {RELATIONSHIPS.map((relationship) => (
-                  <option key={relationship} value={relationship}>
-                    {relationship}
-                  </option>
-                ))}
-              </SelectControl>
-            </Field>
+              <Field id={idOf("guardianRelationship")} label="Parentesco" required error={errors.guardianRelationship}>
+                <SelectControl
+                  {...controlA11y(idOf("guardianRelationship"), { error: errors.guardianRelationship, required: true })}
+                  value={values.guardianRelationship}
+                  onChange={(event) => update("guardianRelationship", event.target.value)}
+                >
+                  <option value="">Elige una opción</option>
+                  {RELATIONSHIPS.map((relationship) => (
+                    <option key={relationship} value={relationship}>
+                      {relationship}
+                    </option>
+                  ))}
+                </SelectControl>
+              </Field>
+            </FieldGrid>
           </fieldset>
         ) : null}
 

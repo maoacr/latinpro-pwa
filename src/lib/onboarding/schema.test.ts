@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { MESSAGES, bogotaToday, parseConsent, parseStep, stepsFor } from "./schema";
+import { ADDRESS_MESSAGES } from "@/lib/address/address";
+
+import { EMPTY_STEP_VALUES, MESSAGES, bogotaToday, parseConsent, parseStep, stepsFor } from "./schema";
 
 const ADULT_OK = { termsAccepted: true, dataPolicyAccepted: true };
 const MINOR_OK = {
   ...ADULT_OK,
-  guardianFullName: " Marta Gómez ",
+  guardianFirstName: " Marta ",
+  guardianSecondName: "",
+  guardianFirstSurname: "Gómez",
+  guardianSecondSurname: "Ruiz",
   guardianDocType: "CC",
   guardianDocNumber: "52123456",
   guardianRelationship: "Madre",
@@ -28,7 +33,8 @@ describe("parseConsent (ADR-0021)", () => {
     expect(parseConsent(ADULT_OK, true)).toEqual({
       success: false,
       fieldErrors: {
-        guardianFullName: MESSAGES.guardianNameRequired,
+        guardianFirstName: MESSAGES.firstNameRequired,
+        guardianFirstSurname: MESSAGES.firstSurnameRequired,
         guardianDocType: MESSAGES.docTypeRequired,
         guardianDocNumber: MESSAGES.docNumberRequired,
         guardianRelationship: MESSAGES.relationshipRequired,
@@ -38,7 +44,12 @@ describe("parseConsent (ADR-0021)", () => {
     expect(parseConsent(MINOR_OK, true)).toEqual({
       success: true,
       data: {
-        guardian: { fullName: "Marta Gómez", docType: "CC", docNumber: "52123456", relationship: "Madre" },
+        guardian: {
+          name: { firstName: "Marta", secondName: null, firstSurname: "Gómez", secondSurname: "Ruiz" },
+          docType: "CC",
+          docNumber: "52123456",
+          relationship: "Madre",
+        },
       },
     });
   });
@@ -79,51 +90,102 @@ describe("personal data steps (ADR-0022)", () => {
   });
 
   it("requires address, neighborhood and city; the phone is optional but must have 10 digits", () => {
-    expect(parseStep("contacto", { phone: "", address: "", neighborhood: "", city: "" })).toEqual({
+    const empty = EMPTY_STEP_VALUES.contacto;
+    expect(parseStep("contacto", empty)).toEqual({
       success: false,
       fieldErrors: {
-        address: MESSAGES.addressRequired,
+        roadType: ADDRESS_MESSAGES.roadTypeRequired,
+        roadNumber: ADDRESS_MESSAGES.roadNumberRequired,
+        crossNumber: ADDRESS_MESSAGES.crossNumberRequired,
+        plate: ADDRESS_MESSAGES.plateRequired,
+        placeType: ADDRESS_MESSAGES.placeTypeRequired,
         neighborhood: MESSAGES.neighborhoodRequired,
         city: MESSAGES.cityRequired,
       },
     });
-    const filled = { address: "Calle 1", neighborhood: "Centro", city: "Fusagasugá" };
+    const filled = {
+      ...empty,
+      roadType: "calle",
+      roadNumber: "8",
+      crossNumber: "5",
+      plate: "23",
+      placeType: "house",
+      neighborhood: "Centro",
+      city: "Fusagasugá",
+    };
     expect(parseStep("contacto", { ...filled, phone: "300 123" })).toEqual({
       success: false,
       fieldErrors: { phone: MESSAGES.phoneInvalid },
     });
-    expect(parseStep("contacto", { ...filled, phone: "300 123 4567" })).toEqual({
+    const saved = parseStep("contacto", { ...filled, phone: "300 123 4567" });
+    expect(saved).toMatchObject({
       success: true,
-      data: { ...filled, phone: "3001234567" },
+      data: {
+        phone: "3001234567",
+        neighborhood: "Centro",
+        city: "Fusagasugá",
+        address: { roadType: "calle", roadNumber: "8", roadSuffix: null, plate: "23", placeType: "house" },
+      },
     });
-    expect(parseStep("contacto", { ...filled, phone: "" })).toEqual({
-      success: true,
-      data: { ...filled, phone: null },
-    });
+    expect(parseStep("contacto", filled)).toMatchObject({ success: true, data: { phone: null } });
   });
 
-  it("requires the guardian phone and validates the optional second guardian", () => {
-    const base = { relationship: "Madre", fullName: "Marta", phone: "", hasSecond: true };
-    expect(parseStep("acudiente", base)).toEqual({
+  it("rejects values that are not a form", () => {
+    expect(parseStep("contacto", null).success).toBe(false);
+    expect(parseStep("acudiente", "x").success).toBe(false);
+  });
+
+  it("asks the same of the guardian and of the optional second one", () => {
+    const empty = EMPTY_STEP_VALUES.acudiente;
+    expect(parseStep("acudiente", { ...empty, hasSecond: true })).toEqual({
       success: false,
       fieldErrors: {
+        relationship: MESSAGES.relationshipRequired,
+        firstName: MESSAGES.firstNameRequired,
+        firstSurname: MESSAGES.firstSurnameRequired,
         phone: MESSAGES.guardianPhoneRequired,
         secondRelationship: MESSAGES.relationshipRequired,
-        secondFullName: MESSAGES.secondGuardianNameRequired,
+        secondFirstName: MESSAGES.firstNameRequired,
+        secondFirstSurname: MESSAGES.firstSurnameRequired,
         secondPhone: MESSAGES.secondGuardianPhoneRequired,
       },
     });
-    expect(parseStep("acudiente", { ...base, phone: "3101234567", hasSecond: false })).toEqual({
+    const one = { ...empty, relationship: "Madre", firstName: "Marta", firstSurname: "Ruiz", phone: "310 123 4567" };
+    const marta = {
+      name: { firstName: "Marta", secondName: null, firstSurname: "Ruiz", secondSurname: null },
+      relationship: "Madre",
+      phone: "3101234567",
+    };
+    expect(parseStep("acudiente", one)).toEqual({ success: true, data: { primary: marta, second: null } });
+    expect(
+      parseStep("acudiente", {
+        ...one,
+        hasSecond: true,
+        secondRelationship: "Padre",
+        secondFirstName: "Luis",
+        secondSecondName: "Ángel",
+        secondFirstSurname: "Peña",
+        secondPhone: "3209876543",
+      }),
+    ).toEqual({
       success: true,
-      data: { primary: { relationship: "Madre", fullName: "Marta", phone: "3101234567" }, second: null },
+      data: {
+        primary: marta,
+        second: {
+          name: { firstName: "Luis", secondName: "Ángel", firstSurname: "Peña", secondSurname: null },
+          relationship: "Padre",
+          phone: "3209876543",
+        },
+      },
     });
   });
 
   it("requires the emergency contact", () => {
-    expect(parseStep("emergencia", { emergencyName: "", emergencyPhone: "" })).toEqual({
+    expect(parseStep("emergencia", EMPTY_STEP_VALUES.emergencia)).toEqual({
       success: false,
       fieldErrors: {
-        emergencyName: MESSAGES.emergencyNameRequired,
+        emergencyFirstName: MESSAGES.firstNameRequired,
+        emergencyFirstSurname: MESSAGES.firstSurnameRequired,
         emergencyPhone: MESSAGES.emergencyPhoneRequired,
       },
     });

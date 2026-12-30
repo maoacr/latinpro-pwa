@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { IdentityFields } from "@/components/admin/accounts/identity-fields";
 import { CredentialsCard, type CredentialsCopy } from "@/components/admin/athletes/credentials-card";
-import { BusyButton, ErrorSummary, ServerAlert } from "@/components/admin/athletes/form-parts";
+import { BusyButton, ErrorSummary, FieldGrid, FormActions, ServerAlert } from "@/components/admin/athletes/form-parts";
 import {
   note,
   pageSubtitle,
@@ -148,21 +148,21 @@ export function CoachForm({ action }: { action: CreateCoachAction }) {
         </section>
 
         <section className={sectionCard} aria-label="Identidad">
-          <div className="grid gap-4 md:grid-cols-2">
+          <FieldGrid>
             <IdentityFields values={form.values} errors={form.errors} idOf={form.idOf} onChange={form.update} />
-          </div>
+          </FieldGrid>
         </section>
 
         <div role="note" className={note}>
           {CREDENTIALS_NOTE}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4 md:flex-row">
+        <FormActions>
           <BusyButton pending={form.pending}>Crear entrenador</BusyButton>
           <Link href={COACHES_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
             Cancelar
           </Link>
-        </div>
+        </FormActions>
       </form>
     </div>
   );

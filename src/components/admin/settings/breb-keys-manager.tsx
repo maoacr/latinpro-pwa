@@ -8,14 +8,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { shellDangerText, shellGlass, shellSoftText } from "@/components/app-shell/shell-styles";
+import { Field, FieldGrid, controlA11y } from "@/components/forms/field";
 import {
   fieldControl,
   fieldError,
-  fieldLabel,
   linkButton,
-  optionalTag,
   primaryButton,
-  requiredTag,
   secondaryButton,
 } from "@/components/onboarding/styles";
 import { keyLabel, keyValue, reasonBox, sectionCard, sectionTitle } from "@/components/payments/styles";
@@ -104,28 +102,17 @@ function KeyForm({
     label: string,
     required: boolean,
   ) => (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className={fieldLabel}>
-          {label}
-        </label>
-        <span className={required ? requiredTag : optionalTag}>{required ? "Obligatorio" : "Opcional"}</span>
-      </div>
+    <Field id={id} label={label} required={required} error={errors[name]}>
       <input
-        id={id}
+        {...controlA11y(id, { error: errors[name], required })}
         ref={name === "label" ? firstField : undefined}
+        type="text"
+        autoComplete="off"
         value={values[name]}
         onChange={(event) => setValues({ ...values, [name]: event.target.value })}
-        aria-invalid={errors[name] ? true : undefined}
-        aria-describedby={errors[name] ? `${id}-error` : undefined}
         className={fieldControl}
       />
-      {errors[name] && (
-        <p id={`${id}-error`} className={fieldError}>
-          {errors[name]}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 
   return (
@@ -133,9 +120,11 @@ function KeyForm({
       <h3 id={ids.title} className={sectionTitle}>
         {title}
       </h3>
-      {field("label", ids.label, "Etiqueta", false)}
-      {field("key", ids.key, "Llave Bre-B", true)}
-      {field("accountHolder", ids.holder, "Titular", false)}
+      <FieldGrid>
+        {field("label", ids.label, "Etiqueta", false)}
+        {field("key", ids.key, "Llave Bre-B", true)}
+        {field("accountHolder", ids.holder, "Titular", false)}
+      </FieldGrid>
       {formError && (
         <p role="alert" className={fieldError}>
           {formError}

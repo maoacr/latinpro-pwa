@@ -4,6 +4,7 @@ import { FileIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { DateControl, Field, FieldGrid } from "@/components/forms/field";
 import { receiptObjectName, receiptTypeError } from "@/lib/payments/athlete";
 import { compressImage } from "@/lib/payments/compress";
 import { fileSizeError } from "@/lib/payments/files";
@@ -13,8 +14,6 @@ import { createClient } from "@/lib/supabase/client";
 import {
   fieldControl,
   fieldError,
-  fieldLabel,
-  optionalTag,
   primaryButton,
   readOnlyControl,
 } from "../onboarding/styles";
@@ -183,50 +182,31 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
           </p>
         )}
 
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor={ids.amount} className={fieldLabel}>
-              Monto a pagar
-            </label>
-            <span className={optionalTag}>Cargado por el club</span>
-          </div>
+        <Field id={ids.amount} label="Monto a pagar" required={false} tag="Cargado por el club">
           <input id={ids.amount} readOnly value={formatCop(props.amountCop)} className={readOnlyControl} />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor={ids.date} className={fieldLabel}>
-              Fecha del pago
-            </label>
-            <span className={optionalTag}>Opcional</span>
-          </div>
-          <input
-            id={ids.date}
-            type="date"
-            max={props.today}
-            value={paidOn}
-            onChange={(event) => setPaidOn(event.target.value)}
-            className={fieldControl}
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor={ids.reference} className={fieldLabel}>
-              Referencia de la transferencia
-            </label>
-            <span className={optionalTag}>Opcional</span>
-          </div>
-          <input
-            id={ids.reference}
-            type="text"
-            maxLength={100}
-            placeholder="Opcional"
-            value={reference}
-            onChange={(event) => setReference(event.target.value)}
-            className={fieldControl}
-          />
-        </div>
+        </Field>
+        <FieldGrid>
+          <Field id={ids.date} label="Fecha del pago" required={false}>
+            <DateControl
+              id={ids.date}
+              type="date"
+              max={props.today}
+              value={paidOn}
+              onChange={(event) => setPaidOn(event.target.value)}
+            />
+          </Field>
+          <Field id={ids.reference} label="Referencia de la transferencia" required={false}>
+            <input
+              id={ids.reference}
+              type="text"
+              maxLength={100}
+              placeholder="Escribe la referencia"
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+              className={fieldControl}
+            />
+          </Field>
+        </FieldGrid>
       </div>
 
       <button type="submit" className={primaryButton} disabled={sending} aria-busy={sending || undefined}>

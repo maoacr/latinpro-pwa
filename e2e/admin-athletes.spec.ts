@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { expectAlignedFields } from "./support/form-layout";
 import {
   auditActions,
   cleanupDocuments,
@@ -244,6 +245,7 @@ for (const [width, height] of [
       await page.getByRole("button", { name: "Crear deportista" }).click();
       await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
       await screenshot(page, `deportista-crear-errores-${width}`);
+      await expectAlignedFields(page);
       await expectNoAxeViolations(page);
 
       await fillNewAthlete(page);

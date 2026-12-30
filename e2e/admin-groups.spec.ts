@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { expectAlignedFields } from "./support/form-layout";
 import { enrollAthlete } from "./support/athletes";
 import {
   type TestAccount,
@@ -255,6 +256,7 @@ test("the form lists what is missing and stays on the page", async ({ page }) =>
   await expect(page.getByRole("link", { name: "Días: Elige al menos un día." })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${NEW}$`));
   await screenshot(page, "errores");
+  await expectAlignedFields(page);
   await expectNoAxeViolations(page);
 });
 

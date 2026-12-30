@@ -10,7 +10,7 @@ import { athleteProfilePath } from "@/lib/athletes/filters";
 import { type GroupFormValues, type ProfileActionResult, parseGroupForm } from "@/lib/athletes/profile-schema";
 import type { GroupOption, TrainingScope } from "@/lib/groups/options";
 
-import { BusyButton, ErrorSummary, ServerAlert } from "./form-parts";
+import { BusyButton, ErrorSummary, FormActions, ServerAlert } from "./form-parts";
 import { GroupField } from "./group-field";
 import { note, secondaryButton, sectionCard } from "./styles";
 import { useProfileForm } from "./use-profile-form";
@@ -85,12 +85,12 @@ export function AthleteGroupForm({
         {GROUP_NOTE}
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <FormActions>
         <BusyButton pending={form.pending}>Guardar grupo</BusyButton>
         <Link href={profilePath} className={cn(secondaryButton, "w-full md:w-auto")}>
           Cancelar
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }

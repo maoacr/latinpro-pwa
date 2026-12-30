@@ -1,8 +1,8 @@
 "use client";
 
-import { Field, SelectControl } from "@/components/admin/athletes/form-parts";
-import { fieldControl } from "@/components/admin/athletes/styles";
-import { readOnlyControl } from "@/components/onboarding/styles";
+import { Field, SelectControl, controlA11y } from "@/components/forms/field";
+import { NAME_FIELDS } from "@/components/forms/name-fields";
+import { fieldControl, readOnlyControl } from "@/components/forms/styles";
 import {
   DOC_TYPES,
   DOC_TYPE_LABEL,
@@ -29,20 +29,7 @@ type FieldSpec = {
 };
 
 const FIELDS: readonly FieldSpec[] = [
-  { name: "firstName", label: "Primer nombre", required: true, placeholder: "Escribe el primer nombre" },
-  { name: "secondName", label: "Segundo nombre", required: false, placeholder: "Escribe el segundo nombre" },
-  {
-    name: "firstSurname",
-    label: "Primer apellido",
-    required: true,
-    placeholder: "Escribe el primer apellido",
-  },
-  {
-    name: "secondSurname",
-    label: "Segundo apellido",
-    required: false,
-    placeholder: "Escribe el segundo apellido",
-  },
+  ...NAME_FIELDS,
   { name: "docType", label: "Tipo de documento", required: true },
   {
     name: "docNumber",
@@ -84,13 +71,10 @@ export function IdentityFields({
       );
     }
     const control = {
-      id,
+      ...controlA11y(id, { error: errors[name], required }),
       value: values[name],
       onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         onChange(name, event.target.value),
-      "aria-required": required ? ("true" as const) : undefined,
-      "aria-invalid": errors[name] ? true : undefined,
-      "aria-describedby": errors[name] ? `${id}-error` : undefined,
     };
     return (
       <Field key={name} id={id} label={label} required={required} error={errors[name]}>

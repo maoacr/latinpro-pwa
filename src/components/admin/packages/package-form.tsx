@@ -9,6 +9,8 @@ import {
   BusyButton,
   ErrorSummary,
   Field,
+  FieldGrid,
+  FormActions,
   SelectControl,
   ServerAlert,
 } from "@/components/admin/athletes/form-parts";
@@ -188,113 +190,115 @@ export function PackageForm({
       <ErrorSummary id={`${baseId}-summary`} items={summaryItems} version={submits} />
       <ServerAlert message={serverError} />
 
-      <Field id={idOf("name")} label={FIELD_LABEL.name} required error={errors.name}>
-        <input
-          id={idOf("name")}
-          name="name"
-          type="text"
-          maxLength={80}
-          autoComplete="off"
-          value={values.name}
-          onChange={(event) => update("name", event.target.value)}
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={describedBy("name")}
-          className={fieldControl}
-        />
-      </Field>
+      <FieldGrid>
+        <Field id={idOf("name")} label={FIELD_LABEL.name} required error={errors.name}>
+          <input
+            id={idOf("name")}
+            name="name"
+            type="text"
+            maxLength={80}
+            autoComplete="off"
+            value={values.name}
+            onChange={(event) => update("name", event.target.value)}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={describedBy("name")}
+            className={fieldControl}
+          />
+        </Field>
 
-      <Field id={idOf("disciplineId")} label={FIELD_LABEL.disciplineId} required error={errors.disciplineId}>
-        <SelectControl
-          id={idOf("disciplineId")}
-          name="disciplineId"
-          value={values.disciplineId}
-          onChange={(event) => update("disciplineId", event.target.value)}
-          aria-invalid={errors.disciplineId ? true : undefined}
-          aria-describedby={describedBy("disciplineId")}
-        >
-          <option value="">Elige la disciplina</option>
-          {disciplines.map((discipline) => (
-            <option key={discipline.id} value={discipline.id}>
-              {discipline.name}
-            </option>
-          ))}
-        </SelectControl>
-      </Field>
-
-      {asksModality(disciplines, values.disciplineId) ? (
-      <Field id={idOf("modality")} label={FIELD_LABEL.modality} required error={errors.modality}>
-        <SelectControl
-          id={idOf("modality")}
-          name="modality"
-          value={values.modality}
-          onChange={(event) => update("modality", event.target.value)}
-          aria-invalid={errors.modality ? true : undefined}
-          aria-describedby={describedBy("modality")}
-        >
-          <option value="">Elige la modalidad</option>
-          {MODALITIES.map((modality) => (
-            <option key={modality} value={modality}>
-              {MODALITY_LABEL[modality]}
-            </option>
-          ))}
-        </SelectControl>
-      </Field>
-      ) : null}
-
-      {competitive ? (
-        <Field id={idOf("level")} label={FIELD_LABEL.level} required error={errors.level}>
+        <Field id={idOf("disciplineId")} label={FIELD_LABEL.disciplineId} required error={errors.disciplineId}>
           <SelectControl
-            id={idOf("level")}
-            name="level"
-            value={values.level}
-            onChange={(event) => update("level", event.target.value)}
-            aria-invalid={errors.level ? true : undefined}
-            aria-describedby={describedBy("level")}
+            id={idOf("disciplineId")}
+            name="disciplineId"
+            value={values.disciplineId}
+            onChange={(event) => update("disciplineId", event.target.value)}
+            aria-invalid={errors.disciplineId ? true : undefined}
+            aria-describedby={describedBy("disciplineId")}
           >
-            <option value="">Elige el nivel</option>
-            {LEVELS.map((level) => (
-              <option key={level} value={level}>
-                {levelName(level)}
+            <option value="">Elige la disciplina</option>
+            {disciplines.map((discipline) => (
+              <option key={discipline.id} value={discipline.id}>
+                {discipline.name}
               </option>
             ))}
           </SelectControl>
         </Field>
-      ) : null}
 
-      <Field
-        id={idOf("classesPerMonth")}
-        label={FIELD_LABEL.classesPerMonth}
-        required
-        error={errors.classesPerMonth}
-      >
-        <input
+        {asksModality(disciplines, values.disciplineId) ? (
+        <Field id={idOf("modality")} label={FIELD_LABEL.modality} required error={errors.modality}>
+          <SelectControl
+            id={idOf("modality")}
+            name="modality"
+            value={values.modality}
+            onChange={(event) => update("modality", event.target.value)}
+            aria-invalid={errors.modality ? true : undefined}
+            aria-describedby={describedBy("modality")}
+          >
+            <option value="">Elige la modalidad</option>
+            {MODALITIES.map((modality) => (
+              <option key={modality} value={modality}>
+                {MODALITY_LABEL[modality]}
+              </option>
+            ))}
+          </SelectControl>
+        </Field>
+        ) : null}
+
+        {competitive ? (
+          <Field id={idOf("level")} label={FIELD_LABEL.level} required error={errors.level}>
+            <SelectControl
+              id={idOf("level")}
+              name="level"
+              value={values.level}
+              onChange={(event) => update("level", event.target.value)}
+              aria-invalid={errors.level ? true : undefined}
+              aria-describedby={describedBy("level")}
+            >
+              <option value="">Elige el nivel</option>
+              {LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {levelName(level)}
+                </option>
+              ))}
+            </SelectControl>
+          </Field>
+        ) : null}
+
+        <Field
           id={idOf("classesPerMonth")}
-          name="classesPerMonth"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={values.classesPerMonth}
-          onChange={(event) => update("classesPerMonth", event.target.value)}
-          aria-invalid={errors.classesPerMonth ? true : undefined}
-          aria-describedby={describedBy("classesPerMonth")}
-          className={fieldControl}
-        />
-      </Field>
+          label={FIELD_LABEL.classesPerMonth}
+          required
+          error={errors.classesPerMonth}
+        >
+          <input
+            id={idOf("classesPerMonth")}
+            name="classesPerMonth"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={values.classesPerMonth}
+            onChange={(event) => update("classesPerMonth", event.target.value)}
+            aria-invalid={errors.classesPerMonth ? true : undefined}
+            aria-describedby={describedBy("classesPerMonth")}
+            className={fieldControl}
+          />
+        </Field>
 
-      <Field id={idOf("priceCop")} label={FIELD_LABEL.priceCop} required error={errors.priceCop}>
-        <input
-          id={idOf("priceCop")}
-          name="priceCop"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          value={values.priceCop}
-          onChange={(event) => update("priceCop", event.target.value)}
-          aria-invalid={errors.priceCop ? true : undefined}
-          aria-describedby={describedBy("priceCop")}
-          className={fieldControl}
-        />
-      </Field>
+        <Field id={idOf("priceCop")} label={FIELD_LABEL.priceCop} required error={errors.priceCop}>
+          <input
+            id={idOf("priceCop")}
+            name="priceCop"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={values.priceCop}
+            onChange={(event) => update("priceCop", event.target.value)}
+            aria-invalid={errors.priceCop ? true : undefined}
+            aria-describedby={describedBy("priceCop")}
+            className={fieldControl}
+          />
+        </Field>
+      </FieldGrid>
 
       <div className="flex items-center justify-between gap-4">
         <span className="flex flex-col gap-1">
@@ -313,12 +317,12 @@ export function PackageForm({
         />
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row-reverse md:justify-start">
+      <FormActions>
         <BusyButton pending={pending}>Guardar</BusyButton>
         <Link href={PACKAGES_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
           Cancelar
         </Link>
-      </div>
+      </FormActions>
     </form>
   );
 }
