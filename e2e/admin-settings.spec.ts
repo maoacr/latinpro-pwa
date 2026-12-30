@@ -74,7 +74,9 @@ for (const [width, height] of [
       await expect(page.getByRole("heading", { level: 2, name: "Llaves Bre-B de la academia" })).toBeVisible();
       await expectNoAxeViolations(page, `config-${width}`);
 
-      await page.getByRole("button", { name: "Agregar llave" }).click();
+      await page.getByRole("button", { name: /^Agregar (otra )?llave$/ }).click();
+      await expect(page.getByRole("form", { name: "Nueva llave" })).toBeVisible();
+      await expectNoAxeViolations(page, `config-nueva-${width}`);
       await page.getByRole("button", { name: "Guardar llave" }).click();
       await expect(page.getByText("Escribe la llave Bre-B.")).toBeVisible();
       await page.getByLabel(/^Etiqueta/).fill("Secundaria");
@@ -84,18 +86,20 @@ for (const [width, height] of [
       await expect(list).toContainText(key);
       expect(await storedKey(key)).toEqual({ label: "Secundaria", account_holder: null });
 
+      await expect(page.getByRole("button", { name: "Agregar otra llave" })).toBeFocused();
       await page.getByRole("button", { name: `Editar ${key}` }).click();
+      await expect(list.getByRole("form", { name: "Editar llave" })).toBeVisible();
       await page.getByLabel(/^Titular/).fill("Club Latin Pro");
       await page.getByRole("button", { name: "Guardar llave" }).click();
       await expect(list).toContainText("Titular: Club Latin Pro");
       expect(await storedKey(key)).toEqual({ label: "Secundaria", account_holder: "Club Latin Pro" });
 
-      await page.getByRole("checkbox", { name: `Seleccionar ${key}` }).check();
-      await page.getByRole("button", { name: "Eliminar llaves" }).click();
+      await page.getByRole("button", { name: `Eliminar ${key}` }).click();
       const dialog = page.getByRole("alertdialog", { name: "¿Eliminar 1 llave Bre-B?" });
+      await expect(dialog).toContainText(key);
       await expect(dialog).toContainText("Debe quedar al menos una llave activa.");
       await expectNoAxeViolations(page, `config-eliminar-${width}`);
-      await dialog.getByRole("button", { name: "Eliminar llaves" }).click();
+      await dialog.getByRole("button", { name: "Eliminar llave" }).click();
       await expect(list).not.toContainText(key);
       expect(await storedKey(key)).toBeNull();
     });
