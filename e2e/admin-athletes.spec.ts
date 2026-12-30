@@ -86,6 +86,8 @@ async function fillNewAthlete(page: Page, docType: "CC" | "TI" = "TI") {
 }
 
 async function expectNoAxeViolations(page: Page) {
+  // Next.js streams the <title> in, also after router.refresh(): wait for it.
+  await expect(page).toHaveTitle(/\S/);
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual(
     [],
   );
