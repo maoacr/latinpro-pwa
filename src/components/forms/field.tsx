@@ -39,7 +39,7 @@ export type FieldProps = {
   error?: string;
   /** Announces the error when it appears: for forms without an error summary that takes focus. */
   announceError?: boolean;
-  /** In a three-column grid, takes the whole line while the form is narrow. */
+  /** In a grid that keeps two columns on a phone, takes the whole line there. */
   wide?: boolean;
   children: React.ReactNode;
 };
@@ -75,6 +75,8 @@ export function Field({ id, label, required, tag, hint, error, announceError, wi
 const COLUMNS = {
   /** Two columns; a last field without a pair takes the whole line. */
   2: "@md:grid-cols-2 @md:[&>*:last-child:nth-child(odd)]:col-span-2",
+  /** Two columns also on a phone, for short fields; a `wide` field fills the line there. */
+  "2-compact": "grid-cols-2 @md:[&>*:last-child:nth-child(odd)]:col-span-2",
   /** Two columns on a phone and three from there on; a `wide` field fills the line on the phone. */
   3: "grid-cols-2 @md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]",
 } as const;

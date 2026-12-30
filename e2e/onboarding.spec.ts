@@ -169,6 +169,17 @@ test.describe("minor athlete", () => {
           page.getByText("Carrera 7A Bis # 12B - 30, Conjunto Altos del Bosque, Torre 3, Apto 502"),
         ).toBeVisible();
         await expectAlignedFields(page);
+        if (width < 700) {
+          // The narrowest phone: the short fields still share their line.
+          const viewport = page.viewportSize()!;
+          await page.setViewportSize({ width: 360, height: viewport.height });
+          await expectAlignedFields(page);
+          const [tower, floor] = await Promise.all(
+            ["Torre o bloque", "Piso"].map((name) => field(page, name).boundingBox()),
+          );
+          expect(tower!.y).toBe(floor!.y);
+          await page.setViewportSize(viewport);
+        }
         await expectNoAxeViolations(page, `datos-contacto-lleno-${width}`);
         await field(page, "Barrio").fill("Centro");
         await field(page, "Ciudad").fill("Fusagasugá");

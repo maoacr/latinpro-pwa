@@ -52,27 +52,31 @@ type TextSpec = {
   wide?: boolean;
 };
 
+/** Tower and floor are short: they share a line on the phone. */
+const TOWER_AND_FLOOR: Array<[AddressField, TextSpec]> = [
+  ["tower", { label: "Torre", context: "o bloque", placeholder: "Ej.: 3" }],
+  ["floor", { label: "Piso", placeholder: "Ej.: 5" }],
+];
+
 /** Fields of each kind of home, in order. "Más detalles" closes all of them. */
 const PLACE_FIELDS: Record<PlaceType, Array<[AddressField, TextSpec]>> = {
   house: [
-    ["floor", { label: "Piso", placeholder: "Ej.: 2" }],
-    ["unit", { label: "Apartamento", placeholder: "Ej.: 201" }],
+    ["floor", { label: "Piso", placeholder: "Ej.: 2", wide: true }],
+    ["unit", { label: "Apartamento", placeholder: "Ej.: 201", wide: true }],
   ],
   complex: [
-    ["placeName", { label: "Nombre del conjunto", required: true, placeholder: "Escribe el nombre" }],
-    ["tower", { label: "Torre o bloque", placeholder: "Ej.: 3" }],
-    ["floor", { label: "Piso", placeholder: "Ej.: 5" }],
-    ["unit", { label: "Casa o apartamento", required: true, placeholder: "Ej.: Apto 502" }],
+    ["placeName", { label: "Nombre del conjunto", required: true, placeholder: "Escribe el nombre", wide: true }],
+    ...TOWER_AND_FLOOR,
+    ["unit", { label: "Casa o apartamento", required: true, placeholder: "Ej.: Apto 502", wide: true }],
   ],
   building: [
-    ["placeName", { label: "Nombre del edificio", placeholder: "Escribe el nombre" }],
-    ["tower", { label: "Torre o bloque", placeholder: "Ej.: 3" }],
-    ["floor", { label: "Piso", placeholder: "Ej.: 5" }],
-    ["unit", { label: "Apartamento", required: true, placeholder: "Ej.: 502" }],
+    ["placeName", { label: "Nombre del edificio", placeholder: "Escribe el nombre", wide: true }],
+    ...TOWER_AND_FLOOR,
+    ["unit", { label: "Apartamento", required: true, placeholder: "Ej.: 502", wide: true }],
   ],
 };
 
-const DETAIL: TextSpec = { label: "Más detalles", placeholder: "Ej.: portería 2" };
+const DETAIL: TextSpec = { label: "Más detalles", placeholder: "Ej.: portería 2", wide: true };
 
 export function AddressFields({
   values,
@@ -181,8 +185,8 @@ export function AddressFields({
       {whole ? null : (
         <>
           <p className={fieldHint}>{SUFFIX_HINT}</p>
-          <FieldGrid>
-            {select("placeType", "Tipo de vivienda", PLACE_TYPE_LABEL)}
+          <FieldGrid columns="2-compact">
+            {select("placeType", "Tipo de vivienda", PLACE_TYPE_LABEL, true)}
             {(PLACE_FIELDS[values.placeType as PlaceType] ?? []).map(([name, spec]) => text(name, spec))}
             {values.placeType ? text("addressDetail", DETAIL) : null}
           </FieldGrid>
