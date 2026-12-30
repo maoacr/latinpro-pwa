@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MESSAGES } from "@/lib/onboarding/schema";
+import { nameValues } from "@/lib/people/full-name";
 
 import { CONSENT_SERVER_ERROR, DECLARATION_LABEL, SENSITIVE_NOTE, TermsForm, type TermsFormProps } from "./terms-form";
 
@@ -121,6 +122,24 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     expect(
       screen.getByRole("checkbox", { name: "Acepto la versión 1 de la política de tratamiento de datos" }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    // Three words have two readings, so the guardian writes them again.
+    ["Ana Ruiz Gómez", ["", "", "", ""]],
+    ["Marta Gómez", ["Marta", "", "Gómez", ""]],
+  ])("new version: %j, saved in one field, is asked in four", (savedName, expected) => {
+    const none = { firstName: null, secondName: null, firstSurname: null, secondSurname: null };
+    setup({
+      isMinor: true,
+      variant: "new-version",
+      guardian: { name: nameValues(none, savedName), docType: "CC", docNumber: "123456", relationship: "Madre" },
+    });
+    expect(screen.getAllByRole("textbox", { name: /nombre|apellido/i })).toHaveLength(4);
+    const shown = ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido"].map(
+      (name) => screen.getByRole<HTMLInputElement>("textbox", { name }).value,
+    );
+    expect(shown).toEqual(expected);
   });
 
   it("shows the full text of both documents in a sheet", async () => {
