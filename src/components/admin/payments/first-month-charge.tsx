@@ -118,7 +118,7 @@ export function FirstMonthChargeButton({ kind, summary, current, plan, returnHre
       onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(name, event.target.value),
     };
     return (
-      <Field id={id} label={label} required error={errors[name]}>
+      <Field id={id} label={label} required error={errors[name]} announceError>
         {name === "reason" ? (
           <textarea {...control} maxLength={ADMIN_TEXT_MAX} className={textAreaControl} />
         ) : (

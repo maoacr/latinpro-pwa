@@ -143,7 +143,7 @@ function RejectPayment(props: ReviewActionsProps) {
           </button>
         ))}
       </div>
-      <Field id={fieldId} label="Motivo del rechazo" required error={fieldProblem ?? undefined}>
+      <Field id={fieldId} label="Motivo del rechazo" required error={fieldProblem ?? undefined} announceError>
         <textarea
           {...controlA11y(fieldId, { error: fieldProblem ?? undefined, required: true })}
           value={text}
@@ -208,7 +208,7 @@ export function ManualPaymentButton(props: ManualPaymentButtonProps) {
     >
       {props.summary && <p className={sheetText}>{props.summary}</p>}
       <AlertDialog.Description className={reasonBox}>{MANUAL_WARNING}</AlertDialog.Description>
-      <Field id={fieldId} label="Motivo del pago manual" required error={fieldProblem ?? undefined}>
+      <Field id={fieldId} label="Motivo del pago manual" required error={fieldProblem ?? undefined} announceError>
         <textarea
           {...controlA11y(fieldId, { error: fieldProblem ?? undefined, required: true })}
           value={note}

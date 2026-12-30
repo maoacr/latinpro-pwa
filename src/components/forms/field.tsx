@@ -37,12 +37,14 @@ export type FieldProps = {
   tag?: string;
   hint?: string | null;
   error?: string;
+  /** Announces the error when it appears: for forms without an error summary that takes focus. */
+  announceError?: boolean;
   /** In a three-column grid, takes the whole line while the form is narrow. */
   wide?: boolean;
   children: React.ReactNode;
 };
 
-export function Field({ id, label, required, tag, hint, error, wide, children }: FieldProps) {
+export function Field({ id, label, required, tag, hint, error, announceError, wide, children }: FieldProps) {
   return (
     <div data-slot="field" className={cn(fieldRows, wide && "col-span-2 @md:col-span-1")}>
       <div className="flex items-end justify-between gap-2">
@@ -61,7 +63,7 @@ export function Field({ id, label, required, tag, hint, error, wide, children }:
           </p>
         ) : null}
         {error ? (
-          <p id={`${id}-error`} className={fieldError}>
+          <p id={`${id}-error`} role={announceError ? "alert" : undefined} className={fieldError}>
             {error}
           </p>
         ) : null}
