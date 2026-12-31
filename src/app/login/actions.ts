@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { loginInputSchema, type LoginResult } from "@/components/auth/login-schema";
@@ -18,6 +18,7 @@ import { LOGIN_PATH, homeForRole } from "@/lib/auth/roles";
 import { loadLockoutConfig } from "@/lib/catalog/lockout-settings";
 import { internalEmailFor, normalizeUsername } from "@/lib/auth/username";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { IMAGE_LATER_COOKIE } from "@/lib/image-use/later";
 import type { Database } from "@/lib/supabase/database.types";
 import { fetchOnboardingState } from "@/lib/onboarding/state";
 import { createClient } from "@/lib/supabase/server";
@@ -179,6 +180,8 @@ export async function login(input: unknown): Promise<LoginResult> {
     return UNAVAILABLE;
   }
 
+  // Whoever postponed the answer about photos and videos is asked again on each login (ADR-0040).
+  (await cookies()).delete(IMAGE_LATER_COOKIE);
   redirect(pendingOnboardingPath({ role: account.role, ...onboarding }) ?? homeForRole(account.role));
 }
 

@@ -1,4 +1,4 @@
-import type { Database } from "@/lib/supabase/database.types";
+import type { ConsentKind } from "@/lib/onboarding/consent";
 
 /*
  * "Términos" of the profile (ADR-0021): each version she accepted, when and who did it, and the
@@ -6,9 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
  * writes, changes or deletes it here.
  */
 
-export type LegalKind = Database["public"]["Enums"]["legal_document_kind"];
-
-type LegalVersion = { id: string; kind: LegalKind; version: number; title: string };
+type LegalVersion = { id: string; kind: ConsentKind; version: number; title: string };
 
 export type AcceptedVersion = LegalVersion & {
   /** ISO time of the server. */
@@ -22,7 +20,7 @@ export type AcceptanceRow = Omit<LegalVersion, "id"> & {
   accepted: Pick<AcceptedVersion, "acceptedAt" | "guardian"> | null;
 };
 
-const KINDS: readonly LegalKind[] = ["terms", "data_policy"];
+const KINDS: readonly ConsentKind[] = ["terms", "data_policy"];
 
 /** Terms first; of each one, the published version and then the previous ones that were accepted. */
 export function acceptanceRows(
@@ -42,7 +40,7 @@ export function acceptanceRows(
   });
 }
 
-const ACCEPTED_AT = new Intl.DateTimeFormat("es-CO", {
+const MOMENT = new Intl.DateTimeFormat("es-CO", {
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -51,12 +49,15 @@ const ACCEPTED_AT = new Intl.DateTimeFormat("es-CO", {
   timeZone: "America/Bogota",
 });
 
-const VERB: Record<LegalKind, string> = { terms: "Aceptados", data_policy: "Aceptada" };
+/** "3 de enero de 2027, 10:32 a. m.", in Bogotá. */
+export const formatMoment = (iso: string) => MOMENT.format(new Date(iso));
+
+const VERB: Record<ConsentKind, string> = { terms: "Aceptados", data_policy: "Aceptada" };
 
 /** "Aceptados el 3 de enero de 2027 a las 10:32 a. m. · por el acudiente Carlos Ramírez (Padre)". */
-export function acceptanceText(kind: LegalKind, { acceptedAt, guardian }: NonNullable<AcceptanceRow["accepted"]>): string {
+export function acceptanceText(kind: ConsentKind, { acceptedAt, guardian }: NonNullable<AcceptanceRow["accepted"]>): string {
   const who = guardian
     ? `por el acudiente ${guardian.name}${guardian.relationship ? ` (${guardian.relationship})` : ""}`
     : "por la deportista";
-  return `${VERB[kind]} el ${ACCEPTED_AT.format(new Date(acceptedAt))} · ${who}`;
+  return `${VERB[kind]} el ${formatMoment(acceptedAt)} · ${who}`;
 }

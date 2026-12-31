@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { ImageAnswer } from "@/lib/image-use/answer";
+import { loadImageAnswers } from "@/lib/image-use/data";
 import { initialsOf } from "@/lib/photos/photo";
 import { signPhotoUrls } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
@@ -26,6 +28,8 @@ export type AthleteListItem = {
   initials: string;
   /** Short-lived link to her photo, or null. */
   photoUrl: string | null;
+  /** Permission to publish her photos and videos, when the list is filtered by it. */
+  imageAnswer: ImageAnswer | null;
 };
 
 /** Lowercase without accents, keeping digits: how usernames are stored (ADR-0006). */
@@ -75,12 +79,15 @@ export async function listAthletes(
     query = query.not("matching", "is", null);
   }
 
-  const { data, error } = await query
-    .order("first_name", { ascending: true })
-    .order("first_surname", { ascending: true });
+  const [{ data, error }, answers] = await Promise.all([
+    query.order("first_name", { ascending: true }).order("first_surname", { ascending: true }),
+    filters.photos ? loadImageAnswers(client) : null,
+  ]);
   if (error) throw new Error(`profiles: ${error.message}`);
 
-  const rows = data ?? [];
+  // No answer is a no (ADR-0040): only a yes leaves the list of those who cannot be published.
+  const answerFor = (id: string) => answers?.get(id) ?? "none";
+  const rows = data.filter((row) => !filters.photos || (answerFor(row.id) === "yes") === (filters.photos === "si"));
   const photos = await signPhotoUrls(client, rows.map((row) => row.personal_data?.photo_path));
 
   return rows.map((row) => ({
@@ -89,6 +96,7 @@ export async function listAthletes(
     name: `${row.first_name} ${row.first_surname}`,
     initials: initialsOf(row.first_name, row.first_surname),
     photoUrl: photos.get(row.personal_data?.photo_path ?? "") ?? null,
+    imageAnswer: filters.photos ? answerFor(row.id) : null,
     enrollments: row.enrollments
       .map((enrollment) => ({
         discipline: enrollment.disciplines?.name ?? "",

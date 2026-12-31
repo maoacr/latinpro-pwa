@@ -15,6 +15,7 @@ vi.mock("@/app/mi-cuenta/actions", () => ({
 vi.mock("@/app/notificaciones/actions", () => ({}));
 
 import { CLUB_TAG } from "@/components/forms/words";
+import { STATE_TEXT } from "@/components/image-use/words";
 import { LEAVE_TITLE } from "@/components/leave-guard";
 import { HEALTH_NOTE } from "@/components/onboarding/data-fields";
 import type { AccountResult } from "@/lib/accounts/account-schema";
@@ -74,7 +75,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
   it("shows her, her data by sections, her documents and how she signs in; never an email", () => {
-    const { container } = render(<AthleteAccountView account={account} context={context} documents={[]} today={TODAY} />);
+    const { container } = render(<AthleteAccountView account={account} context={context} image="yes" documents={[]} today={TODAY} />);
     expect(screen.getByRole("heading", { name: "Sofía Ramírez" })).toBeInTheDocument();
     expect(screen.getByText("Porras")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar foto" })).toBeInTheDocument();
@@ -93,6 +94,10 @@ describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
     ]);
     expect(data.getByRole("link", { name: "Editar Contacto" })).toHaveAttribute("href", "/deportista/mi-cuenta/contacto");
     expect(screen.getByRole("link", { name: /Mis documentos/ })).toHaveAttribute("href", "/deportista/documentos");
+
+    const permission = within(screen.getByRole("region", { name: "Permisos" })).getByRole("link");
+    expect(permission).toHaveAttribute("href", "/deportista/mi-cuenta/fotos-y-videos");
+    expect(permission).toHaveTextContent(`Fotos y videosCon permiso${STATE_TEXT.athlete.yes}`);
 
     const access = within(screen.getByRole("region", { name: "Datos de ingreso" }));
     expect(access.getByText("sofiaramirez")).toBeInTheDocument();

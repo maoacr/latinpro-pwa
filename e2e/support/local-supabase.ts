@@ -77,6 +77,7 @@ export async function latestLegalDocumentIds(client: SupabaseClient): Promise<st
   const { data, error } = await client
     .from("legal_documents")
     .select("id, kind, version")
+    .in("kind", ["terms", "data_policy"])
     .not("published_at", "is", null)
     .order("version", { ascending: false });
   if (error) throw new Error(`legal_documents: ${error.message}`);
@@ -85,9 +86,31 @@ export async function latestLegalDocumentIds(client: SupabaseClient): Promise<st
   return [...latest.values()];
 }
 
+/** Id of the text about photos and videos that is asked now (ADR-0040). */
+export async function currentImageDocumentId(client: SupabaseClient): Promise<string> {
+  const { data, error } = await client
+    .from("legal_documents")
+    .select("id")
+    .eq("kind", "image_use")
+    .not("published_at", "is", null)
+    .order("version", { ascending: false })
+    .limit(1)
+    .single();
+  if (error) throw new Error(`legal_documents: ${error.message}`);
+  return data.id;
+}
+
+/** An answer about the photos and videos of an athlete, so the app does not ask her. */
+export async function answerImageUse(client: SupabaseClient, athleteId: string, authorized: boolean) {
+  const { error } = await client
+    .from("image_authorizations")
+    .insert({ profile_id: athleteId, legal_document_id: await currentImageDocumentId(client), authorized });
+  if (error) throw new Error(`image_authorizations: ${error.message}`);
+}
+
 /**
  * Completes the first-login onboarding of an adult account (S9): accepts the latest
- * terms and data policy and, for athletes, saves completed personal data, so the
+ * terms and data policy and, for athletes, answers about her photos and saves completed personal data, so the
  * account lands on its home after login.
  */
 async function completeOnboarding(client: SupabaseClient, account: TestAccount) {
@@ -97,6 +120,7 @@ async function completeOnboarding(client: SupabaseClient, account: TestAccount) 
     .insert(documentIds.map((id) => ({ profile_id: account.id, legal_document_id: id })));
   if (consents.error) throw new Error(`consents ${account.username}: ${consents.error.message}`);
   if (account.role !== "athlete") return;
+  await answerImageUse(client, account.id, false);
   const personal = await client.from("personal_data").insert({
     profile_id: account.id,
     birth_date: "2000-01-01",

@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ContactData, EmergencyContact, HealthData } from "@/lib/coach-athletes/athletes";
-import { currentDocuments } from "@/lib/onboarding/consent";
+import { currentConsentDocuments } from "@/lib/onboarding/consent";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AcceptanceRow, acceptanceRows } from "./acceptances";
@@ -98,7 +98,7 @@ export async function loadAthleteHealth(client: Client, athleteId: string): Prom
 
 export async function loadAcceptances(client: Client, athleteId: string): Promise<AcceptanceRow[]> {
   const [published, accepted] = await Promise.all([
-    currentDocuments(client),
+    currentConsentDocuments(client),
     client
       .from("consents")
       .select("accepted_at, guardian_full_name, guardian_relationship, legal_documents!inner(id, kind, version, title)")
@@ -107,12 +107,20 @@ export async function loadAcceptances(client: Client, athleteId: string): Promis
   if (accepted.error) throw new Error(`consents: ${accepted.error.code}`);
   return acceptanceRows(
     published,
-    accepted.data.map((row) => ({
-      ...row.legal_documents,
-      acceptedAt: row.accepted_at,
-      guardian: row.guardian_full_name
-        ? { name: row.guardian_full_name, relationship: row.guardian_relationship }
-        : null,
-    })),
+    accepted.data.flatMap(({ legal_documents: { kind, ...document }, ...row }) =>
+      // The permission of photos is answered apart and has its own card (ADR-0040).
+      kind === "image_use"
+        ? []
+        : [
+            {
+              ...document,
+              kind,
+              acceptedAt: row.accepted_at,
+              guardian: row.guardian_full_name
+                ? { name: row.guardian_full_name, relationship: row.guardian_relationship }
+                : null,
+            },
+          ],
+    ),
   );
 }

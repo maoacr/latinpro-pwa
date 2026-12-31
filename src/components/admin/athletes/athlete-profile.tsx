@@ -106,14 +106,22 @@ function StatusChip({ status }: { status: AthleteProfile["status"] }) {
   );
 }
 
+/** In every tab, so nobody has to look for it before publishing (ADR-0040). */
+export const PHOTOS_ON = "Fotos: con permiso";
+export const PHOTOS_OFF = "Fotos: sin permiso";
+const PHOTOS_OFF_TONE =
+  "border-award/40 bg-award/14 text-[color-mix(in_srgb,var(--award)_60%,var(--primary-foreground))]";
+
 function ProfileHeader({
   profile,
   name,
   photoUrl,
+  canPublish,
 }: {
   profile: AthleteProfile;
   name: string;
   photoUrl: string | null;
+  canPublish: boolean;
 }) {
   const disciplines = [...new Set(profile.enrollments.map((enrollment) => enrollment.discipline))];
   return (
@@ -137,6 +145,9 @@ function ProfileHeader({
               <span className={chip}>{discipline}</span>
             </li>
           ))}
+          <li>
+            <span className={cn(chip, !canPublish && PHOTOS_OFF_TONE)}>{canPublish ? PHOTOS_ON : PHOTOS_OFF}</span>
+          </li>
         </ul>
       </div>
     </section>
@@ -429,6 +440,7 @@ export function AthleteProfileView({
   profile,
   name,
   photoUrl,
+  canPublish,
   record,
   tab,
   groups,
@@ -445,6 +457,8 @@ export function AthleteProfileView({
   name: string;
   /** Short-lived link to her photo; only she can change it (ADR-0035). */
   photoUrl: string | null;
+  /** The academy has permission to publish her photos and videos. */
+  canPublish: boolean;
   /** Her contact data and the people to call, first in "Datos". */
   record?: React.ReactNode;
   tab: ProfileTab;
@@ -460,7 +474,7 @@ export function AthleteProfileView({
   return (
     <div className="flex flex-col gap-6">
       <h2 className={pageTitle}>Perfil</h2>
-      <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} />
+      <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} canPublish={canPublish} />
       <ProfileTabs id={profile.id} current={tab} />
       {tab === "plan" ? (
         <PlanTab

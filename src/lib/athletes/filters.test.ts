@@ -9,19 +9,20 @@ describe("athlete list filters (S7)", () => {
       status: "active",
       modality: null,
       level: null,
+      photos: null,
     });
   });
 
   it("reads the status, modality and level", () => {
     expect(
-      parseAthleteFilters({ estado: "retired", modalidad: "competitive", nivel: "4", q: "  sofi " }),
-    ).toEqual({ q: "sofi", status: "retired", modality: "competitive", level: 4 });
+      parseAthleteFilters({ estado: "retired", modalidad: "competitive", nivel: "4", fotos: "no", q: "  sofi " }),
+    ).toEqual({ q: "sofi", status: "retired", modality: "competitive", level: 4, photos: "no" });
   });
 
   it("ignores unknown values instead of failing", () => {
     expect(
-      parseAthleteFilters({ estado: "x", modalidad: "otra", nivel: "9", q: ["a", "b"] }),
-    ).toEqual({ q: "a", status: "active", modality: null, level: null });
+      parseAthleteFilters({ estado: "x", modalidad: "otra", nivel: "9", fotos: "x", q: ["a", "b"] }),
+    ).toEqual({ q: "a", status: "active", modality: null, level: null, photos: null });
   });
 
   it("bounds the search text", () => {

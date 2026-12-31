@@ -17,9 +17,13 @@ import type { ParsedConsent } from "./schema";
 type Client = SupabaseClient<Database>;
 export type LegalKind = Database["public"]["Enums"]["legal_document_kind"];
 
-export type LegalDocument = {
+/** What everybody accepts to enter; the photos and videos are answered apart (ADR-0040). */
+export type ConsentKind = Exclude<LegalKind, "image_use">;
+const CONSENT_KINDS: readonly ConsentKind[] = ["terms", "data_policy"];
+
+export type LegalDocument<Kind extends LegalKind = ConsentKind> = {
   id: string;
-  kind: LegalKind;
+  kind: Kind;
   version: number;
   title: string;
   body: string;
@@ -42,37 +46,32 @@ export type ConsentContext = {
   guardian: GuardianPrefill | null;
 };
 
-const KIND_ORDER: Record<LegalKind, number> = { terms: 0, data_policy: 1 };
-
-/** Latest published version of each kind, terms first. */
-export async function currentDocuments(client: Client): Promise<LegalDocument[]> {
+/** Latest published version of each kind, in the order they are asked for. */
+export async function currentDocuments<Kind extends LegalKind>(
+  client: Client,
+  kinds: readonly Kind[],
+): Promise<LegalDocument<Kind>[]> {
   const { data, error } = await client
     .from("legal_documents")
     .select("id, kind, version, title, body, published_at")
+    .in("kind", kinds)
     .not("published_at", "is", null)
     .lte("published_at", new Date().toISOString())
     .order("version", { ascending: false });
   if (error) throw new Error(`legal_documents: ${error.code}`);
 
-  const latest = new Map<LegalKind, LegalDocument>();
-  for (const row of data ?? []) {
-    if (!latest.has(row.kind)) {
-      latest.set(row.kind, {
-        id: row.id,
-        kind: row.kind,
-        version: row.version,
-        title: row.title,
-        body: row.body,
-      });
-    }
-  }
-  return [...latest.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+  return kinds.flatMap((kind) => {
+    const row = data.find((document) => document.kind === kind);
+    return row ? [{ id: row.id, kind, version: row.version, title: row.title, body: row.body }] : [];
+  });
 }
+
+export const currentConsentDocuments = (client: Client) => currentDocuments(client, CONSENT_KINDS);
 
 export async function loadConsentContext(client: Client, userId: string): Promise<ConsentContext> {
   const [profile, documents, consents] = await Promise.all([
     client.from("profiles").select("is_minor").eq("id", userId).maybeSingle(),
-    currentDocuments(client),
+    currentConsentDocuments(client),
     client
       .from("consents")
       .select(

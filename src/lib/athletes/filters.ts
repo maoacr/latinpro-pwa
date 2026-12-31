@@ -2,8 +2,8 @@ import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 
 /*
  * Filters of the admin athlete list (S7, "Admin · … · deportistas"): search by name or
- * username, status (Activas / Inactivas / Retiradas), modality and level. They live in
- * the URL (`q`, `estado`, `modalidad`, `nivel`) so the list renders on the server.
+ * username, status (Activas / Inactivas / Retiradas), modality, level and photos. They live in
+ * the URL (`q`, `estado`, `modalidad`, `nivel`, `fotos`) so the list renders on the server.
  */
 
 export const ATHLETES_PATH = "/admin/deportistas";
@@ -57,7 +57,12 @@ export type AthleteFilters = {
   status: AthleteStatus;
   modality: Modality | null;
   level: number | null;
+  /** With or without permission to publish her photos and videos (ADR-0040); null for all. */
+  photos: PhotoFilter | null;
 };
+
+export const PHOTO_FILTERS = ["si", "no"] as const;
+export type PhotoFilter = (typeof PHOTO_FILTERS)[number];
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -70,11 +75,13 @@ function first(value: string | string[] | undefined): string {
 export function parseAthleteFilters(params: SearchParams): AthleteFilters {
   const status = first(params.estado);
   const modality = first(params.modalidad);
+  const photos = first(params.fotos);
   return {
     q: first(params.q).trim().slice(0, MAX_QUERY),
     status: (STATUSES as readonly string[]).includes(status) ? (status as AthleteStatus) : "active",
     modality: (MODALITIES as readonly string[]).includes(modality) ? (modality as Modality) : null,
     level: parseLevel(first(params.nivel)),
+    photos: PHOTO_FILTERS.find((filter) => filter === photos) ?? null,
   };
 }
 
@@ -100,6 +107,7 @@ export function athleteFiltersHref(
   if (next.status !== "active") params.set("estado", next.status);
   if (next.modality) params.set("modalidad", next.modality);
   if (next.level !== null) params.set("nivel", String(next.level));
+  if (next.photos) params.set("fotos", next.photos);
   const query = params.toString();
   return query ? `${ATHLETES_PATH}?${query}` : ATHLETES_PATH;
 }

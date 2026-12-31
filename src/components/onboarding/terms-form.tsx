@@ -2,10 +2,8 @@
 
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
-import { Dialog } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_PARTS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
 import { ADULT_DOC_TYPES, docTypeLabel } from "@/lib/accounts/doc-types";
@@ -21,18 +19,17 @@ import {
   parseConsent,
 } from "@/lib/onboarding/schema";
 
+import { CheckboxField } from "./checkbox-field";
 import { ErrorSummary, ServerAlert } from "./fields";
+import { FullText } from "./full-text";
 import {
-  checkboxLabel,
   fieldControl,
-  fieldError,
   fieldGroup,
   fieldGroupTitle,
   note,
   pageLead,
   pageTitle,
   primaryButton,
-  secondaryButton,
   sheet,
 } from "./styles";
 
@@ -110,93 +107,6 @@ export function termsCopy(isMinor: boolean, variant: TermsFormProps["variant"], 
         terms: "Acepto los términos y condiciones",
         dataPolicy: "Acepto la política de tratamiento de datos",
       };
-}
-
-function CheckboxField({
-  id,
-  label,
-  checked,
-  error,
-  onChange,
-  hint,
-}: {
-  id: string;
-  label: string;
-  checked: boolean;
-  error?: string;
-  onChange: (checked: boolean) => void;
-  hint?: string;
-}) {
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ");
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-start gap-3">
-        <Checkbox
-          id={id}
-          checked={checked}
-          onCheckedChange={(value) => onChange(value === true)}
-          aria-required="true"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          className="mt-0.5 size-6 rounded-[0.5rem]"
-        />
-        <label htmlFor={id} className={cn(checkboxLabel, "cursor-pointer")}>
-          {label}
-        </label>
-      </div>
-      {hint ? (
-        <p id={`${id}-hint`} className="m-0 pl-9 text-[0.8125rem] leading-[1.45] text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-error`} className={cn(fieldError, "pl-9")}>
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function FullText({ documents }: { documents: TermsDocument[] }) {
-  return (
-    <Dialog.Root>
-      <Dialog.Trigger type="button" className={cn(secondaryButton, "w-full")}>
-        Leer el texto completo
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-background/70" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className={cn(
-            sheet,
-            "fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2",
-          )}
-        >
-          <Dialog.Title className={pageTitle}>Texto completo</Dialog.Title>
-          <div className="mt-4 flex flex-col gap-6">
-            {documents.map((document) => (
-              <section key={document.kind} aria-labelledby={`texto-${document.kind}`}>
-                <h2 id={`texto-${document.kind}`} className="m-0 text-base leading-[1.4] font-bold">
-                  {document.title}
-                </h2>
-                <p className="m-0 mt-1 text-[0.9375rem] leading-[1.5] text-muted-foreground">
-                  Versión {document.version}
-                </p>
-                <p className="m-0 mt-3 text-[0.9375rem] leading-[1.55] whitespace-pre-line text-foreground">
-                  {document.body}
-                </p>
-              </section>
-            ))}
-          </div>
-          <div className="mt-7 flex flex-col gap-4">
-            <Dialog.Close className={cn(primaryButton, "w-full")}>Entendido</Dialog.Close>
-            <Dialog.Close className={cn(secondaryButton, "w-full")}>Volver</Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
 }
 
 export function TermsForm({ isMinor, variant, documents, guardian, action }: TermsFormProps) {

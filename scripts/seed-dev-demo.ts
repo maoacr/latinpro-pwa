@@ -81,10 +81,11 @@ async function packageIds(client: SupabaseClient): Promise<Map<string, string>> 
   return ids;
 }
 
-async function latestLegalDocuments(client: SupabaseClient): Promise<string[]> {
+async function latestLegalDocuments(client: SupabaseClient, kinds: readonly string[]): Promise<string[]> {
   const { data, error } = await client
     .from("legal_documents")
     .select("id, kind, version")
+    .in("kind", kinds)
     .not("published_at", "is", null)
     .order("version", { ascending: false });
   if (error) fail(`legal_documents: ${error.code}`);
@@ -131,9 +132,13 @@ async function ensureAthlete(
       fail(`profiles ${athlete.username}: ${error.code}`);
     }
   }
-  const documents = await latestLegalDocuments(client);
+  const documents = await latestLegalDocuments(client, ["terms", "data_policy"]);
+  const [imageDocument] = await latestLegalDocuments(client, ["image_use"]);
   const writes = [
     await client.from("consents").insert(documents.map((document) => ({ profile_id: id, legal_document_id: document }))),
+    await client
+      .from("image_authorizations")
+      .insert({ profile_id: id, legal_document_id: imageDocument, authorized: false }),
     await client.from("personal_data").insert({
       profile_id: id,
       birth_date: "2000-01-01",

@@ -1,13 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { pendingOnboardingPath } from "@/lib/auth/access";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { homeForRole } from "@/lib/auth/roles";
 import { getSenderEnv } from "@/lib/env";
-import { currentDocuments, recordConsents } from "@/lib/onboarding/consent";
+import { type SaveImageResult, saveImageAnswer } from "@/lib/image-use/data";
+import { IMAGE_LATER_COOKIE, IMAGE_LATER_OPTIONS } from "@/lib/image-use/later";
+import { currentConsentDocuments, recordConsents } from "@/lib/onboarding/consent";
 import { ONBOARDING_NOTICES_PATH } from "@/lib/onboarding/paths";
 import { completeData, saveStep } from "@/lib/onboarding/personal-data";
 import {
@@ -59,7 +61,8 @@ function logError(action: string, error: unknown) {
 
 /** Where the user goes once this onboarding piece is done. */
 async function nextPath(session: Session): Promise<string> {
-  const state = await fetchOnboardingState(session.supabase, session.userId);
+  const postponedBy = (await cookies()).get(IMAGE_LATER_COOKIE)?.value;
+  const state = await fetchOnboardingState(session.supabase, session.userId, postponedBy);
   return pendingOnboardingPath({ role: session.role, ...state }) ?? homeForRole(session.role);
 }
 
@@ -79,7 +82,7 @@ export async function acceptConsentsAction(values: unknown): Promise<ConsentResu
     const parsed = parseConsent(values, session.isMinor);
     if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
 
-    const documents = await currentDocuments(session.supabase);
+    const documents = await currentConsentDocuments(session.supabase);
     const requestHeaders = await headers();
     await recordConsents(session.supabase, {
       userId: session.userId,
@@ -91,6 +94,45 @@ export async function acceptConsentsAction(values: unknown): Promise<ConsentResu
     destination = await nextPath(session);
   } catch (error) {
     logError("acceptConsents", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}
+
+type ImageAnswerResult = Extract<SaveImageResult, { status: "invalid" }> | { status: "error" };
+
+/** "Guardar respuesta" about her photos and videos (ADR-0040): a yes or a no, both go on. */
+export async function answerImageUseAction(values: unknown): Promise<ImageAnswerResult> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    const requestHeaders = await headers();
+    const result = await saveImageAnswer(session.supabase, {
+      userId: session.userId,
+      ip: clientIpFrom(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+      values,
+    });
+    if (result.status === "invalid") return result;
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("answerImageUse", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}
+
+/** "Responder después": goes on without an answer, which is a no meanwhile. */
+export async function postponeImageUseAction(): Promise<{ status: "error" }> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    (await cookies()).set(IMAGE_LATER_COOKIE, session.userId, IMAGE_LATER_OPTIONS);
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("postponeImageUse", error);
     return { status: "error" };
   }
   redirect(destination);

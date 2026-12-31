@@ -49,6 +49,17 @@ export async function consentsOf(client: SupabaseClient, profileId: string) {
   return (data ?? []) as unknown as Array<ConsentRow & { legal_documents: { kind: string; version: number } }>;
 }
 
+/** Her answers about photos and videos (ADR-0040), the oldest first. */
+export async function imageAnswersOf(client: SupabaseClient, profileId: string) {
+  const { data, error } = await client
+    .from("image_authorizations")
+    .select("authorized, ip, declaration_accepted, opinion_heard, consents(guardian_full_name)")
+    .eq("profile_id", profileId)
+    .order("id");
+  if (error) throw new Error(`image_authorizations: ${error.message}`);
+  return data;
+}
+
 export async function personalDataOf(client: SupabaseClient, profileId: string) {
   const [personal, health, guardians] = await Promise.all([
     client.from("personal_data").select("*").eq("profile_id", profileId).maybeSingle(),

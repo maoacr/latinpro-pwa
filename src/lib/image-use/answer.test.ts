@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  IMAGE_MESSAGES,
+  type ImageUse,
+  answerOf,
+  askAgainReason,
+  emptyAnswer,
+  entryText,
+  parseImageAnswer,
+} from "./answer";
+import { isPostponed } from "./later";
+
+const DOCUMENT = "00000000-0000-4000-8000-000000000001";
+const marta = { name: "Marta Gómez", relationship: "Madre" };
+const values = (change: object) => ({ ...emptyAnswer(DOCUMENT), ...change });
+
+describe("answerOf (ADR-0040)", () => {
+  it.each([
+    [{ authorized: true, withdrawn: false }, "yes"],
+    [{ authorized: false, withdrawn: false }, "no"],
+    [{ authorized: false, withdrawn: true }, "withdrawn"],
+    [{ authorized: null, withdrawn: false }, "none"],
+  ])("%o is %s", (row, answer) => expect(answerOf(row)).toBe(answer));
+});
+
+describe("parseImageAnswer", () => {
+  it("nothing is chosen before, so an answer is required", () => {
+    expect(parseImageAnswer(emptyAnswer(DOCUMENT), "guardian")).toEqual({
+      success: false,
+      fieldErrors: { answer: IMAGE_MESSAGES.answerRequired },
+    });
+  });
+
+  it("a guardian's yes needs the declaration and the opinion of the athlete", () => {
+    expect(parseImageAnswer(values({ answer: "yes" }), "guardian")).toEqual({
+      success: false,
+      fieldErrors: {
+        declarationAccepted: IMAGE_MESSAGES.declarationRequired,
+        opinionHeard: IMAGE_MESSAGES.opinionRequired,
+      },
+    });
+    const complete = values({ answer: "yes", declarationAccepted: true, opinionHeard: true });
+    expect(parseImageAnswer(complete, "guardian")).toEqual({ success: true, data: complete });
+  });
+
+  it("a no never needs anything, and an adult's yes neither", () => {
+    expect(parseImageAnswer(values({ answer: "no" }), "guardian").success).toBe(true);
+    expect(parseImageAnswer(values({ answer: "yes" }), "athlete").success).toBe(true);
+  });
+
+  it("refuses anything that is not the form", () => {
+    for (const wrong of [null, {}, values({ answer: "maybe" }), { ...values({ answer: "no" }), documentId: "x" }]) {
+      expect(parseImageAnswer(wrong, "athlete").success).toBe(false);
+    }
+  });
+});
+
+describe("entryText", () => {
+  // Intl puts narrow spaces around "a. m.".
+  const text = (entry: Parameters<typeof entryText>[0]) => entryText(entry).replace(/\s/g, " ");
+  const entry = { id: 1, version: 1, answeredAt: "2027-01-03T15:32:00Z" };
+  it("says who authorized and when; a no does not say who gave it", () => {
+    expect(text({ ...entry, authorized: true, guardian: marta })).toBe(
+      "Marta Gómez (Madre) autorizó el 3 de enero de 2027 a las 10:32 a. m.",
+    );
+    expect(text({ ...entry, authorized: true, guardian: null })).toMatch(/^La deportista autorizó el /);
+    expect(text({ ...entry, authorized: false, guardian: null })).toMatch(/^Respondieron que no el /);
+  });
+});
+
+describe("askAgainReason", () => {
+  const document = { id: DOCUMENT, version: 2, title: "t", body: "b" };
+  const last = { id: 1, version: 2, answeredAt: "2027-01-03T15:32:00Z", authorized: true, guardian: marta };
+  const use: ImageUse = { answer: "none", document, history: [last], answeredBy: "athlete", guardian: marta };
+
+  it("says why somebody who had answered is asked again", () => {
+    expect(askAgainReason({ ...use, history: [{ ...last, version: 1 }] })).toBe("El texto cambió desde la última respuesta.");
+    expect(askAgainReason(use)).toMatch(/mayor de edad/);
+    expect(askAgainReason({ ...use, answeredBy: "guardian" })).toMatch(/menor de edad/);
+  });
+
+  it("nothing to say the first time, with an answer that counts, or while the academy has to correct her mark", () => {
+    expect(askAgainReason({ ...use, history: [] })).toBeNull();
+    expect(askAgainReason({ ...use, answer: "yes" })).toBeNull();
+    expect(askAgainReason({ ...use, answeredBy: "academy" })).toBeNull();
+  });
+});
+
+it("'Responder después' is only for whoever pressed it on that device", () => {
+  expect(isPostponed("a", "a")).toBe(true);
+  expect(isPostponed("a", "b")).toBe(false);
+  expect(isPostponed(undefined, "a")).toBe(false);
+});

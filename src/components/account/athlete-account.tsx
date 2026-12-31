@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 
 import { removeOwnPhotoAction, saveOwnPhotoAction, saveSectionAction } from "@/app/mi-cuenta/actions";
+import { IMAGE_TITLE, STATE_TEXT } from "@/components/image-use/words";
 import { DeviceCard } from "@/components/notices/device-card";
-import { ACCOUNT_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
+import { ACCOUNT_PATH, ATHLETE_IMAGE_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import { type Account, loadAccount } from "@/lib/accounts/my-account";
 import { addressPreview } from "@/lib/address/address";
@@ -10,6 +11,8 @@ import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import { phoneText } from "@/lib/coach-athletes/athletes";
 import type { ChecklistItem } from "@/lib/documents/document";
 import { loadChecklist } from "@/lib/documents/data";
+import { ANSWER_LABEL, type ImageAnswer } from "@/lib/image-use/answer";
+import { loadImageAnswer } from "@/lib/image-use/data";
 import { type DataContext, type SavedGuardian, loadDataContext } from "@/lib/onboarding/personal-data";
 import { type DataStep, bogotaToday, isDataStep, stepsFor } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
@@ -95,14 +98,31 @@ export function AthleteDataCard({ context, today }: { context: DataContext; toda
   );
 }
 
+/** What she lets the academy do; the only one is publishing her photos and videos (ADR-0040). */
+function PermissionsCard({ image }: { image: ImageAnswer }) {
+  const text = STATE_TEXT.athlete[image];
+  return (
+    <RowsCard label="Permisos">
+      <EditRow
+        title={IMAGE_TITLE}
+        lines={image === "none" ? [] : [ANSWER_LABEL[image], text]}
+        note={image === "none" ? text : null}
+        href={ATHLETE_IMAGE_PATH}
+      />
+    </RowsCard>
+  );
+}
+
 export function AthleteAccountView({
   account,
   context,
+  image,
   documents,
   today,
 }: {
   account: Account;
   context: DataContext;
+  image: ImageAnswer;
   documents: readonly ChecklistItem[];
   today: string;
 }) {
@@ -117,6 +137,7 @@ export function AthleteAccountView({
         removePhotoAction={removeOwnPhotoAction}
       />
       <AthleteDataCard context={context} today={today} />
+      <PermissionsCard image={image} />
       <DocumentsLink audience="athlete" items={documents} />
       <SignInCard username={account.username} />
     </>
@@ -127,14 +148,21 @@ export async function AthleteAccount() {
   const session = await athleteSession({ redirectAway: true });
   if (!session) return null;
   const { supabase, userId } = session;
-  const [account, context, documents] = await Promise.all([
+  const [account, context, image, documents] = await Promise.all([
     loadAccount(supabase, userId),
     loadDataContext(supabase, userId),
+    loadImageAnswer(supabase, userId),
     loadChecklist(supabase, "athlete", userId),
   ]);
   return (
     <>
-      <AthleteAccountView account={account} context={context} documents={documents} today={bogotaToday()} />
+      <AthleteAccountView
+        account={account}
+        context={context}
+        image={image}
+        documents={documents}
+        today={bogotaToday()}
+      />
       <DeviceCard role="athlete" userId={userId} />
     </>
   );

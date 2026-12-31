@@ -15,6 +15,7 @@ function clientWith(answers: Record<string, Answer>) {
       const query = Object.assign(Promise.resolve(answer), {
         select: (columns: string) => ((selected[table] = columns), query),
         eq: () => query,
+        in: () => query,
         not: () => query,
         lte: () => query,
         order: () => query,
