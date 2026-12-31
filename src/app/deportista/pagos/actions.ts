@@ -5,14 +5,16 @@ import { z } from "zod";
 import type { SubmitReceiptInput, SubmitReceiptResult } from "@/components/payments/receipt-upload";
 import { loadAthletePayment, submitReceipt } from "@/lib/payments/athlete-data";
 import { discardUnlinkedReceipt } from "@/lib/payments/receipt-discard";
+import { lightenReceipt } from "@/lib/payments/receipt-lighten";
 import { athleteSession } from "@/lib/plans/session";
 
 /*
  * Receipt submission of the signed-in athlete (S3; ADR-0012, L60). The file is already in
- * receipts/{her id}/…; submit_payment_receipt() checks ownership, status, file type and
- * size, and the optional details. A submission that does not go through removes the
- * uploaded file when no payment references it (no orphaned receipts, ADR-0014). Logs
- * only codes.
+ * receipts/{her id}/…; a PDF is made lighter there before the payment points to it.
+ * submit_payment_receipt() checks ownership, status, file type and size, and the optional
+ * details. At the end every file that no payment references is removed: the original when
+ * a lighter copy took its place, or both when the submission does not go through (no
+ * orphaned receipts, ADR-0014). Logs only codes.
  */
 
 const input = z.object({
@@ -28,9 +30,22 @@ function logError(action: string, error: unknown) {
   console.error(`${action}: ${error instanceof Error ? error.name : "unknown error"}`);
 }
 
+/** The files that no payment uses: the one submitted is the lighter copy, or the original without one. */
+function leftovers({ status }: SubmitReceiptResult, original: string | null, lighter: string | null) {
+  if (status !== "submitted") return [original, lighter];
+  return lighter ? [original] : [];
+}
+
+async function discardLeftovers(userId: string, files: Array<string | null>) {
+  for (const file of files) {
+    if (file) await discardUnlinkedReceipt(userId, file).catch((error) => logError("discardReceipt", error));
+  }
+}
+
 export async function submitReceiptAction(values: SubmitReceiptInput): Promise<SubmitReceiptResult> {
   let session: Awaited<ReturnType<typeof athleteSession>> = null;
   let result: SubmitReceiptResult = { status: "error" };
+  let lighter: string | null = null;
   try {
     session = await athleteSession({ redirectAway: false });
     if (!session) return result;
@@ -41,9 +56,10 @@ export async function submitReceiptAction(values: SubmitReceiptInput): Promise<S
     }
     const payment = await loadAthletePayment(session.supabase, parsed.data.period);
     if (!payment) return result;
+    lighter = await lightenReceipt(session.userId, parsed.data.path);
     result = await submitReceipt(session.supabase, {
       paymentId: payment.id,
-      path: parsed.data.path,
+      path: lighter ?? parsed.data.path,
       paidOn: parsed.data.paidOn,
       reference: parsed.data.reference || null,
     });
@@ -53,9 +69,7 @@ export async function submitReceiptAction(values: SubmitReceiptInput): Promise<S
     result = { status: "error" };
     return result;
   } finally {
-    const uploaded = path.safeParse(values?.path);
-    if (session && result.status !== "submitted" && uploaded.success) {
-      await discardUnlinkedReceipt(session.userId, uploaded.data).catch((error) => logError("discardReceipt", error));
-    }
+    const original = path.safeParse(values?.path).data ?? null;
+    if (session) await discardLeftovers(session.userId, leftovers(result, original, lighter));
   }
 }
