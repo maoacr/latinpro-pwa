@@ -178,6 +178,8 @@ describe("forms of the athlete", () => {
     expect(screen.getByText(GUARDIAN_NOTE)).toBeInTheDocument();
     fill("Celular", "311 111 1111");
     await submit();
+    // The guardian wrote her own name when she accepted the terms: it is not "Cargado por el club".
+    expect(screen.queryByText(CLUB_TAG)).toBeNull();
     expect(saveAction).toHaveBeenCalledWith("acudiente", expect.objectContaining({ phone: "311 111 1111" }));
   });
 

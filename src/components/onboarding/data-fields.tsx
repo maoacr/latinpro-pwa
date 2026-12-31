@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields";
 import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_FIELDS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
-import { CLUB_TAG } from "@/components/forms/words";
+import { CLUB_TAG, READ_ONLY_TAG } from "@/components/forms/words";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
 import {
@@ -134,10 +134,20 @@ function SelectField<V extends Record<K, string>, K extends keyof V & string>({
   );
 }
 
-/** What the academy registered: shown, not edited here. */
-export function ClubField({ id, label, value }: { id: string; label: string; value: string }) {
+/** What is shown and not edited here: by default, what the academy registered. */
+export function ClubField({
+  id,
+  label,
+  value,
+  tag = CLUB_TAG,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  tag?: string;
+}) {
   return (
-    <Field id={id} label={label} required={false} tag={CLUB_TAG}>
+    <Field id={id} label={label} required={false} tag={tag}>
       <input id={id} readOnly value={value} className={readOnlyControl} />
     </Field>
   );
@@ -237,8 +247,8 @@ export function GuardianStepFields({
       <FieldGrid>
         {main ? (
           <>
-            <ClubField id={idOf("mainName")} label="Nombre" value={main.name} />
-            <ClubField id={idOf("mainRelationship")} label="Parentesco" value={main.relationship} />
+            <ClubField id={idOf("mainName")} label="Nombre" value={main.name} tag={READ_ONLY_TAG} />
+            <ClubField id={idOf("mainRelationship")} label="Parentesco" value={main.relationship} tag={READ_ONLY_TAG} />
           </>
         ) : (
           <>
