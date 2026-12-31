@@ -240,16 +240,16 @@ export function GroupForm({
         </Field>
         {select("disciplineId", "Elige la disciplina", disciplines.map(({ id, name }) => [id, name]))}
         {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
+        {asksModality(disciplines, values.disciplineId) ? (
+          <LevelsField
+            id={idOf("levels")}
+            label={FIELD_LABEL.levels}
+            values={values.levels}
+            error={errors.levels}
+            onChange={updateLevels}
+          />
+        ) : null}
       </FieldGrid>
-      {asksModality(disciplines, values.disciplineId) ? (
-        <LevelsField
-          id={idOf("levels")}
-          label={FIELD_LABEL.levels}
-          values={values.levels}
-          error={errors.levels}
-          onChange={updateLevels}
-        />
-      ) : null}
       <SlotsField slots={values.slots} errors={errors} idOf={idOf} onChange={updateSlots} />
 
       <FormActions>

@@ -48,7 +48,7 @@ export function Field({ id, label, required, tag, hint, error, announceError, wi
   return (
     <div data-slot="field" className={cn(fieldRows, wide && "col-span-2 @md:col-span-1")}>
       <div className="flex items-end justify-between gap-2">
-        <label htmlFor={id} className={cn(fieldLabel, "min-w-0")}>
+        <label id={`${id}-label`} htmlFor={id} className={cn(fieldLabel, "min-w-0")}>
           {label}
         </label>
         <span aria-hidden="true" className={required && !tag ? requiredTag : optionalTag}>

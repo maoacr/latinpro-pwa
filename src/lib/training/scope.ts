@@ -139,13 +139,13 @@ export function changeScope<V extends ScopeFormValues>(
   return asksModality(disciplines, values.disciplineId) ? next : { ...next, modality: "", level: "" };
 }
 
-/** The levels a group can take, one toggle each: Prenivel, "Nivel 1" to "Nivel 5" and Recreativo. */
+/** The levels a group can take, in the order they are shown: Prenivel, "Nivel 1" to "Nivel 5" and Recreativo. */
 export const GROUP_LEVEL_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   ...LEVELS.map((level) => ({ value: String(level), label: levelName(level) })),
   { value: "recreational", label: MODALITY_LABEL.recreational },
 ];
 
-/** The chosen toggles as they are stored, in order; what is not a level is left out. */
+/** The chosen options as they are stored, in order; what is not a level is left out. */
 export function toGroupLevels(values: readonly string[]): GroupLevels & { levels: number[] } {
   return {
     levels: LEVELS.filter((level) => values.includes(String(level))),
@@ -153,7 +153,7 @@ export function toGroupLevels(values: readonly string[]): GroupLevels & { levels
   };
 }
 
-/** The toggles of a stored group. */
+/** The options of a stored group. */
 export function toGroupLevelValues({ levels, recreational }: GroupLevels): string[] {
   return [...levels.map(String), ...(recreational ? ["recreational"] : [])];
 }

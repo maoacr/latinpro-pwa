@@ -10,7 +10,7 @@ import { AFFECTED_TITLE } from "@/components/admin/hours/confirmed-change";
 import type { SaveGroupAction, SaveGroupActionResult } from "@/lib/groups/schema";
 
 import { GroupForm, SERVER_ERROR } from "./group-form";
-import { LEVELS_HINT } from "./levels-field";
+import { ADD_FIRST_LEVEL, ADD_LEVEL, ALL_LEVELS_ADDED, LEVELS_HINT } from "./levels-field";
 
 const GYM = { id: "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Gimnasia artística", hasLevels: true };
 const CHEER = { id: "4f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d", name: "Porras", hasLevels: false };
@@ -29,11 +29,22 @@ const GROUP: Group = {
   slots: [{ weekday: 3, startsAt: "16:00", endsAt: "17:30" }],
 };
 
+const LEVEL_NAMES = ["Prenivel", "Nivel 1", "Nivel 2", "Nivel 3", "Nivel 4", "Nivel 5", "Recreativo"];
+
 const field = (label: string) => screen.getByLabelText(label, { exact: true });
 const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 const toggle = (day: string) => fireEvent.click(screen.getByRole("button", { name: day }));
-const levels = () => within(screen.getByRole("group", { name: "Niveles" }));
-const chosenLevels = () => levels().getAllByRole("button", { pressed: true }).map((level) => level.textContent);
+const levelMenu = () => screen.queryByRole("button", { name: /^Niveles / });
+const openLevels = () => fireEvent.keyDown(levelMenu()!, { key: "Enter" });
+const addLevel = (level: string) => {
+  openLevels();
+  fireEvent.click(screen.getByRole("menuitem", { name: level }));
+};
+const removeButton = (level: string) => screen.getByRole("button", { name: `Quitar ${level}` });
+const chosenLevels = () => {
+  const list = screen.queryByRole("list", { name: "Niveles agregados" });
+  return list ? within(list).getAllByRole("listitem").map((level) => level.textContent) : [];
+};
 const times = (day: string) => {
   const slot = within(screen.getByRole("group", { name: day }));
   return { start: slot.getByLabelText("Hora de inicio"), end: slot.getByLabelText("Hora de fin") };
@@ -65,15 +76,49 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
   it("asks for the ADR fields: the levels, as many as train then, and no room", () => {
     setup();
     for (const label of ["Nombre del grupo", "Disciplina", "Entrenador"]) expect(field(label)).toBeInTheDocument();
-    expect(levels().getAllByRole("button").map((level) => level.textContent)).toEqual([
-      "Prenivel", "Nivel 1", "Nivel 2", "Nivel 3", "Nivel 4", "Nivel 5", "Recreativo",
-    ]);
-    expect(screen.getByRole("group", { name: "Niveles" })).toHaveAccessibleDescription(LEVELS_HINT);
+    expect(levelMenu()).toHaveAccessibleName(`Niveles ${ADD_FIRST_LEVEL}`);
+    expect(levelMenu()).toHaveAccessibleDescription(LEVELS_HINT);
     expect(screen.queryByText(/sala/i)).toBeNull();
-    for (const level of ["Nivel 3", "Recreativo", "Nivel 2"]) toggle(level);
+    openLevels();
+    expect(screen.getAllByRole("menuitem").map((level) => level.textContent)).toEqual(LEVEL_NAMES);
+  });
+
+  it("adds levels as tags, in their order, and offers only the ones left", () => {
+    setup();
+    for (const level of ["Nivel 3", "Recreativo", "Nivel 2"]) addLevel(level);
     expect(chosenLevels()).toEqual(["Nivel 2", "Nivel 3", "Recreativo"]);
-    toggle("Nivel 3");
+    expect(screen.getByRole("status")).toHaveTextContent("Nivel 2 agregado.");
+    expect(levelMenu()).toHaveAccessibleName(`Niveles ${ADD_LEVEL}`);
+    openLevels();
+    expect(screen.getAllByRole("menuitem").map((level) => level.textContent)).toEqual([
+      "Prenivel", "Nivel 1", "Nivel 4", "Nivel 5",
+    ]);
+  });
+
+  it("takes a level away with its X, says it and keeps the focus in the field", () => {
+    setup();
+    for (const level of ["Nivel 2", "Nivel 3", "Recreativo"]) addLevel(level);
+    fireEvent.click(removeButton("Nivel 3"));
     expect(chosenLevels()).toEqual(["Nivel 2", "Recreativo"]);
+    expect(screen.getByRole("status")).toHaveTextContent("Nivel 3 quitado.");
+    expect(removeButton("Recreativo")).toHaveFocus();
+    fireEvent.click(removeButton("Recreativo"));
+    expect(removeButton("Nivel 2")).toHaveFocus();
+    fireEvent.click(removeButton("Nivel 2"));
+    expect(chosenLevels()).toEqual([]);
+    expect(levelMenu()).toHaveFocus();
+  });
+
+  it("has nothing left to add with every level in the group", () => {
+    setup();
+    for (const level of LEVEL_NAMES) addLevel(level);
+    expect(chosenLevels()).toEqual(LEVEL_NAMES);
+    expect(levelMenu()).toHaveAccessibleName(`Niveles ${ALL_LEVELS_ADDED}`);
+    expect(levelMenu()).toHaveAttribute("aria-disabled", "true");
+    openLevels();
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(removeButton("Prenivel"));
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("opens the times of each chosen day, starting from the last one", () => {
@@ -105,6 +150,8 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
       "Hora de inicio del sábado: Escribe la hora de inicio.",
       "Hora de fin del sábado: Escribe la hora de fin.",
     ]);
+    expect(within(summary).getByRole("link", { name: /^Niveles/ })).toHaveAttribute("href", `#${levelMenu()!.id}`);
+    expect(levelMenu()).toHaveAccessibleDescription(`Elige al menos un nivel. ${LEVELS_HINT}`);
     expect(times("Sábado").start).toHaveAccessibleDescription("Escribe la hora de inicio.");
     expect(action).not.toHaveBeenCalled();
   });
@@ -124,8 +171,8 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
     const action = setup();
     fill("Nombre del grupo", "Nivel 2 tarde");
     fill("Disciplina", GYM.id);
-    toggle("Nivel 2");
-    toggle("Recreativo");
+    addLevel("Recreativo");
+    addLevel("Nivel 2");
     fill("Entrenador", LAURA.id);
     toggle("Miércoles");
     fireEvent.change(times("Miércoles").start, { target: { value: "16:00" } });
@@ -148,7 +195,7 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
   it("asks no level for Porras (L65)", async () => {
     const action = setup({ group: GROUP });
     fill("Disciplina", CHEER.id);
-    expect(screen.queryByRole("group", { name: "Niveles" })).toBeNull();
+    expect(levelMenu()).toBeNull();
     await submit();
     expect(action).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ disciplineId: CHEER.id, levels: ["recreational"] }),
@@ -186,7 +233,7 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
   it("starts again without levels when it leaves Porras", () => {
     setup({ group: { ...GROUP, disciplineId: CHEER.id, levels: [], recreational: true } });
     fill("Disciplina", GYM.id);
-    expect(levels().queryAllByRole("button", { pressed: true })).toEqual([]);
+    expect(chosenLevels()).toEqual([]);
   });
 
   it("loads the group being edited", () => {
