@@ -9,13 +9,13 @@ import { pageSubtitle, primaryButton } from "./styles";
 /*
  * "Sistema movil|tablet|escritorio 404" inside the admin structure: shown for an
  * unknown athlete id (S8). Card: glass with a secondary gradient, the cyan "404",
- * "Página no encontrada", the text and "Ir al inicio" (admin home).
+ * "Página no encontrada", the text and "Ir al inicio" (the home of the role).
  */
 
 export const NOT_FOUND_TITLE = "Página no encontrada";
 export const NOT_FOUND_TEXT = "La dirección no existe o ya no está disponible.";
 
-export function ProfileNotFound() {
+export function ProfileNotFound({ homeHref = ROLE_HOME.admin }: { homeHref?: string }) {
   return (
     <div className="flex flex-1 items-center justify-center py-6">
       <section
@@ -38,7 +38,7 @@ export function ProfileNotFound() {
           {NOT_FOUND_TITLE}
         </h2>
         <p className={cn(pageSubtitle, "mt-0")}>{NOT_FOUND_TEXT}</p>
-        <Link href={ROLE_HOME.admin} className={cn(primaryButton, "mt-2 w-full")}>
+        <Link href={homeHref} className={cn(primaryButton, "mt-2 w-full")}>
           Ir al inicio
         </Link>
       </section>

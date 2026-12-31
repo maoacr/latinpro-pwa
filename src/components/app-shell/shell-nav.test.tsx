@@ -70,15 +70,26 @@ describe("RailNav", () => {
     );
   });
 
-  it("items without a screen yet are not links and not current", () => {
-    mocks.pathname = "/entrenador";
+  it("coach: Deportistas stays current on the profile of an athlete", () => {
+    mocks.pathname = "/entrenador/deportistas/6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
     render(<RailNav role="coach" />);
     const { nav } = railItems();
 
     const athletes = within(nav).getByRole("link", { name: "Deportistas" });
-    expect(athletes).toHaveAttribute("aria-disabled", "true");
-    expect(athletes).not.toHaveAttribute("aria-current");
-    expect(athletes).not.toHaveClass("bg-primary/30");
+    expect(athletes).toHaveAttribute("href", "/entrenador/deportistas");
+    expect(athletes).toHaveAttribute("aria-current", "page");
+    expect(athletes).toHaveClass("bg-primary/30");
+  });
+
+  it("items without a screen yet are not links and not current", () => {
+    mocks.pathname = "/admin";
+    render(<RailNav role="admin" />);
+    const { nav } = railItems();
+
+    const documents = within(nav).getByRole("link", { name: "Documentos" });
+    expect(documents).toHaveAttribute("aria-disabled", "true");
+    expect(documents).not.toHaveAttribute("aria-current");
+    expect(documents).not.toHaveClass("bg-primary/30");
   });
 
   it("admin: the compact rail shows all 10 items, each with its icon and visible label", () => {
