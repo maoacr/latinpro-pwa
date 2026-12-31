@@ -1,5 +1,6 @@
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
+import { COACH_ATHLETES_PATH } from "@/lib/coach-athletes/paths";
 import { ACADEMY_HOURS_PATH, COACH_HOURS_PATH } from "@/lib/hours/paths";
 import { NOTICES_PATH, REMINDERS_PATH } from "@/lib/notices/paths";
 import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
@@ -44,7 +45,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   coach: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.coach },
     { label: "Asistencia", icon: "check", href: COACH_ATTENDANCE_PATH },
-    { label: "Deportistas", icon: "users" },
+    { label: "Deportistas", icon: "users", href: COACH_ATHLETES_PATH },
     { label: "Agenda", icon: "calendar", href: "/entrenador/agenda" },
   ],
   athlete: [
@@ -127,6 +128,8 @@ function personalizedTitle(pathname: string): string | null {
   return match[1] ? "Clase personalizada" : "Clases personalizadas";
 }
 
+const COACH_ATHLETE = new RegExp(`^${COACH_ATHLETES_PATH}/[^/]+$`);
+
 const COACH_HOURS = /^\/admin\/entrenadores\/[^/]+\/horario$/;
 
 const NOTICES = new Set<string>(Object.values(NOTICES_PATH));
@@ -137,7 +140,7 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * Title of a screen below a navigation item, when its artboard has its own (S3): the
  * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
  * admin's "Grupos y horarios" behind the "Horarios" item, the hours of the academy and of a
- * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the coach's "Hoy" behind "Inicio".
+ * coach, the "Perfil" of an athlete of the coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the coach's "Hoy" behind "Inicio".
  * Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
@@ -146,6 +149,7 @@ export function subpageTitle(pathname: string): string | null {
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === ACADEMY_HOURS_PATH) return "Horario de la academia";
+  if (COACH_ATHLETE.test(pathname)) return "Perfil";
   if (COACH_HOURS.test(pathname)) return "Horario del entrenador";
   if (pathname === COACH_HOURS_PATH) return "Mis horas";
   if (pathname.startsWith(`${GROUP_CLASSES_PATH}/`)) return "Clase de grupo";
