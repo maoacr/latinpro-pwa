@@ -43,7 +43,8 @@ test.beforeAll(async () => {
     coach: await createAccount(client, { username: `e2egrpcoach${suffix}`, role: "coach" }),
     athlete: await createAccount(client, { username: `e2egrpathlete${suffix}`, role: "athlete" }),
   };
-  await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 5 });
+  // No spec creates packages of this level: one would send an athlete without a plan to choose it.
+  await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 3 });
 });
 
 test.afterAll(async () => {
@@ -231,7 +232,7 @@ test("one group with several levels: one timetable, and each athlete buys only o
     await loginAsAdmin(page);
     await page.goto(NEW);
     await fillGroup(page, name, ["Nivel 5", "Recreativo", "Nivel 3", "Nivel 4"]);
-    await setDay(page, "Domingo", "13:00", "14:00");
+    await setDay(page, "Domingo", "14:00", "15:00");
     await expect(form(page).getByRole("list", { name: "Niveles agregados" }).getByRole("listitem")).toHaveText([
       "Nivel 3", "Nivel 4", "Nivel 5", "Recreativo",
     ]);
@@ -275,7 +276,7 @@ test("one group with several levels: one timetable, and each athlete buys only o
       await own.getByRole("button", { name: "Continuar" }).click();
       await expect(own).toHaveURL(/\/deportista$/);
       await own.goto("/deportista/clases");
-      await expect(own.getByRole("listitem").filter({ hasText: name })).toContainText("Domingo · 13:00 a 14:00");
+      await expect(own.getByRole("listitem").filter({ hasText: name })).toContainText("Domingo · 14:00 a 15:00");
       await screenshot(own, `varios-niveles-deportista-${level}`);
       await context.close();
     }
@@ -318,7 +319,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
     .insert({
       name,
       discipline_id: discipline.data.id,
-      levels: [5],
+      levels: [3],
       coach_id: accounts.coach.id,
     })
     .select("id")
@@ -338,7 +339,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
   await page.getByRole("link", { name: "Agenda", exact: true }).first().click();
   await expect(page).toHaveURL(/\/entrenador\/agenda$/);
   await openDay(page, "Sábado");
-  await expect(row(page, name)).toContainText("Nivel 5 · 1 deportista");
+  await expect(row(page, name)).toContainText("Nivel 3 · 1 deportista");
   await expect(page.getByRole("link", { name: /^Editar/ })).toHaveCount(0);
   await screenshot(page, "agenda");
   await expectNoAxeViolations(page);
