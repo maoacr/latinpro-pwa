@@ -1,9 +1,7 @@
 import { cn } from "cn";
-import { PhoneIcon } from "lucide-react";
 
-import { listDivider, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
+import { rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
-import { badgeTones } from "@/components/payments/styles";
 import { DocumentRow } from "@/components/documents/document-row";
 import { DetailRow, detailValue } from "@/components/personalized/detail-row";
 import { Avatar } from "@/components/photos/avatar";
@@ -12,10 +10,6 @@ import { percent, summarize, type AthleteMonth } from "@/lib/attendance/classes"
 import {
   type CoachAthleteProfile,
   type ContactData,
-  type EmergencyContact,
-  type HealthData,
-  hasHealthData,
-  isReported,
   phoneText,
   telHref,
 } from "@/lib/coach-athletes/athletes";
@@ -24,7 +18,9 @@ import type { DeliveredDocument } from "@/lib/documents/document";
 import { scheduleLabel } from "@/lib/groups/week";
 import { scopeLabel } from "@/lib/training/scope";
 
-import { callAction, cardTitle, reportedText } from "./styles";
+import { EmergencyCard } from "./emergency-card";
+import { HealthCard } from "./health-card";
+import { cardTitle } from "./styles";
 
 /*
  * "Entrenador · movil|tablet|escritorio · deportista perfil" (brief 5.3, ADR-0036): header,
@@ -43,9 +39,6 @@ import { callAction, cardTitle, reportedText } from "./styles";
 
 export const NO_EMERGENCY_TEXT =
   "Todavía no tiene contacto de emergencia: aparece cuando la deportista llena sus datos. Mientras tanto, pídelo a la administración.";
-export const NO_HEALTH_TEXT =
-  "No registró datos de salud. Eso no quiere decir que no tenga alergias ni condiciones médicas.";
-export const NOT_REGISTERED = "Sin registrar";
 export const NO_MARKS = "Sin clases marcadas";
 export const MONTH_UNAVAILABLE = "No pudimos cargarla";
 export const MONTH_LABEL = "Asistencia de este mes";
@@ -62,67 +55,6 @@ function ProfileHeader({ athlete }: { athlete: CoachAthleteProfile }) {
           </p>
         ))}
       </div>
-    </section>
-  );
-}
-
-function EmergencyCard({ emergency }: { emergency: EmergencyContact | null }) {
-  return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="contacto-de-emergencia">
-      <h3 id="contacto-de-emergencia" className={cardTitle}>
-        Contacto de emergencia
-      </h3>
-      {emergency ? (
-        <>
-          <div className="flex flex-col gap-1">
-            <p className="m-0 text-lg leading-[1.3] font-bold break-words">{emergency.name}</p>
-            <p className={rowMeta}>{phoneText(emergency.phone)}</p>
-          </div>
-          <a href={telHref(emergency.phone)} aria-label="Llamar al contacto de emergencia" className={callAction}>
-            <PhoneIcon aria-hidden="true" className="size-4.5" />
-            Llamar
-          </a>
-        </>
-      ) : (
-        <p className={rowMeta}>{NO_EMERGENCY_TEXT}</p>
-      )}
-    </section>
-  );
-}
-
-const HEALTH_ROWS = [
-  { field: "allergies", label: "Alergias", empty: "Ninguna reportada" },
-  { field: "conditions", label: "Condiciones médicas", empty: "Sin condiciones reportadas" },
-  { field: "medications", label: "Medicación", empty: "Ninguna reportada" },
-  { field: "bloodType", label: "Tipo de sangre", empty: NOT_REGISTERED },
-  { field: "eps", label: "EPS", empty: NOT_REGISTERED },
-] as const satisfies ReadonlyArray<{ field: keyof HealthData; label: string; empty: string }>;
-
-function HealthCard({ health }: { health: HealthData }) {
-  return (
-    <section className={sectionCard} aria-labelledby="informacion-de-salud">
-      <div className="flex items-center justify-between gap-4">
-        <h3 id="informacion-de-salud" className={cardTitle}>
-          Información de salud
-        </h3>
-        <span className={badgeTones.award}>Sensible</span>
-      </div>
-      {hasHealthData(health) ? (
-        <ul className="m-0 mt-2 list-none p-0">
-          {HEALTH_ROWS.map(({ field, label, empty }) => {
-            // Her own words always show, also "Ninguna": only silence gets ours.
-            const answer = health[field]?.trim();
-            return (
-              <li key={field} className={cn("flex flex-col gap-1 py-4 last:pb-0", listDivider)}>
-                <p className={rowName}>{label}</p>
-                <p className={isReported(health[field]) ? reportedText : rowMeta}>{answer || empty}</p>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className={cn(rowMeta, "mt-4")}>{NO_HEALTH_TEXT}</p>
-      )}
     </section>
   );
 }
@@ -220,7 +152,7 @@ export function CoachAthleteSummary({
 }) {
   return (
     <>
-      <EmergencyCard emergency={athlete.emergency} />
+      <EmergencyCard emergency={athlete.emergency} emptyText={NO_EMERGENCY_TEXT} />
       <HealthCard health={athlete.health} />
       <GroupCard groups={athlete.groups} attendance={attendance} />
       {documents}

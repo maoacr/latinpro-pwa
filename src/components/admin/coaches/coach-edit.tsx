@@ -15,9 +15,12 @@ import {
   ServerAlert,
 } from "@/components/admin/athletes/form-parts";
 import { note, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { NO_PHONE } from "@/components/account/words";
+import { READ_ONLY_TAG } from "@/components/forms/words";
 import { readOnlyControl } from "@/components/onboarding/styles";
 import { ProfilePhoto } from "@/components/photos/profile-photo";
 import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
+import { phoneText } from "@/lib/coach-athletes/athletes";
 import type { Coach } from "@/lib/coaches/manage-coach";
 import {
   COACHES_PATH,
@@ -34,7 +37,8 @@ import { type CoachFormProblem, useCoachForm } from "./use-coach-form";
  * "Editar entrenador" (owner request; no artboard): the fields of "entrenador alta" with
  * the coach's data. Her photo is saved on its own, right away. She signs in with the username
  * and the document, so they are read-only here: the first never changes, and the second has
- * its own screen, under this form (ADR-0006, ADR-0007, L86).
+ * its own screen, under this form (ADR-0006, ADR-0007, L86). Her phone is hers to change, in "Mi
+ * cuenta" (ADR-0035).
  */
 
 export const EDIT_TITLE = "Editar entrenador";
@@ -92,6 +96,7 @@ export function CoachEdit({
 
   const form = useCoachForm({ initial: formValues(coach), parse: parseCoachNames, send, failure: EDIT_ERROR });
   const usernameId = `${form.summary.id}-username`;
+  const phoneId = `${form.summary.id}-phone`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -124,6 +129,14 @@ export function CoachEdit({
             />
             <Field id={usernameId} label="Usuario" required={false} tag="Generado automáticamente">
               <input id={usernameId} readOnly value={coach.username} className={readOnlyControl} />
+            </Field>
+            <Field id={phoneId} label="Celular" required={false} tag={READ_ONLY_TAG}>
+              <input
+                id={phoneId}
+                readOnly
+                value={coach.phone ? phoneText(coach.phone) : NO_PHONE}
+                className={readOnlyControl}
+              />
             </Field>
           </FieldGrid>
         </section>

@@ -25,6 +25,7 @@ import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { Avatar } from "@/components/photos/avatar";
 import { initialsOf } from "@/lib/photos/photo";
 
+import { SegmentTrack } from "../segment-track";
 import { AthletePlan } from "./athlete-plan";
 import { CancelScheduledChange } from "./cancel-scheduled-change";
 import { AddEnrollmentForm, DetailsForm } from "./profile-forms";
@@ -41,10 +42,11 @@ import {
 
 /*
  * "Admin · movil|tablet|escritorio · deportista perfil" (S8): header card (initials,
- * name, status, level and discipline chips), tabs and the "Datos" rows. Only the tabs
- * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos", "Asistencia",
- * "Personalizados" and "Documentos" (Salud and Términos come with their modules). The
- * designed "Acudiente" and health rows are left out for the same reason.
+ * name, status, level and discipline chips), tabs and the "Datos" rows.
+ *
+ * "Salud" has a tab of its own and is not repeated under "Datos", as the artboard does: it is
+ * sensitive data, read only when somebody opens it (ADR-0022). The designed "Acudiente" row is
+ * in the card of athlete-record.tsx, with the rest of the people to call.
  *
  * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
  * nivel" shows each enrollment's current level and the "Historial de nivel" (no
@@ -63,11 +65,13 @@ import {
 
 export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "datos", label: "Datos" },
+  { tab: "salud", label: "Salud" },
   { tab: "plan", label: "Plan y nivel" },
   { tab: "pagos", label: "Pagos" },
   { tab: "asistencia", label: "Asistencia" },
   { tab: "personalizados", label: "Personalizados" },
   { tab: "documentos", label: "Documentos" },
+  { tab: "terminos", label: "Términos" },
 ];
 
 export const DOCUMENT_ROW_TEXT = "El tipo o el número, que también es su contraseña";
@@ -142,7 +146,7 @@ function ProfileHeader({
 function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
   return (
     <nav aria-label="Secciones del perfil">
-      <ul className={cn(segmentTrack, "m-0 w-full list-none")}>
+      <SegmentTrack as="ul" current={current} className={cn(segmentTrack, "m-0 w-full list-none")}>
         {PROFILE_TABS.map(({ tab, label }) => (
           <li key={tab}>
             <Link
@@ -154,7 +158,7 @@ function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </SegmentTrack>
     </nav>
   );
 }
@@ -203,16 +207,19 @@ export function ActionRow({
 
 function DatosTab({
   profile,
+  record,
   groups,
   updateDetails,
 }: {
   profile: AthleteProfile;
+  record: React.ReactNode;
   groups: readonly GroupOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
 }) {
   const { status } = profile;
   return (
     <>
+      {record}
       <section className={sectionCard} aria-label="Datos">
         <ul className="m-0 list-none p-0">
           <InfoRow
@@ -422,6 +429,7 @@ export function AthleteProfileView({
   profile,
   name,
   photoUrl,
+  record,
   tab,
   groups,
   plan,
@@ -431,12 +439,14 @@ export function AthleteProfileView({
   cancelScheduledChange,
   children,
 }: {
-  /** Content of "Pagos", "Asistencia", "Personalizados" or "Documentos", when that is the open tab. */
+  /** Content of any other tab, when that is the open one. */
   children?: React.ReactNode;
   profile: AthleteProfile;
   name: string;
   /** Short-lived link to her photo; only she can change it (ADR-0035). */
   photoUrl: string | null;
+  /** Her contact data and the people to call, first in "Datos". */
+  record?: React.ReactNode;
   tab: ProfileTab;
   /** Groups she is in today. */
   groups: readonly GroupOption[];
@@ -462,7 +472,7 @@ export function AthleteProfileView({
           cancelScheduledChange={cancelScheduledChange}
         />
       ) : tab === "datos" ? (
-        <DatosTab profile={profile} groups={groups} updateDetails={updateDetails} />
+        <DatosTab profile={profile} record={record} groups={groups} updateDetails={updateDetails} />
       ) : (
         children
       )}

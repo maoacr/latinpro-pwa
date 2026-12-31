@@ -121,7 +121,7 @@ describe("saveSection: the rest", () => {
     expect(await saveSection(client, ID, "identidad", values)).toEqual({ status: "saved" });
     expect(writes).toEqual([
       ["profiles", "update", { second_name: "Lucía" }],
-      ["personal_data", "upsert", { birth_date: "2014-03-14", profile_id: ID }],
+      ["personal_data", "upsert", { birth_date: "2014-03-14", preloaded_at: null, profile_id: ID }],
     ]);
   });
 

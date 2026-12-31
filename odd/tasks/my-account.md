@@ -39,4 +39,4 @@ The athlete had only her photo, documents and notices; the coach and the admin h
 ## Pending
 
 - Changing the main guardian (Owner; docs, Open topics).
-- The admin reading the mobile phone of a coach, with the full record of the athlete.
+- The admin reading the mobile phone of a coach: built with the full record of the athlete (`athlete-record.md`).

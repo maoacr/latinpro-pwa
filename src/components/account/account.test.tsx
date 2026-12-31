@@ -63,6 +63,7 @@ const context: DataContext = {
     salud: { ...EMPTY_STEP_VALUES.salud, bloodType: "O+", allergies: "Penicilina" },
   },
   complete: { identidad: true, contacto: true, acudiente: true, emergencia: true, salud: true },
+  isPreloaded: false,
   healthAnswered: true,
   guardians: { main, second: null },
   emergencyName: "Pedro Ramírez",
