@@ -5,12 +5,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(91);
+select plan(98);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
 --   A = active admin ...61aa   AX = inactive admin ...61ab   C = coach ...61cc
---   Athletes ...6101 to ...6128, recreational; ...6120 also competitive level 2
+--   Athletes ...6101 to ...6132, recreational; ...6120 also competitive level 2
 --   Groups (recreational): TT = Tue + Thu ...62a1, MWF = Mon + Wed + Fri ...62a2,
 --     SUN = Sunday ...62a3, NONE = no schedule ...62a4;  L2 = level 2, Sat x2 ...62a5
 --   Packages (recreational): P8 = 8 classes 180.000 ...6308, P12 = 12 classes 245.000 ...6312;
@@ -27,7 +27,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000061ab', 'p5-admin-off@test.local'),
   ('00000000-0000-0000-0000-0000000061cc', 'p5-coach@test.local');
 insert into auth.users (id, email)
-select pg_temp.athlete(n), 'p5-athlete-' || n || '@test.local' from generate_series(6101, 6128) n;
+select pg_temp.athlete(n), 'p5-athlete-' || n || '@test.local' from generate_series(6101, 6132) n;
 
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number) values
   ('00000000-0000-0000-0000-0000000061aa', 'admin', 'pfiveadmin', 'Ada', 'Admin', 'CC', '610001'),
@@ -35,13 +35,13 @@ insert into public.profiles (id, role, username, first_name, first_surname, doc_
   ('00000000-0000-0000-0000-0000000061cc', 'coach', 'pfivecoach', 'Carla', 'Coach', 'CC', '610003');
 insert into public.profiles (id, role, username, first_name, first_surname, doc_type, doc_number)
 select pg_temp.athlete(n), 'athlete', 'pfiveathlete' || n, 'Bea', 'Atleta', 'TI', '61' || n
-from generate_series(6101, 6128) n;
+from generate_series(6101, 6132) n;
 update public.profiles set status = 'inactive', status_reason_kind = 'other', status_reason = 'Prueba'
 where id = '00000000-0000-0000-0000-0000000061ab';
 
 insert into public.enrollments (athlete_id, discipline_id, modality)
 select pg_temp.athlete(n), d.id, 'recreational'
-from generate_series(6101, 6128) n, public.disciplines d where d.name = 'Gimnasia artística';
+from generate_series(6101, 6132) n, public.disciplines d where d.name = 'Gimnasia artística';
 insert into public.enrollments (athlete_id, discipline_id, modality, level)
 select pg_temp.athlete(6120), d.id, 'competitive', 2 from public.disciplines d where d.name = 'Gimnasia artística';
 
@@ -294,6 +294,22 @@ select throws_ok(
   $$update public.monthly_charges set due_on = '2031-12-31' where athlete_id = pg_temp.athlete(6128)$$,
   '428C9', null, 'the due date cannot be written'
 );
+
+-- The admin changes the last day to pay from February 2032 on: each month keeps its own
+insert into public.payment_due_days (from_month, last_day) values ('2032-02-01', 10);
+select pg_temp.join_group(6129, 'a1', '2032-01-08 10:00:00-05');
+select is(pg_temp.choose(6129, '6308', 0, '2032-01-08 11:00:00-05'), '2032-02-01'::date, 'day 8 of the month before the change: next month');
+select is(pg_temp.charge(6129, '2032-01-01'), 'prorated 7 157500', 'and pays the classes left');
+select pg_temp.join_group(6130, 'a1', '2032-02-08 10:00:00-05');
+select is(pg_temp.choose(6130, '6308', 0, '2032-02-08 11:00:00-05'), '2032-02-01'::date, 'day 8 of a month with day 10: this month');
+select is(pg_temp.charge(6130, '2032-02-01'), 'plan - 180000', 'and pays the full package');
+select pg_temp.join_group(6131, 'a1', '2032-01-08 10:00:00-05');
+select pg_temp.choose(6131, '6308', 0, '2032-02-12 11:00:00-05');
+select is(pg_temp.charge(6131, '2032-01-01'), 'prorated 7 157500', 'joined before the change, first login after: the day of the month she joined');
+select pg_temp.join_group(6132, 'a1', '2032-02-11 10:00:00-05');
+select is(pg_temp.choose(6132, '6308', 0, '2032-02-11 11:00:00-05'), '2032-03-01'::date, 'day 11 is after the new day');
+select is(pg_temp.charge(6132, '2032-02-01'), 'prorated 5 112500', 'and pays the classes left');
+delete from public.payment_due_days;
 
 -- Without a group (athletes from before this rule) or with a group without schedule
 select is(pg_temp.choose(6115, '6308', 0, '2031-01-12 11:00:00-05'), '2031-02-01'::date, 'no group: applies next month');

@@ -5,11 +5,13 @@ import { z } from "zod";
 
 import { callerIsActiveAdmin } from "@/lib/athletes/create-athlete";
 import { SETTINGS_PATH, type BrebKeyErrors, type BrebKeyFormValues, parseBrebKeyForm } from "@/lib/catalog/breb-keys";
+import { type RulesChange, monthSchema, rulesChangeSchema } from "@/lib/catalog/academy-rules";
+import { type SaveRulesStatus, saveAcademyRules } from "@/lib/catalog/academy-rules-data";
 import { type ReminderSettings, reminderSettingsSchema, saveReminderSettings } from "@/lib/notices/settings";
 import { createClient } from "@/lib/supabase/server";
 
 /*
- * Settings › reminders and Bre-B keys actions (ADR-0039; P4c / S4; ADR-0034 L42, L60, L61). The caller must be an
+ * Settings › rules, reminders and Bre-B keys actions (ADR-0036, ADR-0039; P4c / S4; ADR-0034 L42, L60, L61). The caller must be an
  * active admin (checked here and by the breb_keys RLS policies); the trigger
  * breb_keys_keep_one_active refuses removing the last active key (P0001). Changes are
  * audited by the breb_keys audit trigger. Logs only codes.
@@ -25,6 +27,24 @@ export type DeleteBrebKeysResult = { status: "saved" | "last_key" | "forbidden" 
 async function adminClient() {
   const client = await createClient();
   return (await callerIsActiveAdmin(client)) ? client : null;
+}
+
+export type SaveRulesResult = { status: SaveRulesStatus };
+
+/** Saves only the rules in `change`; `fromMonth` is when the admin read that a new day to pay starts. */
+export async function saveAcademyRulesAction(change: RulesChange, fromMonth: string): Promise<SaveRulesResult> {
+  const parsed = rulesChangeSchema.safeParse(change);
+  if (!parsed.success || !monthSchema.safeParse(fromMonth).success) return { status: "error" };
+  try {
+    const client = await adminClient();
+    if (!client) return { status: "forbidden" };
+    const status = await saveAcademyRules(client, parsed.data, fromMonth);
+    if (status === "saved" || status === "month_changed") revalidatePath(SETTINGS_PATH);
+    return { status };
+  } catch (error) {
+    console.error(`saveAcademyRules: ${error instanceof Error ? error.name : "unknown error"}`);
+    return { status: "error" };
+  }
 }
 
 export type SaveRemindersResult = { status: "saved" | "forbidden" | "error" };

@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(93);
+select plan(99);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000082aa', 'prs-admin@test.local'),
@@ -202,6 +202,37 @@ select pg_temp.login('b3');
 select is(pg_temp.status(public.cancel_personalized_class(pg_temp.id('fer1'))), 'too_late', 'nor cancel');
 select is(pg_temp.status(public.move_personalized_class(pg_temp.id('fer1'), carla, monday, '14:00')), 'too_late', 'nor move') from fx;
 select is((public.personalized_agenda(near.date, near.date) #>> '{0,canChange}')::boolean, false, 'and the screen knows') from near;
+
+-- A class keeps the notice it was booked with (24 hours), and gets a shorter one if it comes.
+reset role;
+create function pg_temp.notice(k text) returns integer language sql as $$
+  select (public.personalized_class(pg_temp.id(k)) ->> 'noticeHours')::integer;
+$$;
+create function pg_temp.can_change(k text) returns boolean language sql as $$
+  select (public.personalized_class(pg_temp.id(k)) ->> 'canChange')::boolean;
+$$;
+insert into public.personalized_classes (id, athlete_id, coach_id, class_date, starts_at, ends_at, notice)
+select '00000000-0000-0000-0000-000000008209', eva, carla, today + 2, '10:00', '11:00', interval '24 hours' from fx;
+insert into made values ('eva1', '00000000-0000-0000-0000-000000008209');
+set local role authenticated;
+select pg_temp.login('b2');
+select is(pg_temp.notice('eva1'), 24, 'booked with 24 hours, now 168: hers are 24');
+select is(pg_temp.can_change('eva1'), true, 'and two days before she still can');
+reset role;
+select is((select public.personalized_change_problem(c) from public.personalized_classes c where c.id = pg_temp.id('eva1')), null, 'nothing stops her');
+delete from public.personalized_classes where id = pg_temp.id('eva1');
+set local role authenticated;
+select pg_temp.login('b1');
+select is(pg_temp.notice('bea2'), 24, 'the ones booked before the change keep theirs');
+reset role;
+update public.settings set value = '24' where key = 'personalized_notice_hours';
+set local role authenticated;
+select pg_temp.login('b3');
+select is(pg_temp.notice('fer1'), 24, 'a shorter notice also helps the ones booked with 168');
+reset role;
+update public.settings set value = '168' where key = 'personalized_notice_hours';
+set local role authenticated;
+select is(pg_temp.notice('fer1'), 168, 'which kept the one of their booking');
 
 -- ---------------------------------------------------------------------------
 -- The academy cancels, and the credit travels to the next month once

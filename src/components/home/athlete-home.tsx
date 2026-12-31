@@ -18,6 +18,7 @@ import { classCount } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { paymentBadge } from "@/lib/payments/athlete";
 import type { AthletePayment } from "@/lib/payments/athlete-data";
+import type { DueDays } from "@/lib/payments/due-days";
 import { monthClassesLabel } from "@/lib/payments/first-month";
 import { appliesFromLabel, formatCop, monthName, personalizedLabel } from "@/lib/plans/plan-choice";
 import { whatsappUrl } from "@/lib/site";
@@ -84,7 +85,7 @@ function NextClassCard({ next, now }: { next: AthleteHomeData["nextClass"]; now:
   );
 }
 
-function PaymentCard({ payment, now, dueEndDay }: { payment: AthletePayment; now: Date; dueEndDay: number }) {
+function PaymentCard({ payment, now, dueDays }: { payment: AthletePayment; now: Date; dueDays: DueDays }) {
   const rejected = isRejected(payment);
   return (
     <Link
@@ -93,11 +94,11 @@ function PaymentCard({ payment, now, dueEndDay }: { payment: AthletePayment; now
     >
       <span className="flex items-center justify-between gap-4">
         <span className={sectionTitle}>Pago de {monthName(payment.period)}</span>
-        {rejected ? <RejectedBadge /> : <PaymentBadge badge={paymentBadge(payment, now, dueEndDay)} />}
+        {rejected ? <RejectedBadge /> : <PaymentBadge badge={paymentBadge(payment, now, dueDays)} />}
       </span>
       <span className={amountLarge}>{formatCop(payment.totalCop)}</span>
       {rejected ? <span className={reasonBox}>Motivo: {payment.rejectionReason}</span> : null}
-      <span className={cardText}>{paymentLine(payment, now, dueEndDay)}</span>
+      <span className={cardText}>{paymentLine(payment, now, dueDays)}</span>
     </Link>
   );
 }
@@ -166,7 +167,7 @@ function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan"
 }
 
 export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date }) {
-  const { firstName, training, month, payments, dueEndDay, plan, usage, toBook, changes, cancelled } = data;
+  const { firstName, training, month, payments, dueDays, plan, usage, toBook, changes, cancelled } = data;
   const hasPlan = plan.current !== null || plan.scheduled !== null || plan.monthClasses !== null;
   const toPay = payments.filter(({ status }) => status === "pending");
   const [first] = toPay;
@@ -190,7 +191,7 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
       {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
       {toBook > 0 ? <ToBookCard count={toBook} /> : null}
       {payments.map((payment) => (
-        <PaymentCard key={payment.id} payment={payment} now={now} dueEndDay={dueEndDay} />
+        <PaymentCard key={payment.id} payment={payment} now={now} dueDays={dueDays} />
       ))}
       {hasPlan ? <PlanCard month={month} plan={plan} usage={usage} /> : null}
       {hasPlan || first ? (

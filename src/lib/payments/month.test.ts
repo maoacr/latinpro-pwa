@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { addMonths, bogotaDay, bogotaMonth, FIRST_PLAN_LAST_DAY, isMonth, planChoiceTiming, toMonth } from "./month";
+import { everyMonth } from "./due-days";
+import { addMonths, bogotaDay, bogotaMonth, isMonth, planChoiceTiming, toMonth } from "./month";
 
 describe("payments month math (America/Bogota, first-of-month periods)", () => {
   it("uses the Bogotá month, not the UTC one", () => {
@@ -52,13 +53,13 @@ describe("payments month math (America/Bogota, first-of-month periods)", () => {
     });
   });
 
-  it("uses the configured payment_due_end_day as the first-plan cutoff (ADR-0036)", () => {
+  it("uses the last day to pay of the month as the first-plan cutoff (ADR-0036)", () => {
     // May 5 at 23:30 Bogotá with the setting at 4: next month.
     expect(
       planChoiceTiming(new Date("2031-05-06T04:30:00Z"), {
         firstPlan: true,
         hasChargeThisMonth: false,
-        paymentDueEndDay: 4,
+        dueDays: everyMonth(4),
       }),
     ).toEqual({ effectiveMonth: "2031-06-01", chargeNow: false });
     // May 6 at 00:10 Bogotá with the setting at 7: still the current month.
@@ -66,18 +67,17 @@ describe("payments month math (America/Bogota, first-of-month periods)", () => {
       planChoiceTiming(new Date("2031-05-06T05:10:00Z"), {
         firstPlan: true,
         hasChargeThisMonth: false,
-        paymentDueEndDay: 7,
+        dueDays: everyMonth(7),
       }),
     ).toEqual({ effectiveMonth: "2031-05-01", chargeNow: true });
   });
 
   it("falls back to day 5 when the setting is missing", () => {
-    expect(FIRST_PLAN_LAST_DAY).toBe(5);
     expect(
       planChoiceTiming(new Date("2031-05-06T04:30:00Z"), {
         firstPlan: true,
         hasChargeThisMonth: false,
-        paymentDueEndDay: null,
+        dueDays: [],
       }),
     ).toEqual({ effectiveMonth: "2031-05-01", chargeNow: true });
   });

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { expectAlignedFields } from "./support/form-layout";
 import {
   type TestAccount,
   cleanup,
@@ -12,7 +13,7 @@ import {
 } from "./support/local-supabase";
 
 /*
- * Settings › Bre-B keys (P4c / S4; ADR-0034 L42, L60, docs L61) against a LOCAL Supabase.
+ * Settings › rules of the academy (ADR-0036) and Bre-B keys (P4c / S4; ADR-0034 L42, L60, docs L61) against a LOCAL Supabase.
  * Skipped when the local env is not set. Set E2E_SCREENSHOT_DIR to save screenshots.
  */
 
@@ -107,3 +108,55 @@ for (const [width, height] of [
     });
   });
 }
+
+/*
+ * Every spec shares the rules, so this one only saves the months of the receipts, which no other
+ * reads, and puts them back. What each rule does is in supabase/tests/37_academy_rules.sql.
+ */
+test.describe("rules of the academy", () => {
+  const RETENTION = "receipt_retention_months";
+  const stored = async () => {
+    const { data } = await serviceClient().from("settings").select("value").eq("key", RETENTION).single();
+    return data?.value;
+  };
+
+  test.afterAll(async () => {
+    if (skipReason) return;
+    await serviceClient().from("settings").update({ value: 12 }).eq("key", RETENTION);
+  });
+
+  test("changes one and says from when the others count", async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto("/admin/configuracion");
+    const form = page.getByRole("form", { name: "Reglas de la academia" });
+    for (const width of [390, 834, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(form).toBeVisible();
+      await expectAlignedFields(page);
+      // The cards look the same, with or without a link beside the title.
+      const headers = await page.locator('[data-slot="card-header"]:visible').evaluateAll((elements) =>
+        elements.map((header) => {
+          const card = header.parentElement!.getBoundingClientRect();
+          const title = header.querySelector("h2")!.getBoundingClientRect();
+          const next = header.nextElementSibling!.getBoundingClientRect();
+          return [title.top - card.top, next.top - title.bottom].map(Math.round);
+        }),
+      );
+      expect(headers).toHaveLength(2);
+      expect(headers[1]).toEqual(headers[0]);
+      await expectNoAxeViolations(page, `config-reglas-${width}`);
+    }
+
+    const dueDay = form.getByLabel(/^Último día para pagar/);
+    await dueDay.selectOption({ label: "Día 10" });
+    await expect(dueDay).toHaveAccessibleDescription(/^Empieza el 1 de \w+; \w+ sigue con el día 5\./);
+    await dueDay.selectOption({ label: "Día 5" });
+    await form.getByLabel(/^Conservar los comprobantes/).selectOption({ label: "24 meses" });
+    await form.getByRole("button", { name: "Guardar reglas" }).click();
+    await expect(page.getByText("Reglas guardadas.")).toBeVisible();
+    expect(await stored()).toBe(24);
+
+    await page.reload();
+    await expect(form.getByLabel(/^Conservar los comprobantes/)).toHaveValue("24");
+  });
+});

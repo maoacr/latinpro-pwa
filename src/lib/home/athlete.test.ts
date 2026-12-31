@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
 import type { PaymentStatus } from "@/lib/payments/status";
 
+import { everyMonth } from "@/lib/payments/due-days";
+
 import { type GroupClass, homePayments, nextClass, nextClassLabel, paymentLine, usageView } from "./athlete";
 
 // Wednesday, December 30, 2026 in Bogotá (UTC-5).
@@ -105,24 +107,24 @@ describe("paymentLine", () => {
     ["2027-01-06", "Venció el 5 de enero."],
     ["2027-02-01", "Venció el 5 de enero."],
   ])("pending on %s", (day, line) => {
-    expect(paymentLine(january, at("22:00", day), 5)).toBe(line);
+    expect(paymentLine(january, at("22:00", day), everyMonth(5))).toBe(line);
   });
 
   it("uses the due day of a first-month charge", () => {
     const charge = payment("2026-12-01", "pending", "2027-01-03");
-    expect(paymentLine(charge, at("08:00"), 5)).toBe("Vence el 3 de enero. Te quedan 4 días.");
-    expect(paymentLine(charge, at("08:00", "2027-01-04"), 5)).toBe("Venció el 3 de enero.");
+    expect(paymentLine(charge, at("08:00"), everyMonth(5))).toBe("Vence el 3 de enero. Te quedan 4 días.");
+    expect(paymentLine(charge, at("08:00", "2027-01-04"), everyMonth(5))).toBe("Venció el 3 de enero.");
   });
 
   it("stops at the end of a month shorter than the due day", () => {
-    expect(paymentLine(payment("2027-02-01", "pending"), at("08:00", "2027-02-26"), 31)).toBe(
+    expect(paymentLine(payment("2027-02-01", "pending"), at("08:00", "2027-02-26"), everyMonth(31))).toBe(
       "Vence el 28 de febrero. Te quedan 2 días.",
     );
   });
 
   it("says who has to act once the receipt was sent", () => {
-    expect(paymentLine(payment("2027-01-01", "to_confirm"), at("08:00"), 5)).toBe("Tu comprobante está en revisión.");
-    expect(paymentLine(payment("2027-01-01", "confirmed"), at("08:00"), 5)).toBe("La academia confirmó tu pago.");
+    expect(paymentLine(payment("2027-01-01", "to_confirm"), at("08:00"), everyMonth(5))).toBe("Tu comprobante está en revisión.");
+    expect(paymentLine(payment("2027-01-01", "confirmed"), at("08:00"), everyMonth(5))).toBe("La academia confirmó tu pago.");
   });
 });
 

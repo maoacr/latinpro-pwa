@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AthleteHomeData } from "@/lib/home/athlete-data";
 import type { AthletePayment } from "@/lib/payments/athlete-data";
+import { everyMonth } from "@/lib/payments/due-days";
 
 import { AthleteHome, NO_PLAN_TITLE } from "./athlete-home";
 
@@ -45,7 +46,7 @@ function show(change: Partial<AthleteHomeData> = {}) {
     month: "2027-01-01",
     nextClass: { date: "2027-01-06", startsAt: "16:00", endsAt: "18:00", detail: "Nivel 2 tarde · Gimnasia artística", href: "/deportista/clases/grupales/g_2026-12-30_1600" },
     payments: [payment()],
-    dueEndDay: 5,
+    dueDays: everyMonth(5),
     plan: { current: plan(), scheduled: null, monthClasses: null },
     usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
     toBook: 0,

@@ -9,7 +9,8 @@
  * it when the admin corrects the classes; both are tested with the same cases.
  */
 
-import { FIRST_PLAN_LAST_DAY, bogotaMonth, planChoiceTiming, toMonth } from "./month";
+import { type DueDays, lastDayToPay } from "./due-days";
+import { bogotaMonth, planChoiceTiming, toMonth } from "./month";
 
 export type PackagePrice = { priceCop: number; classesPerMonth: number };
 
@@ -81,8 +82,8 @@ export type FirstMonthContext = {
   hasChargeThisMonth: boolean;
   /** She has a charge of any month. */
   hasAnyCharge: boolean;
-  /** Setting payment_due_end_day; null/undefined falls back to the default. */
-  paymentDueEndDay?: number | null;
+  /** Without them, the default day. */
+  dueDays?: DueDays;
 };
 
 /** What choosing this package now would charge for the month she joined, or null. */
@@ -100,7 +101,7 @@ export function firstMonthCharge(
   const alreadyCharged = period === month ? choice.hasChargeThisMonth || timing.chargeNow : hasAnyCharge;
   if (period > month || alreadyCharged) return null;
 
-  const joinedOnTime = Number(joinDate.slice(8, 10)) <= (choice.paymentDueEndDay ?? FIRST_PLAN_LAST_DAY);
+  const joinedOnTime = Number(joinDate.slice(8, 10)) <= lastDayToPay(choice.dueDays ?? [], period);
   const sessions = joinedOnTime ? plan.classesPerMonth : firstMonthAttendance(memberships, period).sessions;
   if (sessions === 0) return null;
   return {

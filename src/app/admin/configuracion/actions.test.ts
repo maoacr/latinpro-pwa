@@ -14,11 +14,12 @@ const chain = {
   then: (resolve: (value: unknown) => void) => resolve(result),
 };
 const from = vi.fn(() => chain);
+const rpc = vi.fn(async (): Promise<unknown> => ({ data: "saved", error: null }));
 const isAdmin = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from, rpc }) }));
 vi.mock("@/lib/athletes/create-athlete", () => ({ callerIsActiveAdmin: (...args: unknown[]) => isAdmin(...args) }));
 
-const { deleteBrebKeysAction, saveBrebKeyAction } = await import("./actions");
+const { deleteBrebKeysAction, saveAcademyRulesAction, saveBrebKeyAction } = await import("./actions");
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -65,5 +66,26 @@ describe("Bre-B key actions (P4c; ADR-0034)", () => {
     expect(await deleteBrebKeysAction([])).toEqual({ status: "error" });
     expect(await deleteBrebKeysAction(["x"])).toEqual({ status: "error" });
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveAcademyRulesAction (ADR-0036)", () => {
+  beforeEach(() => {
+    rpc.mockClear();
+    isAdmin.mockReset().mockResolvedValue("admin-id");
+  });
+
+  it("saves what an admin changed", async () => {
+    expect(await saveAcademyRulesAction({ noticeHours: 48 }, "2027-02-01")).toEqual({ status: "saved" });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("save_academy_rules", { p_notice_hours: 48 });
+  });
+
+  it("refuses a non-admin, a value that is not offered and a rule that is not one", async () => {
+    expect(await saveAcademyRulesAction({ noticeHours: 1 }, "2027-02-01")).toEqual({ status: "error" });
+    expect(await saveAcademyRulesAction({ lockout_user_max: 99 } as never, "2027-02-01")).toEqual({ status: "error" });
+    expect(await saveAcademyRulesAction({ dueDay: 8 }, "mañana")).toEqual({ status: "error" });
+    isAdmin.mockResolvedValue(null);
+    expect(await saveAcademyRulesAction({ noticeHours: 48 }, "2027-02-01")).toEqual({ status: "forbidden" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

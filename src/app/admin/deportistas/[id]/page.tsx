@@ -121,7 +121,7 @@ async function Profile({
     payments = (
       <PaymentsTab
         payments={rows}
-        dueEndDay={settings.dueEndDay}
+        dueDays={settings.dueDays}
         returnHref={athleteProfilePath(profile.id, "pagos")}
         manualAction={target ? confirmManualPaymentAction.bind(null, target.id) : null}
         firstMonth={

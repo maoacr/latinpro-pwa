@@ -18,7 +18,7 @@ const KEYS = {
 
 export const REMINDER_DEFAULTS: ReminderSettings = { everyDays: 2, hour: 9, leadMinutes: 60 };
 
-export type Option = { value: number; label: string };
+type Option = { value: number; label: string };
 
 const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 

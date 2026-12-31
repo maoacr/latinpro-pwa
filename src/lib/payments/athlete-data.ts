@@ -4,8 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
 
+import type { DueDays } from "./due-days";
+import { loadDueDays } from "./due-days-data";
 import { RECEIPT_MAX_BYTES_DEFAULT, receiptUploadLimit } from "./files";
-import { FIRST_PLAN_LAST_DAY } from "./month";
 import type { PaymentEvent } from "./athlete";
 import type { PaymentStatus } from "./status";
 
@@ -91,20 +92,18 @@ export async function loadPaymentEvents(
   }));
 }
 
-export type PaymentSettings = { dueEndDay: number; receiptMaxBytes: number };
+export type PaymentSettings = { dueDays: DueDays; receiptMaxBytes: number };
 
-/** payment_due_end_day (default 5) and the receipt upload limit (default 5 MB). */
+/** Last day to pay of each month and the receipt upload limit (default 5 MB). */
 export async function loadPaymentSettings(client: Client): Promise<PaymentSettings> {
-  const { data, error } = await client
-    .from("settings")
-    .select("key, value")
-    .in("key", ["payment_due_end_day", "receipt_max_bytes"]);
-  if (error) throw new Error(`settings: ${error.code}`);
-  const value = (key: string) => Number(data.find((row) => row.key === key)?.value);
-  const dueEndDay = value("payment_due_end_day");
-  const maxBytes = value("receipt_max_bytes");
+  const [dueDays, limit] = await Promise.all([
+    loadDueDays(client),
+    client.from("settings").select("value").eq("key", "receipt_max_bytes").maybeSingle(),
+  ]);
+  if (limit.error) throw new Error(`settings: ${limit.error.code}`);
+  const maxBytes = Number(limit.data?.value);
   return {
-    dueEndDay: Number.isInteger(dueEndDay) && dueEndDay >= 1 ? dueEndDay : FIRST_PLAN_LAST_DAY,
+    dueDays,
     receiptMaxBytes: receiptUploadLimit(
       Number.isInteger(maxBytes) && maxBytes >= 1 ? maxBytes : RECEIPT_MAX_BYTES_DEFAULT,
     ),

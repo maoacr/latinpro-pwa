@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { everyMonth } from "./due-days";
 import {
   type GroupMembership,
   firstMonthAttendance,
@@ -125,6 +126,14 @@ describe("first-month charge of a first plan (public.choose_plan_at)", () => {
     });
   });
 
+  it("counts with the last day to pay of the month she joined, not the one of today", () => {
+    const joined = [member(TT, "2031-01-08")];
+    const later = [...everyMonth(5), { fromMonth: "2031-02-01", lastDay: 10 }];
+    const earlier = [...everyMonth(10), { fromMonth: "2031-02-01", lastDay: 5 }];
+    expect(charge("2031-02-12T16:00:00Z", joined, P8, { dueDays: later })?.classes).toBe(7);
+    expect(charge("2031-02-12T16:00:00Z", joined, P8, { dueDays: earlier })?.classes).toBe(8);
+  });
+
   it.each([
     ["she joined within the due days", "2031-01-12T16:00:00Z", [member(TT, "2031-01-03")], {}],
     ["she left her group", "2031-01-12T16:00:00Z", [member(TT, "2030-12-20", "2030-12-31")], {}],
@@ -134,7 +143,7 @@ describe("first-month charge of a first plan (public.choose_plan_at)", () => {
     ["no classes are left", "2031-01-31T16:00:00Z", [member(TT, "2031-01-31")], {}],
     ["it is not her first plan", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { firstPlan: false }],
     ["the month already has a charge", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { hasChargeThisMonth: true, hasAnyCharge: true }],
-    ["the due day is later", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { paymentDueEndDay: 16 }],
+    ["the due day is later", "2031-01-16T16:00:00Z", [member(TT, "2031-01-16")], { dueDays: everyMonth(16) }],
   ])("is null when %s", (_, now, memberships, rest) => {
     expect(charge(now, memberships, P8, rest)).toBeNull();
   });

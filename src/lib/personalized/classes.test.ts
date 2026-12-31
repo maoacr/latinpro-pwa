@@ -34,6 +34,7 @@ const item = (over: Partial<PersonalizedClass> = {}): PersonalizedClass => ({
   cancelReason: null,
   cancelledByAthlete: false,
   canChange: true,
+  noticeHours: 24,
   ...over,
 });
 

@@ -2,7 +2,7 @@
  * Athlete "Pagos" view logic (P3 / S3, ADR-0012, ADR-0014, ADR-0034, docs L60).
  *
  * - "Vencido" is a display label only (L60): a pending payment (no receipt sent) once the
- *   Bogotá date is past the due day (setting payment_due_end_day) of its charge month.
+ *   Bogotá date is past the due day of its charge month (the last day to pay of that month).
  *   No surcharge, block or notice. A first-month charge (ADR-0037 L64) has its own due
  *   date, 5 days after it was created (monthly_charges.due_on).
  * - History rows come from payment_events: one per confirmation (normal or manual) and
@@ -12,6 +12,7 @@
  *   MAX_IMAGE_DIMENSION, which drops EXIF/GPS (ADR-0014).
  */
 
+import { type DueDays, lastDayToPay } from "./due-days";
 import { lastDayOf, monthClassesLabel } from "./first-month";
 import { PAYMENTS_TIME_ZONE } from "./month";
 import { PAYMENT_STATUS_LABELS, type PaymentStatus } from "./status";
@@ -34,16 +35,16 @@ export type PaymentRef = {
 export const OVERDUE_LABEL = "Vencido";
 
 /** Last day to pay a charge (YYYY-MM-DD): its own, or the due day of its month. */
-export function dueDay({ period, dueOn }: Pick<PaymentRef, "period" | "dueOn">, dueEndDay: number): string {
+export function dueDay({ period, dueOn }: Pick<PaymentRef, "period" | "dueOn">, dueDays: DueDays): string {
   if (dueOn) return dueOn;
-  const day = `${period.slice(0, 7)}-${String(dueEndDay).padStart(2, "0")}`;
+  const day = `${period.slice(0, 7)}-${String(lastDayToPay(dueDays, period)).padStart(2, "0")}`;
   const lastDay = lastDayOf(period);
   return day < lastDay ? day : lastDay;
 }
 
 /** Pending and past its due day (Bogotá). */
-export function isOverdue(payment: PaymentRef, now: Date, dueEndDay: number): boolean {
-  return payment.status === "pending" && bogotaToday(now) > dueDay(payment, dueEndDay);
+export function isOverdue(payment: PaymentRef, now: Date, dueDays: DueDays): boolean {
+  return payment.status === "pending" && bogotaToday(now) > dueDay(payment, dueDays);
 }
 
 const TONES: Record<PaymentStatus, BadgeTone> = {
@@ -52,8 +53,8 @@ const TONES: Record<PaymentStatus, BadgeTone> = {
   confirmed: "info",
 };
 
-export function paymentBadge(payment: PaymentRef, now: Date, dueEndDay: number): PaymentBadge {
-  if (isOverdue(payment, now, dueEndDay)) return { label: OVERDUE_LABEL, tone: "danger" };
+export function paymentBadge(payment: PaymentRef, now: Date, dueDays: DueDays): PaymentBadge {
+  if (isOverdue(payment, now, dueDays)) return { label: OVERDUE_LABEL, tone: "danger" };
   return { label: PAYMENT_STATUS_LABELS[payment.status], tone: TONES[payment.status] };
 }
 
@@ -70,15 +71,14 @@ export function periodFromSegment(segment: string): string | null {
 const MONTH = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
 
 /** "Vence el 5 de enero". */
-export function dueDateLabel(period: string, dueEndDay: number): string {
-  return `Vence el ${dueEndDay} de ${MONTH.format(new Date(`${period}T00:00:00Z`))}`;
+export function dueDateLabel(date: string): string {
+  return `Vence el ${Number(date.slice(8, 10))} de ${MONTH.format(new Date(`${date}T00:00:00Z`))}`;
 }
 
 /** Line under a charge: "Vence el 5 de enero", or "5 clases de enero · Vence el 21 de enero". */
-export function chargeDetailLabel(charge: Omit<PaymentRef, "status">, dueEndDay: number): string {
-  if (!charge.dueOn) return dueDateLabel(charge.period, dueEndDay);
-  const due = dueDateLabel(charge.dueOn, Number(charge.dueOn.slice(8, 10)));
-  return charge.classesIncluded ? `${monthClassesLabel(charge.classesIncluded, charge.period)} · ${due}` : due;
+export function chargeDetailLabel(charge: Omit<PaymentRef, "status">, dueDays: DueDays): string {
+  const due = dueDateLabel(dueDay(charge, dueDays));
+  return charge.dueOn && charge.classesIncluded ? `${monthClassesLabel(charge.classesIncluded, charge.period)} · ${due}` : due;
 }
 
 const SHORT = new Intl.DateTimeFormat("es-CO", {
