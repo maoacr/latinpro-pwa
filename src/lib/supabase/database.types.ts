@@ -1312,6 +1312,11 @@ isOneToOne: false
 "personalized_notice":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"personalized_quantities_next_month":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "athletes": number,"quantity": number
+            }[]
+                           },
 "personalized_slot_problem":
 { Args: { "p_athlete_id": string,"p_coach_id": string,"p_ignore"?: string,"p_starts": string }; Returns: string
                            },

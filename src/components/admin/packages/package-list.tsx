@@ -20,10 +20,13 @@ import { NEW_PACKAGE_PATH, packageMeta, packagePath } from "@/lib/catalog/packag
  * from the shell. Rendered on the server; "Editar" is a link, so the list needs no
  * client JavaScript.
  *
+ * The personalized classes come below (`PersonalizedPriceList`), so each part has a heading.
+ *
  * Inactive packages stay in the list, marked: they are out of the athlete's plan
  * picker (S6) but the admin still has to find them to reactivate or replace them.
  */
 
+export const LIST_TITLE = "Paquetes mensuales";
 export const LIST_SUBTITLE = "Paquetes que ven las deportistas al elegir plan.";
 export const EMPTY_TITLE = "Aún no hay paquetes";
 export const EMPTY_TEXT = "Crea el primer paquete para que las deportistas puedan elegir su plan.";
@@ -34,6 +37,44 @@ function NewPackageLink() {
     <Link href={NEW_PACKAGE_PATH} className={cn(primaryButton, "w-full md:w-auto")}>
       Nuevo paquete
     </Link>
+  );
+}
+
+export const catalogHeading = "m-0 text-lg leading-[1.3] font-bold";
+
+/** One thing the academy sells: its name, its price and "Editar". */
+export function CatalogRow({
+  name,
+  meta,
+  active = true,
+  href,
+}: {
+  name: string;
+  meta: string;
+  /** An inactive one stays in the list, marked. */
+  active?: boolean;
+  href: string;
+}) {
+  return (
+    <li className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className={cn(rowName, "block")}>
+          {name}
+          {active ? null : <span className={cn(rowMeta, "ml-2 inline")}>· {INACTIVE_TAG}</span>}
+        </span>
+        <span className={cn(rowMeta, "block")}>{meta}</span>
+      </div>
+      <Link
+        href={href}
+        aria-label={`Editar ${name}`}
+        className={cn(
+          "shrink-0 rounded-lg text-[0.9375rem] leading-[normal] font-semibold text-accent no-underline",
+          adminFocus,
+        )}
+      >
+        Editar
+      </Link>
+    </li>
   );
 }
 
@@ -53,43 +94,31 @@ export function PackageList({ packages }: { packages: PackageListItem[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <p className={cn(pageSubtitle, "mt-0")}>{LIST_SUBTITLE}</p>
+    <section className="flex flex-col gap-6" aria-labelledby="paquetes-mensuales">
+      <div>
+        <h2 id="paquetes-mensuales" className={catalogHeading}>
+          {LIST_TITLE}
+        </h2>
+        <p className={pageSubtitle}>{LIST_SUBTITLE}</p>
+      </div>
 
-      <section className={sectionCard} aria-label="Lista de paquetes">
-        <ul className="m-0 list-none p-0">
+      <div className={sectionCard}>
+        <ul className="m-0 list-none p-0" aria-label="Lista de paquetes">
           {packages.map((pkg) => (
-            <li
+            <CatalogRow
               key={pkg.id}
-              className={cn("flex items-center justify-between gap-4 py-4", listDivider)}
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className={cn(rowName, "block")}>
-                  {pkg.name}
-                  {pkg.active ? null : (
-                    <span className={cn(rowMeta, "ml-2 inline")}>· {INACTIVE_TAG}</span>
-                  )}
-                </span>
-                <span className={cn(rowMeta, "block")}>{packageMeta(pkg)}</span>
-              </div>
-              <Link
-                href={packagePath(pkg.id)}
-                aria-label={`Editar ${pkg.name}`}
-                className={cn(
-                  "shrink-0 rounded-lg text-[0.9375rem] leading-[normal] font-semibold text-accent no-underline",
-                  adminFocus,
-                )}
-              >
-                Editar
-              </Link>
-            </li>
+              name={pkg.name}
+              meta={packageMeta(pkg)}
+              active={pkg.active}
+              href={packagePath(pkg.id)}
+            />
           ))}
         </ul>
-      </section>
+      </div>
 
       <div className="flex">
         <NewPackageLink />
       </div>
-    </div>
+    </section>
   );
 }

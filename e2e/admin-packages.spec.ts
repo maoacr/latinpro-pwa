@@ -128,7 +128,7 @@ test("admin creates a package from the navigation and sees it in the list", asyn
   await screenshot(page, "paquetes-lista");
   await expectNoAxeViolations(page);
 
-  await page.getByRole("link", { name: "Nuevo paquete" }).click();
+  await page.getByRole("link", { name: "Nuevo paquete", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${NEW}$`));
   await expect(page.getByRole("heading", { name: "Nuevo paquete" })).toBeVisible();
 

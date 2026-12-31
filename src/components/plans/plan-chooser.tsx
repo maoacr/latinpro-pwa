@@ -5,6 +5,7 @@ import { Loader2Icon, MinusIcon, PlusIcon, SquareCheckIcon } from "lucide-react"
 import { useId, useRef, useState } from "react";
 
 import { useActionCall } from "@/lib/actions/use-action-call";
+import { bundleMeta } from "@/lib/catalog/personalized-prices";
 import { monthClassesLabel } from "@/lib/payments/first-month";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import {
@@ -17,6 +18,7 @@ import {
   formatCop,
   monthName,
   monthTotalCop,
+  personalizedLabel,
 } from "@/lib/plans/plan-choice";
 import { scopeShortLabel } from "@/lib/training/scope";
 
@@ -26,6 +28,7 @@ import {
   glassRow,
   indicatorChosen,
   indicatorIdle,
+  optionButton,
   optionChosen,
   optionIdle,
   optionMeta,
@@ -45,8 +48,9 @@ import {
  * the packages RLS lets her see (active, of her enrollments' modality and level), each
  * with its monthly price (the design's "pendiente de tarifas" placeholder); the
  * "Plan personalizado" switch opens "Clases al mes"; "Total del mes" = package price +
- * personalized price (tier of exactly that quantity, else unit price × quantity). No
- * discipline choice (ADR-0036). Also used by "Mi plan" to change the plan.
+ * personalized price (tier of exactly that quantity, else unit price × quantity). Below the
+ * stepper, the price of a class and the bundles with what each one saves (design brief 3.3; the
+ * artboard has none). No discipline choice (ADR-0036). Also used by "Mi plan" to change the plan.
  *
  * When the month she joined is charged apart, "Este mes · 5 clases de enero" (or "Mes de
  * ingreso · …" when it is an earlier month) shows that amount and the total says from
@@ -117,6 +121,7 @@ export function PlanChooser({
   }
 
   const firstMonth = chosen?.firstMonth ?? null;
+  const bundles = tiers.filter((tier) => tier.active).toSorted((a, b) => a.quantity - b.quantity);
 
   const Heading = heading;
   const errorId = `${id}-error`;
@@ -216,10 +221,13 @@ export function PlanChooser({
 
         {personalized ? (
           <div role="group" aria-labelledby={quantityLabel} className={glassRow}>
-            <p id={quantityLabel} className={rowLabel}>
-              Clases al mes
-            </p>
-            <div className="flex items-center gap-4">
+            <span className="flex min-w-0 flex-col gap-1">
+              <span id={quantityLabel} className={rowLabel}>
+                Clases al mes
+              </span>
+              <span className={optionMeta}>{`${formatCop(unitPriceCop)} cada clase`}</span>
+            </span>
+            <div className="flex shrink-0 items-center gap-4">
               <button
                 type="button"
                 aria-label="Quitar una clase"
@@ -242,6 +250,35 @@ export function PlanChooser({
                 <PlusIcon aria-hidden="true" className="size-4.5" />
               </button>
             </div>
+          </div>
+        ) : null}
+
+        {personalized && bundles.length > 0 ? (
+          <div role="group" aria-label="Paquetes de clases personalizadas" className="flex flex-col gap-4">
+            {bundles.map((bundle) => {
+              const selected = bundle.quantity === quantity;
+              return (
+                <button
+                  key={bundle.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setQuantity(bundle.quantity)}
+                  className={cn(optionRow, optionButton, selected ? optionChosen : optionIdle)}
+                >
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className={optionTitle}>{personalizedLabel(bundle.quantity)}</span>
+                    <span className={optionMeta}>{bundleMeta(unitPriceCop, bundle)}</span>
+                  </span>
+                  {selected ? (
+                    <span aria-hidden="true" className={indicatorChosen}>
+                      <SquareCheckIcon className="size-3.5" strokeWidth={2.5} />
+                    </span>
+                  ) : (
+                    <span aria-hidden="true" className={indicatorIdle} />
+                  )}
+                </button>
+              );
+            })}
           </div>
         ) : null}
 

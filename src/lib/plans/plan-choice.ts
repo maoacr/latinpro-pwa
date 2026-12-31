@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { formatPriceCop } from "@/lib/catalog/packages-schema";
 import type { FirstMonthCharge } from "@/lib/payments/first-month";
+import { addMonths } from "@/lib/payments/month";
 import { type PersonalizedTier, computeCharge } from "@/lib/payments/pricing";
 import type { TrainingLabelSource } from "@/lib/training/scope";
 
@@ -121,6 +122,11 @@ export function monthName(month: string): string {
 /** Badge of "Mi plan · cambio programado": "Aplica desde el 1 de febrero". */
 export function appliesFromLabel(month: string): string {
   return `Aplica desde el 1 de ${monthName(month)}`;
+}
+
+/** After a price changed, what she pays from the next charge on: "Desde el 1 de febrero: $245.000 COP". */
+export function nextTotalLabel(month: string, totalCop: number): string {
+  return `Desde el 1 de ${monthName(addMonths(month, 1))}: ${formatCop(totalCop)}`;
 }
 
 /** "2 clases personalizadas" (singular for one). */

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
@@ -62,6 +62,32 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agregar una clase" }));
     expect(screen.getByTestId("plan-quantity")).toHaveTextContent("4");
     expect(total()).toHaveTextContent("$340.000 COP");
+  });
+
+  it("shows the price of a class and the bundles with their saving, and picks one (brief 3.3)", () => {
+    setup({
+      tiers: [
+        { id: "t8", quantity: 8, priceCop: 300000, active: true },
+        { id: "t6", quantity: 6, priceCop: 200000, active: false },
+        { id: "t4", quantity: 4, priceCop: 160000, active: true },
+      ],
+    });
+    fireEvent.click(screen.getByRole("radio", { name: /Paquete de 8 clases/ }));
+    expect(screen.queryByRole("group", { name: "Paquetes de clases personalizadas" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Plan personalizado" }));
+
+    expect(screen.getByText("$45.000 COP cada clase")).toBeInTheDocument();
+    const bundles = within(screen.getByRole("group", { name: "Paquetes de clases personalizadas" })).getAllByRole("button");
+    expect(bundles.map((button) => button.textContent)).toEqual([
+      "4 clases personalizadas$160.000 COP · $40.000 cada clase · Ahorra $20.000",
+      "8 clases personalizadas$300.000 COP · $37.500 cada clase · Ahorra $60.000",
+    ]);
+    fireEvent.click(bundles[1]);
+    expect(screen.getByTestId("plan-quantity")).toHaveTextContent("8");
+    expect(bundles[1]).toHaveAttribute("aria-pressed", "true");
+    expect(total()).toHaveTextContent("$480.000 COP");
+    fireEvent.click(screen.getByRole("button", { name: "Quitar una clase" }));
+    expect(bundles[1]).toHaveAttribute("aria-pressed", "false");
   });
 
   it("sends the chosen package and quantity", async () => {
