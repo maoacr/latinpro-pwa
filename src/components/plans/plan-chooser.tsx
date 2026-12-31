@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Loader2Icon, MinusIcon, PlusIcon, SquareCheckIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { useActionCall } from "@/lib/actions/use-action-call";
 import { monthClassesLabel } from "@/lib/payments/first-month";
 import type { PersonalizedTier } from "@/lib/payments/pricing";
 import {
@@ -65,7 +66,7 @@ export type PlanChooserProps = {
   /** Current month (YYYY-MM-01). */
   month: string;
   initial?: { packageId: string; personalizedQty: number } | null;
-  submitAction: (values: PlanChoiceValues) => Promise<PlanResult | undefined>;
+  submitAction: (values: PlanChoiceValues) => Promise<PlanResult>;
   /** "Atrás": disabled when there is no previous step (first login). */
   onBack?: () => void;
   onSaved?: () => void;
@@ -91,7 +92,7 @@ export function PlanChooser({
   const [personalized, setPersonalized] = useState((initial?.personalizedQty ?? 0) > 0);
   const [quantity, setQuantity] = useState(Math.max(initial?.personalizedQty ?? 0, PERSONALIZED_MIN));
   const [problem, setProblem] = useState<Problem>(null);
-  const [pending, setPending] = useState(false);
+  const { pending, run } = useActionCall();
 
   const chosen = packages.find((option) => option.id === packageId) ?? null;
   const total = monthTotalCop({
@@ -109,19 +110,10 @@ export function PlanChooser({
       return;
     }
     setProblem(null);
-    setPending(true);
-    try {
-      const result = await submitAction({ packageId: chosen.id, personalized, quantity });
-      if (!result || result.status === "saved") {
-        onSaved?.();
-        return;
-      }
-      setProblem(result.status === "unavailable" ? "unavailable" : "error");
-    } catch {
-      setProblem("error");
-    } finally {
-      setPending(false);
-    }
+    const result = await run(() => submitAction({ packageId: chosen.id, personalized, quantity }), { status: "error" });
+    if (!result) return;
+    if (result.status === "saved") onSaved?.();
+    else setProblem(result.status === "unavailable" ? "unavailable" : "error");
   }
 
   const firstMonth = chosen?.firstMonth ?? null;

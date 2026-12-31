@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
+
 import { PLAN_REQUIRED, PLAN_SERVER_ERROR, PLAN_UNAVAILABLE, PlanChooser, type PlanChooserProps } from "./plan-chooser";
 
 const P8 = "6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
@@ -88,6 +90,24 @@ describe("PlanChooser (Primer ingreso · elegir plan)", () => {
     submitAction.mockResolvedValueOnce({ status: "unavailable" });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
     expect(screen.getByRole("alert")).toHaveTextContent(PLAN_UNAVAILABLE);
+  });
+
+  it("first login: no alert once saved, and busy until the next screen opens", async () => {
+    const onSaved = vi.fn();
+    setup({ initial: { packageId: P8, personalizedQty: 0 }, submitAction: redirectingAction, onSaved });
+    const seen = alertsSeen();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(seen()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("without connection: the alert shows and she can try again", async () => {
+    const submitAction = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    setup({ initial: { packageId: P8, personalizedQty: 0 }, submitAction });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continuar" })));
+    expect(screen.getByRole("alert")).toHaveTextContent(PLAN_SERVER_ERROR);
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
   });
 
   it("keeps Atrás disabled without a previous step and calls it otherwise", () => {

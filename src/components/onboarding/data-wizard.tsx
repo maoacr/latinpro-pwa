@@ -8,6 +8,7 @@ import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields"
 import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NameFields, nameFieldLabels } from "@/components/forms/name-fields";
 import { DOC_TYPE_NAME, type DocType } from "@/lib/accounts/doc-types";
+import { useActionCall } from "@/lib/actions/use-action-call";
 import {
   BLOOD_TYPES,
   type CompleteResult,
@@ -133,7 +134,7 @@ export function DataWizard({
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [showSummary, setShowSummary] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { pending, run } = useActionCall();
 
   const baseId = useId();
   const idOf = (field: string) => `${baseId}-${field}`;
@@ -189,14 +190,8 @@ export function DataWizard({
       showErrors(parsed.fieldErrors as Record<string, string>);
       return;
     }
-    setPending(true);
-    let result: StepResult;
-    try {
-      result = await saveAction(dataStep, values[dataStep]);
-    } catch {
-      result = { status: "error" };
-    }
-    setPending(false);
+    const result = await run(() => saveAction(dataStep, values[dataStep]), { status: "error" });
+    if (!result) return;
     if (result.status === "invalid") {
       showErrors(result.fieldErrors);
       return;
@@ -220,14 +215,8 @@ export function DataWizard({
       setServerError(INCOMPLETE_ERROR);
       return;
     }
-    setPending(true);
-    let result: CompleteResult;
-    try {
-      result = await completeAction();
-    } catch {
-      result = { status: "error" };
-    }
-    setPending(false);
+    const result = await run(completeAction, { status: "error" });
+    if (!result) return;
     setServerError(result.status === "incomplete" ? INCOMPLETE_ERROR : DATA_SERVER_ERROR);
   }
 

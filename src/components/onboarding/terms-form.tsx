@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_PARTS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
 import { ADULT_DOC_TYPES, docTypeLabel } from "@/lib/accounts/doc-types";
+import { useActionCall } from "@/lib/actions/use-action-call";
 import { EMPTY_NAME, type PersonNameValues } from "@/lib/people/full-name";
 import {
   CONSENT_NAME,
@@ -215,7 +216,7 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
   const [errors, setErrors] = useState<FieldErrors<ConsentField>>({});
   const [showSummary, setShowSummary] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { pending, run } = useActionCall();
   const summaryRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
@@ -249,14 +250,8 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
     setErrors({});
     setShowSummary(false);
 
-    setPending(true);
-    let result: ConsentResult;
-    try {
-      result = await action(values);
-    } catch {
-      result = { status: "error" };
-    }
-    setPending(false);
+    const result = await run(() => action(values), { status: "error" });
+    if (!result) return;
     if (result.status === "invalid") {
       setErrors(result.fieldErrors);
       setShowSummary(true);
