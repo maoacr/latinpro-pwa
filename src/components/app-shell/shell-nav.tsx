@@ -46,7 +46,7 @@ export function BottomNav({ role }: { role: AppRole }) {
     <nav
       aria-label="Navegación principal"
       className={cn(
-        "fixed inset-x-4 bottom-4 z-40 h-18 rounded-[1.75rem] bg-secondary/28 px-2 md:hidden",
+        "fixed inset-x-4 bottom-4 z-40 h-18 rounded-[1.75rem] bg-secondary/28 px-2 max-[359px]:px-1 md:hidden",
         shellGlass,
       )}
     >
