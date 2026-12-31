@@ -60,14 +60,15 @@ test.beforeAll(async () => {
   };
   await rename(client, accounts.sofia, "Sofía", surname);
   await rename(client, accounts.coach, "Laura", surname);
-  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 5 });
+  // No spec creates packages of this level: one would send her to choose a plan.
+  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 3 });
   await setCoachHours(client, accounts.coach, "08:00", "12:00");
 
   const discipline = must(await client.from("disciplines").select("id").eq("name", "Gimnasia artística").single(), "disciplines");
   const group = must(
     await client
       .from("groups")
-      .insert({ name: groupName, discipline_id: discipline.id, modality: "competitive", level: 5, coach_id: accounts.coach.id })
+      .insert({ name: groupName, discipline_id: discipline.id, modality: "competitive", level: 3, coach_id: accounts.coach.id })
       .select("id")
       .single(),
     "groups",

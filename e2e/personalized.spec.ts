@@ -54,8 +54,9 @@ test.beforeAll(async () => {
   };
   await rename(client, accounts.sofia, "Sofía", surname);
   await rename(client, accounts.mateo, "Mateo", surname);
-  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 5 });
-  await enrollAthlete(client, accounts.mateo.id, { modality: "competitive", level: 5 });
+  // No spec creates packages of this level: one would send an athlete without a plan to choose it.
+  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 3 });
+  await enrollAthlete(client, accounts.mateo.id, { modality: "competitive", level: 3 });
   await setCoachHours(client, accounts.coach, "08:00", "12:00");
   await giveCredits(client, accounts.sofia, bogotaMonth(1), 2);
   await giveCredits(client, accounts.mateo, bogotaMonth(1), 1);
