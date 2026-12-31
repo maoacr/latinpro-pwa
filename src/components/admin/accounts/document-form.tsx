@@ -4,7 +4,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertDialog } from "radix-ui";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
@@ -19,6 +19,7 @@ import {
   sectionCard,
 } from "@/components/admin/athletes/styles";
 import { shellGlass } from "@/components/app-shell/shell-styles";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import {
   type AccountDocument,
   type CorrectDocumentAction,
@@ -133,19 +134,16 @@ type DocumentFormProps = {
   action: CorrectDocumentAction;
 };
 
-export function DocumentForm({ username, ...props }: DocumentFormProps) {
-  const [visit, setVisit] = useState(0);
-  const [handOver, setHandOver] = useState(false);
-
-  // Next keeps visited routes alive (Activity): each visit starts from the document of today,
-  // without the card or the errors of the one before.
-  useLayoutEffect(
-    () => () => {
-      setHandOver(false);
-      setVisit((count) => count + 1);
-    },
-    [],
+export function DocumentForm(props: DocumentFormProps) {
+  return (
+    <FreshOnVisit>
+      <DocumentScreen {...props} />
+    </FreshOnVisit>
   );
+}
+
+function DocumentScreen({ username, ...props }: DocumentFormProps) {
+  const [handOver, setHandOver] = useState(false);
 
   if (handOver) {
     return (
@@ -161,7 +159,7 @@ export function DocumentForm({ username, ...props }: DocumentFormProps) {
     );
   }
   const { docType, docNumber } = props.current;
-  return <DocumentFields key={`${visit} ${docType} ${docNumber}`} {...props} onNewNumber={() => setHandOver(true)} />;
+  return <DocumentFields key={`${docType} ${docNumber}`} {...props} onNewNumber={() => setHandOver(true)} />;
 }
 
 function DocumentFields({

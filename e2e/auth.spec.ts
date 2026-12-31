@@ -545,6 +545,7 @@ test.describe("mobile structure at 390px", () => {
       Entrenadores: "/admin/entrenadores",
       Paquetes: "/admin/paquetes",
       Personalizados: "/admin/personalizados",
+      Documentos: "/admin/documentos",
       Asistencia: "/admin/asistencia",
       "Configuración": "/admin/configuracion",
     };
@@ -552,7 +553,7 @@ test.describe("mobile structure at 390px", () => {
       const row = rows.nth(index).getByRole("link");
       const href = built[(await rows.nth(index).textContent())?.trim() ?? ""];
       if (href) {
-        // The screens of these rows that exist (S12, P4c, G1); the rest are still designed
+        // The screens of these rows that exist (S12, P4c, G1, L87); the rest are still designed
         // rows without a destination.
         await expect(row).toHaveAttribute("href", href);
         await expect(row).not.toHaveAttribute("aria-disabled");

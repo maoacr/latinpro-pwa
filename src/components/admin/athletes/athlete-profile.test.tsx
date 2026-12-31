@@ -169,10 +169,11 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       "Pagos",
       "Asistencia",
       "Personalizados",
+      "Documentos",
     ]);
     expect(within(tabs).getByRole("link", { name: "Pagos" })).toHaveAttribute("href", expect.stringMatching(/\?tab=pagos$/));
     expect(within(tabs).getByRole("link", { name: "Datos" })).toHaveAttribute("aria-current", "page");
-    for (const absent of ["Salud", "Documentos", "Términos"]) {
+    for (const absent of ["Salud", "Términos"]) {
       expect(screen.queryByRole("link", { name: absent })).toBeNull();
     }
   });

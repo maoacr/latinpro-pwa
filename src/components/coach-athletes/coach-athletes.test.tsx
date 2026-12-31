@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 
 import type { AthleteMonth } from "@/lib/attendance/classes";
 import type { CoachAthlete, CoachAthleteProfile } from "@/lib/coach-athletes/athletes";
+import type { DeliveredDocument } from "@/lib/documents/document";
 
 import { CoachAthleteList, EMPTY_TITLE, HEALTH_ALERT, NO_EMERGENCY, NO_MATCHES } from "./athlete-list";
 import {
   CoachAthleteProfileView,
   CoachAthleteSummary,
+  DOCUMENTS_UNAVAILABLE,
+  DocumentsCard,
   MONTH_UNAVAILABLE,
   MonthAttendance,
+  NO_DOCUMENTS,
   NO_EMERGENCY_TEXT,
   NO_HEALTH_TEXT,
   NO_MARKS,
@@ -90,22 +94,49 @@ const profile: CoachAthleteProfile = {
   health: { allergies: "Penicilina", conditions: null, medications: "Ninguna", eps: "Sanitas", bloodType: null },
 };
 
-const show = (change: Partial<CoachAthleteProfile> = {}) => {
+const DOCUMENT: DeliveredDocument = {
+  id: "d1",
+  name: "Certificado médico",
+  mimeType: "application/pdf",
+  sizeBytes: 430_000,
+  uploadedAt: "2026-12-30T15:00:00Z",
+  byAcademy: false,
+};
+
+const show = (change: Partial<CoachAthleteProfile> = {}, documents: DeliveredDocument[] | null = [DOCUMENT]) => {
   const athlete = { ...profile, ...change };
   return render(
     <CoachAthleteProfileView athlete={athlete} tab="resumen">
-      <CoachAthleteSummary athlete={athlete} attendance={<p>mes</p>} />
+      <CoachAthleteSummary athlete={athlete} attendance={<p>mes</p>} documents={<DocumentsCard documents={documents} />} />
     </CoachAthleteProfileView>,
   );
 };
 
 describe("profile ('Entrenador · … · deportista perfil')", () => {
+  it("opens her documents, without a way to change them", () => {
+    show();
+    const card = within(screen.getByRole("region", { name: "Documentos" }));
+    expect(card.getByRole("listitem")).toHaveTextContent("Certificado médicoPDF · 420 KB · 30 dic 2026");
+    expect(card.getByRole("link", { name: "Ver Certificado médico" })).toHaveAttribute("href", "/api/documentos/d1");
+    expect(card.queryByRole("button")).toBeNull();
+  });
+
+  it.each([
+    [[], NO_DOCUMENTS],
+    [null, DOCUMENTS_UNAVAILABLE],
+  ])("says when there are none or they could not be read", (documents, text) => {
+    show({}, documents);
+    expect(screen.getByRole("region", { name: "Documentos" })).toHaveTextContent(text);
+    expect(screen.getByRole("link", { name: "Llamar al contacto de emergencia" })).toBeInTheDocument();
+  });
+
   it("puts the emergency contact first, with the call, and health next", () => {
     show();
     expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
       "Sofía Ramírez",
       "Contacto de emergencia",
       "Información de salud",
+      "Documentos",
       "Contacto",
     ]);
     const card = within(screen.getByRole("region", { name: "Contacto de emergencia" }));
@@ -140,7 +171,7 @@ describe("profile ('Entrenador · … · deportista perfil')", () => {
     expect(screen.queryByRole("region", { name: "Contacto" })).not.toBeInTheDocument();
   });
 
-  it("has her group, her contact and the two tabs, without Pagos nor Documentos", () => {
+  it("has her group, her contact and the two tabs, without Pagos nor her ID document", () => {
     show();
     expect(screen.getByText("Nivel 2 tarde · Martes y jueves · 16:00")).toBeInTheDocument();
     expect(screen.getByText("Centro, Fusagasugá")).toBeInTheDocument();
@@ -150,7 +181,7 @@ describe("profile ('Entrenador · … · deportista perfil')", () => {
       ["Asistencia", "/entrenador/deportistas/a1?tab=asistencia"],
     ]);
     expect(tabs[0]).toHaveAttribute("aria-current", "true");
-    expect(document.body).not.toHaveTextContent(/Pagos|Documento/);
+    expect(document.body).not.toHaveTextContent(/Pagos|Documento(?!s)/);
   });
 });
 

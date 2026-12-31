@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useRouter } from "next/navigation";
 
 import { secondaryButton } from "@/components/admin/athletes/styles";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { shellDangerText } from "@/components/app-shell/shell-styles";
 import { type DeleteGroupAction, type DeleteGroupResult, GROUPS_PATH, GROUP_MESSAGES } from "@/lib/groups/schema";
 

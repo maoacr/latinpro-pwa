@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CreateCoachAction, CreateCoachResult } from "@/lib/coaches/schema";
@@ -80,6 +81,25 @@ describe("CoachForm ('Admin · … · entrenador alta')", () => {
       "href",
       "/admin/entrenadores",
     );
+  });
+
+  it("starts empty on the next visit, also after creating a coach", async () => {
+    const action: CreateCoachAction = async () => ({ status: "created", username: "lauraperez" });
+    // Next hides the screen somebody leaves instead of removing it.
+    const screenOf = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <CoachForm action={action} />
+      </Activity>
+    );
+    const { rerender } = render(screenOf("visible"));
+    fillRequired();
+    await submit();
+    expect(screen.getByRole("heading", { name: "Entrenador creado" })).toBeInTheDocument();
+    rerender(screenOf("hidden"));
+    rerender(screenOf("visible"));
+    expect(screen.queryByText("lauraperez")).toBeNull();
+    expect(field("Primer nombre")).toHaveValue("");
+    expect(field("Número de documento")).toHaveValue("");
   });
 
   it("explains a duplicate document on its field", async () => {

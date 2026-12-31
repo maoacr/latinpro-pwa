@@ -46,9 +46,10 @@ describe("athlete list filters (S7)", () => {
 
 describe("parseProfileTab", () => {
   it("reads the tab of the address, 'Datos' when it is not one", () => {
-    expect(["asistencia", "pagos", "documentos", ""].map(parseProfileTab)).toEqual([
+    expect(["asistencia", "pagos", "documentos", "salud", ""].map(parseProfileTab)).toEqual([
       "asistencia",
       "pagos",
+      "documentos",
       "datos",
       "datos",
     ]);

@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { deleteProfilePhotos } = vi.hoisted(() => ({ deleteProfilePhotos: vi.fn() }));
+const { deleteProfilePhotos, deleteFilesOf } = vi.hoisted(() => ({ deleteProfilePhotos: vi.fn(), deleteFilesOf: vi.fn() }));
 vi.mock("@/lib/photos/store", () => ({ deleteProfilePhotos }));
+vi.mock("@/lib/documents/store", () => ({ deleteFilesOf }));
 
 import type { AccountClients } from "@/lib/accounts/provision-account";
 
@@ -23,6 +24,7 @@ function setup(answer: { data?: unknown; error?: { code: string } }) {
 
 beforeEach(() => {
   deleteProfilePhotos.mockReset();
+  deleteFilesOf.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -97,11 +99,12 @@ describe("reactivateCoach", () => {
 });
 
 describe("deleteCoach", () => {
-  it("deletes the files of her photo once the account is gone", async () => {
+  it("deletes the files of her photo and her documents once the account is gone", async () => {
     const { rpc, clients } = setup({ data: { status: "deleted" } });
     expect(await deleteCoach(COACH, clients)).toEqual({ status: "deleted" });
     expect(rpc).toHaveBeenCalledExactlyOnceWith("delete_coach", { p_coach_id: COACH });
     expect(deleteProfilePhotos).toHaveBeenCalledExactlyOnceWith(clients.admin, COACH);
+    expect(deleteFilesOf).toHaveBeenCalledExactlyOnceWith(clients.admin, COACH);
   });
 
   it.each([
@@ -113,6 +116,7 @@ describe("deleteCoach", () => {
   ])("keeps everything on %j", async (answer, status) => {
     expect(await deleteCoach(COACH, setup(answer).clients)).toEqual({ status });
     expect(deleteProfilePhotos).not.toHaveBeenCalled();
+    expect(deleteFilesOf).not.toHaveBeenCalled();
   });
 });
 

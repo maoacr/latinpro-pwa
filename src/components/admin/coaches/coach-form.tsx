@@ -15,6 +15,7 @@ import {
   sectionCard,
   warningNote,
 } from "@/components/admin/athletes/styles";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { PhotoField } from "@/components/photos/photo-field";
 import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
@@ -79,6 +80,14 @@ function useDraftPhoto() {
 }
 
 export function CoachForm({ action }: { action: CreateCoachAction }) {
+  return (
+    <FreshOnVisit>
+      <CoachFields action={action} />
+    </FreshOnVisit>
+  );
+}
+
+function CoachFields({ action }: { action: CreateCoachAction }) {
   const [created, setCreated] = useState<{ username: string; photoFailed?: true } | null>(null);
   const photo = useDraftPhoto();
 

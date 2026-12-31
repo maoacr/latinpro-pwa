@@ -54,6 +54,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/admin/entrenadores",
       "/admin/paquetes",
       "/admin/personalizados",
+      "/admin/documentos",
       "/admin/asistencia",
       "/admin/configuracion",
     ]);
@@ -88,6 +89,18 @@ describe("page titles of the hours and the personalized classes (ADR-0038)", () 
     expect(subpageTitle("/admin/entrenadores/6f1c2a4e")).toBeNull();
     expect(subpageTitle("/deportista/clases")).toBeNull();
   });
+});
+
+describe("page titles of the documents (ADR-0033)", () => {
+  it.each([
+    ["/deportista/documentos", "Mis documentos"],
+    ["/entrenador/documentos", "Mis documentos"],
+    ["/deportista/documentos/subir/6f1c2a4e", "Subir documento"],
+    ["/entrenador/documentos/subir/6f1c2a4e", "Subir documento"],
+    // The admin's say whose document it is under a title of their own.
+    ["/admin/entrenadores/6f1c2a4e/documentos/subir/7a1c2a4e", null],
+    ["/admin/documentos", null],
+  ])("%s is %s", (path, title) => expect(subpageTitle(path)).toBe(title));
 });
 
 describe("page titles of the athlete Pagos screens (S3)", () => {
@@ -161,6 +174,7 @@ describe("mobile bottom bar per role", () => {
       "Entrenadores",
       "Paquetes",
       "Personalizados",
+      "Documentos",
       "Asistencia",
       "Configuración",
     ]);

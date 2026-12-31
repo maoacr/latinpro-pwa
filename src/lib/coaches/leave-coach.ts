@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { AccountClients } from "@/lib/accounts/provision-account";
 import { UUID } from "@/lib/athletes/schema";
+import { deleteFilesOf } from "@/lib/documents/store";
 import { toChangeResult } from "@/lib/hours/data";
 import type { ChangeResult, Confirmation } from "@/lib/hours/hours";
 import { deleteProfilePhotos } from "@/lib/photos/store";
@@ -62,7 +63,7 @@ export async function coachDeletionBlock(session: Client, coachId: string): Prom
 
 const deletedSchema = z.object({ status: z.enum(["deleted", "not_found", "history", "groups"]) });
 
-/** Deletes the account and, once it is gone, the files of her photo. */
+/** Deletes the account and, once it is gone, the files of her photo and of her documents. */
 export async function deleteCoach(coachId: string, { session, admin }: AccountClients): Promise<DeleteCoachResult> {
   if (!UUID.test(coachId)) return { status: "not-found" };
   const { data, error } = await session.rpc("delete_coach", { p_coach_id: coachId });
@@ -73,6 +74,9 @@ export async function deleteCoach(coachId: string, { session, admin }: AccountCl
   }
   const { status } = deletedSchema.parse(data);
   if (status === "not_found") return { status: "not-found" };
-  if (status === "deleted") await deleteProfilePhotos(admin, coachId);
+  if (status === "deleted") {
+    await deleteProfilePhotos(admin, coachId);
+    await deleteFilesOf(admin, coachId);
+  }
   return { status };
 }

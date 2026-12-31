@@ -18,7 +18,7 @@ import { NOTICES_PATH } from "@/lib/notices/paths";
 import { siteName } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-import { ACCOUNT_HREF } from "./nav-config";
+import { ACCOUNT_HREF, DOCUMENTS_HREF } from "./nav-config";
 import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
 import { shellBackground, shellGlass, shellTriggerAvatar } from "./shell-styles";
 import { UserMenu } from "./user-menu";
@@ -55,6 +55,7 @@ async function HeaderUserMenu({
       username={account.username}
       logoutAction={logout}
       accountHref={ACCOUNT_HREF[role]}
+      documentsHref={DOCUMENTS_HREF[role]}
       trigger={trigger}
     />
   );

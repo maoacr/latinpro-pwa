@@ -227,6 +227,38 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"documents": {
+                  Row: {
+                    "checksum": string | null,"id": string,"mime_type": string,"owner_id": string,"path": string,"request_id": string,"size_bytes": number,"uploaded_at": string,"uploaded_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checksum"?: string | null,"id"?: string,"mime_type": string,"owner_id": string,"path": string,"request_id": string,"size_bytes": number,"uploaded_at"?: string,"uploaded_by"?: string | null
+                  }
+                  Update: {
+                    "checksum"?: string | null,"id"?: string,"mime_type"?: string,"owner_id"?: string,"path"?: string,"request_id"?: string,"size_bytes"?: number,"uploaded_at"?: string,"uploaded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "documents_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requested_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "documents_uploaded_by_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"enrollment_level_history": {
                   Row: {
                     "created_at": string,"created_by": string | null,"effective_from": string,"enrollment_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"]
@@ -723,6 +755,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"requested_documents": {
+                  Row: {
+                    "active": boolean,"audience": Database["public"]['Enums']["app_role"],"created_at": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"audience": Database["public"]['Enums']["app_role"],"created_at"?: string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "active"?: boolean,"audience"?: Database["public"]['Enums']["app_role"],"created_at"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"schedules": {
                   Row: {
                     "created_at": string,"ends_at": string,"group_id": string,"id": string,"starts_at": string,"updated_at": string,"weekday": number
@@ -864,6 +910,9 @@ isOneToOne: false
                            },
 "attendance_log":
 { Args: { "p_class_date": string,"p_group_id": string,"p_starts_at": string }; Returns: Json
+                           },
+"audit_documents":
+{ Args: { "p_action": string,"p_details": Json,"p_entity": string,"p_entity_id": string }; Returns: undefined
                            },
 "bogota_date":
 { Args: { "p_at": string }; Returns: string
@@ -1092,11 +1141,23 @@ isOneToOne: false
 "day_hours":
 { Args: { "p_coach_id": string,"p_date": string }; Returns: unknown
                            },
+"delete_all_documents":
+{ Args: { "p_audience": Database["public"]['Enums']["app_role"],"p_expected": number }; Returns: (string)[]
+                           },
 "delete_coach":
 { Args: { "p_coach_id": string }; Returns: Json
                            },
+"delete_document":
+{ Args: { "p_document_id": string }; Returns: string
+                           },
+"delete_documents_of":
+{ Args: { "p_owner_id": string }; Returns: (string)[]
+                           },
 "delete_hours_exception":
 { Args: { "p_confirmed"?: (string)[],"p_id": string }; Returns: Json
+                           },
+"document_totals":
+{ Args: { "p_audience": Database["public"]['Enums']["app_role"] }; Returns: Json
                            },
 "enrollment_athlete_id":
 { Args: { "p_enrollment_id": string }; Returns: string
@@ -1127,11 +1188,29 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"leftover_document_files":
+{ Args: { "p_limit"?: number }; Returns: {
+              "bucket": string,"path": string
+            }[]
+                           },
+"list_documents":
+{ Args: { "p_audience": Database["public"]['Enums']["app_role"],"p_limit"?: number,"p_since"?: string,"p_words"?: (string)[] }; Returns: {
+              "by_academy": boolean,"id": string,"mime_type": string,"name": string,"owner_id": string,"owner_name": string,"size_bytes": number,"uploaded_at": string
+            }[]
+                           },
+"list_requested_documents":
+{ Args: { "p_audience": Database["public"]['Enums']["app_role"] }; Returns: {
+              "active": boolean,"delivered": number,"files": number,"id": string,"name": string,"people": number
+            }[]
+                           },
 "lock_agenda":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "makeup_state":
 { Args: { "p_row": Omit<Database["public"]['Tables']["cancelled_group_classes"]['Row'], Database["public"]['Tables']["cancelled_group_classes"]['ComputedFields']> }; Returns: string
+                           },
+"manages_documents_of":
+{ Args: { "p_owner_id": string }; Returns: boolean
                            },
 "mark_notices_read":
 { Args: { "p_ids"?: (string)[] }; Returns: undefined
@@ -1310,17 +1389,26 @@ isOneToOne: false
 "retire_coach":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_groups"?: Json,"p_reason"?: string,"p_reason_kind": Database["public"]['Enums']["status_reason_kind"] }; Returns: Json
                            },
+"run_document_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "run_notices":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "save_attendance":
 { Args: { "p_class_date": string,"p_group_id": string,"p_marks": Json,"p_sent_at": string,"p_starts_at": string }; Returns: Json
                            },
+"save_document":
+{ Args: { "p_owner_id": string,"p_path": string,"p_replace"?: boolean,"p_request_id": string }; Returns: Json
+                           },
 "save_group":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_discipline_id": string,"p_group_id"?: string,"p_levels"?: (number)[],"p_name": string,"p_recreational"?: boolean,"p_slots": Json }; Returns: Json
                            },
 "save_hours_exception":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_ends_at"?: string,"p_from": string,"p_kind": Database["public"]['Enums']["hours_exception_kind"],"p_makeup"?: boolean,"p_reason"?: string,"p_starts_at"?: string,"p_to": string }; Returns: Json
+                           },
+"save_requested_document":
+{ Args: { "p_audience": Database["public"]['Enums']["app_role"],"p_id": string,"p_name": string }; Returns: Json
                            },
 "save_weekly_hours":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_hours": Json }; Returns: Json
@@ -1365,6 +1453,9 @@ isOneToOne: false
       } },
 "set_profile_photo":
 { Args: { "p_path"?: string,"p_profile_id": string }; Returns: undefined
+                           },
+"set_requested_document_active":
+{ Args: { "p_active": boolean,"p_id": string }; Returns: boolean
                            },
 "settle_misfits":
 { Args: { "p_before": (string)[],"p_confirmed": (string)[],"p_reason": string }; Returns: Json

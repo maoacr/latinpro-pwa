@@ -154,6 +154,12 @@ test("admin creates an athlete, sees the credentials once and the athlete logs i
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Deportista creada" })).toHaveCount(0);
 
+  // Next keeps the screen she left alive: opened again, the form is empty, without the card.
+  await page.getByRole("link", { name: "Nueva deportista" }).click();
+  await expect(page).toHaveURL(new RegExp(`${NEW}$`));
+  await expect(page.getByRole("textbox", { name: "Primer nombre" })).toHaveValue("");
+  await expect(page.getByRole("heading", { name: "Deportista creada" })).toHaveCount(0);
+
   // The athlete signs in with username + document number; on her first login she
   // must accept the terms first (S9, ADR-0021).
   const athleteContext = await browser.newContext();

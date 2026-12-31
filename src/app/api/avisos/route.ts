@@ -1,6 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
-
 import { getSenderEnv } from "@/lib/env";
+import { hasJobSecret } from "@/lib/jobs/authorize";
 import { sendWaitingNotices } from "@/lib/notices/sender";
 import { webPushDeliver } from "@/lib/notices/web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,16 +14,10 @@ export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-function isAuthorized(header: string | null, secret: string): boolean {
-  const given = Buffer.from(header ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function POST(request: Request) {
   const env = getSenderEnv();
   if (!env) return new Response(null, { status: 503, headers: NO_STORE });
-  if (!isAuthorized(request.headers.get("authorization"), env.CRON_SECRET)) {
+  if (!hasJobSecret(request, env.CRON_SECRET)) {
     return new Response(null, { status: 401, headers: NO_STORE });
   }
   try {

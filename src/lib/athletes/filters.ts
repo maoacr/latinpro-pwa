@@ -9,8 +9,8 @@ import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 export const ATHLETES_PATH = "/admin/deportistas";
 export const NEW_ATHLETE_PATH = "/admin/deportistas/nueva";
 
-/** Profile tabs available today: "Datos" and "Plan y nivel" (S8), "Pagos" (P4b), "Asistencia", "Personalizados". */
-export const PROFILE_TAB_VALUES = ["datos", "plan", "pagos", "asistencia", "personalizados"] as const;
+/** Profile tabs available today: "Datos" and "Plan y nivel" (S8), "Pagos" (P4b), "Asistencia", "Personalizados", "Documentos". */
+export const PROFILE_TAB_VALUES = ["datos", "plan", "pagos", "asistencia", "personalizados", "documentos"] as const;
 export type ProfileTab = (typeof PROFILE_TAB_VALUES)[number];
 
 /** Tab asked for in the address; "Datos" when it is missing or not one. */
@@ -18,13 +18,13 @@ export function parseProfileTab(value: string): ProfileTab {
   return PROFILE_TAB_VALUES.find((tab) => tab === value) ?? "datos";
 }
 
-/** `/admin/deportistas/<id>` (Datos) or `?tab=` plan, pagos, asistencia or personalizados. */
+/** `/admin/deportistas/<id>` (Datos) or `?tab=` plan, pagos, asistencia, personalizados or documentos. */
 export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): string {
   const base = `${ATHLETES_PATH}/${id}`;
   return tab === "datos" ? base : `${base}?tab=${tab}`;
 }
 
-/** Profile sub-screens: correct the document, change level, set the group, pass to Inactiva, retire, reactivate. */
+/** Profile sub-screens: correct the ID document, change level, set the group, pass to Inactiva, retire, reactivate. */
 export function athleteActionPath(
   id: string,
   action: "documento" | "nivel" | "grupo" | "inactivar" | "retirar" | "reactivar",

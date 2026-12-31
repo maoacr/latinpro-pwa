@@ -1,7 +1,7 @@
 /*
  * Browser compression of receipt images (ADR-0014): the image is drawn on a canvas within
- * MAX_IMAGE_DIMENSION and re-encoded without metadata (see encodeCanvas). PDFs are not
- * compressed.
+ * MAX_IMAGE_DIMENSION and re-encoded without metadata (see encodeCanvas). The
+ * server makes a PDF lighter when she submits it (receipt-lighten).
  */
 
 import { encodeCanvas } from "@/lib/images/encode";
