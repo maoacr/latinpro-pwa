@@ -103,6 +103,7 @@ const confirmSchema = z.object({
 
 /** What the answers other than "saved" and "confirm" say. */
 const MESSAGES: Record<string, string> = {
+  forbidden: CHANGE_FORBIDDEN,
   not_found: "Esa fecha o esa clase ya no existe. Recarga la página.",
   in_use: "Una de sus reposiciones ya tiene asistencia, así que no se puede quitar.",
   marked: "Esa clase ya tiene asistencia y no se puede cambiar.",
@@ -113,17 +114,17 @@ const MESSAGES: Record<string, string> = {
 
 type Answer = { data: unknown; error: { code: string } | null };
 
-/** The answer of any of the functions that can take a class away. */
-export function toChangeResult(name: string, { data, error }: Answer): ChangeResult {
+/** The answer of any of the functions that can take a class away, in the words of its screen. */
+export function toChangeResult(name: string, { data, error }: Answer, messages = MESSAGES): ChangeResult {
   if (error) {
-    if (error.code === "42501") return { status: "error", message: CHANGE_FORBIDDEN };
+    if (error.code === "42501") return { status: "error", message: messages.forbidden };
     console.error(`${name}: ${error.code}`);
     return { status: "error" };
   }
   const { status } = z.object({ status: z.string() }).parse(data);
   if (status === "saved") return { status };
   if (status === "confirm") return { status, affected: confirmSchema.parse(data) };
-  return { status: "error", message: MESSAGES[status] };
+  return { status: "error", message: messages[status] };
 }
 
 export async function saveWeeklyHours(

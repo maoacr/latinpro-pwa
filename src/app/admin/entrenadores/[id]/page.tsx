@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { CoachAccess } from "@/components/admin/coaches/coach-access";
 import { CoachEdit } from "@/components/admin/coaches/coach-edit";
+import { coachDeletionBlock } from "@/lib/coaches/leave-coach";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { signPhotoUrl } from "@/lib/photos/store";
 import { createClient } from "@/lib/supabase/server";
 
-import { removeCoachPhotoAction, saveCoachPhotoAction, updateCoachAction } from "../actions";
+import { deleteCoachAction, removeCoachPhotoAction, saveCoachPhotoAction, updateCoachAction } from "../actions";
 
 export const metadata: Metadata = {
   title: "Editar entrenador",
@@ -25,14 +27,22 @@ async function EditCoachSection({ params }: { params: Params }) {
   const coach = await getCoach(supabase, id);
   if (!coach) notFound();
 
+  const [photoUrl, block] = await Promise.all([
+    signPhotoUrl(supabase, coach.photoPath),
+    coachDeletionBlock(supabase, coach.id),
+  ]);
+
   return (
-    <CoachEdit
-      coach={coach}
-      photoUrl={await signPhotoUrl(supabase, coach.photoPath)}
-      updateAction={updateCoachAction.bind(null, coach.id)}
-      savePhotoAction={saveCoachPhotoAction.bind(null, coach.id)}
-      removePhotoAction={removeCoachPhotoAction.bind(null, coach.id)}
-    />
+    <div className="flex flex-col gap-6">
+      <CoachEdit
+        coach={coach}
+        photoUrl={photoUrl}
+        updateAction={updateCoachAction.bind(null, coach.id)}
+        savePhotoAction={saveCoachPhotoAction.bind(null, coach.id)}
+        removePhotoAction={removeCoachPhotoAction.bind(null, coach.id)}
+      />
+      <CoachAccess coach={coach} block={block} deleteAction={deleteCoachAction.bind(null, coach.id)} />
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { statusReasonText } from "@/lib/athletes/status-reasons";
 import { initialsOf } from "@/lib/photos/photo";
 import { coachesWithHours } from "@/lib/hours/data";
 import { signPhotoUrls } from "@/lib/photos/store";
@@ -20,6 +21,8 @@ export type CoachListItem = {
   id: string;
   name: string;
   status: CoachStatus;
+  /** Why she left, or null while she is active. */
+  reason: string | null;
   /** Disciplines of the groups she coaches, without repeats. */
   disciplines: string[];
   groupCount: number;
@@ -38,7 +41,7 @@ export async function listCoaches(client: Client): Promise<CoachListItem[]> {
   const [{ data, error }, withHours] = await Promise.all([
     client
       .from("profiles")
-      .select("id, first_name, first_surname, status, groups(id, disciplines(name)), personal_data(photo_path)")
+      .select("id, first_name, first_surname, status, status_reason_kind, status_reason, groups(id, disciplines(name)), personal_data(photo_path)")
       .eq("role", "coach"),
     coachesWithHours(client),
   ]);
@@ -52,6 +55,7 @@ export async function listCoaches(client: Client): Promise<CoachListItem[]> {
       id: row.id,
       name: `${row.first_name} ${row.first_surname}`,
       status: row.status,
+      reason: row.status === "active" ? null : statusReasonText(row.status_reason_kind, row.status_reason),
       disciplines: [
         ...new Set(row.groups.flatMap((group) => group.disciplines?.name ?? [])),
       ].sort((a, b) => a.localeCompare(b, "es")),

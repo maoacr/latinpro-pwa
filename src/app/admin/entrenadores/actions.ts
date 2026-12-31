@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import type { AccountClients } from "@/lib/accounts/provision-account";
 import { createCoach } from "@/lib/coaches/create-coach";
+import { type DeleteCoachResult, type RetireCoachValues, parseRetireCoach } from "@/lib/coaches/leave";
+import { deleteCoach, reactivateCoach, retireCoach } from "@/lib/coaches/leave-coach";
 import { removeCoachPhoto, saveCoachPhoto, updateCoach } from "@/lib/coaches/manage-coach";
 import {
   COACHES_PATH,
@@ -12,6 +14,7 @@ import {
   type CreateCoachResult,
   type UpdateCoachResult,
 } from "@/lib/coaches/schema";
+import { type ChangeResult, type Confirmation, confirmationSchema } from "@/lib/hours/hours";
 import { PHOTO_FIELD, type PhotoResult } from "@/lib/photos/photo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -67,4 +70,43 @@ export async function removeCoachPhotoAction(id: string): Promise<PhotoResult> {
   const result = await removeCoachPhoto(id, supabase);
   if (result.status === "saved") revalidatePath(COACHES_PATH);
   return result;
+}
+
+/** Runs a change of her account; anything unexpected answers error. */
+async function leave<R extends { status: string }>(
+  context: string,
+  run: (clients: AccountClients) => Promise<R>,
+): Promise<R | { status: "error" }> {
+  const supabase = await clients(context);
+  if (!supabase) return { status: "error" };
+  try {
+    const result = await run(supabase);
+    // Her groups and classes are on the screens of every role.
+    if (result.status === "saved" || result.status === "deleted") revalidatePath("/", "layout");
+    return result;
+  } catch (error) {
+    console.error(`${context}: ${error instanceof Error ? error.message : String(error)}`);
+    return { status: "error" };
+  }
+}
+
+/** "Dar de baja": asks to confirm when booked classes are lost. */
+export async function retireCoachAction(
+  id: string,
+  values: RetireCoachValues,
+  confirmation: Confirmation | null,
+): Promise<ChangeResult> {
+  const parsed = parseRetireCoach(values, Object.keys(values.replacements ?? {}));
+  const confirmed = confirmationSchema.safeParse(confirmation);
+  if (!parsed.success || !confirmed.success) return { status: "error" };
+  return leave("retireCoach", ({ session }) => retireCoach(session, id, parsed.data, confirmed.data));
+}
+
+export async function reactivateCoachAction(id: string): Promise<ChangeResult> {
+  return leave("reactivateCoach", ({ session }) => reactivateCoach(session, id));
+}
+
+/** "Eliminar", only without history or groups. */
+export async function deleteCoachAction(id: string): Promise<DeleteCoachResult> {
+  return leave("deleteCoach", (supabase) => deleteCoach(id, supabase));
 }

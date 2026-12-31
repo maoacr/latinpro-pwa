@@ -19,6 +19,8 @@ const coach: Coach = {
   docType: "CC",
   docNumber: "1023456789",
   photoPath: null,
+  status: "active",
+  reason: null,
 };
 
 beforeEach(() => push.mockReset());

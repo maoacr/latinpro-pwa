@@ -9,10 +9,12 @@ import {
 } from "@/lib/accounts/provision-account";
 import type { DocType } from "@/lib/accounts/identity-schema";
 import { UUID } from "@/lib/athletes/schema";
+import { statusReasonText } from "@/lib/athletes/status-reasons";
 import type { PhotoResult } from "@/lib/photos/photo";
 import { removeProfilePhoto, saveProfilePhoto } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
 
+import type { CoachStatus } from "./list";
 import { type UpdateCoachResult, coachFieldErrors, parseCoachNames } from "./schema";
 
 /*
@@ -37,6 +39,9 @@ export type Coach = {
   docType: DocType;
   docNumber: string;
   photoPath: string | null;
+  status: CoachStatus;
+  /** Why she left, or null while she is active. */
+  reason: string | null;
 };
 
 const LOG_PREFIX = "updateCoach";
@@ -47,7 +52,7 @@ export async function getCoach(client: Client, id: string): Promise<Coach | null
   if (!UUID.test(id)) return null;
   const { data, error } = await client
     .from("profiles")
-    .select(`id, username, ${NAME_COLUMNS}, doc_type, doc_number, personal_data(photo_path)`)
+    .select(`id, username, ${NAME_COLUMNS}, doc_type, doc_number, status, status_reason_kind, status_reason, personal_data(photo_path)`)
     .eq("id", id)
     .eq("role", "coach")
     .maybeSingle();
@@ -63,6 +68,8 @@ export async function getCoach(client: Client, id: string): Promise<Coach | null
       docType: data.doc_type,
       docNumber: data.doc_number,
       photoPath: data.personal_data?.photo_path ?? null,
+      status: data.status,
+      reason: data.status === "active" ? null : statusReasonText(data.status_reason_kind, data.status_reason),
     }
   );
 }
