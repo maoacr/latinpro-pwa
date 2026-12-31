@@ -3,6 +3,7 @@
 import { Field, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_FIELDS } from "@/components/forms/name-fields";
 import { fieldControl, readOnlyControl } from "@/components/forms/styles";
+import { CLUB_TAG } from "@/components/forms/words";
 import { type DocType, docTypeLabel } from "@/lib/accounts/doc-types";
 import type { IdentityFormValues } from "@/lib/accounts/identity-schema";
 
@@ -70,7 +71,7 @@ export function IdentityFields<F extends IdentityField = IdentityField>({
     if (readOnly.includes(name)) {
       const value = name === "docType" ? docTypeLabel(values[name] as DocType) : values[name];
       return (
-        <Field key={name} id={id} label={label} required={required} tag="Cargado por el club">
+        <Field key={name} id={id} label={label} required={required} tag={CLUB_TAG}>
           <input id={id} readOnly value={value} className={readOnlyControl} />
         </Field>
       );

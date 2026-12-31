@@ -28,6 +28,12 @@ export function classMeta(item: AttendanceClass, today: string): string {
   return [dayLabel(item.date, today), classScope(item), athleteCount(item.athletes.length)].filter(Boolean).join(" · ");
 }
 
+export function leaveText(changes: number): string {
+  return changes === 1
+    ? "Tienes 1 cambio de asistencia sin guardar."
+    : `Tienes ${changes} cambios de asistencia sin guardar.`;
+}
+
 export function toSyncText(count: number): string {
   return count === 1 ? "1 registro pendiente de sincronizar" : `${count} registros pendientes de sincronizar`;
 }

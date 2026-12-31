@@ -103,10 +103,16 @@ describe("page titles of the documents (ADR-0033)", () => {
   ])("%s is %s", (path, title) => expect(subpageTitle(path)).toBe(title));
 });
 
+describe("page title of 'Mi cuenta' (ADR-0035)", () => {
+  it.each(["/deportista/mi-cuenta", "/deportista/mi-cuenta/contacto", "/entrenador/mi-cuenta/datos", "/admin/mi-cuenta"])(
+    "%s",
+    (path) => expect(subpageTitle(path)).toBe("Mi cuenta"),
+  );
+});
+
 describe("page titles of the athlete Pagos screens (S3)", () => {
   it("titles each Pagos screen as its artboard", () => {
     expect(subpageTitle("/deportista/pagos/historial")).toBe("Historial");
-    expect(subpageTitle("/deportista/mi-cuenta")).toBe("Mi cuenta");
     expect(subpageTitle("/deportista/pagos/2031-03")).toBe("Pago de marzo");
     expect(subpageTitle("/deportista/pagos/2031-01/bre-b")).toBe("Pagar con Bre-B");
     expect(subpageTitle("/deportista/pagos/2031-01/comprobante")).toBe("Subir comprobante");
@@ -169,15 +175,7 @@ describe("mobile bottom bar per role", () => {
       ["Configuración", "target"],
       ["Mi cuenta", "user"],
     ]);
-    // Only the screens that exist are links; the rest are shown as designed.
-    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
-      "Entrenadores",
-      "Paquetes",
-      "Personalizados",
-      "Documentos",
-      "Asistencia",
-      "Configuración",
-    ]);
+    expect(MORE_ITEMS.every((item) => item.href)).toBe(true);
   });
 
   it("coach and athlete: the same items as their side rail", () => {

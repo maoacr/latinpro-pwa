@@ -5,7 +5,9 @@ import { UserMenu } from "./user-menu";
 
 function setup() {
   const logout = vi.fn(async () => {});
-  render(<UserMenu name="Ana Prueba" username="anaprueba" logoutAction={logout} />);
+  render(
+    <UserMenu name="Ana Prueba" username="anaprueba" logoutAction={logout} accountHref="/entrenador/mi-cuenta" />,
+  );
   return { logout };
 }
 
@@ -20,18 +22,14 @@ describe("UserMenu (Menú + Cerrar sesión artboards, S4)", () => {
     expect(within(menu).getByText("Ana Prueba")).toBeVisible();
     expect(within(menu).getByText("anaprueba")).toBeVisible();
     expect(menu.textContent).not.toMatch(/@|correo/i);
-    expect(within(menu).getByRole("button", { name: "Mi cuenta" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
     expect(within(menu).getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
   });
 
-  it("links to 'Mi cuenta' for the roles that have it (ADR-0035)", async () => {
-    render(<UserMenu name="Ana Prueba" username="anaprueba" logoutAction={vi.fn()} accountHref="/deportista/mi-cuenta" />);
+  it("links to 'Mi cuenta' of the role (ADR-0035)", async () => {
+    setup();
     fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
     const link = await screen.findByRole("link", { name: "Mi cuenta" });
-    expect(link).toHaveAttribute("href", "/deportista/mi-cuenta");
+    expect(link).toHaveAttribute("href", "/entrenador/mi-cuenta");
     // jsdom does not navigate; only the click handler of the menu matters here.
     link.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(link);
@@ -39,7 +37,15 @@ describe("UserMenu (Menú + Cerrar sesión artboards, S4)", () => {
   });
 
   it("links to 'Mis documentos' for who has something to deliver (ADR-0033)", async () => {
-    render(<UserMenu name="Ana Prueba" username="anaprueba" logoutAction={vi.fn()} documentsHref="/entrenador/documentos" />);
+    render(
+      <UserMenu
+        name="Ana Prueba"
+        username="anaprueba"
+        logoutAction={vi.fn()}
+        accountHref="/entrenador/mi-cuenta"
+        documentsHref="/entrenador/documentos"
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
     expect(await screen.findByRole("link", { name: "Mis documentos" })).toHaveAttribute("href", "/entrenador/documentos");
   });

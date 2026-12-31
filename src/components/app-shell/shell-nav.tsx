@@ -9,6 +9,7 @@ import type { AppRole } from "@/lib/auth/roles";
 import { Icon } from "./icons";
 import {
   BOTTOM_NAV_ITEMS,
+  MORE_ITEMS,
   MORE_LABEL,
   NAV_ITEMS,
   type NavItem,
@@ -26,11 +27,8 @@ function isCurrent(item: NavItem, pathname: string) {
   return !ROLE_HOMES.has(item.href) && pathname.startsWith(`${item.href}/`);
 }
 
-/** Admin: "Más" is current on a section that is not in the bottom bar. */
-function isMoreCurrent(pathname: string) {
-  const inBar = new Set(BOTTOM_NAV_ITEMS.admin.map((item) => item.label));
-  return NAV_ITEMS.admin.some((item) => !inBar.has(item.label) && isCurrent(item, pathname));
-}
+/** Admin: "Más" is current on every destination of its list. */
+const isMoreCurrent = (pathname: string) => MORE_ITEMS.some((item) => isCurrent(item, pathname));
 
 /**
  * Mobile bottom bar of the "Admin | Entrenador | Deportista · movil · *" artboards

@@ -548,18 +548,12 @@ test.describe("mobile structure at 390px", () => {
       Documentos: "/admin/documentos",
       Asistencia: "/admin/asistencia",
       "Configuración": "/admin/configuracion",
+      "Mi cuenta": "/admin/mi-cuenta",
     };
     for (let index = 0; index < 7; index += 1) {
       const row = rows.nth(index).getByRole("link");
-      const href = built[(await rows.nth(index).textContent())?.trim() ?? ""];
-      if (href) {
-        // The screens of these rows that exist (S12, P4c, G1, L87); the rest are still designed
-        // rows without a destination.
-        await expect(row).toHaveAttribute("href", href);
-        await expect(row).not.toHaveAttribute("aria-disabled");
-      } else {
-        await expect(row).toHaveAttribute("aria-disabled", "true");
-      }
+      await expect(row).toHaveAttribute("href", built[(await rows.nth(index).textContent())?.trim() ?? ""]);
+      await expect(row).not.toHaveAttribute("aria-disabled");
       expect((await row.boundingBox())?.height).toBe(60);
       await expect(row).toHaveCSS("font-size", "16px");
     }

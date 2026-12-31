@@ -21,8 +21,8 @@ type UserMenuProps = {
   name: string;
   username: string;
   logoutAction: () => Promise<void>;
-  /** "Mi cuenta" of the role (ADR-0035); without it the item is shown but not active yet. */
-  accountHref?: string;
+  /** "Mi cuenta" of the role (ADR-0035). */
+  accountHref: string;
   /** "Mis documentos": only who has documents to deliver. */
   documentsHref?: string;
   /** "board": the neutral avatar of the "· movil|tablet|escritorio · *" artboards. */
@@ -157,25 +157,14 @@ export function UserMenu({ name, username, logoutAction, accountHref, documentsH
                 </p>
               </div>
             </div>
-            {accountHref ? (
-              <Link
-                href={accountHref}
-                onClick={() => setMenuOpen(false)}
-                className={cn(itemClass, "text-foreground no-underline")}
-              >
-                <Icon name="user" className="size-5" />
-                Mi cuenta
-              </Link>
-            ) : (
-              <button
-                type="button"
-                aria-disabled="true"
-                className={cn(itemClass, "cursor-default text-foreground")}
-              >
-                <Icon name="user" className="size-5" />
-                Mi cuenta
-              </button>
-            )}
+            <Link
+              href={accountHref}
+              onClick={() => setMenuOpen(false)}
+              className={cn(itemClass, "text-foreground no-underline")}
+            >
+              <Icon name="user" className="size-5" />
+              Mi cuenta
+            </Link>
             {documentsHref ? (
               <Link
                 href={documentsHref}

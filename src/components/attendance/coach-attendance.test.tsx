@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LEAVE_TITLE } from "@/components/leave-guard";
 import { COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { newMark } from "@/lib/attendance/marks";
 import { createMemoryQueue } from "@/lib/attendance/queue";
@@ -9,7 +10,7 @@ import { SyncError } from "@/lib/attendance/sync";
 
 import { EMPTY_GROUP_TITLE, NOT_MARKABLE, SAVE_TOAST } from "./attendance-roll";
 import { CLASS_NOT_FOUND, CoachAttendance } from "./coach-attendance";
-import { LEAVE_TITLE, leaveText } from "./leave-guard";
+import { leaveText } from "./labels";
 import { CONFLICT_TITLE, ERROR_TITLE, OFFLINE_TEXT, SESSION_TITLE } from "./sync-status";
 import { MATEO, SOFIA, TODAY, USER, athlete, goTo, makeClass, makeServer, press, renderWithSync, settle } from "./testing";
 

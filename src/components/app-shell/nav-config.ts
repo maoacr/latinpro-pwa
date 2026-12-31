@@ -1,3 +1,4 @@
+import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { COACH_ATHLETES_PATH } from "@/lib/coach-athletes/paths";
@@ -82,9 +83,6 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   athlete: NAV_ITEMS.athlete,
 };
 
-/** "Mi cuenta" of the user menu (ADR-0035): the athlete's exists; the others come later. */
-export const ACCOUNT_HREF: Partial<Record<AppRole, string>> = { athlete: "/deportista/mi-cuenta" };
-
 /** "Mis documentos" of the user menu: what the academy asks of an athlete or a coach (ADR-0033). */
 export const DOCUMENTS_HREF: Partial<Record<AppRole, string>> = OWN_DOCUMENTS_PATH;
 
@@ -94,7 +92,6 @@ const adminHref = (label: string) => NAV_ITEMS.admin.find((item) => item.label =
 /**
  * Rows of the admin "Más" list, with the icons of the "Estructura movil mas" artboard
  * (owner decision L55). "Cerrar sesión" closes the list and is not a destination.
- * "Mi cuenta" (ADR-0035) is built in a later task.
  */
 export const MORE_ITEMS: readonly NavItem[] = (
   [
@@ -110,7 +107,7 @@ export const MORE_ITEMS: readonly NavItem[] = (
     const href = adminHref(label);
     return href ? { label, icon, href } : { label, icon };
   })
-  .concat({ label: "Mi cuenta", icon: "user" });
+  .concat({ label: "Mi cuenta", icon: "user", href: ACCOUNT_PATH.admin });
 
 /** Label shown for items that are not available yet (ADR-0031). */
 export const SOON_LABEL = "Próximamente";
@@ -140,6 +137,9 @@ const NOTICES = new Set<string>(Object.values(NOTICES_PATH));
 
 const OWN_DOCUMENTS = new RegExp(`^(?:${Object.values(OWN_DOCUMENTS_PATH).join("|")})(/subir/[^/]+)?$`);
 
+/** "Mi cuenta" of the three roles, and its forms. */
+const ACCOUNT = new RegExp(`^(?:${Object.values(ACCOUNT_PATH).join("|")})(/[^/]+)?$`);
+
 const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
 
 /**
@@ -147,7 +147,7 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the "Mis documentos" of
  * the athlete and the coach with "Subir documento", the admin's "Grupos y horarios" behind the
  * "Horarios" item, the hours of the academy and of a coach, the "Perfil" of an athlete of the
- * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the
+ * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios", "Mi cuenta" and the
  * coach's "Hoy" behind "Inicio". Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
@@ -162,7 +162,7 @@ export function subpageTitle(pathname: string): string | null {
   if (pathname.startsWith(`${GROUP_CLASSES_PATH}/`)) return "Clase de grupo";
   if (pathname === ROLE_HOME.coach) return "Hoy";
   if (pathname === "/deportista/pagos/historial") return "Historial";
-  if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";
+  if (ACCOUNT.test(pathname)) return "Mi cuenta";
   const document = OWN_DOCUMENTS.exec(pathname);
   if (document) return document[1] ? "Subir documento" : "Mis documentos";
   const match = PAYMENT_MONTH.exec(pathname);

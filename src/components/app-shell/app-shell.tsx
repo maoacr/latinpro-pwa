@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
 import { NoticeBell } from "@/components/notices/notice-bell";
 import { PushSync } from "@/components/notices/push-sync";
+import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import { getCurrentAccount } from "@/lib/auth/current-account";
 import {
   type AppRole,
@@ -18,7 +19,7 @@ import { NOTICES_PATH } from "@/lib/notices/paths";
 import { siteName } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
-import { ACCOUNT_HREF, DOCUMENTS_HREF } from "./nav-config";
+import { DOCUMENTS_HREF } from "./nav-config";
 import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
 import { shellBackground, shellGlass, shellTriggerAvatar } from "./shell-styles";
 import { UserMenu } from "./user-menu";
@@ -54,7 +55,7 @@ async function HeaderUserMenu({
       name={fullName(account)}
       username={account.username}
       logoutAction={logout}
-      accountHref={ACCOUNT_HREF[role]}
+      accountHref={ACCOUNT_PATH[role]}
       documentsHref={DOCUMENTS_HREF[role]}
       trigger={trigger}
     />
