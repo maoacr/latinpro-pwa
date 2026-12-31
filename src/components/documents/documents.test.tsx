@@ -96,7 +96,7 @@ describe("DocumentsLink (Mi cuenta)", () => {
     [[PENDING_ITEM, delivered(MEDICAL)], "Te falta 1 de 2 documentos."],
     [[], NOTHING_ASKED],
   ])("says how many are pending", (items, text) => {
-    render(<DocumentsLink items={items} />);
+    render(<DocumentsLink audience="athlete" items={items} />);
     const link = screen.getByRole("link", { name: /Mis documentos/ });
     expect(link).toHaveTextContent(text);
     expect(link).toHaveAttribute("href", "/deportista/documentos");

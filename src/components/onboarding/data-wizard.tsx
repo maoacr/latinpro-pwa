@@ -4,19 +4,11 @@ import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields";
-import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
-import { NameFields, nameFieldLabels } from "@/components/forms/name-fields";
-import { DOC_TYPE_NAME, type DocType } from "@/lib/accounts/doc-types";
 import { useActionCall } from "@/lib/actions/use-action-call";
+import type { ProfileIdentity } from "@/lib/onboarding/personal-data";
 import {
-  BLOOD_TYPES,
   type CompleteResult,
   type DataStep,
-  EMERGENCY_NAME,
-  GUARDIAN_NAME,
-  RELATIONSHIPS,
-  SECOND_GUARDIAN_NAME,
   STEP_LABEL,
   type StepId,
   type StepResult,
@@ -25,21 +17,18 @@ import {
   stepsFor,
 } from "@/lib/onboarding/schema";
 
-import { ErrorSummary, ServerAlert } from "./fields";
 import {
-  card,
-  fieldControl,
-  fieldGroup,
-  fieldGroupTitle,
-  linkButton,
-  note,
-  pageLead,
-  pageTitle,
-  primaryButton,
-  readOnlyControl,
-  secondaryButton,
-  stepLabel,
-} from "./styles";
+  ContactStepFields,
+  EmergencyStepFields,
+  type FieldsProps,
+  GuardianStepFields,
+  HEALTH_NOTE,
+  HealthStepFields,
+  IdentityStepFields,
+  errorItems,
+} from "./data-fields";
+import { ErrorSummary, ServerAlert } from "./fields";
+import { card, linkButton, note, pageLead, pageTitle, primaryButton, secondaryButton, stepLabel } from "./styles";
 
 /*
  * "Primer ingreso · … · datos identidad | datos contacto | acudiente | emergencia |
@@ -53,21 +42,10 @@ import {
 
 export const DATA_SERVER_ERROR = "No pudimos guardar tus datos. Inténtalo de nuevo.";
 export const INCOMPLETE_ERROR = "Completa las secciones pendientes antes de confirmar.";
-export const HEALTH_NOTE =
-  "Son datos sensibles. Es opcional. Solo lo ven la administración y tus entrenadoras.";
-
-type Profile = {
-  firstName: string;
-  secondName: string | null;
-  firstSurname: string;
-  secondSurname: string | null;
-  docType: DocType;
-  docNumber: string;
-};
 
 export type DataWizardProps = {
   isMinor: boolean;
-  profile: Profile;
+  profile: ProfileIdentity;
   initialValues: StepValues;
   initialComplete: Record<DataStep, boolean>;
   initialHealthAnswered: boolean;
@@ -75,29 +53,6 @@ export type DataWizardProps = {
   saveAction: (step: DataStep, values: StepValues[DataStep]) => Promise<StepResult>;
   completeAction: () => Promise<CompleteResult>;
 };
-
-/** Names of the fields in the error summary, in the order they are shown. */
-const FIELD_LABEL: Record<string, string> = {
-  ...nameFieldLabels(GUARDIAN_NAME),
-  birthDate: "Fecha de nacimiento",
-  relationship: "Parentesco",
-  phone: "Celular",
-  ...ADDRESS_LABEL,
-  neighborhood: "Barrio",
-  city: "Ciudad",
-  ...nameFieldLabels(SECOND_GUARDIAN_NAME, "del segundo acudiente"),
-  secondRelationship: "Parentesco del segundo acudiente",
-  secondPhone: "Celular del segundo acudiente",
-  ...nameFieldLabels(EMERGENCY_NAME),
-  emergencyPhone: "Celular",
-  eps: "EPS",
-  bloodType: "Tipo de sangre",
-  allergies: "Alergias",
-  conditions: "Condiciones o lesiones",
-  medications: "Medicamentos",
-};
-
-const FIELD_ORDER = Object.keys(FIELD_LABEL);
 
 const STEP_HEADING: Record<StepId, { title: string; lead?: string }> = {
   identidad: { title: "Tus datos", lead: "Empecemos por la identidad de la deportista." },
@@ -227,100 +182,16 @@ export function DataWizard({
     else await saveCurrent(step);
   }
 
-  const summary = FIELD_ORDER.filter((field) => errors[field]).map((field) => ({
-    href: `#${idOf(field)}`,
-    text: `${FIELD_LABEL[field]}: ${errors[field]}`,
-  }));
+  const summary = errorItems(errors, idOf);
 
-  /** Text input bound to a step field, with its label, tag and inline error. */
-  function text<S extends DataStep>(
-    stepId: S,
-    field: keyof StepValues[S] & string,
-    options: {
-      label: string;
-      required: boolean;
-      placeholder: string;
-      type?: string;
-      inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-      autoComplete?: string;
-    },
-  ) {
-    const error = errors[field];
-    return (
-      <Field id={idOf(field)} label={options.label} required={options.required} error={error}>
-        <input
-          {...controlA11y(idOf(field), { error, required: options.required })}
-          type={options.type ?? "text"}
-          inputMode={options.inputMode}
-          autoComplete={options.autoComplete ?? "off"}
-          placeholder={options.placeholder}
-          value={values[stepId][field] as string}
-          onChange={(event) => update(stepId, field, event.target.value as StepValues[S][typeof field])}
-          className={fieldControl}
-        />
-      </Field>
-    );
-  }
+  /** What the fields of a step need. */
+  const form = <S extends DataStep>(stepId: S): FieldsProps<StepValues[S]> => ({
+    values: values[stepId],
+    errors,
+    idOf,
+    onChange: (field, value) => update(stepId, field, value),
+  });
 
-  function clubField(id: string, label: string, value: string) {
-    return (
-      <Field id={idOf(id)} label={label} required={false} tag="Cargado por el club">
-        <input id={idOf(id)} readOnly value={value} className={readOnlyControl} />
-      </Field>
-    );
-  }
-
-  function select(
-    stepId: DataStep,
-    field: string,
-    options: { label: string; required: boolean; values: readonly string[]; value: string },
-  ) {
-    const error = errors[field];
-    return (
-      <Field id={idOf(field)} label={options.label} required={options.required} error={error}>
-        <SelectControl
-          {...controlA11y(idOf(field), { error, required: options.required })}
-          value={options.value}
-          onChange={(event) => update(stepId, field as never, event.target.value as never)}
-        >
-          <option value="">Elige una opción</option>
-          {options.values.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </SelectControl>
-      </Field>
-    );
-  }
-
-  /** Names, relationship and phone: the same fields for the guardian and the second one. */
-  function guardianFields(second: boolean) {
-    const relationship = second ? "secondRelationship" : "relationship";
-    const shared = {
-      values: values.acudiente as Omit<StepValues["acudiente"], "hasSecond">,
-      errors,
-      idOf,
-    };
-    return (
-      <FieldGrid>
-        {second ? (
-          <NameFields {...shared} keys={SECOND_GUARDIAN_NAME} onChange={(field, value) => update("acudiente", field, value)} />
-        ) : (
-          <NameFields {...shared} keys={GUARDIAN_NAME} onChange={(field, value) => update("acudiente", field, value)} />
-        )}
-        {select("acudiente", relationship, {
-          label: "Parentesco",
-          required: true,
-          values: RELATIONSHIPS,
-          value: values.acudiente[relationship],
-        })}
-        {text("acudiente", second ? "secondPhone" : "phone", { label: "Celular", required: true, ...phoneOptions })}
-      </FieldGrid>
-    );
-  }
-
-  const phoneOptions = { type: "tel", inputMode: "tel" as const, placeholder: "300 000 0000" };
   const heading = STEP_HEADING[step];
 
   return (
@@ -358,137 +229,26 @@ export function DataWizard({
               El club ya registró algunos datos de la deportista. Revísalos, completa los que faltan y
               avísanos si algo está mal.
             </p>
-            <FieldGrid>
-              {clubField("firstName", "Primer nombre", profile.firstName)}
-              {profile.secondName
-                ? clubField("secondName", "Segundo nombre", profile.secondName)
-                : text("identidad", "secondName", {
-                    label: "Segundo nombre",
-                    required: false,
-                    placeholder: "Escribe el segundo nombre",
-                  })}
-              {clubField("firstSurname", "Primer apellido", profile.firstSurname)}
-              {profile.secondSurname
-                ? clubField("secondSurname", "Segundo apellido", profile.secondSurname)
-                : text("identidad", "secondSurname", {
-                    label: "Segundo apellido",
-                    required: false,
-                    placeholder: "Escribe el segundo apellido",
-                  })}
-              {clubField("docType", "Tipo de documento", DOC_TYPE_NAME[profile.docType])}
-              {clubField("docNumber", "N.º de documento", profile.docNumber)}
-              <Field id={idOf("birthDate")} label="Fecha de nacimiento" required error={errors.birthDate}>
-                <DateControl
-                  {...controlA11y(idOf("birthDate"), { error: errors.birthDate, required: true })}
-                  type="date"
-                  autoComplete="bday"
-                  value={values.identidad.birthDate}
-                  onChange={(event) => update("identidad", "birthDate", event.target.value)}
-                />
-              </Field>
-            </FieldGrid>
+            <IdentityStepFields {...form("identidad")} profile={profile} />
           </>
         ) : null}
 
-        {step === "contacto" ? (
-          <>
-            <FieldGrid>
-              {text("contacto", "phone", { label: "Celular", required: false, ...phoneOptions })}
-            </FieldGrid>
-            <fieldset className={fieldGroup}>
-              <legend className={fieldGroupTitle}>Dirección</legend>
-              <AddressFields
-                values={values.contacto}
-                errors={errors}
-                idOf={idOf}
-                onChange={(field, value) => update("contacto", field, value)}
-              />
-            </fieldset>
-            <FieldGrid>
-              {text("contacto", "neighborhood", {
-                label: "Barrio",
-                required: true,
-                placeholder: "Escribe el barrio",
-              })}
-              {text("contacto", "city", {
-                label: "Ciudad",
-                required: true,
-                placeholder: "Escribe la ciudad",
-                autoComplete: "address-level2",
-              })}
-            </FieldGrid>
-          </>
-        ) : null}
+        {step === "contacto" ? <ContactStepFields {...form("contacto")} /> : null}
 
         {step === "acudiente" ? (
           <>
-            {guardianFields(false)}
-            {values.acudiente.hasSecond ? (
-              <fieldset className={fieldGroup}>
-                <legend className={fieldGroupTitle}>Segundo acudiente</legend>
-                {guardianFields(true)}
-                <button
-                  type="button"
-                  onClick={() => update("acudiente", "hasSecond", false)}
-                  className={cn(secondaryButton, "mt-4 w-full")}
-                >
-                  Quitar segundo acudiente
-                </button>
-              </fieldset>
-            ) : (
-              <button
-                type="button"
-                onClick={() => update("acudiente", "hasSecond", true)}
-                className={cn(secondaryButton, "w-full")}
-              >
-                Agregar segundo acudiente
-              </button>
-            )}
+            <GuardianStepFields {...form("acudiente")} />
             <p className={note}>
               Como es menor de edad, el acudiente debe aceptar los términos y completar estos datos.
             </p>
           </>
         ) : null}
 
-        {step === "emergencia" ? (
-          <FieldGrid>
-            <NameFields
-              keys={EMERGENCY_NAME}
-              values={values.emergencia}
-              errors={errors}
-              idOf={idOf}
-              onChange={(field, value) => update("emergencia", field, value)}
-            />
-            {text("emergencia", "emergencyPhone", { label: "Celular", required: true, ...phoneOptions })}
-          </FieldGrid>
-        ) : null}
+        {step === "emergencia" ? <EmergencyStepFields {...form("emergencia")} /> : null}
 
         {step === "salud" ? (
           <>
-            <FieldGrid>
-              {text("salud", "eps", { label: "EPS", required: false, placeholder: "Escribe la EPS" })}
-              {select("salud", "bloodType", {
-                label: "Tipo de sangre",
-                required: false,
-                values: BLOOD_TYPES,
-                value: values.salud.bloodType,
-              })}
-              {text("salud", "allergies", {
-                label: "Alergias",
-                required: false,
-                placeholder: "Escribe alergias si las hay",
-              })}
-              {text("salud", "conditions", {
-                label: "Condiciones o lesiones",
-                required: false,
-                placeholder: "Escribe condiciones o lesiones",
-              })}
-              {text("salud", "medications", {
-                label: "Medicamentos",
-                required: false,
-                placeholder: "Escribe medicamentos actuales",
-              })}
-            </FieldGrid>
+            <HealthStepFields {...form("salud")} />
             <p className={note}>{HEALTH_NOTE}</p>
           </>
         ) : null}

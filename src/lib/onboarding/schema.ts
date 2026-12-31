@@ -77,7 +77,7 @@ function optionalText(max = 500) {
 }
 
 /** Colombian mobile: 10 digits; spaces, dashes and dots are ignored. */
-function phone(requiredMessage: string | null) {
+export function phone(requiredMessage: string | null) {
   return z
     .string()
     .optional()
@@ -384,6 +384,24 @@ const guardianSchema = z.discriminatedUnion("hasSecond", [
     })),
 ]);
 
+/**
+ * "Acudiente" of "Mi cuenta": the main guardian accepted the terms (ADR-0021), so of her only the
+ * phone changes; the second one is hers to add, change and remove (ADR-0022).
+ */
+const guardianContactSchema = z.discriminatedUnion("hasSecond", [
+  z
+    .object({ hasSecond: z.literal(false), phone: guardianShape.phone })
+    .transform((value) => ({ phone: value.phone ?? "", second: null })),
+  z
+    .object({ hasSecond: z.literal(true), phone: guardianShape.phone, ...secondGuardianShape })
+    .transform((value) => ({
+      phone: value.phone ?? "",
+      second: guardianOf(SECOND_GUARDIAN_NAME, value, value.secondRelationship, value.secondPhone),
+    })),
+]);
+
+export type ParsedGuardianContact = z.output<typeof guardianContactSchema>;
+
 function guardianOf<K extends string>(
   keys: NameKeys<K>,
   value: Record<K, string | null>,
@@ -436,13 +454,20 @@ export function bogotaToday(now = new Date()): string {
   }).format(now);
 }
 
+type Parsed<T, K extends string> = { success: true; data: T } | { success: false; fieldErrors: FieldErrors<K> };
+
+export function parseGuardianContact(values: unknown): Parsed<ParsedGuardianContact, keyof GuardianValues> {
+  const parsed = guardianContactSchema.safeParse(values);
+  return parsed.success
+    ? { success: true, data: parsed.data }
+    : { success: false, fieldErrors: firstErrors(parsed.error) };
+}
+
 export function parseStep<S extends DataStep>(
   step: S,
   values: unknown,
   today = bogotaToday(),
-):
-  | { success: true; data: ParsedStep[S] }
-  | { success: false; fieldErrors: FieldErrors<keyof StepValues[S] & string> } {
+): Parsed<ParsedStep[S], keyof StepValues[S] & string> {
   const schema = {
     identidad: identitySchema(today),
     contacto: contactSchema,

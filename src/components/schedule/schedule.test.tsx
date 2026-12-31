@@ -152,9 +152,21 @@ describe("personalized classes and changes in the coach's agenda (ADR-0038)", ()
       "Viernes 1 de enero · 15:30 a 17:30Nivel 1 novato · Año NuevoSe repone el sábado 9 de enero · 10:00 a 12:00",
     );
   });
+
+  it("says first which personalized class was cancelled, with whom and by whom", () => {
+    const byAcademy = { ...booked, status: "cancelled" as const, cancelReason: "Festivo" };
+    const byAthlete = { ...next, status: "cancelled" as const, cancelledByAthlete: true };
+    render(<Coach groups={[]} personalized={[byAcademy, byAthlete]} day={3} today={today} />);
+    const rows = within(screen.getByRole("region", { name: CHANGES_TITLE })).getAllByRole("link");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Sábado 2 de enero · 09:00 a 10:00Clase personalizada con Sofía RamírezMotivo: FestivoCancelada",
+      "Sábado 16 de enero · 09:00 a 10:00Clase personalizada con Sofía RamírezLa canceló la deportista.Cancelada",
+    ]);
+    expect(rows[0]).toHaveAttribute("href", "/entrenador/agenda/personalizadas/p1");
+  });
 });
 
-describe("AthleteClasses ('Deportista · … · mis clases')", () => {
+describe("AthleteClasses (''Deportista · … · mis clases')", () => {
   it("lists her classes in week order with the day, the hours and the group", () => {
     render(<Athlete groups={[novice]} />);
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([

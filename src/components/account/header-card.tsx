@@ -1,37 +1,41 @@
 import { ProfilePhoto } from "@/components/photos/profile-photo";
 import { rowMeta, sectionCard } from "@/components/payments/styles";
-import type { AthleteAccount } from "@/lib/accounts/my-account";
 import type { RemovePhotoAction, SavePhotoAction } from "@/lib/photos/photo";
 
 /*
- * "Deportista · movil|tablet|escritorio · mi cuenta": the header card with her photo or
- * initials, name and training, plus the "Foto de perfil" actions of the "Admin · … · mi
- * cuenta" artboard, which the athlete's draws only as initials (ADR-0035 gives her the
- * change). Her data comes in a later task; the
- * notifications switch of the artboard is components/notices/device-card.
+ * First card of "Deportista | Entrenador | Admin · movil|tablet|escritorio · mi cuenta": her photo
+ * or initials and her name, with the "Foto de perfil" actions that only the one of the admin draws
+ * (ADR-0035 gives them to the three).
  */
 
 export const PRIVACY_NOTE = "Es opcional. Solo la ven tú y la administración.";
 
-export function MyAccount({
-  account,
+export function HeaderCard({
+  name,
+  lines,
+  initials,
+  photoUrl,
   savePhotoAction,
   removePhotoAction,
 }: {
-  account: AthleteAccount;
+  name: string;
+  /** What she trains, or her place in the academy. */
+  lines: readonly string[];
+  initials: string;
+  photoUrl: string | null;
   savePhotoAction: SavePhotoAction;
   removePhotoAction: RemovePhotoAction;
 }) {
   return (
     <section className={sectionCard} aria-label="Foto de perfil">
       <ProfilePhoto
-        initials={account.initials}
-        photoUrl={account.photoUrl}
+        initials={initials}
+        photoUrl={photoUrl}
         saveAction={savePhotoAction}
         removeAction={removePhotoAction}
       >
-        <h2 className="m-0 text-lg leading-[normal] font-bold">{account.name}</h2>
-        {account.training.map((line) => (
+        <h2 className="m-0 text-lg leading-[normal] font-bold">{name}</h2>
+        {lines.map((line) => (
           <p key={line} className={rowMeta}>
             {line}
           </p>

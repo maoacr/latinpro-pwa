@@ -7,8 +7,8 @@ import { rowLink } from "@/components/personalized/styles";
 import { longDay } from "@/lib/attendance/dates";
 import { timeRange } from "@/lib/groups/blocks";
 import { type GroupClassChange, makeupLabel } from "@/lib/hours/hours";
-import { type PersonalizedClass, whenLabel } from "@/lib/personalized/classes";
-import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
+import { type PersonalizedClass, cancelText, whenLabel } from "@/lib/personalized/classes";
+import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 
 /*
  * Classes that will not happen, why and what comes instead (L75), for athletes and coaches.
@@ -31,16 +31,31 @@ function GroupChange({ change }: { change: GroupClassChange }) {
   );
 }
 
-function PersonalizedChange({ item, today }: { item: PersonalizedClass; today: string }) {
+type Reader = "athlete" | "coach";
+
+/** The athlete got her class back; the coach reads whose it was and who cancelled it. */
+const personalizedText = {
+  athlete: (item: PersonalizedClass) => ({
+    href: ATHLETE_PERSONALIZED.detail(item.id),
+    about: ["Clase personalizada", item.cancelReason].filter(Boolean).join(" · "),
+    outcome: "Recuperaste la clase para agendarla de nuevo",
+  }),
+  coach: (item: PersonalizedClass) => ({
+    href: coachClassPath(item.id),
+    about: `Clase personalizada con ${item.athleteName}`,
+    outcome: cancelText(item),
+  }),
+} satisfies Record<Reader, (item: PersonalizedClass) => { href: string; about: string; outcome: string }>;
+
+function PersonalizedChange({ item, reader, today }: { item: PersonalizedClass; reader: Reader; today: string }) {
+  const { href, about, outcome } = personalizedText[reader](item);
   return (
     <li className={listDivider}>
-      <Link href={ATHLETE_PERSONALIZED.detail(item.id)} className={rowLink}>
+      <Link href={href} className={rowLink}>
         <span className="flex min-w-0 flex-col gap-1">
           <span className={rowName}>{whenLabel(item, today)}</span>
-          <span className={rowMeta}>
-            {["Clase personalizada", item.cancelReason].filter(Boolean).join(" · ")}
-          </span>
-          <span className={cn(rowMeta, "text-foreground")}>Recuperaste la clase para agendarla de nuevo</span>
+          <span className={rowMeta}>{about}</span>
+          <span className={cn(rowMeta, "text-foreground")}>{outcome}</span>
         </span>
         <span className={badgeTones.danger}>Cancelada</span>
       </Link>
@@ -51,11 +66,13 @@ function PersonalizedChange({ item, today }: { item: PersonalizedClass; today: s
 export function ClassChanges({
   changes,
   cancelled = [],
+  reader = "athlete",
   today,
 }: {
   changes: readonly GroupClassChange[];
-  /** Personalized classes the academy cancelled; only the athlete has them. */
+  /** Personalized classes someone else cancelled (ADR-0038). */
   cancelled?: readonly PersonalizedClass[];
+  reader?: Reader;
   /** "YYYY-MM-DD" in Bogotá. */
   today: string;
 }) {
@@ -67,7 +84,7 @@ export function ClassChanges({
       </h2>
       <ul className="m-0 list-none p-0">
         {cancelled.map((item) => (
-          <PersonalizedChange key={item.id} item={item} today={today} />
+          <PersonalizedChange key={item.id} item={item} reader={reader} today={today} />
         ))}
         {changes.map((change) => (
           <GroupChange key={change.id} change={change} />

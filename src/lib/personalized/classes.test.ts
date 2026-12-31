@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type PersonalizedClass,
   academyCancellations,
+  coachCancellations,
   bookingMessage,
   cancelText,
   classState,
@@ -99,6 +100,8 @@ describe("lists", () => {
     const hers = item({ status: "cancelled", cancelledByAthlete: true });
     const old = item({ status: "cancelled", date: "2026-12-29" });
     expect(academyCancellations([cancelled, hers, old, next], TODAY)).toEqual([cancelled]);
+    // Her coach cancelled none of them.
+    expect(coachCancellations([cancelled, hers, old, next], TODAY)).toEqual([cancelled, hers]);
   });
 });
 

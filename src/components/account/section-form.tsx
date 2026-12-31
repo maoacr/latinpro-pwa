@@ -1,0 +1,116 @@
+"use client";
+
+import { note } from "@/components/admin/athletes/styles";
+import {
+  ContactStepFields,
+  EmergencyStepFields,
+  GuardianStepFields,
+  HEALTH_NOTE,
+  HealthStepFields,
+  IdentityStepFields,
+} from "@/components/onboarding/data-fields";
+import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
+import type { AccountResult } from "@/lib/accounts/account-schema";
+import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
+import { type DataStep, type StepValues, bogotaToday, parseGuardianContact, parseStep } from "@/lib/onboarding/schema";
+import { contradictsMinorMark } from "@/lib/people/age";
+
+import { AccountForm } from "./account-form";
+import { REVIEW_NOTE, SECTION_TITLE } from "./words";
+
+/*
+ * Forms of the data of the athlete in "Mi cuenta" (ADR-0035), with the fields and the rules of the
+ * first login (ADR-0022). Two differences: she sees that a birth date will be reviewed, and the
+ * guardian who accepted the terms only changes her phone (ADR-0021).
+ */
+
+export const mismatchNote = (isMinor: boolean) =>
+  `Esta fecha no coincide con tu registro como ${isMinor ? "menor" : "mayor"} de edad. ${REVIEW_NOTE}`;
+export const GUARDIAN_NOTE =
+  "El acudiente que aceptó los términos no se cambia desde aquí. Si ya no es la misma persona, avísale a la academia.";
+
+/** What each section needs besides its values. */
+type SectionExtras = {
+  identidad: { profile: ProfileIdentity; isMinor: boolean };
+  contacto: unknown;
+  acudiente: { main: SavedGuardian | null };
+  emergencia: unknown;
+  salud: unknown;
+};
+
+/** Only the data of the section on screen reaches the browser. */
+export type SectionData = {
+  [S in DataStep]: { section: S; values: StepValues[S] } & SectionExtras[S];
+}[DataStep];
+
+export type SectionFormProps = {
+  data: SectionData;
+  saveAction: (section: DataStep, values: unknown) => Promise<AccountResult>;
+};
+
+export function SectionForm({ data, saveAction }: SectionFormProps) {
+  const shared = {
+    title: SECTION_TITLE[data.section],
+    saveAction: (values: unknown) => saveAction(data.section, values),
+    backHref: ACCOUNT_PATH.athlete,
+  };
+  switch (data.section) {
+    case "identidad": {
+      const { profile, isMinor } = data;
+      const isReviewed = (birthDate: string) => contradictsMinorMark(birthDate, isMinor, bogotaToday());
+      return (
+        <AccountForm
+          {...shared}
+          initial={data.values}
+          parse={(values) => parseStep("identidad", values)}
+          afterSaving={({ birthDate }) => (isReviewed(birthDate) ? REVIEW_NOTE : undefined)}
+        >
+          {(form) => (
+            <>
+              <IdentityStepFields {...form} profile={profile} />
+              <div role="status">
+                {isReviewed(form.values.birthDate) ? <p className={`${note} m-0`}>{mismatchNote(isMinor)}</p> : null}
+              </div>
+            </>
+          )}
+        </AccountForm>
+      );
+    }
+    case "contacto":
+      return (
+        <AccountForm {...shared} initial={data.values} parse={(values) => parseStep("contacto", values)}>
+          {(form) => <ContactStepFields {...form} />}
+        </AccountForm>
+      );
+    case "acudiente": {
+      const { main } = data;
+      return (
+        <AccountForm
+          {...shared}
+          note={main ? GUARDIAN_NOTE : undefined}
+          initial={data.values}
+          parse={(values) => (main ? parseGuardianContact(values) : parseStep("acudiente", values))}
+        >
+          {(form) => <GuardianStepFields {...form} main={main} />}
+        </AccountForm>
+      );
+    }
+    case "emergencia":
+      return (
+        <AccountForm {...shared} initial={data.values} parse={(values) => parseStep("emergencia", values)}>
+          {(form) => <EmergencyStepFields {...form} />}
+        </AccountForm>
+      );
+    case "salud":
+      return (
+        <AccountForm
+          {...shared}
+          note={HEALTH_NOTE}
+          initial={data.values}
+          parse={(values) => parseStep("salud", values)}
+        >
+          {(form) => <HealthStepFields {...form} />}
+        </AccountForm>
+      );
+  }
+}

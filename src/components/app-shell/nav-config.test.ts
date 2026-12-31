@@ -28,21 +28,19 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       ["Asistencia", "check"],
       ["Deportistas", "users"],
       ["Agenda", "calendar"],
+      ["Documentos", "file"],
     ]);
     expect(labels(NAV_ITEMS.coach)).not.toContain("Pagos");
   });
 
-  it("athlete: 'Deportista · tablet|escritorio · *' with Torneos as Próximamente (ADR-0031)", () => {
+  it("athlete: 'Deportista · tablet|escritorio · *', with Documentos in the place of Torneos (L90)", () => {
     expect(icons(NAV_ITEMS.athlete)).toEqual([
       ["Inicio", "home"],
       ["Mis clases", "calendar"],
       ["Pagos", "card"],
       ["Mi plan", "list"],
-      ["Torneos", "trophy"],
+      ["Documentos", "file"],
     ]);
-    const torneos = NAV_ITEMS.athlete.find((item) => item.label === "Torneos");
-    expect(torneos).toMatchObject({ soon: true });
-    expect(torneos?.href).toBeUndefined();
   });
 
   it("links the items whose screens exist", () => {
@@ -63,12 +61,14 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/entrenador/asistencia",
       "/entrenador/deportistas",
       "/entrenador/agenda",
+      "/entrenador/documentos",
     ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/deportista",
       "/deportista/clases",
       "/deportista/pagos",
       "/deportista/plan",
+      "/deportista/documentos",
     ]);
   });
 });
@@ -103,10 +103,16 @@ describe("page titles of the documents (ADR-0033)", () => {
   ])("%s is %s", (path, title) => expect(subpageTitle(path)).toBe(title));
 });
 
+describe("page title of 'Mi cuenta' (ADR-0035)", () => {
+  it.each(["/deportista/mi-cuenta", "/deportista/mi-cuenta/contacto", "/entrenador/mi-cuenta/datos", "/admin/mi-cuenta"])(
+    "%s",
+    (path) => expect(subpageTitle(path)).toBe("Mi cuenta"),
+  );
+});
+
 describe("page titles of the athlete Pagos screens (S3)", () => {
   it("titles each Pagos screen as its artboard", () => {
     expect(subpageTitle("/deportista/pagos/historial")).toBe("Historial");
-    expect(subpageTitle("/deportista/mi-cuenta")).toBe("Mi cuenta");
     expect(subpageTitle("/deportista/pagos/2031-03")).toBe("Pago de marzo");
     expect(subpageTitle("/deportista/pagos/2031-01/bre-b")).toBe("Pagar con Bre-B");
     expect(subpageTitle("/deportista/pagos/2031-01/comprobante")).toBe("Subir comprobante");
@@ -169,15 +175,7 @@ describe("mobile bottom bar per role", () => {
       ["Configuración", "target"],
       ["Mi cuenta", "user"],
     ]);
-    // Only the screens that exist are links; the rest are shown as designed.
-    expect(MORE_ITEMS.filter((item) => item.href).map((item) => item.label)).toEqual([
-      "Entrenadores",
-      "Paquetes",
-      "Personalizados",
-      "Documentos",
-      "Asistencia",
-      "Configuración",
-    ]);
+    expect(MORE_ITEMS.every((item) => item.href)).toBe(true);
   });
 
   it("coach and athlete: the same items as their side rail", () => {

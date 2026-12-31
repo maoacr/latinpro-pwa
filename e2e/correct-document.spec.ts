@@ -133,7 +133,8 @@ test("a mistyped number: the new one is the password, also for a locked account"
   await expect(homePage).toHaveURL(/\/deportista/);
   await context.close();
   await home.close();
-  expect(await auditActions(serviceClient(), typo.id)).toEqual(["athlete.document_corrected"]);
+  // The first one is createAccount(), which fills in her personal data (L89).
+  expect(await auditActions(serviceClient(), typo.id)).toEqual(["personal_data.updated", "athlete.document_corrected"]);
 });
 
 test("from RC to TI with the same number she stays signed in", async ({ page, browser }) => {
