@@ -8,6 +8,7 @@ import { getCurrentAccount } from "@/lib/auth/current-account";
 import { roleSession } from "@/lib/auth/role-session";
 import { loadGroupChanges } from "@/lib/hours/data";
 import { comingChanges } from "@/lib/hours/hours";
+import { coachCancellations, listRange } from "@/lib/personalized/classes";
 import { loadPersonalizedClasses } from "@/lib/personalized/data";
 
 async function Home() {
@@ -19,7 +20,7 @@ async function Home() {
   const [account, classes, personalized, changes] = await Promise.all([
     getCurrentAccount(),
     loadBoard(supabase, { from: today, to: today }),
-    loadPersonalizedClasses(supabase, { from: addDays(today, 1 - coachDays), to: today }),
+    loadPersonalizedClasses(supabase, { from: addDays(today, 1 - coachDays), to: listRange(today).to }),
     loadGroupChanges(supabase, today),
   ]);
   return (
@@ -27,9 +28,11 @@ async function Home() {
       firstName={account?.first_name ?? ""}
       classes={classes}
       personalized={personalized.filter(
-        ({ status, date, attendance }) => status === "scheduled" && (date === today || attendance === null),
+        ({ status, date, attendance }) =>
+          status === "scheduled" && (date === today || (date < today && attendance === null)),
       )}
       changes={comingChanges(changes, today)}
+      cancelled={coachCancellations(personalized, today)}
       today={today}
     />
   );

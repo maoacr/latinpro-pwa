@@ -24,6 +24,7 @@ import type { DataContext } from "@/lib/onboarding/personal-data";
 import { EMPTY_STEP_VALUES, MESSAGES } from "@/lib/onboarding/schema";
 
 import { SAVED, SAVE_ERROR } from "./account-form";
+import { NOTHING_ASKED } from "./documents-link";
 import { AthleteAccountView, AthleteDataCard, MISSING, NO_HEALTH } from "./athlete-account";
 import { PRIVACY_NOTE } from "./header-card";
 import { GUARDIAN_NOTE, SectionForm, type SectionData, mismatchNote } from "./section-form";
@@ -41,6 +42,7 @@ const account: Account = {
   docNumber: "1072345678",
   phone: null,
   training: ["Nivel 2 · Gimnasia artística", "Porras"],
+  leads: [],
 };
 const profile = { ...account.names, docType: account.docType, docNumber: account.docNumber };
 const main = { name: "Marta Gómez Ruiz", relationship: "Madre", phone: "3100000001" };
@@ -262,7 +264,21 @@ describe("'Mi cuenta' of a coach and an admin (ADR-0035)", () => {
     expect(screen.getByText(SIGN_IN_NOTE)).toBeInTheDocument();
   });
 
-  it("an admin edits her name too", () => {
+  it("a coach has her documents like an athlete, with how many are missing, and what she leads", () => {
+    const pending = { requestId: "r1", name: "Hoja de vida", requested: true, document: null };
+    const { rerender } = render(
+      <StaffAccountView role="coach" account={{ ...staff, leads: ["Gimnasia artística", "Porras"] }} documents={[pending]} />,
+    );
+    const link = screen.getByRole("link", { name: /Mis documentos/ });
+    expect(link).toHaveAttribute("href", "/entrenador/documentos");
+    expect(link).toHaveTextContent("Te falta 1 de 1 documento.");
+    expect(screen.getByText("Gimnasia artística · Porras")).toBeInTheDocument();
+
+    rerender(<StaffAccountView role="coach" account={staff} documents={[]} />);
+    expect(screen.getByRole("link", { name: /Mis documentos/ })).toHaveTextContent(NOTHING_ASKED);
+  });
+
+  it("an admin edits her name too, and has no documents to deliver", () => {
     render(<StaffAccountView role="admin" account={{ ...staff, phone: null }} />);
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "NombreSofía Ramírez Gómez",

@@ -26,13 +26,15 @@ export type Account = {
   phone: string | null;
   /** "Nivel 2 · Gimnasia artística" or "Porras", one per enrollment; only athletes have it. */
   training: string[];
+  /** Disciplines of the groups she leads, in order; only coaches have them. */
+  leads: string[];
 };
 
 export async function loadAccount(client: SupabaseClient<Database>, userId: string): Promise<Account> {
   const { data, error } = await client
     .from("profiles")
     .select(
-      "username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, personal_data(photo_path, phone), enrollments(modality, level, disciplines(name, has_levels))",
+      "username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, personal_data(photo_path, phone), enrollments(modality, level, disciplines(name, has_levels)), groups!groups_coach_id_fkey(disciplines(name))",
     )
     .eq("id", userId)
     .single();
@@ -53,5 +55,6 @@ export async function loadAccount(client: SupabaseClient<Database>, userId: stri
     training: data.enrollments.map(({ modality, level, disciplines }) =>
       scopeLabel({ modality, level, discipline: disciplines.name, hasLevels: disciplines.has_levels }),
     ),
+    leads: [...new Set(data.groups.map(({ disciplines }) => disciplines.name))].sort((a, b) => a.localeCompare(b, "es")),
   };
 }

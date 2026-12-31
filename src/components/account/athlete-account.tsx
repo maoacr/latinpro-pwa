@@ -117,7 +117,7 @@ export function AthleteAccountView({
         removePhotoAction={removeOwnPhotoAction}
       />
       <AthleteDataCard context={context} today={today} />
-      <DocumentsLink items={documents} />
+      <DocumentsLink audience="athlete" items={documents} />
       <SignInCard username={account.username} />
     </>
   );

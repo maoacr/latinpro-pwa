@@ -4,21 +4,21 @@ import Link from "next/link";
 
 import { shellFocus } from "@/components/app-shell/shell-styles";
 import { rowMeta, sectionCard, sectionTitle } from "@/components/payments/styles";
-import { type ChecklistItem, progressText } from "@/lib/documents/document";
+import { type Audience, type ChecklistItem, progressText } from "@/lib/documents/document";
 import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 
 export const TITLE = "Mis documentos";
 export const NOTHING_ASKED = "Los que te pide la academia";
 
 /**
- * Way in to "Mis documentos" from "Mi cuenta" of the athlete (ADR-0033 "a section of her
- * profile"), with how many are pending. It has no artboard: the card of "mi cuenta" with the icon
+ * Way in to "Mis documentos" from "Mi cuenta" of the athlete and the coach (ADR-0033),
+ * with how many are pending. An admin has none to deliver. It has no artboard: the card of "mi cuenta" with the icon
  * and the arrow of the "Más" list.
  */
-export function DocumentsLink({ items }: { items: readonly ChecklistItem[] }) {
+export function DocumentsLink({ audience, items }: { audience: Audience; items: readonly ChecklistItem[] }) {
   return (
     <Link
-      href={OWN_DOCUMENTS_PATH.athlete}
+      href={OWN_DOCUMENTS_PATH[audience]}
       className={cn(sectionCard, "flex-row items-center text-foreground no-underline", shellFocus)}
     >
       <FileIcon aria-hidden="true" className="size-6 shrink-0 text-accent" />

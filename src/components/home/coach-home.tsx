@@ -58,6 +58,7 @@ export function CoachHome({
   classes: loaded,
   personalized = [],
   changes = [],
+  cancelled = [],
   today,
 }: {
   firstName: string;
@@ -65,6 +66,8 @@ export function CoachHome({
   /** Her booked ones: today's and the unmarked ones she can still mark. */
   personalized?: readonly PersonalizedClass[];
   changes?: readonly GroupClassChange[];
+  /** Personalized classes that will not happen. */
+  cancelled?: readonly PersonalizedClass[];
   /** "YYYY-MM-DD" in Bogotá. */
   today: string;
 }) {
@@ -91,7 +94,7 @@ export function CoachHome({
   if (hours.length === 0 && personalized.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <ClassChanges changes={changes} today={today} />
+        <ClassChanges changes={changes} cancelled={cancelled} reader="coach" today={today} />
         <TurnOnNote role="coach" />
         <NoClassesToday />
       </div>
@@ -109,7 +112,7 @@ export function CoachHome({
         <p className={greeting}>Hola, {firstName}</p>
         {disciplines.length ? <p className={greetingMeta}>{disciplines.join(" · ")}</p> : null}
       </section>
-      <ClassChanges changes={changes} today={today} />
+      <ClassChanges changes={changes} cancelled={cancelled} reader="coach" today={today} />
       <TurnOnNote role="coach" />
       <ClassHours hours={hours} pending={pending} />
       {extras}

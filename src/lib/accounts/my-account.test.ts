@@ -23,6 +23,7 @@ const row = {
   doc_number: "1072345678",
   personal_data: null,
   enrollments: [],
+  groups: [],
 };
 
 describe("loadAccount (ADR-0035)", () => {
@@ -57,6 +58,7 @@ describe("loadAccount (ADR-0035)", () => {
         "Recreativo · Gimnasia artística",
         "Porras",
       ],
+      leads: [],
     });
   });
 
@@ -65,6 +67,14 @@ describe("loadAccount (ADR-0035)", () => {
     expect(await loadAccount(clientReturning({ data, error: null }), "coach-1")).toMatchObject({
       phone: "3001234567",
       training: [],
+    });
+  });
+
+  it("names once each discipline a coach leads", async () => {
+    const leading = (...names: string[]) => names.map((name) => ({ disciplines: { name } }));
+    const data = { ...row, groups: leading("Porras", "Gimnasia artística", "Porras") };
+    expect(await loadAccount(clientReturning({ data, error: null }), "coach-1")).toMatchObject({
+      leads: ["Gimnasia artística", "Porras"],
     });
   });
 

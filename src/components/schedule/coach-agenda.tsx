@@ -10,7 +10,7 @@ import { AGENDA_PATH } from "@/lib/groups/schema";
 import type { Weekday } from "@/lib/groups/week";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
 import { COACH_HOURS_PATH } from "@/lib/hours/paths";
-import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { type PersonalizedClass, coachCancellations } from "@/lib/personalized/classes";
 import { coachClassPath } from "@/lib/personalized/paths";
 import type { AgendaDay } from "@/lib/schedule/agenda";
 import { weekHref } from "@/lib/schedule/week";
@@ -75,9 +75,10 @@ export function CoachAgenda({
   today: string;
 }) {
   const coming = comingChanges(changes, today);
+  const cancelled = coachCancellations(personalized, today);
   const nextWeek = addDays(mondayOf(today), 7);
   const following = personalized.filter(({ status, date }) => status === "scheduled" && date >= nextWeek);
-  if (days.every(({ blocks }) => blocks.length === 0) && following.length + coming.length === 0) {
+  if (days.every(({ blocks }) => blocks.length === 0) && following.length + coming.length + cancelled.length === 0) {
     return (
       <div className="flex flex-col gap-6">
         <EmptyClasses />
@@ -90,7 +91,7 @@ export function CoachAgenda({
   return (
     <div className="flex flex-col gap-6">
       <p className={cn(pageSubtitle, "mt-0")}>{AGENDA_SUBTITLE}</p>
-      <ClassChanges changes={coming} today={today} />
+      <ClassChanges changes={coming} cancelled={cancelled} reader="coach" today={today} />
       <AgendaWeek
         days={days}
         today={today}

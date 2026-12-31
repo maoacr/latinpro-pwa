@@ -181,6 +181,9 @@ test("the coach changes her phone, not her registered name", async ({ page }) =>
   await page.getByRole("button", { name: "Menú de usuario" }).click();
   await page.getByRole("link", { name: "Mi cuenta" }).click();
   await expect(page.getByRole("button", { name: "Agregar foto" })).toBeVisible();
+  // The same way in to her documents as an athlete.
+  const documents = page.getByRole("main").getByRole("link", { name: /^Mis documentos/ });
+  await expect(documents).toHaveAttribute("href", "/entrenador/documentos");
   await check(page, "entrenador");
   await open(page, "Celular", "/entrenador/mi-cuenta/datos");
   await expect(field(page, "Primer nombre")).toHaveAttribute("readonly");

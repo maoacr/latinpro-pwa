@@ -5,7 +5,7 @@ The athlete had only her photo, documents and notices; the coach and the admin h
 ## Specs
 
 - C1 — The athlete reads and edits her data by section: Identidad, Contacto, Acudiente, Contacto de emergencia and Salud. Each one has its own page with "Guardar" and "Cancelar".
-- C2 — The coach and the admin have "Mi cuenta": names, document, mobile phone, photo and notices, from the user menu and from "Más" on the phone.
+- C2 — The coach and the admin have "Mi cuenta": names, document, mobile phone, photo and notices, and the coach her documents, from the user menu and from "Más" on the phone.
 - C3 — What the academy registered (names, document, username) is read-only, with "Cargado por el club". Only a missing second name or surname can be added. The admin corrects her own names.
 - C4 — Of the main guardian, who accepted the terms, only the phone changes. The second one is added, changed and removed.
 - C5 — Leaving with something written asks first; saving goes back with "Datos actualizados"; opening again shows what is saved.
@@ -31,7 +31,9 @@ The athlete had only her photo, documents and notices; the coach and the admin h
 - L3 — The guards are triggers because RLS lets a person write her whole row. Without them, the API accepted a new name or guardian.
 - L4 — Success revalidates the whole layout: the name in the menu and the rows of the account came from the previous visit.
 - L5 — "Cerrar sesión" of the artboard is not repeated in the page: it is in the user menu of every page.
-- L6 — Verification: lint, types, 1,794 unit tests, 1,540 pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase with the three roles (save, reopen, leave without saving, second guardian, birth date, address, names, phone, audit). `e2e/my-account.spec.ts`, with axe, was NOT run here (no browser): CI runs it.
+- L6 — Owner (Dec 31), after the samples: the coach had no "Mis documentos" there and he did not see her photo. Compared screen by screen (docs L90): the coach has the documents card, her disciplines under her name, and in "Inicio" and "Agenda" the personalized classes cancelled (`coachCancellations`), which ADR-0038 asked for and only the athlete had.
+- L7 — The own photo of the three roles was saved, opened and removed against the real local Storage.
+- L8 — Verification: lint, types, 1,798 unit tests, 1,540 pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase with the three roles (save, reopen, leave without saving, second guardian, birth date, address, names, phone, audit). `e2e/my-account.spec.ts`, with axe, was NOT run here (no browser): CI runs it.
 
 ## Pending
 
