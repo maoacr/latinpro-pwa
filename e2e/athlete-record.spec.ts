@@ -160,6 +160,12 @@ test("the record of an athlete who finished her first login, on phone and deskto
       await check(page, `salud-${width}`);
       await page.goto(`/admin/deportistas/${athlete.id}?tab=terminos`);
       await expect(page.getByRole("region", { name: "Términos aceptados" })).toContainText("por la deportista");
+      for (const [tab, name] of [["personalizados", "Personalizados"], ["documentos", "Documentos"], ["terminos", "Términos"]]) {
+        await page.goto(`/admin/deportistas/${athlete.id}?tab=${tab}`);
+        const open = page.getByRole("navigation", { name: "Secciones del perfil" }).getByRole("link", { name });
+        await expect(open).toHaveAttribute("aria-current", "page");
+        await expect(open).toBeInViewport({ ratio: 1 });
+      }
       await check(page, `terminos-${width}`);
     }
   } finally {

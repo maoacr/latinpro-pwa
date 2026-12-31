@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { segmentItem, segmentTrack, wideSegmentItem, wideSegmentTrack } from "./athletes/styles";
+import { SegmentTrack } from "./segment-track";
 
 export type SegmentLink = {
   label: string;
@@ -22,7 +23,12 @@ export function SegmentedLinks({
   wide?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={wide ? wideSegmentTrack : segmentTrack}>
+    <SegmentTrack
+      role="group"
+      aria-label={label}
+      current={items.find((item) => item.current)?.href}
+      className={wide ? wideSegmentTrack : segmentTrack}
+    >
       {items.map((item) => (
         <Link
           key={item.label}
@@ -34,6 +40,6 @@ export function SegmentedLinks({
           {item.label}
         </Link>
       ))}
-    </div>
+    </SegmentTrack>
   );
 }

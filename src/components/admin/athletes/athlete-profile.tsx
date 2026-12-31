@@ -25,6 +25,7 @@ import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { Avatar } from "@/components/photos/avatar";
 import { initialsOf } from "@/lib/photos/photo";
 
+import { SegmentTrack } from "../segment-track";
 import { AthletePlan } from "./athlete-plan";
 import { CancelScheduledChange } from "./cancel-scheduled-change";
 import { AddEnrollmentForm, DetailsForm } from "./profile-forms";
@@ -145,7 +146,7 @@ function ProfileHeader({
 function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
   return (
     <nav aria-label="Secciones del perfil">
-      <ul className={cn(segmentTrack, "m-0 w-full list-none")}>
+      <SegmentTrack as="ul" current={current} className={cn(segmentTrack, "m-0 w-full list-none")}>
         {PROFILE_TABS.map(({ tab, label }) => (
           <li key={tab}>
             <Link
@@ -157,7 +158,7 @@ function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </SegmentTrack>
     </nav>
   );
 }

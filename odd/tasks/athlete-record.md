@@ -11,6 +11,7 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 - F5 — Whoever accepts the terms becomes the main guardian. A guardian registered before is only a contact and is never written for whoever accepts.
 - F6 — The admin never accepts for anyone, and does not change the data of an athlete afterwards.
 - F7 — "Editar entrenador" shows the mobile phone the coach wrote, read-only.
+- F8 — A bar of tabs or filters that does not fit opens with the current one in sight, on every screen that uses it (`components/admin/segment-track`).
 
 ## Where the rules live
 
@@ -29,7 +30,7 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 - L2 — Health is not in the form, though the design lists it: it is sensitive data and nobody has authorized it before the terms (ADR-0021, ADR-0022).
 - L3 — `personal_data.preloaded_at` tells what the academy registered from what she saved. It is cleared when she saves the first step.
 - L4 — The coach and the admin read the same cards, so the same data looks the same.
-- L5 — Verification: lint, types, 1,841 unit tests, 1,581 pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase: registration with and without data, errors, first login with the data registered, another guardian accepting, and the three states of the record. `e2e/athlete-record.spec.ts`, with axe, was NOT run here (no browser): CI runs it.
+- L5 — Verification: lint, types, 1,844 unit tests, 1,581 pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase: registration with and without data, errors, first login with the data registered, another guardian accepting, and the three states of the record. `e2e/athlete-record.spec.ts`, with axe, was NOT run here (no browser): CI runs it.
 
 ## Pending
 
