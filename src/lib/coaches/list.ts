@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { statusReasonText } from "@/lib/athletes/status-reasons";
 import { initialsOf } from "@/lib/photos/photo";
-import { coachesWithHours } from "@/lib/hours/data";
+import { coachesWithoutPersonalized } from "@/lib/hours/data";
 import { signPhotoUrls } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -26,8 +26,8 @@ export type CoachListItem = {
   /** Disciplines of the groups she coaches, without repeats. */
   disciplines: string[];
   groupCount: number;
-  /** False: no athlete can book a personalized class with her yet (ADR-0038). */
-  hasHours: boolean;
+  /** False: the admin took her out of the personalized classes (L81). */
+  takesPersonalized: boolean;
   initials: string;
   /** Short-lived link to her photo, or null. */
   photoUrl: string | null;
@@ -38,12 +38,12 @@ const inactiveLast = (coach: CoachListItem) => (coach.status === "active" ? 0 : 
 
 /** Every coach, active ones first, then by name. */
 export async function listCoaches(client: Client): Promise<CoachListItem[]> {
-  const [{ data, error }, withHours] = await Promise.all([
+  const [{ data, error }, without] = await Promise.all([
     client
       .from("profiles")
       .select("id, first_name, first_surname, status, status_reason_kind, status_reason, groups(id, disciplines(name)), personal_data(photo_path)")
       .eq("role", "coach"),
-    coachesWithHours(client),
+    coachesWithoutPersonalized(client),
   ]);
   if (error) throw new Error(`profiles: ${error.message}`);
 
@@ -60,7 +60,7 @@ export async function listCoaches(client: Client): Promise<CoachListItem[]> {
         ...new Set(row.groups.flatMap((group) => group.disciplines?.name ?? [])),
       ].sort((a, b) => a.localeCompare(b, "es")),
       groupCount: row.groups.length,
-      hasHours: withHours.has(row.id),
+      takesPersonalized: !without.has(row.id),
       initials: initialsOf(row.first_name, row.first_surname),
       photoUrl: photos.get(row.personal_data?.photo_path ?? "") ?? null,
     }))

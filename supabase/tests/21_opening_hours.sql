@@ -76,7 +76,7 @@ select is(
   'the academy starts open every day, morning and afternoon'
 );
 select is(pg_temp.hours(null, monday), '08:00-12:00 14:00-20:00', 'from 8 to 12 and from 14 to 20') from fx;
-select is(pg_temp.hours(coach, monday), '', 'a coach has no hours until the admin sets them') from fx;
+select is(pg_temp.hours(coach, monday), '08:00-12:00 14:00-20:00', 'a coach has the ones of the academy until the admin says otherwise') from fx;
 
 -- ---------------------------------------------------------------------------
 -- Only the admin writes

@@ -45,7 +45,6 @@ export function WeeklyHoursForm({
   title,
   intro,
   closedLabel,
-  allowEmpty,
   action,
 }: {
   hours: readonly Slot[];
@@ -53,8 +52,6 @@ export function WeeklyHoursForm({
   intro: string;
   /** What a day without hours says. */
   closedLabel: string;
-  /** A coach can have no hours; the academy cannot. */
-  allowEmpty: boolean;
   action: ConfirmableAction<HourValues[]>;
 }) {
   const [hours, setHours] = useState<HourValues[]>(() => [...saved]);
@@ -80,7 +77,7 @@ export function WeeklyHoursForm({
       setVersion((current) => current + 1);
       return;
     }
-    if (parsed.data.length === 0 && !allowEmpty) return setEmpty(true);
+    if (parsed.data.length === 0) return setEmpty(true);
     change.submit(parsed.data);
   }
 
