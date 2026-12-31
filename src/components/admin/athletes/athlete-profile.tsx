@@ -15,7 +15,7 @@ import {
   type ProfileActionResult,
   STATUS_LABEL,
 } from "@/lib/athletes/profile-schema";
-import { type GroupOption, sameScope } from "@/lib/groups/options";
+import { type GroupOption, groupAdmits } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
 import type { PlanSummary } from "@/lib/plans/plan-summary";
@@ -394,7 +394,7 @@ function PlanTab({
                 key={enrollment.id}
                 profileId={profile.id}
                 enrollment={enrollment}
-                group={groups.find((group) => sameScope(group, enrollment))}
+                group={groups.find((group) => groupAdmits(group, enrollment))}
               />
             ))}
           </ul>

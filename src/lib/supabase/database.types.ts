@@ -281,14 +281,14 @@ isOneToOne: false
                   ]
                 },"groups": {
                   Row: {
-                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"level": number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at": string
+                    "coach_id": string,"created_at": string,"discipline_id": string,"id": string,"levels": (number)[],"name": string,"recreational": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"level"?: number | null,"modality": Database["public"]['Enums']["modality"],"name": string,"updated_at"?: string
+                    "coach_id": string,"created_at"?: string,"discipline_id": string,"id"?: string,"levels"?: (number)[],"name": string,"recreational"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"level"?: number | null,"modality"?: Database["public"]['Enums']["modality"],"name"?: string,"updated_at"?: string
+                    "coach_id"?: string,"created_at"?: string,"discipline_id"?: string,"id"?: string,"levels"?: (number)[],"name"?: string,"recreational"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -839,8 +839,14 @@ isOneToOne: false
 "athlete_attendance":
 { Args: { "p_athlete_id": string,"p_month": string }; Returns: Json
                            },
+"athlete_fits_group":
+{ Args: { "p_athlete_id": string,"p_group": Omit<Database["public"]['Tables']["groups"]['Row'], Database["public"]['Tables']["groups"]['ComputedFields']> }; Returns: boolean
+                           },
 "athlete_has_scope":
 { Args: { "p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
+                           },
+"athlete_reads_group":
+{ Args: { "p_group_id": string }; Returns: boolean
                            },
 "athletes_with_personalized_credits":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -923,9 +929,6 @@ isOneToOne: false
                            },
 "coach_deletion_block":
 { Args: { "p_coach_id": string }; Returns: string
-                           },
-"coach_has_scope":
-{ Args: { "p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
                            },
 "coach_leads_group":
 { Args: { "p_group_id": string }; Returns: boolean
@@ -1099,6 +1102,9 @@ isOneToOne: false
 { Args: { "p_athlete_id": string,"p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"],"p_month": string }; Returns: {
               "group_id": string,"join_date": string,"sessions": number
             }[]
+                           },
+"group_admits":
+{ Args: { "p_discipline_id": string,"p_group": Omit<Database["public"]['Tables']["groups"]['Row'], Database["public"]['Tables']["groups"]['ComputedFields']>,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
                            },
 "group_class_changes":
 { Args: { "p_from": string }; Returns: Json
@@ -1308,7 +1314,7 @@ isOneToOne: false
 { Args: { "p_class_date": string,"p_group_id": string,"p_marks": Json,"p_sent_at": string,"p_starts_at": string }; Returns: Json
                            },
 "save_group":
-{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_discipline_id": string,"p_group_id"?: string,"p_level"?: number,"p_modality": Database["public"]['Enums']["modality"],"p_name": string,"p_slots": Json }; Returns: Json
+{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_discipline_id": string,"p_group_id"?: string,"p_levels"?: (number)[],"p_name": string,"p_recreational"?: boolean,"p_slots": Json }; Returns: Json
                            },
 "save_hours_exception":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_ends_at"?: string,"p_from": string,"p_kind": Database["public"]['Enums']["hours_exception_kind"],"p_makeup"?: boolean,"p_reason"?: string,"p_starts_at"?: string,"p_to": string }; Returns: Json

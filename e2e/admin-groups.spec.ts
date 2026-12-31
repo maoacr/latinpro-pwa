@@ -12,6 +12,8 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
+import { fakePush } from "./support/notices";
+import { createAthleteWithoutPlan, createPackage, deletePackages } from "./support/plans";
 
 /*
  * Admin groups and schedules against a LOCAL Supabase: create, edit and delete a group,
@@ -41,7 +43,8 @@ test.beforeAll(async () => {
     coach: await createAccount(client, { username: `e2egrpcoach${suffix}`, role: "coach" }),
     athlete: await createAccount(client, { username: `e2egrpathlete${suffix}`, role: "athlete" }),
   };
-  await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 5 });
+  // No spec creates packages of this level: one would send an athlete without a plan to choose it.
+  await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 3 });
 });
 
 test.afterAll(async () => {
@@ -79,12 +82,21 @@ async function setDay(page: Page, day: string, startsAt: string, endsAt: string)
   await slot.getByLabel("Hora de fin").fill(endsAt);
 }
 
-async function fillGroup(page: Page, name: string) {
+const levelMenu = (page: Page) => form(page).getByRole("button", { name: /^Niveles / });
+
+async function addLevel(page: Page, level: string) {
+  await levelMenu(page).click();
+  await page.getByRole("menuitem", { name: level }).click();
+  await expect(removeLevel(page, level)).toBeVisible();
+}
+
+const removeLevel = (page: Page, level: string) => form(page).getByRole("button", { name: `Quitar ${level}` });
+
+async function fillGroup(page: Page, name: string, levels: readonly string[] = ["Nivel 5"]) {
   await field(page, "Nombre del grupo").fill(name);
   await field(page, "Disciplina").selectOption({ label: "Gimnasia artística" });
-  await field(page, "Modalidad").selectOption("competitive");
-  await field(page, "Nivel").selectOption("5");
   await field(page, "Entrenador").selectOption(accounts.coach.id);
+  for (const level of levels) await addLevel(page, level);
 }
 
 async function expectNoAxeViolations(page: Page) {
@@ -200,12 +212,99 @@ test("one coach leads several levels at the same time, shown together (L65)", as
   await expectNoAxeViolations(page);
 });
 
-test("Porras asks neither modality nor level", async ({ page }) => {
+test("one group with several levels: one timetable, and each athlete buys only of her level (L84)", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const client = serviceClient();
+  // The levels whose packages other specs create too: nobody else is sent to choose a plan.
+  const athletes = await Promise.all(
+    [4, 5].map(async (level) => ({
+      level,
+      account: await createAthleteWithoutPlan(client, { username: `e2egrplevel${level}${suffix}`, level }),
+      pkg: await createPackage(client, { modality: "competitive", level, priceCop: 100_000 + level }),
+    })),
+  );
+  const name = `Varios niveles ${suffix}`;
+  try {
+    // Created once, with its levels together
+    await loginAsAdmin(page);
+    await page.goto(NEW);
+    await fillGroup(page, name, ["Nivel 5", "Recreativo", "Nivel 3", "Nivel 4"]);
+    await setDay(page, "Domingo", "14:00", "15:00");
+    await expect(form(page).getByRole("list", { name: "Niveles agregados" }).getByRole("listitem")).toHaveText([
+      "Nivel 3", "Nivel 4", "Nivel 5", "Recreativo",
+    ]);
+    await screenshot(page, "varios-niveles");
+    // The menu offers only the levels left, and works from the keyboard
+    await levelMenu(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem")).toHaveText(["Prenivel", "Nivel 1", "Nivel 2"]);
+    await screenshot(page, "varios-niveles-menu");
+    await expectNoAxeViolations(page);
+    await page.keyboard.press("Enter");
+    await expect(removeLevel(page, "Prenivel")).toBeVisible();
+    await expect(levelMenu(page)).toBeFocused();
+    await removeLevel(page, "Prenivel").press("Enter");
+    await expect(removeLevel(page, "Nivel 3")).toBeFocused();
+    await expect(form(page).getByRole("status")).toHaveText("Prenivel quitado.");
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
+    await expect(row(page, name)).toContainText("Niveles 3 a 5, Recreativo · 0 deportistas");
+    const group = await client.from("groups").select("id, levels, recreational").eq("name", name).single();
+    expect(group.data).toMatchObject({ levels: [3, 4, 5], recreational: true });
+
+    for (const { level, account, pkg } of athletes) {
+      // The same group is offered to both levels
+      await page.goto(`/admin/deportistas/${account.id}?tab=plan`);
+      await page.getByRole("link", { name: `Asignar grupo de Nivel ${level} · Gimnasia artística` }).click();
+      await field(page, "Grupo").selectOption(group.data!.id);
+      await page.getByRole("button", { name: "Guardar grupo" }).click();
+      await expect(page.getByRole("region", { name: "Plan y nivel" })).toContainText(name);
+
+      const context = await browser.newContext({ locale: "es-CO", extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+      const own = await context.newPage();
+      await fakePush(own, { permission: "denied" });
+      await login(own, account);
+      await expect(own).toHaveURL(/\/bienvenida\/plan$/);
+      for (const other of athletes) {
+        await expect(own.getByRole("radio", { name: other.pkg.name, exact: true })).toHaveCount(other.pkg === pkg ? 1 : 0);
+      }
+      await own.getByText(pkg.name, { exact: true }).click();
+      await own.getByRole("button", { name: "Continuar" }).click();
+      await expect(own).toHaveURL(/\/deportista$/);
+      await own.goto("/deportista/clases");
+      await expect(own.getByRole("listitem").filter({ hasText: name })).toContainText("Domingo · 14:00 a 15:00");
+      await screenshot(own, `varios-niveles-deportista-${level}`);
+      await context.close();
+    }
+
+    // A level with athletes does not leave the group
+    await page.goto(`${LIST}/${group.data!.id}`);
+    await removeLevel(page, "Nivel 4").click();
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(form(page).getByRole("alert")).toHaveText(
+      "En este grupo hay 1 deportista de Nivel 4. Pásala a otro grupo antes de quitar ese nivel.",
+    );
+    await expectNoAxeViolations(page);
+    await addLevel(page, "Nivel 4");
+    await removeLevel(page, "Nivel 3").click();
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
+    await expect(row(page, name)).toContainText("Niveles 4 y 5, Recreativo · 2 deportistas");
+  } finally {
+    await cleanup(client, athletes.map(({ account }) => account));
+    await deletePackages(client, athletes.map(({ pkg }) => pkg));
+  }
+});
+
+test("Porras asks no level", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto(NEW);
   await field(page, "Disciplina").selectOption({ label: "Porras" });
-  await expect(field(page, "Modalidad")).toHaveCount(0);
-  await expect(field(page, "Nivel")).toHaveCount(0);
+  await expect(levelMenu(page)).toHaveCount(0);
   await screenshot(page, "porras");
   await expectNoAxeViolations(page);
 });
@@ -220,8 +319,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
     .insert({
       name,
       discipline_id: discipline.data.id,
-      modality: "competitive",
-      level: 5,
+      levels: [3],
       coach_id: accounts.coach.id,
     })
     .select("id")
@@ -241,7 +339,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
   await page.getByRole("link", { name: "Agenda", exact: true }).first().click();
   await expect(page).toHaveURL(/\/entrenador\/agenda$/);
   await openDay(page, "Sábado");
-  await expect(row(page, name)).toContainText("Nivel 5 · 1 deportista");
+  await expect(row(page, name)).toContainText("Nivel 3 · 1 deportista");
   await expect(page.getByRole("link", { name: /^Editar/ })).toHaveCount(0);
   await screenshot(page, "agenda");
   await expectNoAxeViolations(page);

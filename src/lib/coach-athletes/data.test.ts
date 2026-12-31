@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { scopeShortLabel } from "@/lib/training/scope";
+
 import { getCoachAthlete, listCoachAthletes } from "./data";
 
 type Client = Parameters<typeof listCoachAthletes>[0];
@@ -23,9 +25,16 @@ function clientWith(answer: { data?: unknown; error?: { code: string; message: s
 }
 
 const gym = { name: "Gimnasia artística", has_levels: true };
-const group = { id: "g1", name: "Nivel 2 tarde", modality: "competitive", level: 2, disciplines: gym };
-const porras = { id: "g2", name: "Porras", modality: "recreational", level: null, disciplines: { name: "Porras", has_levels: false } };
-const sofia = { id: SOFIA, first_name: "Sofía", first_surname: "Ramírez" };
+const cheer = { name: "Porras", has_levels: false };
+// With several levels, a group no longer says which one an athlete has (L84).
+const group = { id: "g1", name: "Tarde", discipline_id: "gym", levels: [2, 3], recreational: true };
+const porras = { id: "g2", name: "Porras", discipline_id: "cheer", levels: [], recreational: true };
+const LEVEL_2 = { id: "e1", discipline_id: "gym", modality: "competitive", level: 2, disciplines: gym };
+const LEVEL_3 = { ...LEVEL_2, id: "e2", level: 3 };
+const LEVEL_4 = { ...LEVEL_2, id: "e3", level: 4 };
+const RECREATIONAL = { ...LEVEL_2, id: "e4", modality: "recreational", level: null };
+const CHEER = { ...RECREATIONAL, id: "e5", discipline_id: "cheer", disciplines: cheer };
+const sofia = { id: SOFIA, first_name: "Sofía", first_surname: "Ramírez", enrollments: [LEVEL_2, CHEER] };
 const emergency = { emergency_name: "Marta Ruiz", emergency_phone: "3001234567" };
 
 describe("listCoachAthletes", () => {
@@ -33,7 +42,7 @@ describe("listCoachAthletes", () => {
     const { client } = clientWith({
       data: [
         { groups: porras, profiles: { ...sofia, personal_data: emergency, health_data: { allergies: "Penicilina", conditions: null, medications: null } } },
-        { groups: group, profiles: { id: "2", first_name: "Ángela", first_surname: "Gómez", personal_data: null, health_data: null } },
+        { groups: group, profiles: { id: "2", first_name: "Ángela", first_surname: "Gómez", enrollments: [LEVEL_3], personal_data: null, health_data: null } },
         { groups: group, profiles: { ...sofia, personal_data: emergency, health_data: { allergies: "Penicilina", conditions: null, medications: null } } },
       ],
     });
@@ -43,6 +52,19 @@ describe("listCoachAthletes", () => {
       ["Sofía Ramírez", "3001234567", true, 2],
     ]);
     expect(JSON.stringify(athletes)).not.toContain("Penicilina");
+  });
+
+  it.each([
+    ["her own level, not the others of the group", [group], [LEVEL_3], ["Nivel 3"]],
+    ["both, when the group takes both", [group], [LEVEL_2, RECREATIONAL], ["Nivel 2", "Recreativo"]],
+    ["once, in two groups", [group, { ...group, id: "g3" }], [LEVEL_2], ["Nivel 2"]],
+    ["nothing of a discipline that she trains with another coach", [group], [LEVEL_2, CHEER], ["Nivel 2"]],
+    ["the level she has now, although the group does not take it", [group], [LEVEL_4], ["Nivel 4"]],
+  ])("says %s", async (_case, groups, enrollments, labels) => {
+    const profiles = { ...sofia, enrollments, personal_data: null, health_data: null };
+    const { client } = clientWith({ data: groups.map((item) => ({ groups: item, profiles })) });
+    const [athlete] = await listCoachAthletes(client, COACH, TODAY);
+    expect(athlete.training.map(scopeShortLabel)).toEqual(labels);
   });
 
   it("asks only for the groups she leads, on that day, of active athletes, without the document", async () => {
@@ -88,9 +110,10 @@ describe("getCoachAthlete", () => {
       health: { allergies: "Penicilina", eps: "Sanitas", bloodType: "O+", conditions: null, medications: null },
     });
     expect(athlete?.groups.map(({ name, slots }) => [name, slots.map(({ weekday }) => weekday)])).toEqual([
-      ["Nivel 2 tarde", [2, 4]],
       ["Porras", []],
+      ["Tarde", [2, 4]],
     ]);
+    expect(athlete?.training.map(scopeShortLabel)).toEqual(["Nivel 2", "Porras"]);
     expect(calls).toContainEqual(["eq", "groups.coach_id", COACH]);
     expect(calls[0][1]).not.toMatch(/doc_|username|photo|\*/);
   });

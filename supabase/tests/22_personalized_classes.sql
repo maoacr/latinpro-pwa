@@ -38,8 +38,8 @@ insert into public.weekly_hours (coach_id, weekday, starts_at, ends_at)
 select carla, 1, time '14:00', time '20:00' from fx
 union all select diego, 1, '08:00', '20:00' from fx
 union all select diego, 5, '08:00', '12:00' from fx;
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select '00000000-0000-0000-0000-000000008201', 'Nivel 2', d.id, 'competitive', 2, carla from fx, public.disciplines d where d.name = 'Gimnasia artística';
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select '00000000-0000-0000-0000-000000008201', 'Nivel 2', d.id, '{2}'::smallint[], false, carla from fx, public.disciplines d where d.name = 'Gimnasia artística';
 insert into public.schedules (group_id, weekday, starts_at, ends_at) values ('00000000-0000-0000-0000-000000008201', 1, '15:30', '17:30');
 insert into public.enrollments (athlete_id, discipline_id, modality, level)
 select bea, d.id, 'competitive', 2 from fx, public.disciplines d where d.name = 'Gimnasia artística';

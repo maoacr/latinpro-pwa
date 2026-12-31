@@ -61,8 +61,8 @@ select p.id, d.id, 'competitive', 3
 from public.profiles p, public.disciplines d
 where p.username like 'scopeb%' and d.name = 'Gimnasia artística';
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select pg_temp.uid(v.id), v.name, d.id, 'competitive', 3, pg_temp.uid(v.coach)
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select pg_temp.uid(v.id), v.name, d.id, '{3}'::smallint[], false, pg_temp.uid(v.coach)
 from public.disciplines d
 cross join (values ('d1', 'G1', 'c1'), ('d2', 'G2', 'c2'), ('d3', 'G3', 'c3')) as v (id, name, coach)
 where d.name = 'Gimnasia artística';

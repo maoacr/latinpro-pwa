@@ -1,4 +1,4 @@
-import { type TrainingLabelSource, scopeShortLabel } from "@/lib/training/scope";
+import { type GroupLabelSource, groupShortLabel } from "@/lib/training/scope";
 
 import { addDays, mondayOf } from "./dates";
 
@@ -22,7 +22,7 @@ export type ClassAthlete = {
 };
 
 export type AttendanceClass = ClassRef &
-  TrainingLabelSource & {
+  GroupLabelSource & {
     groupName: string;
     coachId: string;
     coachName: string;
@@ -73,9 +73,9 @@ export function percent(part: number, total: number): number | null {
   return total > 0 ? Math.round((part / total) * 100) : null;
 }
 
-/** "Nivel 2", "Porras"; null when the name of the group already says it. */
+/** "Niveles 2 a 5", "Porras"; null when the name of the group already says it. */
 export function classScope(item: AttendanceClass): string | null {
-  const label = scopeShortLabel(item);
+  const label = groupShortLabel(item);
   return label === item.groupName ? null : label;
 }
 

@@ -3,7 +3,7 @@ import { addDays, isoWeekday, longDay } from "@/lib/attendance/dates";
 import type { Slot, Weekday } from "@/lib/groups/week";
 import { type GroupClassChange, type HoursException, makeupLabel } from "@/lib/hours/hours";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
-import { compareLevels } from "@/lib/training/scope";
+import { type GroupLevels, compareGroupLevels } from "@/lib/training/scope";
 
 /*
  * A week with its dates, the same for the three roles (ADR-0010, ADR-0038): the timetable of
@@ -12,7 +12,7 @@ import { compareLevels } from "@/lib/training/scope";
  * only put in order. Same rules as public.attendance_classes.
  */
 
-export type AgendaGroup = { id: string; name: string; level: number | null; slots: readonly Slot[] };
+export type AgendaGroup = GroupLevels & { id: string; name: string; slots: readonly Slot[] };
 
 export type GroupClassState = "usual" | "cancelled" | "makeup";
 
@@ -126,7 +126,7 @@ function byBlock<T extends Hours>(items: readonly T[]): Array<Hours & { items: T
 
 /** Prenivel first, then the levels in order, then what has no level. */
 const compareGroups = (a: AgendaGroup, b: AgendaGroup) =>
-  compareLevels(a.level, b.level) || a.name.localeCompare(b.name, "es");
+  compareGroupLevels(a, b) || a.name.localeCompare(b.name, "es");
 
 function agendaDay<G extends AgendaGroup>(source: AgendaSource<G>, date: string, today: string): AgendaDay<G> {
   const entries = groupEntriesOn(source, date, today).sort((a, b) => compareGroups(a.group, b.group));

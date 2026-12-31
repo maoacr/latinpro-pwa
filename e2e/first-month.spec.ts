@@ -58,7 +58,7 @@ test.beforeAll(async () => {
   const name = `Diario E2E ${suffix}`;
   const created = await client
     .from("groups")
-    .insert({ name, discipline_id: discipline.data.id, modality: "competitive", level: LEVEL, coach_id: coach.id })
+    .insert({ name, discipline_id: discipline.data.id, levels: [LEVEL], coach_id: coach.id })
     .select("id")
     .single();
   if (created.error) throw new Error(`groups: ${created.error.message}`);

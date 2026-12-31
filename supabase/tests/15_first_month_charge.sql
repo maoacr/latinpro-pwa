@@ -55,16 +55,16 @@ cross join (values
 ) as p (id, modality, level, name, classes, price)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select g.id, g.name, d.id, g.modality::public.modality, g.level, '00000000-0000-0000-0000-0000000061cc'
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select g.id, g.name, d.id, g.levels::smallint[], g.recreational, '00000000-0000-0000-0000-0000000061cc'
 from public.disciplines d
 cross join (values
-  ('00000000-0000-0000-0000-0000000062a1'::uuid, 'Mar y jue', 'recreational', null::smallint),
-  ('00000000-0000-0000-0000-0000000062a2'::uuid, 'Lun, mié y vie', 'recreational', null::smallint),
-  ('00000000-0000-0000-0000-0000000062a3'::uuid, 'Domingo', 'recreational', null::smallint),
-  ('00000000-0000-0000-0000-0000000062a4'::uuid, 'Sin horario', 'recreational', null::smallint),
-  ('00000000-0000-0000-0000-0000000062a5'::uuid, 'Nivel 2 doble', 'competitive', 2::smallint)
-) as g (id, name, modality, level)
+  ('00000000-0000-0000-0000-0000000062a1'::uuid, 'Mar y jue', '{}'::smallint[], true),
+  ('00000000-0000-0000-0000-0000000062a2'::uuid, 'Lun, mié y vie', '{}'::smallint[], true),
+  ('00000000-0000-0000-0000-0000000062a3'::uuid, 'Domingo', '{}'::smallint[], true),
+  ('00000000-0000-0000-0000-0000000062a4'::uuid, 'Sin horario', '{}'::smallint[], true),
+  ('00000000-0000-0000-0000-0000000062a5'::uuid, 'Nivel 2 doble', '{2}'::smallint[], false)
+) as g (id, name, levels, recreational)
 where d.name = 'Gimnasia artística';
 
 insert into public.schedules (group_id, weekday, starts_at, ends_at) values

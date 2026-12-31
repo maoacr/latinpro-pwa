@@ -8,7 +8,7 @@ import {
   logAccountError,
   provisionAccount,
 } from "@/lib/accounts/provision-account";
-import { type TrainingScope, sameScope } from "@/lib/groups/options";
+import { type TrainingScope, groupAdmits } from "@/lib/groups/options";
 import type { Database } from "@/lib/supabase/database.types";
 
 import {
@@ -24,7 +24,7 @@ import {
  * 1. The caller must be an active admin: session user (SSR client) + her own
  *    profiles row (RLS).
  * 2. Validate the input (same schema as the form), that the discipline is active and
- *    that the group, when given, is of that discipline, modality and level.
+ *    that the group, when given, admits that discipline, modality and level.
  * 3. `provisionAccount` creates the account (role athlete, is_minor = !isAdult) with
  *    its enrollments, her group from today (ADR-0037 L59) and an `athlete.created` audit
  *    row, or nothing at all.
@@ -51,15 +51,15 @@ export async function disciplinesAreActive(admin: Client, ids: string[]): Promis
   return new Set((data ?? []).map((row) => row.id)).size === new Set(ids).size;
 }
 
-/** Whether the group exists and trains exactly that discipline, modality and level. */
+/** Whether the group exists and admits that discipline, modality and level. */
 async function groupMatches(admin: Client, groupId: string, scope: TrainingScope): Promise<boolean> {
   const { data, error } = await admin
     .from("groups")
-    .select("discipline_id, modality, level")
+    .select("discipline_id, levels, recreational")
     .eq("id", groupId)
     .maybeSingle();
   if (error) throw error;
-  return !!data && sameScope({ disciplineId: data.discipline_id, modality: data.modality, level: data.level }, scope);
+  return !!data && groupAdmits({ ...data, disciplineId: data.discipline_id }, scope);
 }
 
 export async function createAthlete(

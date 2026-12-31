@@ -9,9 +9,9 @@ import { UUID } from "@/lib/athletes/schema";
 import { toChangeResult } from "@/lib/hours/data";
 import type { Affected, Confirmation } from "@/lib/hours/hours";
 import type { Database } from "@/lib/supabase/database.types";
-import type { Modality, TrainingLabelSource } from "@/lib/training/scope";
+import { type GroupLabelSource, MODALITIES } from "@/lib/training/scope";
 
-import type { DeleteGroupResult, GroupInput } from "./schema";
+import type { DeleteGroupResult, GroupInput, LevelInUse } from "./schema";
 import { type Slot, type Weekday, compareSlots } from "./week";
 
 /*
@@ -23,7 +23,7 @@ import { type Slot, type Weekday, compareSlots } from "./week";
 
 type Client = SupabaseClient<Database>;
 
-export type Group = TrainingLabelSource & {
+export type Group = GroupLabelSource & {
   id: string;
   name: string;
   disciplineId: string;
@@ -36,14 +36,14 @@ export type Group = TrainingLabelSource & {
 export type CoachOption = { id: string; name: string };
 
 const COLUMNS =
-  "id, name, discipline_id, modality, level, coach_id, disciplines(name, has_levels), profiles(first_name, first_surname), schedules(weekday, starts_at, ends_at)";
+  "id, name, discipline_id, levels, recreational, coach_id, disciplines(name, has_levels), profiles(first_name, first_surname), schedules(weekday, starts_at, ends_at)";
 
 type Row = {
   id: string;
   name: string;
   discipline_id: string;
-  modality: Modality;
-  level: number | null;
+  levels: number[];
+  recreational: boolean;
   coach_id: string;
   disciplines: { name: string; has_levels: boolean } | null;
   profiles: { first_name: string; first_surname: string } | null;
@@ -60,8 +60,8 @@ function toGroup(row: Row): Group {
     disciplineId: row.discipline_id,
     discipline: row.disciplines?.name ?? "",
     hasLevels: row.disciplines?.has_levels ?? true,
-    modality: row.modality,
-    level: row.level,
+    levels: row.levels,
+    recreational: row.recreational,
     coachId: row.coach_id,
     coachName: row.profiles ? fullName(row.profiles) : "",
     slots: row.schedules
@@ -125,16 +125,19 @@ export async function listActiveCoaches(client: Client): Promise<CoachOption[]> 
 }
 
 /**
- * Groups an athlete is in today, one per discipline and modality (ADR-0037 L59). RLS shows
- * an athlete only the groups of her enrollments: after a level change the membership can
- * outlive that, and its group comes back null until the admin moves her.
+ * Groups an athlete is in today, the newest first: each of her enrollments trains in one, and
+ * one can take several (ADR-0037 L59, L84). RLS shows an athlete only the groups that admit
+ * her enrollments: after a level change the membership can outlive that, and its group comes
+ * back null until the admin moves her.
  */
 export async function listAthleteGroups(client: Client, athleteId: string): Promise<Group[]> {
   const { data, error } = await client
     .from("athlete_group_memberships")
     .select(`groups(${COLUMNS})`)
     .eq("athlete_id", athleteId)
-    .is("to_date", null);
+    .is("to_date", null)
+    .order("from_date", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) throw new Error(`athlete_group_memberships: ${error.message}`);
   return (data ?? [])
     .map((row) => row.groups as Row | null)
@@ -179,10 +182,16 @@ export type SaveGroupResult =
   | { status: "saved" | "discipline-inactive" | "coach-inactive" | "not-found" | "forbidden" | "error" }
   /** Weekdays whose hours do not fit in the ones of the academy (ADR-0010). */
   | { status: "outside-hours"; weekdays: number[] }
+  /** Levels taken away that still have active athletes in the group (L84). */
+  | { status: "level-in-use"; levels: LevelInUse[] }
   /** Booked personalized classes it would take the hour from (ADR-0038). */
   | { status: "confirm"; affected: Affected };
 
 const outsideHoursSchema = z.object({ status: z.literal("outside_hours"), weekdays: z.array(z.number()) });
+const levelInUseSchema = z.object({
+  status: z.literal("level_in_use"),
+  levels: z.array(z.object({ modality: z.enum(MODALITIES), level: z.number().nullable(), athletes: z.number() })),
+});
 
 /** Creates a group, or updates `id` when given, with its weekly slots. */
 export async function saveGroup(
@@ -203,20 +212,22 @@ export async function saveGroup(
     const { data, error } = await client.rpc("save_group", {
       p_name: input.name,
       p_discipline_id: input.disciplineId,
-      p_modality: input.modality,
       p_coach_id: input.coachId,
       p_slots: input.slots.map((slot) => ({
         weekday: slot.weekday,
         starts_at: slot.startsAt,
         ends_at: slot.endsAt,
       })),
-      p_level: input.level ?? undefined,
+      p_levels: input.levels,
+      p_recreational: input.recreational,
       p_group_id: id ?? undefined,
       p_confirmed: confirmation?.classIds,
     });
     if (!error) {
       const outside = outsideHoursSchema.safeParse(data);
       if (outside.success) return { status: "outside-hours", weekdays: outside.data.weekdays };
+      const inUse = levelInUseSchema.safeParse(data);
+      if (inUse.success) return { status: "level-in-use", levels: inUse.data.levels };
       const result = toChangeResult("save_group", { data, error });
       return result.status === "error" ? { status: "error" } : result;
     }

@@ -19,8 +19,8 @@ const group = (override: Partial<ScheduleGroup> = {}): ScheduleGroup => ({
   disciplineId: "d",
   discipline: "Gimnasia artística",
   hasLevels: true,
-  modality: "competitive",
-  level: 2,
+  levels: [2],
+  recreational: false,
   coachId: "c1",
   coachName: "Laura Pérez",
   slots: [{ weekday: 3, startsAt: "15:30", endsAt: "17:30" }],
@@ -29,8 +29,8 @@ const group = (override: Partial<ScheduleGroup> = {}): ScheduleGroup => ({
 });
 
 const SAME_HOUR = [
-  group({ id: "g3", name: "Nivel 3", level: 3, athletes: 1 }),
-  group({ id: "g5", name: "Nivel 5", level: 5, coachId: "c2", coachName: "Ana Díaz", athletes: 4 }),
+  group({ id: "g3", name: "Nivel 3", levels: [3], athletes: 1 }),
+  group({ id: "g5", name: "Nivel 5", levels: [5], coachId: "c2", coachName: "Ana Díaz", athletes: 4 }),
   group(),
 ];
 
@@ -189,7 +189,7 @@ describe("everything of the week in one calendar (ADR-0038)", () => {
 
   it("says once that every class of an hour is cancelled", () => {
     const friday = { slots: [{ weekday: 5 as const, startsAt: "15:30", endsAt: "17:30" }] };
-    show({ groups: [group(friday), group({ ...friday, id: "g3", name: "Nivel 3", level: 3 })], exceptions: [newYear] }, 3);
+    show({ groups: [group(friday), group({ ...friday, id: "g3", name: "Nivel 3", levels: [3] })], exceptions: [newYear] }, 3);
     const week = within(screen.getByRole("region", { name: "Semana" }));
     expect(week.getByText(/15:30/).closest("li")).toHaveTextContent("15:30 a 17:30CanceladaLaura PérezNivel 2 tardeNivel 3");
   });

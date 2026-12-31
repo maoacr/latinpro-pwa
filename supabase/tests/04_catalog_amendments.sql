@@ -83,13 +83,13 @@ cross join (values
 ) as v (athlete_id, modality, level)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (name, discipline_id, modality, level, coach_id)
-select 'Grupo', d.id, v.modality::public.modality, v.level::smallint, v.coach_id::uuid
+insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+select 'Grupo', d.id, v.levels::smallint[], v.recreational, v.coach_id::uuid
 from public.disciplines d
 cross join (values
-  ('competitive', 3, '00000000-0000-0000-0000-0000000000c1'),
-  ('recreational', null, '00000000-0000-0000-0000-0000000000c2')
-) as v (modality, level, coach_id)
+  ('{3}'::smallint[], false, '00000000-0000-0000-0000-0000000000c1'),
+  ('{}'::smallint[], true, '00000000-0000-0000-0000-0000000000c2')
+) as v (levels, recreational, coach_id)
 where d.name = 'Gimnasia artística';
 
 -- A coach reads the athletes of her groups, not everyone of the level.
@@ -128,7 +128,7 @@ select results_eq(
   $$values ('00000000-0000-0000-0000-0000000000b1'::uuid)$$,
   'U1: still reads only her own profile'
 );
-select is_empty('select 1 from public.groups g where g.modality = $$recreational$$', 'U1: no group of another modality');
+select is_empty('select 1 from public.groups g where g.recreational', 'U1: no group of another modality');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","role":"authenticated"}';
 select is_empty('select * from public.groups', 'U3: no group for her level, none read');

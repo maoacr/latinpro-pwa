@@ -16,7 +16,7 @@ const slots = (days: Weekday[], startsAt: string, endsAt: string): Slot[] =>
   days.map((weekday) => ({ weekday, startsAt, endsAt }));
 
 const group = (name: string, level: number | null, times: Slot[], coachName = "Laura Pérez") => ({
-  id: name, name, level, coachId: coachName, coachName, slots: times,
+  id: name, name, levels: level === null ? [] : [level], recreational: level === null, coachId: coachName, coachName, slots: times,
 });
 type TestGroup = ReturnType<typeof group>;
 

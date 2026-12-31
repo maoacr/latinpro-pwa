@@ -70,8 +70,8 @@ describe("list of classes", () => {
       groupName: "Porras",
       discipline: "Porras",
       hasLevels: false,
-      modality: "recreational",
-      level: null,
+      levels: [],
+      recreational: true,
       athletes: [athlete(SOFIA, "Sofía Ramírez", { status: "present" })],
     });
     await renderWithSync(<CoachAttendance {...board} classes={[item, recorded]} />);

@@ -19,8 +19,8 @@ const COACH = "6f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
 const input: GroupInput = {
   name: "Nivel 2 tarde",
   disciplineId: DISCIPLINE,
-  modality: "competitive",
-  level: 2,
+  levels: [2, 3],
+  recreational: false,
   coachId: COACH,
   slots: [{ weekday: 1, startsAt: "16:00", endsAt: "17:30" }],
 };
@@ -55,8 +55,8 @@ describe("listAthleteGroups", () => {
     id: ID,
     name: "Nivel 2 tarde",
     discipline_id: DISCIPLINE,
-    modality: "competitive",
-    level: 2,
+    levels: [2],
+    recreational: false,
     coach_id: COACH,
     disciplines: { name: "Gimnasia artística", has_levels: true },
     profiles: null,
@@ -67,6 +67,12 @@ describe("listAthleteGroups", () => {
     const { client } = fakeClient({ data: [{ groups: null }, { groups: group }] });
     expect((await listAthleteGroups(client, "athlete-id")).map(({ name }) => name)).toEqual(["Nivel 2 tarde"]);
   });
+
+  it("asks for the newest first: it is the one that names her enrollment when two admit it (L84)", async () => {
+    const { client, calls } = fakeClient({ data: [] });
+    await listAthleteGroups(client, "athlete-id");
+    expect(calls).toContainEqual(["order", "from_date", { ascending: false }]);
+  });
 });
 
 describe("saveGroup", () => {
@@ -76,10 +82,10 @@ describe("saveGroup", () => {
     expect(rpc).toHaveBeenCalledExactlyOnceWith("save_group", {
       p_name: "Nivel 2 tarde",
       p_discipline_id: DISCIPLINE,
-      p_modality: "competitive",
       p_coach_id: COACH,
       p_slots: [{ weekday: 1, starts_at: "16:00", ends_at: "17:30" }],
-      p_level: 2,
+      p_levels: [2, 3],
+      p_recreational: false,
       p_group_id: undefined,
       p_confirmed: undefined,
     });
@@ -88,6 +94,12 @@ describe("saveGroup", () => {
   it("names the weekdays whose hours do not fit in the ones of the academy", async () => {
     const { client } = fakeClient({ count: 1 }, { data: { status: "outside_hours", weekdays: [1] } });
     expect(await saveGroup(client, { id: null, input })).toEqual({ status: "outside-hours", weekdays: [1] });
+  });
+
+  it("says which levels cannot be taken away, with the athletes who are in the group (L84)", async () => {
+    const levels = [{ modality: "competitive", level: 3, athletes: 2 }];
+    const { client } = fakeClient({ count: 1 }, { data: { status: "level_in_use", levels } });
+    expect(await saveGroup(client, { id: ID, input })).toEqual({ status: "level-in-use", levels });
   });
 
   it("asks before it takes the hour of booked classes, and sends the ones the admin saw", async () => {
@@ -168,8 +180,8 @@ describe("getGroup", () => {
         id: ID,
         name: "Nivel 2 tarde",
         discipline_id: DISCIPLINE,
-        modality: "competitive",
-        level: 2,
+        levels: [2],
+        recreational: false,
         coach_id: COACH,
         disciplines: { name: "Gimnasia artística" },
         profiles: { first_name: "Laura", first_surname: "Pérez" },
@@ -201,8 +213,8 @@ describe("listSchedule", () => {
     id: ID,
     name: "Prenivel",
     discipline_id: DISCIPLINE,
-    modality: "competitive",
-    level: 0,
+    levels: [0],
+    recreational: false,
     coach_id: COACH,
     disciplines: { name: "Gimnasia artística", has_levels: true },
     profiles: { first_name: "Laura", first_surname: "Pérez" },
@@ -215,7 +227,7 @@ describe("listSchedule", () => {
     const all = fakeClient({ data: [row({}), row({ members: [] })] });
     const groups = await listSchedule(all.client);
     expect(groups.map(({ athletes }) => athletes)).toEqual([7, 0]);
-    expect(groups[0]).toMatchObject({ level: 0, hasLevels: true, coachName: "Laura Pérez" });
+    expect(groups[0]).toMatchObject({ levels: [0], recreational: false, hasLevels: true, coachName: "Laura Pérez" });
     expect(all.calls).toContainEqual(["is", "members.to_date", null]);
     expect(all.calls).toContainEqual(["eq", "members.profiles.status", "active"]);
     expect(all.calls).not.toContainEqual(["eq", "coach_id", COACH]);

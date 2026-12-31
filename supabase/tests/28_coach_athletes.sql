@@ -40,15 +40,15 @@ from auth.users u
 cross join lateral (select right(u.id::text, 2) as key) v
 where u.email like 'mine-%@test.local';
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select pg_temp.uid(v.id), v.name, d.id, v.modality::public.modality, v.level, pg_temp.uid(v.coach)
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select pg_temp.uid(v.id), v.name, d.id, v.levels::smallint[], v.recreational, pg_temp.uid(v.coach)
 from (values
-  ('d1', 'G1', 'Gimnasia artística', 'competitive', 3, 'c1'),
-  ('d2', 'G2', 'Gimnasia artística', 'competitive', 3, 'c2'),
-  ('d3', 'G3', 'Gimnasia artística', 'competitive', 3, 'c3'),
-  ('d4', 'G4', 'Porras', 'recreational', null, 'c1'),
-  ('d5', 'G5', 'Porras', 'recreational', null, 'c2')
-) as v (id, name, discipline, modality, level, coach)
+  ('d1', 'G1', 'Gimnasia artística', '{3}', false, 'c1'),
+  ('d2', 'G2', 'Gimnasia artística', '{3}', false, 'c2'),
+  ('d3', 'G3', 'Gimnasia artística', '{3}', false, 'c3'),
+  ('d4', 'G4', 'Porras', '{}', true, 'c1'),
+  ('d5', 'G5', 'Porras', '{}', true, 'c2')
+) as v (id, name, discipline, levels, recreational, coach)
 join public.disciplines d on d.name = v.discipline;
 
 insert into public.schedules (group_id, weekday, starts_at, ends_at, created_at)

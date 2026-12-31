@@ -100,7 +100,7 @@ select throws_ok(
   '23514', null, 'Porras has no levels: package'
 );
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id) select 'X', cheer, 'competitive', 1, coach from fx$$,
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id) select 'X', cheer, '{1}'::smallint[], false, coach from fx$$,
   '23514', null, 'Porras has no levels: group'
 );
 select throws_ok(
@@ -120,19 +120,19 @@ select throws_ok(
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000065aa","role":"authenticated"}';
 select lives_ok(
-  $$select public.save_group('Prenivel', gym, 'competitive', coach, prelevel_slots, 0::smallint) from fx$$,
+  $$select public.save_group('Prenivel', gym, coach, prelevel_slots, '{0}') from fx$$,
   'the group of Prenivel'
 );
 select lives_ok(
-  $$select public.save_group('Porras', cheer, 'recreational', coach, cheer_slots) from fx$$,
+  $$select public.save_group('Porras', cheer, coach, cheer_slots, '{}', true) from fx$$,
   'the group of Porras'
 );
 select lives_ok(
-  $$select public.save_group('Nivel 1 Novato', gym, 'competitive', coach, prelevel_slots, 1::smallint) from fx$$,
+  $$select public.save_group('Nivel 1 Novato', gym, coach, prelevel_slots, '{1}') from fx$$,
   'the same coach leads another group at the same time'
 );
 select lives_ok(
-  $$select public.save_group('Nivel 1 Avanzado', gym, 'competitive', coach, cheer_slots, 1::smallint) from fx$$,
+  $$select public.save_group('Nivel 1 Avanzado', gym, coach, cheer_slots, '{1}') from fx$$,
   'two groups of level 1, each with its schedule'
 );
 

@@ -54,7 +54,7 @@ function ProfileHeader({ athlete }: { athlete: CoachAthleteProfile }) {
       <Avatar initials={athlete.initials} photoUrl={null} size="lg" />
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="m-0 text-lg leading-[normal] font-bold">{athlete.name}</h2>
-        {[...new Set(athlete.groups.map(scopeLabel))].map((label) => (
+        {athlete.training.map(scopeLabel).map((label) => (
           <p key={label} className={rowMeta}>
             {label}
           </p>

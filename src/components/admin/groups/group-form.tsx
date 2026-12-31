@@ -35,22 +35,15 @@ import {
   slotErrorKey,
 } from "@/lib/groups/schema";
 import type { Affected, Confirmation } from "@/lib/hours/hours";
-import {
-  type DisciplineOption,
-  LEVELS,
-  MODALITIES,
-  MODALITY_LABEL,
-  asksModality,
-  changeScope,
-  levelName,
-} from "@/lib/training/scope";
+import { type DisciplineOption, asksModality, changeGroupDiscipline, toGroupLevelValues } from "@/lib/training/scope";
 
+import { LevelsField } from "./levels-field";
 import { SlotsField, slotFieldLabel } from "./slots-field";
 
 /*
  * "Admin · movil|tablet|escritorio · grupo nuevo", used for creating and editing. ADR
- * overrides: modality and level are asked (ADR-0010) except in Porras, which has neither
- * (L65), only active disciplines are offered, a group has one or more weekdays with start
+ * overrides: the levels are asked (ADR-0010), as many as train at those hours (L84), except
+ * in Porras, which has none (L65); only active disciplines are offered, a group has one or more weekdays with start
  * and end time, and there is no room (ADR-0036). The designed "Choque" note is not shown:
  * a coach leading several levels at the same time is normal at the academy (L65).
  *
@@ -62,22 +55,20 @@ export const NEW_TITLE = "Nuevo grupo";
 export const EDIT_TITLE = "Editar grupo";
 export const SERVER_ERROR = "No pudimos guardar el grupo. Inténtalo de nuevo.";
 
-type TextField = Exclude<keyof GroupFormValues, "slots">;
+type TextField = Exclude<keyof GroupFormValues, "levels" | "slots">;
 
-const FIELD_LABEL: Record<TextField, string> = {
+const FIELD_LABEL: Record<TextField | "levels", string> = {
   name: "Nombre del grupo",
   disciplineId: "Disciplina",
-  modality: "Modalidad",
-  level: "Nivel",
   coachId: "Entrenador",
+  levels: "Niveles",
 };
 
 function initialValues(group: Group | null, coaches: CoachOption[]): GroupFormValues {
   return {
     name: group?.name ?? "",
     disciplineId: group?.disciplineId ?? "",
-    modality: group?.modality ?? "",
-    level: String(group?.level ?? ""),
+    levels: group ? toGroupLevelValues(group) : [],
     // A coach who is no longer active is not an option: the admin has to pick another.
     coachId: coaches.some((coach) => coach.id === group?.coachId) ? (group?.coachId ?? "") : "",
     slots: group?.slots.map((slot) => ({ ...slot })) ?? [],
@@ -86,7 +77,7 @@ function initialValues(group: Group | null, coaches: CoachOption[]): GroupFormVa
 
 /** Errors in the order of the form, with the name of each field, for the summary. */
 function summaryOf(errors: GroupFieldErrors, slots: GroupFormValues["slots"]) {
-  const fields = (Object.keys(FIELD_LABEL) as TextField[]).map(
+  const fields = (Object.keys(FIELD_LABEL) as Array<keyof typeof FIELD_LABEL>).map(
     (field): [GroupErrorKey, string] => [field, FIELD_LABEL[field]],
   );
   const times = slots.flatMap((slot, index) =>
@@ -128,11 +119,14 @@ export function GroupForm({
 
   function update(field: TextField, value: string) {
     setValues((current) =>
-      field === "disciplineId" || field === "modality"
-        ? changeScope(current, field, value, disciplines)
-        : { ...current, [field]: value },
+      field === "disciplineId" ? changeGroupDiscipline(current, value, disciplines) : { ...current, [field]: value },
     );
     clearError(field);
+  }
+
+  function updateLevels(levels: string[]) {
+    setValues((current) => ({ ...current, levels }));
+    clearError("levels");
   }
 
   function updateSlots(slots: GroupFormValues["slots"], changed: GroupErrorKey | null) {
@@ -190,7 +184,6 @@ export function GroupForm({
     if (group === null) setValues(initialValues(null, coaches));
   }
 
-  const competitive = values.modality === "competitive";
   const summary = summaryOf(errors, values.slots).map(([key, label]) => ({
     href: `#${idOf(key)}`,
     text: `${label}: ${errors[key]}`,
@@ -246,13 +239,16 @@ export function GroupForm({
           />
         </Field>
         {select("disciplineId", "Elige la disciplina", disciplines.map(({ id, name }) => [id, name]))}
-        {asksModality(disciplines, values.disciplineId)
-          ? select("modality", "Elige la modalidad", MODALITIES.map((value) => [value, MODALITY_LABEL[value]]))
-          : null}
-        {competitive
-          ? select("level", "Elige el nivel", LEVELS.map((level) => [String(level), levelName(level)]))
-          : null}
         {select("coachId", "Elige el entrenador", coaches.map(({ id, name }) => [id, name]))}
+        {asksModality(disciplines, values.disciplineId) ? (
+          <LevelsField
+            id={idOf("levels")}
+            label={FIELD_LABEL.levels}
+            values={values.levels}
+            error={errors.levels}
+            onChange={updateLevels}
+          />
+        ) : null}
       </FieldGrid>
       <SlotsField slots={values.slots} errors={errors} idOf={idOf} onChange={updateSlots} />
 

@@ -22,8 +22,8 @@ const novice: ScheduleGroup = {
   disciplineId: "d",
   discipline: "Gimnasia artística",
   hasLevels: true,
-  modality: "competitive",
-  level: 1,
+  levels: [1],
+  recreational: false,
   coachId: "c1",
   coachName: "Laura Pérez",
   slots: [
@@ -38,8 +38,8 @@ const cheer: ScheduleGroup = {
   name: "Porras",
   discipline: "Porras",
   hasLevels: false,
-  modality: "recreational",
-  level: null,
+  levels: [],
+  recreational: true,
   slots: [{ weekday: 1, startsAt: "15:30", endsAt: "17:30" }],
   athletes: 14,
 };
