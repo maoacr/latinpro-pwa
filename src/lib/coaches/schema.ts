@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
   type IdentityFormValues,
   firstErrors,
@@ -10,7 +11,8 @@ import {
  * Coach forms, shared by the client and the server (the source of truth):
  *
  * - "Nuevo entrenador" (ADR-0006): registered the same way as an athlete, with the identity
- *   fields only, and always an adult ("Los entrenadores siempre son adultos.").
+ *   fields only, and always an adult ("Los entrenadores siempre son adultos."), so without
+ *   "Registro civil" (L83).
  * - "Editar entrenador": the names only, as in the athlete's profile. The username and the
  *   document, which is the password, stay as they are (ADR-0006, ADR-0007).
  */
@@ -30,7 +32,7 @@ export const COACH_NAME_FIELDS = ["firstName", "secondName", "firstSurname", "se
 export type CoachNameField = (typeof COACH_NAME_FIELDS)[number];
 export type CoachNameValues = Pick<IdentityFormValues, CoachNameField>;
 
-const coachSchema = z.object(identityShape);
+const coachSchema = z.object(identityShape(ADULT_DOC_TYPES));
 const coachNamesSchema = coachSchema.omit({ docType: true, docNumber: true });
 
 export function parseCoachForm(values: unknown) {

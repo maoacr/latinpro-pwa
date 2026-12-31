@@ -54,6 +54,13 @@ describe("parseConsent (ADR-0021)", () => {
     });
   });
 
+  it("does not take a civil registry from the guardian, who is an adult (L83)", () => {
+    expect(parseConsent({ ...MINOR_OK, guardianDocType: "RC" }, true)).toEqual({
+      success: false,
+      fieldErrors: { guardianDocType: MESSAGES.docTypeRequired },
+    });
+  });
+
   it("validates the guardian document number (digits, 6 to 15)", () => {
     const errorOf = (guardianDocNumber: string) => {
       const result = parseConsent({ ...MINOR_OK, guardianDocNumber }, true);

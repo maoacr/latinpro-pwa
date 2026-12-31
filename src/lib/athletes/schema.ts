@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
   IDENTITY_MESSAGES,
   type IdentityFormValues,
@@ -11,7 +12,7 @@ import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 /*
  * Create-athlete form (S7; ADR-0006, ADR-0009, ADR-0021, ADR-0036).
  *
- * Required: first name, first surname, document type (CC | TI) and number. Second
+ * Required: first name, first surname, document type (any of DOC_TYPES) and number. Second
  * name and second surname are optional. "Es adulta" defaults to false (every athlete
  * is a minor unless the admin marks her as an adult, ADR-0021). The enrollment
  * (discipline, modality, level) is optional as a whole; when given, competitive needs
@@ -21,13 +22,7 @@ import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
  * truth).
  */
 
-export {
-  DOC_TYPES,
-  DOC_TYPE_LABEL,
-  type DocType,
-  optionalName,
-  requiredName,
-} from "@/lib/accounts/identity-schema";
+export { optionalName, requiredName } from "@/lib/accounts/identity-schema";
 
 export const ATHLETE_MESSAGES = {
   ...IDENTITY_MESSAGES,
@@ -56,7 +51,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 const athleteSchema = z
   .object({
-    ...identityShape,
+    ...identityShape(DOC_TYPES),
     isAdult: z.boolean().optional().default(false),
     disciplineId: z.string().trim().optional().default(""),
     modality: z.string().trim().optional().default(""),

@@ -2,11 +2,12 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DocType } from "@/lib/accounts/doc-types";
 import { type Address, type AddressValues, EMPTY_ADDRESS, formatAddress } from "@/lib/address/address";
 import { type PersonName, type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
-import type { DataStep, DocType, ParsedStep, StepValues } from "./schema";
+import type { DataStep, ParsedStep, StepValues } from "./schema";
 
 /*
  * Personal data form of the first login (S9, ADR-0022), saved step by step with the

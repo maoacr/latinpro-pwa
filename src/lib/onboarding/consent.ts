@@ -2,10 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DocType } from "@/lib/accounts/doc-types";
 import { type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
-import type { DocType, ParsedConsent } from "./schema";
+import type { ParsedConsent } from "./schema";
 
 /*
  * Consent data (S9, ADR-0021), read and written with the signed-in user's client
