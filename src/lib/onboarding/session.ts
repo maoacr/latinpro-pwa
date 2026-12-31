@@ -1,12 +1,10 @@
 import "server-only";
 
 import { io } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { onboardingTarget, pendingOnboardingPath } from "@/lib/auth/access";
 import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH } from "@/lib/auth/roles";
-import { IMAGE_LATER_COOKIE } from "@/lib/image-use/later";
 import { createClient } from "@/lib/supabase/server";
 
 import { fetchOnboardingState } from "./state";
@@ -35,8 +33,7 @@ export async function requireOnboardingStep(path: string) {
   if (!profile || profile.status !== "active") redirect(LOGIN_PATH);
 
   const role: AppRole = profile.role;
-  const postponedBy = (await cookies()).get(IMAGE_LATER_COOKIE)?.value;
-  const state = await fetchOnboardingState(supabase, user.id, postponedBy);
+  const state = await fetchOnboardingState(supabase, user.id);
   const target = onboardingTarget(path, role, pendingOnboardingPath({ role, ...state }));
   if (target !== path) redirect(target);
   return { supabase, userId: user.id, role };

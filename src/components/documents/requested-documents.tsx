@@ -1,14 +1,17 @@
 "use client";
 
 import { cn } from "cn";
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { rowMeta, rowName, sectionCard, secondaryButton } from "@/components/admin/athletes/styles";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Field, controlA11y } from "@/components/forms/field";
+import { PERMISSION_NAME } from "@/components/image-use/words";
 import { fieldControl, fieldError, linkButton, primaryButton } from "@/components/onboarding/styles";
 import { badgeTones } from "@/components/payments/styles";
+import { athleteFiltersHref, parseAthleteFilters } from "@/lib/athletes/filters";
 import {
   type Audience,
   DOCUMENT_MESSAGES,
@@ -22,6 +25,7 @@ import type {
   SaveRequestResult,
   SwitchRequestAction,
 } from "@/lib/documents/requests";
+import type { ImageProgress } from "@/lib/image-use/data";
 
 import { NO_LONGER_ASKED } from "./checklist";
 import { documentActions, documentRow, documentText } from "./styles";
@@ -38,6 +42,8 @@ export const NONE_TEXT: Record<Audience, string> = {
   athlete: "Agrega el primero, por ejemplo «Certificado médico». Cada deportista lo verá como pendiente.",
   coach: "Agrega el primero, por ejemplo «Hoja de vida». Cada entrenador lo verá como pendiente.",
 };
+export const PERMISSION_FIXED = "Lo pide la app a todas. No se edita ni se quita.";
+export const WITHOUT_PERMISSION = "Ver sin permiso";
 export const ADDED = "Documento agregado a la lista";
 export const RENAMED = "Nombre actualizado";
 export const SWITCHED = { on: "Se pide de nuevo", off: "Ya no se pide" };
@@ -168,11 +174,14 @@ function SwitchOff({ request, audience, run }: { request: RequestedDocument; aud
 export function RequestedDocuments({
   audience,
   requests,
+  permission = null,
   saveRequest,
   switchRequest,
 }: {
   audience: Audience;
   requests: readonly RequestedDocument[];
+  /** Of the athletes: how many gave the permission of photos and videos (ADR-0040). */
+  permission?: ImageProgress | null;
   saveRequest: SaveRequestAction;
   switchRequest: SwitchRequestAction;
 }) {
@@ -201,8 +210,9 @@ export function RequestedDocuments({
         </h2>
         {requests.length ? null : <p className={rowMeta}>{NONE_TEXT[audience]}</p>}
       </div>
-      {requests.length ? (
+      {requests.length || permission ? (
         <ul className="m-0 list-none p-0">
+          {permission ? <Permission progress={permission} /> : null}
           {requests.map((request) => (
             <li key={request.id} className={documentRow}>
               {editing === request.id ? (
@@ -250,6 +260,30 @@ export function RequestedDocuments({
       ) : null}
       <NameForm label="Agregar documento" confirm="Agregar" save={(name) => save(null, name)} />
     </section>
+  );
+}
+
+/** The app asks for it, so it has a name and a progress but nothing to edit. */
+function Permission({ progress: { people, authorized, pending } }: { progress: ImageProgress }) {
+  return (
+    <li className={documentRow}>
+      <div className={documentText}>
+        <p className={cn(rowName, "break-words")}>{PERMISSION_NAME}</p>
+        <p className={rowMeta}>
+          {`Con permiso ${authorized.toLocaleString("es-CO")} de ${peopleCount(people, "athlete")}. `}
+          {pending ? `${pending.toLocaleString("es-CO")} sin responder.` : "Respondieron todas."}
+        </p>
+        <p className={rowMeta}>{PERMISSION_FIXED}</p>
+      </div>
+      <div className={documentActions}>
+        <Link
+          href={athleteFiltersHref(parseAthleteFilters({}), { photos: "no" })}
+          className={cn(linkButton, "inline-flex min-h-11 items-center rounded-lg no-underline")}
+        >
+          {WITHOUT_PERMISSION}
+        </Link>
+      </div>
+    </li>
   );
 }
 

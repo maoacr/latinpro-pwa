@@ -7,12 +7,14 @@ import {
   askAgainReason,
   emptyAnswer,
   entryText,
+  isPendingAnswer,
   parseImageAnswer,
+  permissionPending,
 } from "./answer";
-import { isPostponed } from "./later";
 
 const DOCUMENT = "00000000-0000-4000-8000-000000000001";
 const marta = { name: "Marta Gómez", relationship: "Madre" };
+const signature = { method: "drawn", image: "data:image/webp;base64,AAAA" } as const;
 const values = (change: object) => ({ ...emptyAnswer(DOCUMENT), ...change });
 
 describe("answerOf (ADR-0040)", () => {
@@ -32,25 +34,37 @@ describe("parseImageAnswer", () => {
     });
   });
 
-  it("a guardian's yes needs the declaration and the opinion of the athlete", () => {
+  it("a guardian's yes needs the declaration, the opinion of the athlete and the signature", () => {
     expect(parseImageAnswer(values({ answer: "yes" }), "guardian")).toEqual({
       success: false,
       fieldErrors: {
         declarationAccepted: IMAGE_MESSAGES.declarationRequired,
         opinionHeard: IMAGE_MESSAGES.opinionRequired,
+        signature: IMAGE_MESSAGES.signatureRequired,
       },
     });
-    const complete = values({ answer: "yes", declarationAccepted: true, opinionHeard: true });
+    const complete = values({ answer: "yes", declarationAccepted: true, opinionHeard: true, signature });
     expect(parseImageAnswer(complete, "guardian")).toEqual({ success: true, data: complete });
   });
 
-  it("a no never needs anything, and an adult's yes neither", () => {
+  it("a no never needs anything, and an adult's yes only her signature", () => {
     expect(parseImageAnswer(values({ answer: "no" }), "guardian").success).toBe(true);
-    expect(parseImageAnswer(values({ answer: "yes" }), "athlete").success).toBe(true);
+    expect(parseImageAnswer(values({ answer: "yes", signature }), "athlete").success).toBe(true);
+    expect(parseImageAnswer(values({ answer: "yes" }), "athlete")).toEqual({
+      success: false,
+      fieldErrors: { signature: IMAGE_MESSAGES.signatureRequired },
+    });
+  });
+
+  it("what was drawn by mistake is not a signature", () => {
+    expect(parseImageAnswer(values({ answer: "yes", signature: { method: "drawn", image: "" } }), "athlete")).toEqual({
+      success: false,
+      fieldErrors: { signature: IMAGE_MESSAGES.signatureShort },
+    });
   });
 
   it("refuses anything that is not the form", () => {
-    for (const wrong of [null, {}, values({ answer: "maybe" }), { ...values({ answer: "no" }), documentId: "x" }]) {
+    for (const wrong of [null, {}, values({ answer: "maybe" }), values({ answer: "yes", signature: "x" }), { ...values({ answer: "no" }), documentId: "x" }]) {
       expect(parseImageAnswer(wrong, "athlete").success).toBe(false);
     }
   });
@@ -60,11 +74,11 @@ describe("entryText", () => {
   // Intl puts narrow spaces around "a. m.".
   const text = (entry: Parameters<typeof entryText>[0]) => entryText(entry).replace(/\s/g, " ");
   const entry = { id: 1, version: 1, answeredAt: "2027-01-03T15:32:00Z" };
-  it("says who authorized and when; a no does not say who gave it", () => {
+  it("says who signed and when; a no does not say who gave it", () => {
     expect(text({ ...entry, authorized: true, guardian: marta })).toBe(
-      "Marta Gómez (Madre) autorizó el 3 de enero de 2027 a las 10:32 a. m.",
+      "Marta Gómez (Madre) firmó el permiso el 3 de enero de 2027 a las 10:32 a. m.",
     );
-    expect(text({ ...entry, authorized: true, guardian: null })).toMatch(/^La deportista autorizó el /);
+    expect(text({ ...entry, authorized: true, guardian: null })).toMatch(/^La deportista firmó el permiso el /);
     expect(text({ ...entry, authorized: false, guardian: null })).toMatch(/^Respondieron que no el /);
   });
 });
@@ -87,8 +101,17 @@ describe("askAgainReason", () => {
   });
 });
 
-it("'Responder después' is only for whoever pressed it on that device", () => {
-  expect(isPostponed("a", "a")).toBe(true);
-  expect(isPostponed("a", "b")).toBe(false);
-  expect(isPostponed(undefined, "a")).toBe(false);
+describe("what is pending in her documents", () => {
+  it("nobody answered, and it is hers to answer", () => {
+    expect(isPendingAnswer({ answer: "none", answeredBy: "guardian" })).toBe(true);
+    expect(isPendingAnswer({ answer: "no", answeredBy: "guardian" })).toBe(false);
+    expect(isPendingAnswer({ answer: "none", answeredBy: "academy" })).toBe(false);
+  });
+
+  it("it does not count without a published text, or while the academy has to act", () => {
+    expect(permissionPending(null)).toBeNull();
+    expect(permissionPending({ answer: "none", answeredBy: "academy" })).toBeNull();
+    expect(permissionPending({ answer: "none", answeredBy: "athlete" })).toBe(true);
+    expect(permissionPending({ answer: "withdrawn", answeredBy: "athlete" })).toBe(false);
+  });
 });

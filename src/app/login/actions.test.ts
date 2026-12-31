@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => {
     fetchAccountState: vi.fn(),
     fetchOnboardingState: vi.fn(),
     headers: vi.fn(async () => new Headers({ "x-forwarded-for": "203.0.113.9" })),
-    deleteCookie: vi.fn(),
     redirect: vi.fn((to: string) => {
       throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;${to}` });
     }),
@@ -42,11 +41,10 @@ vi.mock("@/lib/onboarding/state", () => ({ fetchOnboardingState: mocks.fetchOnbo
 vi.mock("@/lib/catalog/lockout-settings", () => ({
   loadLockoutConfig: mocks.loadLockoutConfig,
 }));
-vi.mock("next/headers", () => ({ headers: mocks.headers, cookies: async () => ({ delete: mocks.deleteCookie }) }));
+vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import { login, logout } from "@/app/login/actions";
-import { IMAGE_LATER_COOKIE } from "@/lib/image-use/later";
 import { lockoutConfig } from "@/lib/auth/lockout-config";
 
 const PASSWORD = "SECRET-1234567890";
@@ -127,8 +125,6 @@ describe("login action (S4)", () => {
       success: true,
     });
     expect(mocks.redirect).toHaveBeenCalledWith("/entrenador");
-    // Whoever postponed the question about her photos is asked again (ADR-0040).
-    expect(mocks.deleteCookie).toHaveBeenCalledWith(IMAGE_LATER_COOKIE);
     expect(mocks.serverClient.auth.signOut).not.toHaveBeenCalled();
   });
 

@@ -2,6 +2,8 @@ import { randomInt } from "node:crypto";
 
 import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 
+import { removeSignatures, seedSignature } from "./signature";
+
 /*
  * Test accounts on a LOCAL Supabase stack for the auth E2E suite (S4).
  *
@@ -102,9 +104,12 @@ export async function currentImageDocumentId(client: SupabaseClient): Promise<st
 
 /** An answer about the photos and videos of an athlete, so the app does not ask her. */
 export async function answerImageUse(client: SupabaseClient, athleteId: string, authorized: boolean) {
-  const { error } = await client
-    .from("image_authorizations")
-    .insert({ profile_id: athleteId, legal_document_id: await currentImageDocumentId(client), authorized });
+  const { error } = await client.from("image_authorizations").insert({
+    profile_id: athleteId,
+    legal_document_id: await currentImageDocumentId(client),
+    authorized,
+    ...(authorized ? { signature_path: await seedSignature(client, athleteId), signature_method: "drawn" } : {}),
+  });
   if (error) throw new Error(`image_authorizations: ${error.message}`);
 }
 
@@ -200,6 +205,7 @@ export async function cleanup(
     await client.from("login_attempts").delete().in("username", usernames);
   }
   for (const account of accounts) {
+    if (account.role === "athlete") await removeSignatures(client, account.id);
     await client.auth.admin.deleteUser(account.id);
   }
 }

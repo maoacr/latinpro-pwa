@@ -1,14 +1,13 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { pendingOnboardingPath } from "@/lib/auth/access";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { homeForRole } from "@/lib/auth/roles";
 import { getSenderEnv } from "@/lib/env";
-import { type SaveImageResult, saveImageAnswer } from "@/lib/image-use/data";
-import { IMAGE_LATER_COOKIE, IMAGE_LATER_OPTIONS } from "@/lib/image-use/later";
+import { type SaveImageResult, postponeImageQuestion, saveImageAnswer } from "@/lib/image-use/save";
 import { currentConsentDocuments, recordConsents } from "@/lib/onboarding/consent";
 import { ONBOARDING_NOTICES_PATH } from "@/lib/onboarding/paths";
 import { completeData, saveStep } from "@/lib/onboarding/personal-data";
@@ -23,6 +22,7 @@ import {
 import { fetchOnboardingState } from "@/lib/onboarding/state";
 import { choosePlan } from "@/lib/plans/data";
 import { type PlanResult, parsePlanChoice } from "@/lib/plans/plan-choice";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -61,8 +61,7 @@ function logError(action: string, error: unknown) {
 
 /** Where the user goes once this onboarding piece is done. */
 async function nextPath(session: Session): Promise<string> {
-  const postponedBy = (await cookies()).get(IMAGE_LATER_COOKIE)?.value;
-  const state = await fetchOnboardingState(session.supabase, session.userId, postponedBy);
+  const state = await fetchOnboardingState(session.supabase, session.userId);
   return pendingOnboardingPath({ role: session.role, ...state }) ?? homeForRole(session.role);
 }
 
@@ -108,7 +107,7 @@ export async function answerImageUseAction(values: unknown): Promise<ImageAnswer
     const session = await currentSession();
     if (!session || session.role !== "athlete") return { status: "error" };
     const requestHeaders = await headers();
-    const result = await saveImageAnswer(session.supabase, {
+    const result = await saveImageAnswer({ session: session.supabase, admin: createAdminClient() }, {
       userId: session.userId,
       ip: clientIpFrom(requestHeaders),
       userAgent: requestHeaders.get("user-agent"),
@@ -123,13 +122,13 @@ export async function answerImageUseAction(values: unknown): Promise<ImageAnswer
   redirect(destination);
 }
 
-/** "Responder después": goes on without an answer, which is a no meanwhile. */
+/** "Responder después": goes on without an answer, which is a no meanwhile and waits in "Documentos". */
 export async function postponeImageUseAction(): Promise<{ status: "error" }> {
   let destination: string;
   try {
     const session = await currentSession();
     if (!session || session.role !== "athlete") return { status: "error" };
-    (await cookies()).set(IMAGE_LATER_COOKIE, session.userId, IMAGE_LATER_OPTIONS);
+    await postponeImageQuestion(session.supabase);
     destination = await nextPath(session);
   } catch (error) {
     logError("postponeImageUse", error);

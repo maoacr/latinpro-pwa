@@ -23,7 +23,7 @@ import { linkButton, note, pageLead, pageTitle, primaryButton, sheet } from "./s
 /*
  * Photos and videos in the first login (ADR-0040), right after the terms, while her guardian is still
  * there. It has no artboard: it is the sheet of "terminos menor", with the options of "elegir plan".
- * A yes, a no and "Responder después" all let her in.
+ * A signed yes, a no and leaving it for later all let her in; then it waits in "Documentos".
  */
 
 export const LEAD: Record<ImageUseFieldsProps["answeredBy"], string> = {
@@ -31,6 +31,7 @@ export const LEAD: Record<ImageUseFieldsProps["answeredBy"], string> = {
   athlete: "Este permiso es aparte de los términos y lo decides tú.",
 };
 export const LATER = "Responder después";
+export const SIGN_LATER = "Firmar después";
 
 type Failure = { status: "invalid"; fieldErrors: Partial<Record<ImageField, string>> } | { status: "error" };
 
@@ -100,6 +101,7 @@ export function ImageUseForm({ answeredBy, guardian, document, reason, action, l
           idOf={idOf}
           answeredBy={answeredBy}
           guardian={guardian}
+          container="sheet"
           onChange={(field, value) => {
             setValues((current) => ({ ...current, [field]: value }));
             setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
@@ -119,7 +121,7 @@ export function ImageUseForm({ answeredBy, guardian, document, reason, action, l
             onClick={() => void send(laterAction)}
             className={cn(linkButton, "min-h-11 self-center rounded-lg px-4")}
           >
-            {LATER}
+            {values.answer === "yes" ? SIGN_LATER : LATER}
           </button>
         </div>
       </form>

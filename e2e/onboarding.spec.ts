@@ -13,6 +13,7 @@ import {
 import { fakePush } from "./support/notices";
 import { expectAlignedFields } from "./support/form-layout";
 import { consentsOf, createFirstLoginAccount, imageAnswersOf, personalDataOf } from "./support/onboarding";
+import { drawSignature } from "./support/signature";
 
 /*
  * First-login onboarding (S9; ADR-0021, ADR-0022) against a LOCAL Supabase. Skipped
@@ -146,12 +147,24 @@ test.describe("minor athlete", () => {
         await expectNoAxeViolations(page, `fotos-errores-${width}`);
         await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos de la deportista").click();
         await expectNoAxeViolations(page, `fotos-menor-${width}`);
+        await page.getByRole("button", { name: "Guardar respuesta" }).click();
+        await expect(summary(page)).toContainText("Firma: Falta la firma.");
+        await drawSignature(page);
+        await expectNoAxeViolations(page, `fotos-firmada-${width}`);
         await page.getByRole("checkbox", { name: "Soy Marta Gómez Ruiz (Madre), representante legal de la deportista" }).check();
         await page.getByRole("checkbox", { name: /escuché su opinión/ }).check();
         await page.getByRole("button", { name: "Guardar respuesta" }).click();
         await expect(page).toHaveURL(DATA);
         expect(await imageAnswersOf(serviceClient(), athlete.id)).toEqual([
-          { authorized: true, ip, declaration_accepted: true, opinion_heard: true, consents: { guardian_full_name: "Marta Gómez Ruiz" } },
+          {
+            id: expect.any(Number),
+            authorized: true,
+            ip,
+            declaration_accepted: true,
+            opinion_heard: true,
+            signer_name: "Marta Gómez Ruiz",
+            signature_method: "drawn",
+          },
         ]);
 
         // Paso 1: identidad.

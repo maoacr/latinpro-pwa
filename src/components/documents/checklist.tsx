@@ -13,6 +13,7 @@ import type { ChecklistItem, DeleteDocumentAction } from "@/lib/documents/docume
 import { uploadHref } from "@/lib/documents/paths";
 
 import { DocumentMeta, OpenDocument } from "./document-row";
+import { type PermissionItem, PermissionRow } from "./permission-row";
 import {
   deleteAction,
   documentActions,
@@ -104,8 +105,11 @@ export function DocumentChecklist({
   empty,
   uploadPath,
   deleteDocument,
+  permission = null,
 }: {
   items: readonly ChecklistItem[];
+  /** An athlete's permission of photos and videos, first in the list. */
+  permission?: PermissionItem | null;
   /** What to say when nothing is requested. */
   empty: { title: string; text: string; action?: React.ReactNode };
   /** Null when the person is out and delivers nothing. */
@@ -123,8 +127,9 @@ export function DocumentChecklist({
 
   return (
     <section ref={listRef} tabIndex={-1} aria-label="Documentos" className={cn(sectionCard, "outline-none")}>
-      {items.length ? (
+      {items.length || permission ? (
         <ul className="m-0 list-none p-0">
+          {permission ? <PermissionRow {...permission} /> : null}
           {items.map((item) => (
             <ItemRow key={item.requestId} item={item} uploadPath={uploadPath} remove={remove} listRef={listRef} />
           ))}

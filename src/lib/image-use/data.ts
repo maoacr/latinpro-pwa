@@ -8,21 +8,20 @@ import type { Database } from "@/lib/supabase/database.types";
 import {
   type AnsweredBy,
   type ImageAnswer,
-  type ImageField,
+  type ImageStatus,
   type ImageUse,
   answerOf,
-  parseImageAnswer,
 } from "./answer";
 
 /*
- * The permission of photos and videos (ADR-0040), read and written with the client of whoever is
- * signed in: an athlete reads and answers her own, an admin reads all of them and answers none.
+ * The permission of photos and videos (ADR-0040), read with the client of whoever is
+ * signed in: an athlete reads her own, an admin reads all of them. The answers are written in save.ts.
  * Data of minors: errors carry only the table and the code.
  */
 
 type Client = SupabaseClient<Database>;
 
-async function loadStates(client: Client, athleteId?: string) {
+export async function loadStates(client: Client, athleteId?: string) {
   const { data, error } = await client.rpc("image_use_state", athleteId ? { p_athlete_id: athleteId } : {});
   if (error) throw new Error(`image_use_state: ${error.code}`);
   return data;
@@ -33,9 +32,36 @@ export async function loadImageAnswers(client: Client): Promise<Map<string, Imag
   return new Map((await loadStates(client)).map((row) => [row.athlete_id, answerOf(row)]));
 }
 
-export async function loadImageAnswer(client: Client, athleteId: string): Promise<ImageAnswer> {
+type StateRow = Awaited<ReturnType<typeof loadStates>>[number];
+
+const statusOf = (row: StateRow): ImageStatus => ({
+  answer: answerOf(row),
+  answeredBy: row.answered_by as AnsweredBy,
+});
+
+/** Null while no text is published: then nothing is asked and nothing is pending. */
+export async function loadImageStatus(client: Client, athleteId: string): Promise<ImageStatus | null> {
   const [state] = await loadStates(client, athleteId);
-  return state ? answerOf(state) : "none";
+  return state ? statusOf(state) : null;
+}
+
+export type ImageProgress = { people: number; authorized: number; pending: number };
+
+/** How the active athletes are doing, for the list of what the academy asks; null without a text. */
+export async function loadImageProgress(client: Client): Promise<ImageProgress | null> {
+  const [states, active] = await Promise.all([
+    loadStates(client),
+    client.from("profiles").select("id").eq("role", "athlete").eq("status", "active"),
+  ]);
+  if (active.error) throw new Error(`profiles: ${active.error.code}`);
+  if (!states.length) return null;
+  const ids = new Set(active.data.map(({ id }) => id));
+  const statuses = states.filter((row) => ids.has(row.athlete_id)).map(statusOf);
+  return {
+    people: statuses.length,
+    authorized: statuses.filter(({ answer }) => answer === "yes").length,
+    pending: statuses.filter(({ answer }) => answer === "none").length,
+  };
 }
 
 export async function loadImageUse(client: Client, athleteId: string): Promise<ImageUse> {
@@ -52,15 +78,13 @@ export async function loadImageUse(client: Client, athleteId: string): Promise<I
       .maybeSingle(),
     client
       .from("image_authorizations")
-      .select("id, authorized, answered_at, legal_documents(version), consents(guardian_full_name, guardian_relationship)")
+      .select("id, authorized, answered_at, guardian_consent_id, signer_name, signer_relationship, legal_documents(version)")
       .eq("profile_id", athleteId)
       .order("id", { ascending: false }),
   ]);
   if (consent.error) throw new Error(`consents: ${consent.error.code}`);
   if (history.error) throw new Error(`image_authorizations: ${history.error.code}`);
 
-  const guardianOf = (row: { guardian_full_name: string | null; guardian_relationship: string | null } | null) =>
-    row?.guardian_full_name ? { name: row.guardian_full_name, relationship: row.guardian_relationship } : null;
   return {
     answer: state ? answerOf(state) : "none",
     document: document ?? null,
@@ -69,37 +93,14 @@ export async function loadImageUse(client: Client, athleteId: string): Promise<I
       authorized: row.authorized,
       answeredAt: row.answered_at,
       version: row.legal_documents.version,
-      guardian: guardianOf(row.consents),
+      guardian:
+        row.guardian_consent_id !== null && row.signer_name
+          ? { name: row.signer_name, relationship: row.signer_relationship }
+          : null,
     })),
     answeredBy: (state?.answered_by ?? "athlete") as AnsweredBy,
-    guardian: guardianOf(consent.data),
+    guardian: consent.data?.guardian_full_name
+      ? { name: consent.data.guardian_full_name, relationship: consent.data.guardian_relationship }
+      : null,
   };
-}
-
-export type SaveImageResult =
-  | { status: "saved" }
-  | { status: "invalid"; fieldErrors: Partial<Record<ImageField, string>> };
-
-/** Adds one answer. The database writes when, and which guardian authorizes. */
-export async function saveImageAnswer(
-  client: Client,
-  input: { userId: string; ip: string | null; userAgent: string | null; values: unknown },
-): Promise<SaveImageResult> {
-  const [state] = await loadStates(client, input.userId);
-  if (!state) throw new Error("image_use_state: nothing to answer");
-  const parsed = parseImageAnswer(input.values, state.answered_by as AnsweredBy);
-  if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
-
-  const { documentId, answer, declarationAccepted, opinionHeard } = parsed.data;
-  const { error } = await client.from("image_authorizations").insert({
-    profile_id: input.userId,
-    legal_document_id: documentId,
-    authorized: answer === "yes",
-    declaration_accepted: declarationAccepted,
-    opinion_heard: opinionHeard,
-    ip: input.ip,
-    user_agent: input.userAgent?.slice(0, 512) ?? null,
-  });
-  if (error) throw new Error(`image_authorizations: ${error.code}`);
-  return { status: "saved" };
 }

@@ -405,14 +405,14 @@ isOneToOne: false
                   ]
                 },"image_authorizations": {
                   Row: {
-                    "answered_at": string,"authorized": boolean,"declaration_accepted": boolean,"guardian_consent_id": number | null,"id": number,"ip": unknown,"legal_document_id": string,"opinion_heard": boolean,"profile_id": string,"user_agent": string | null
+                    "answered_at": string,"athlete_doc_number": string | null,"athlete_doc_type": Database["public"]['Enums']["doc_type"] | null,"athlete_name": string | null,"authorized": boolean,"declaration_accepted": boolean,"evidence_sha256": string | null,"guardian_consent_id": number | null,"id": number,"ip": unknown,"legal_document_id": string,"opinion_heard": boolean,"profile_id": string,"signature_method": string | null,"signature_path": string | null,"signer_doc_number": string | null,"signer_doc_type": Database["public"]['Enums']["doc_type"] | null,"signer_name": string | null,"signer_relationship": string | null,"user_agent": string | null,"image_evidence": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "image_evidence"
                   Insert: {
-                    "answered_at"?: string,"authorized": boolean,"declaration_accepted"?: boolean,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id": string,"opinion_heard"?: boolean,"profile_id": string,"user_agent"?: string | null
+                    "answered_at"?: string,"athlete_doc_number"?: string | null,"athlete_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"athlete_name"?: string | null,"authorized": boolean,"declaration_accepted"?: boolean,"evidence_sha256"?: string | null,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id": string,"opinion_heard"?: boolean,"profile_id": string,"signature_method"?: string | null,"signature_path"?: string | null,"signer_doc_number"?: string | null,"signer_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"signer_name"?: string | null,"signer_relationship"?: string | null,"user_agent"?: string | null
                   }
                   Update: {
-                    "answered_at"?: string,"authorized"?: boolean,"declaration_accepted"?: boolean,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id"?: string,"opinion_heard"?: boolean,"profile_id"?: string,"user_agent"?: string | null
+                    "answered_at"?: string,"athlete_doc_number"?: string | null,"athlete_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"athlete_name"?: string | null,"authorized"?: boolean,"declaration_accepted"?: boolean,"evidence_sha256"?: string | null,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id"?: string,"opinion_heard"?: boolean,"profile_id"?: string,"signature_method"?: string | null,"signature_path"?: string | null,"signer_doc_number"?: string | null,"signer_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"signer_name"?: string | null,"signer_relationship"?: string | null,"user_agent"?: string | null
                   }
                   Relationships: [
                     {
@@ -431,6 +431,32 @@ isOneToOne: false
       foreignKeyName: "image_authorizations_profile_id_fkey"
       columns: ["profile_id"]
 isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"image_question_postponed": {
+                  Row: {
+                    "legal_document_id": string,"postponed_at": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "legal_document_id": string,"postponed_at"?: string,"profile_id": string
+                  }
+                  Update: {
+                    "legal_document_id"?: string,"postponed_at"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_question_postponed_legal_document_id_fkey"
+      columns: ["legal_document_id"]
+isOneToOne: false
+      referencedRelation: "legal_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_question_postponed_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -1243,9 +1269,17 @@ isOneToOne: false
 "image_answered_by":
 { Args: { "p_birth_date": string,"p_is_minor": boolean }; Returns: string
                            },
+"image_authorization_record":
+{ Args: { "p_id": number }; Returns: {
+              "answered_at": string,"athlete_doc_number": string,"athlete_doc_type": Database["public"]['Enums']["doc_type"],"athlete_name": string,"body": string,"evidence_sha256": string,"intact": boolean,"ip": string,"signature_method": string,"signature_path": string,"signer_doc_number": string,"signer_doc_type": Database["public"]['Enums']["doc_type"],"signer_name": string,"signer_relationship": string,"title": string,"user_agent": string,"version": number,"withdrawn_at": string
+            }[]
+                           },
+"image_evidence":
+{ Args: { "p_row": Omit<Database["public"]['Tables']["image_authorizations"]['Row'], Database["public"]['Tables']["image_authorizations"]['ComputedFields']> }; Returns: string
+                           },
 "image_use_state":
 { Args: { "p_athlete_id"?: string }; Returns: {
-              "answered_by": string,"athlete_id": string,"authorized": boolean,"withdrawn": boolean
+              "answered_by": string,"athlete_id": string,"authorized": boolean,"postponed": boolean,"withdrawn": boolean
             }[]
                            },
 "in_group_on":
@@ -1414,6 +1448,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"postpone_image_question":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "profile_short_name":
 { Args: { "p_profile_id": string }; Returns: string
                            },
@@ -1607,6 +1644,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"text_sha256":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "within_weekly_hours":
 { Args: { "p_ends_at": string,"p_starts_at": string,"p_weekday": number }; Returns: boolean
                            }

@@ -1,14 +1,17 @@
 import { cn } from "cn";
 
 import { listDivider, rowMeta, rowName, sectionCard, warningNote } from "@/components/admin/athletes/styles";
+import { linkButton } from "@/components/onboarding/styles";
 import { badgeTones } from "@/components/payments/styles";
 import { ANSWER_LABEL, type ImageAnswer, type ImageUse, askAgainReason, entryText } from "@/lib/image-use/answer";
+import { imageRecordPath } from "@/lib/image-use/paths";
 
-import { IMAGE_TITLE, MISMATCH_TEXT, NO_HISTORY, STATE_TEXT } from "./words";
+import { IMAGE_TITLE, MISMATCH_TEXT, NO_HISTORY, RECORD_LINK, STATE_TEXT } from "./words";
 
 /*
- * What counts today about publishing her photos and videos, and every answer before it (ADR-0040).
- * The same card in her "Mi cuenta" and in "Términos" of her profile. It has no artboard: it is the
+ * What counts today about publishing her photos and videos, and every answer before it, with the
+ * record of each signature (ADR-0040).
+ * The same card in her "Documentos" and in "Términos" of her profile. It has no artboard: it is the
  * card of "deportista ficha terminos", with its rows and badges.
  */
 
@@ -43,7 +46,20 @@ export function ImageUseCard({ audience, use }: { audience: "admin" | "athlete";
           {use.history.map((entry) => (
             <li key={entry.id} className={cn("flex flex-col gap-1 py-4 first:pt-0 last:pb-0", listDivider)}>
               <p className={cn(rowName, "leading-[1.4] break-words")}>{entryText(entry)}</p>
-              <p className={rowMeta}>{`Versión ${entry.version} del texto`}</p>
+              <div className="flex flex-wrap items-center justify-between gap-x-4">
+                <p className={rowMeta}>{`Versión ${entry.version} del texto`}</p>
+                {entry.authorized ? (
+                  <a
+                    href={imageRecordPath(entry.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${RECORD_LINK}: ${entryText(entry)}`}
+                    className={cn(linkButton, "inline-flex min-h-11 items-center rounded-lg text-sm no-underline")}
+                  >
+                    {RECORD_LINK}
+                  </a>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

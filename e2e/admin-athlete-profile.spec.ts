@@ -158,7 +158,7 @@ test("a list row opens the athlete profile with only the tabs that have a screen
     "Documentos",
     "Términos",
   ]);
-  await expect(chips(page).getByRole("listitem")).toHaveText(["Activa", "Nivel 2", "Gimnasia artística"]);
+  await expect(chips(page).getByRole("listitem")).toHaveText(["Activa", "Nivel 2", "Gimnasia artística", "Fotos: sin permiso"]);
   const datos = page.getByRole("region", { name: "Datos", exact: true });
   await expect(datos).toContainText(`Cédula de ciudadanía · ${accounts.edit.password}`);
   await expect(datos).toContainText(accounts.edit.username);

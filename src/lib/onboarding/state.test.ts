@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { fetchOnboardingState } from "./state";
 
 type Client = Parameters<typeof fetchOnboardingState>[0];
-type Row = { authorized: boolean | null; answered_by: string };
+type Row = { authorized: boolean | null; answered_by: string; postponed?: boolean };
 
 function clientWith(image: { data?: Row[]; error?: { code: string } }) {
   const table = { data: [], error: null };
@@ -20,8 +20,7 @@ function clientWith(image: { data?: Row[]; error?: { code: string } }) {
   } as unknown as Client;
 }
 
-const pending = async (data: Row[], postponedBy?: string) =>
-  (await fetchOnboardingState(clientWith({ data }), "me", postponedBy)).imagePending;
+const pending = async (data: Row[]) => (await fetchOnboardingState(clientWith({ data }), "me")).imagePending;
 
 it("asks about the photos while nobody has answered (ADR-0040)", async () => {
   expect(await pending([{ authorized: null, answered_by: "guardian" }])).toBe(true);
@@ -29,11 +28,10 @@ it("asks about the photos while nobody has answered (ADR-0040)", async () => {
   expect(await pending([{ authorized: true, answered_by: "athlete" }])).toBe(false);
 });
 
-it("does not ask without a published text, while the academy has to correct her mark, or if she postponed it", async () => {
+it("does not ask without a published text, while the academy has to correct her mark, or once she left it for later", async () => {
   expect(await pending([])).toBe(false);
   expect(await pending([{ authorized: null, answered_by: "academy" }])).toBe(false);
-  expect(await pending([{ authorized: null, answered_by: "guardian" }], "me")).toBe(false);
-  expect(await pending([{ authorized: null, answered_by: "guardian" }], "her sister")).toBe(true);
+  expect(await pending([{ authorized: null, answered_by: "guardian", postponed: true }])).toBe(false);
 });
 
 it("fails closed, with the code only", async () => {

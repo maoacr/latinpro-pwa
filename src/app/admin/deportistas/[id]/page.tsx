@@ -25,7 +25,8 @@ import { bogotaDate } from "@/lib/attendance/dates";
 import { type AthleteProfile, athleteDisplayName } from "@/lib/athletes/profile";
 import { loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "@/lib/athletes/record";
 import { loadChecklist } from "@/lib/documents/data";
-import { loadImageAnswer, loadImageUse } from "@/lib/image-use/data";
+import type { ImageStatus } from "@/lib/image-use/answer";
+import { loadImageStatus, loadImageUse } from "@/lib/image-use/data";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
 import { listRange } from "@/lib/personalized/classes";
@@ -87,13 +88,24 @@ async function PersonalizedTab({ supabase, id, isActive }: { supabase: Client; i
   return <ProfileClasses athleteId={id} summary={summary} classes={classes} today={today} isActive={isActive} />;
 }
 
-async function DocumentsTab({ supabase, id, status }: { supabase: Client; id: string; status: AthleteStatus }) {
+async function DocumentsTab({
+  supabase,
+  id,
+  status,
+  permission,
+}: {
+  supabase: Client;
+  id: string;
+  status: AthleteStatus;
+  permission: ImageStatus | null;
+}) {
   return (
     <PersonDocuments
       audience="athlete"
       personId={id}
       out={status === "retired"}
       items={await loadChecklist(supabase, "athlete", id)}
+      permission={permission}
       deleteDocument={deletePersonDocumentAction}
       deleteAll={deleteDocumentsOfAction.bind(null, id)}
     />
@@ -109,9 +121,9 @@ async function Profile({
 }) {
   const { profile, supabase } = await loadProfile(params);
   const tab = parseProfileTab(firstParam((await searchParams).tab));
-  const [photoUrl, imageAnswer, disciplines, groups, plan] = await Promise.all([
+  const [photoUrl, permission, disciplines, groups, plan] = await Promise.all([
     signPhotoUrl(supabase, profile.photoPath),
-    loadImageAnswer(supabase, profile.id),
+    loadImageStatus(supabase, profile.id),
     tab === "plan" ? listActiveDisciplines(supabase) : [],
     tab === "datos" || tab === "plan" ? listAthleteGroups(supabase, profile.id) : [],
     tab === "plan" ? loadAthletePlan(supabase, profile.id) : null,
@@ -146,7 +158,7 @@ async function Profile({
       profile={profile}
       name={athleteDisplayName(profile)}
       photoUrl={photoUrl}
-      canPublish={imageAnswer === "yes"}
+      canPublish={permission?.answer === "yes"}
       record={tab === "datos" ? <Record supabase={supabase} profile={profile} /> : null}
       tab={tab}
       groups={groups}
@@ -163,7 +175,7 @@ async function Profile({
       ) : tab === "personalizados" ? (
         <PersonalizedTab supabase={supabase} id={profile.id} isActive={profile.status === "active"} />
       ) : tab === "documentos" ? (
-        <DocumentsTab supabase={supabase} id={profile.id} status={profile.status} />
+        <DocumentsTab supabase={supabase} id={profile.id} status={profile.status} permission={permission} />
       ) : tab === "salud" ? (
         <HealthTab supabase={supabase} id={profile.id} />
       ) : tab === "terminos" ? (

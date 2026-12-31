@@ -17,3 +17,9 @@ export async function encodeCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
   if (!jpeg) throw new Error("canvas: encoding failed");
   return jpeg;
 }
+
+/** The same as an address with the image inside, for the small ones that travel with a form. */
+export function canvasDataUrl(canvas: HTMLCanvasElement): string {
+  const webp = canvas.toDataURL("image/webp", QUALITY);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", QUALITY);
+}

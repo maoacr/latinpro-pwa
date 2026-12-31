@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { isPostponed } from "@/lib/image-use/later";
 import type { Database } from "@/lib/supabase/database.types";
 
 export type OnboardingState = {
@@ -8,7 +7,7 @@ export type OnboardingState = {
   consentsOk: boolean;
   /**
    * Athletes (ADR-0040): nobody has answered yet about her photos and videos, and she did not
-   * choose to answer later on this device.
+   * leave it for later. After that it only waits in "Documentos".
    */
   imagePending: boolean;
   /** personal_data.completed_at is set. */
@@ -31,8 +30,6 @@ export type OnboardingState = {
 export async function fetchOnboardingState(
   client: SupabaseClient<Database>,
   userId: string,
-  /** Value of the cookie of "Responder después". */
-  postponedBy?: string,
 ): Promise<OnboardingState> {
   const [consents, image, personal, selection, packages] = await Promise.all([
     client.rpc("current_consents_ok", { p_profile_id: userId }),
@@ -50,9 +47,9 @@ export async function fetchOnboardingState(
     consentsOk: consents.data === true,
     // No row: there is no published text, or she is not an athlete. While the academy has to correct
     // her mark of minor there is nothing to ask her.
-    imagePending:
-      image.data.some((row) => row.authorized === null && row.answered_by !== "academy") &&
-      !isPostponed(postponedBy, userId),
+    imagePending: image.data.some(
+      (row) => row.authorized === null && row.answered_by !== "academy" && !row.postponed,
+    ),
     personalDataDone: Boolean(personal.data?.completed_at),
     planPending: selection.data.length === 0 && packages.data.length > 0,
   };

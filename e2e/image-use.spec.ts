@@ -11,11 +11,12 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
-import { imageAnswersOf } from "./support/onboarding";
+import { completeWithoutAnswer, createFirstLoginAccount, imageAnswersOf } from "./support/onboarding";
+import { drawSignature, signatureImage } from "./support/signature";
 
 /*
- * Permission to publish photos and videos (ADR-0040) against a LOCAL Supabase: how she changes it in
- * "Mi cuenta" and what the admin reads before publishing. The first login is in onboarding.spec.ts
+ * Permission to publish photos and videos (ADR-0040) against a LOCAL Supabase: how she signs it and
+ * withdraws it in "Documentos", with the finger or with an image, what her record says, and what the admin reads before publishing. The first login is in onboarding.spec.ts
  * and the rules of the database in supabase/tests/37_image_use.sql. Set E2E_SCREENSHOT_DIR to save
  * the screenshots.
  */
@@ -56,30 +57,89 @@ async function check(page: Page, shot: string) {
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual([]);
 }
 
-test("she gives the permission in 'Mi cuenta', withdraws it, and the history stays", async ({ page }) => {
-  const athlete = await account("e2efotos", "athlete");
+/** Leaves the account as if nobody had been asked yet. */
+async function pending(prefix: string) {
+  const made = await createFirstLoginAccount(serviceClient(), { username: `${prefix}${runSuffix()}`, role: "athlete" });
+  created.push(made);
+  await completeWithoutAnswer(serviceClient(), made.id);
+  return made;
+}
+
+test("she leaves it for later, signs it in 'Documentos', withdraws it, and the record stays", async ({ page }) => {
+  const client = serviceClient();
+  const athlete = await pending("e2efotos");
   const save = () => page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await login(page, athlete, /\/deportista$/);
-  await page.goto("/deportista/mi-cuenta");
-  const row = page.getByRole("region", { name: "Permisos" }).getByRole("link", { name: "Editar Fotos y videos" });
-  await expect(row).toContainText("Sin permiso");
-  await row.click();
+  const documents = page.getByRole("region", { name: "Documentos", exact: true });
+  const row = documents.getByRole("listitem").filter({ hasText: "Permiso para usar fotos y videos" });
+  const sign = row.getByRole("link", { name: "Firmar Permiso para usar fotos y videos" });
+
+  await login(page, athlete, /\/bienvenida\/fotos-y-videos$/);
+  await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos míos").click();
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await check(page, `mi-cuenta-${width}`);
+    await check(page, `firma-vacia-${width}`);
   }
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  // Signing is never required to go on, and it is asked only once.
+  await page.getByRole("button", { name: "Firmar después" }).click();
+  await expect(page).toHaveURL(/\/deportista$/);
+  await expect(page.getByRole("region", { name: "Documentos", exact: true })).toContainText(/Te faltan? \d+ de \d+/);
+  await page.goto("/deportista/documentos");
+  await expect(row).toContainText("Pendiente");
+  await check(page, "documentos-pendiente");
+
+  await sign.click();
   await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos míos").click();
   await save();
-  await expect(page).toHaveURL(/\/mi-cuenta$/);
+  await expect(page.getByRole("alert")).toContainText("Firma: Falta la firma.");
+  await drawSignature(page);
+  // Turning the phone keeps the signature.
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("img", { name: "Tu firma" })).toBeVisible();
+    await check(page, `firma-dibujada-${width}`);
+  }
+  await save();
+  await expect(page).toHaveURL(/\/documentos$/);
   await expect(row).toContainText("Con permiso");
 
-  await row.click();
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  const [signed] = await imageAnswersOf(client, athlete.id);
+  expect(signed).toMatchObject({ authorized: true, signature_method: "drawn" });
+  const record = await page.request.get(`/api/permiso-fotos/${signed.id}`);
+  expect(record.headers()["content-type"]).toBe("application/pdf");
+  expect((await record.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  await row.getByRole("link", { name: "Abrir Permiso para usar fotos y videos" }).click();
   await page.getByText("No autorizo", { exact: true }).click();
   await save();
   await expect(row).toContainText("Permiso retirado");
-  expect((await imageAnswersOf(serviceClient(), athlete.id)).map((answer) => answer.authorized)).toEqual([false, true, false]);
+  expect((await page.request.get(`/api/permiso-fotos/${signed.id}`)).status()).toBe(200);
+
+  // Again, now with an image of the signature.
+  await row.getByRole("link", { name: "Abrir Permiso para usar fotos y videos" }).click();
+  await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos míos").click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "firma.png", mimeType: "image/png", buffer: await signatureImage() });
+  await expect(page.getByRole("img", { name: "Tu firma" })).toBeVisible();
+  await check(page, "firma-cargada");
+  await save();
+  await expect(row).toContainText("Con permiso");
+  expect((await imageAnswersOf(client, athlete.id)).map((answer) => [answer.authorized, answer.signature_method])).toEqual([
+    [true, "drawn"], [false, null], [true, "uploaded"],
+  ]);
+});
+
+test("nobody else opens the record of her signature", async ({ page }) => {
+  const client = serviceClient();
+  const hers = await account("e2efotosduena", "athlete");
+  await answerImageUse(client, hers.id, true);
+  const signed = (await imageAnswersOf(client, hers.id)).at(-1)!;
+  const other = await account("e2efotosotra", "athlete");
+  const coach = await account("e2efotoscoach", "coach");
+  expect((await page.request.get(`/api/permiso-fotos/${signed.id}`)).status()).toBe(404);
+  for (const [who, home] of [[other, /\/deportista$/], [coach, /\/entrenador$/]] as const) {
+    await page.context().clearCookies();
+    await login(page, who, home);
+    expect((await page.request.get(`/api/permiso-fotos/${signed.id}`)).status()).toBe(404);
+  }
 });
 
 test("the admin finds who cannot be published", async ({ page }) => {
@@ -110,8 +170,15 @@ test("the admin finds who cannot be published", async ({ page }) => {
   const card = page.getByRole("region", { name: "Fotos y videos" });
   await expect(card).toContainText("Retiraron el permiso.");
   await expect(card.getByRole("list", { name: "Respuestas" }).getByRole("listitem")).toHaveCount(3);
+  await expect(card.getByRole("link", { name: /^Ver constancia/ })).toHaveCount(1);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await check(page, `ficha-${width}`);
   }
+
+  await page.goto("/admin/documentos");
+  const asked = page.getByRole("region", { name: "Documentos solicitados" }).getByRole("listitem");
+  const permission = asked.filter({ hasText: "Permiso para usar fotos y videos" });
+  await expect(permission).toContainText(/Con permiso \d+ de \d+ deportistas/);
+  await expect(permission.getByRole("button")).toHaveCount(0);
 });

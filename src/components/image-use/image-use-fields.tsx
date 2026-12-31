@@ -8,20 +8,33 @@ import { note } from "@/components/onboarding/styles";
 import { indicatorChosen, indicatorIdle, optionChosen, optionIdle, optionRow } from "@/components/plans/styles";
 import { type AnsweredBy, type ImageAnswerValues, type ImageGuardian, guardianText } from "@/lib/image-use/answer";
 
-import { NO_GUARDIAN_NOTE, NO_LABEL, OPINION_LABEL, OPTIONAL_NOTE, YES_LABEL, declarationLabel } from "./words";
+import { type PadContainer, SignaturePad } from "./signature-pad";
+import {
+  NO_GUARDIAN_NOTE,
+  NO_LABEL,
+  OPINION_LABEL,
+  OPTIONAL_NOTE,
+  PERMISSION_NAME,
+  SIGNATURE_NOTICE,
+  SIGNATURE_STATEMENT,
+  YES_LABEL,
+  declarationLabel,
+} from "./words";
 
 /*
- * The question about her photos and videos (ADR-0040), the same in the first login and in "Mi
- * cuenta": a yes and a no of the same size, none chosen before. For a minor, the yes also asks for
- * the guardian's declaration and that she was heard. The options are the rows of "elegir plan".
+ * The question about her photos and videos (ADR-0040), the same in the first login and in
+ * "Documentos": a yes and a no of the same size, none chosen before. The yes is signed, and for a
+ * minor it also asks for the guardian's declaration and that she was heard. The options are the rows of "elegir plan".
  */
 
 export type ImageUseFieldsProps = FieldsProps<ImageAnswerValues> & {
   answeredBy: Exclude<AnsweredBy, "academy">;
   guardian: ImageGuardian | null;
+  /** Where the form is, so the space to sign fills the phone. */
+  container: PadContainer;
 };
 
-export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, guardian }: ImageUseFieldsProps) {
+export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, guardian, container }: ImageUseFieldsProps) {
   const isMissingGuardian = answeredBy === "guardian" && !guardian;
   const errorId = `${idOf("answer")}-error`;
   const hintId = `${idOf("answer")}-hint`;
@@ -34,7 +47,7 @@ export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, gua
       <div className="flex flex-col gap-4">
         <div
           role="radiogroup"
-          aria-label="Permiso para usar fotos y videos"
+          aria-label={PERMISSION_NAME}
           aria-required="true"
           aria-invalid={errors.answer ? true : undefined}
           aria-describedby={errors.answer ? `${errorId} ${hintId}` : hintId}
@@ -59,7 +72,11 @@ export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, gua
                   value={value}
                   checked={isChosen}
                   disabled={disabled}
-                  onChange={() => onChange("answer", value)}
+                  onChange={() => {
+                    onChange("answer", value);
+                    // A no is not signed, so what was drawn does not travel with it.
+                    if (value === "no") onChange("signature", null);
+                  }}
                   className="sr-only"
                 />
                 {isChosen ? (
@@ -100,6 +117,17 @@ export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, gua
             onChange={(checked) => onChange("opinionHeard", checked)}
           />
         </div>
+      ) : null}
+      {values.answer === "yes" ? (
+        <SignaturePad
+          id={idOf("signature")}
+          statement={SIGNATURE_STATEMENT[answeredBy]}
+          notice={SIGNATURE_NOTICE}
+          value={values.signature}
+          error={errors.signature}
+          onChange={(signature) => onChange("signature", signature)}
+          container={container}
+        />
       ) : null}
     </div>
   );

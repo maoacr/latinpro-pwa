@@ -5,7 +5,6 @@ import { fetchAccountState } from "@/lib/auth/account";
 import { type SessionState, resolveAccess } from "@/lib/auth/access";
 import { LOGIN_PATH, isPrivatePath } from "@/lib/auth/roles";
 import { getPublicEnv } from "@/lib/env";
-import { IMAGE_LATER_COOKIE } from "@/lib/image-use/later";
 import { isOnboardingPath } from "@/lib/onboarding/paths";
 import { fetchOnboardingState } from "@/lib/onboarding/state";
 
@@ -82,7 +81,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       } else {
         const [account, onboarding] = await Promise.all([
           fetchAccountState(supabase, user.id),
-          fetchOnboardingState(supabase, user.id, request.cookies.get(IMAGE_LATER_COOKIE)?.value),
+          fetchOnboardingState(supabase, user.id),
         ]);
         session = account
           ? {

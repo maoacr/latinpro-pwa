@@ -75,7 +75,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
   it("shows her, her data by sections, her documents and how she signs in; never an email", () => {
-    const { container } = render(<AthleteAccountView account={account} context={context} image="yes" documents={[]} today={TODAY} />);
+    const { container } = render(<AthleteAccountView account={account} context={context} image={{ answer: "yes", answeredBy: "guardian" }} documents={[]} today={TODAY} />);
     expect(screen.getByRole("heading", { name: "Sofía Ramírez" })).toBeInTheDocument();
     expect(screen.getByText("Porras")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar foto" })).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
     expect(screen.getByRole("link", { name: /Mis documentos/ })).toHaveAttribute("href", "/deportista/documentos");
 
     const permission = within(screen.getByRole("region", { name: "Permisos" })).getByRole("link");
-    expect(permission).toHaveAttribute("href", "/deportista/mi-cuenta/fotos-y-videos");
+    expect(permission).toHaveAttribute("href", "/deportista/documentos/fotos-y-videos");
     expect(permission).toHaveTextContent(`Fotos y videosCon permiso${STATE_TEXT.athlete.yes}`);
 
     const access = within(screen.getByRole("region", { name: "Datos de ingreso" }));

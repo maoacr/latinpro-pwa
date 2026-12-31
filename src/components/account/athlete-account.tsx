@@ -3,16 +3,17 @@ import { redirect } from "next/navigation";
 import { removeOwnPhotoAction, saveOwnPhotoAction, saveSectionAction } from "@/app/mi-cuenta/actions";
 import { IMAGE_TITLE, STATE_TEXT } from "@/components/image-use/words";
 import { DeviceCard } from "@/components/notices/device-card";
-import { ACCOUNT_PATH, ATHLETE_IMAGE_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
+import { ACCOUNT_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import { type Account, loadAccount } from "@/lib/accounts/my-account";
 import { addressPreview } from "@/lib/address/address";
 import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import { phoneText } from "@/lib/coach-athletes/athletes";
-import type { ChecklistItem } from "@/lib/documents/document";
+import { type ChecklistItem, progressOf } from "@/lib/documents/document";
 import { loadChecklist } from "@/lib/documents/data";
-import { ANSWER_LABEL, type ImageAnswer } from "@/lib/image-use/answer";
-import { loadImageAnswer } from "@/lib/image-use/data";
+import { ANSWER_LABEL, type ImageAnswer, type ImageStatus, permissionPending } from "@/lib/image-use/answer";
+import { loadImageStatus } from "@/lib/image-use/data";
+import { ATHLETE_IMAGE_PATH } from "@/lib/image-use/paths";
 import { type DataContext, type SavedGuardian, loadDataContext } from "@/lib/onboarding/personal-data";
 import { type DataStep, bogotaToday, isDataStep, stepsFor } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
@@ -98,7 +99,7 @@ export function AthleteDataCard({ context, today }: { context: DataContext; toda
   );
 }
 
-/** What she lets the academy do; the only one is publishing her photos and videos (ADR-0040). */
+/** What she lets the academy do; the only one is publishing her photos and videos. It is signed in "Documentos" (ADR-0040). */
 function PermissionsCard({ image }: { image: ImageAnswer }) {
   const text = STATE_TEXT.athlete[image];
   return (
@@ -122,7 +123,7 @@ export function AthleteAccountView({
 }: {
   account: Account;
   context: DataContext;
-  image: ImageAnswer;
+  image: ImageStatus | null;
   documents: readonly ChecklistItem[];
   today: string;
 }) {
@@ -137,8 +138,8 @@ export function AthleteAccountView({
         removePhotoAction={removeOwnPhotoAction}
       />
       <AthleteDataCard context={context} today={today} />
-      <PermissionsCard image={image} />
-      <DocumentsLink audience="athlete" items={documents} />
+      {image ? <PermissionsCard image={image.answer} /> : null}
+      <DocumentsLink audience="athlete" progress={progressOf(documents, permissionPending(image))} />
       <SignInCard username={account.username} />
     </>
   );
@@ -151,7 +152,7 @@ export async function AthleteAccount() {
   const [account, context, image, documents] = await Promise.all([
     loadAccount(supabase, userId),
     loadDataContext(supabase, userId),
-    loadImageAnswer(supabase, userId),
+    loadImageStatus(supabase, userId),
     loadChecklist(supabase, "athlete", userId),
   ]);
   return (

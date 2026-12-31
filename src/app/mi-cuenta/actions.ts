@@ -8,7 +8,7 @@ import { saveSection, saveStaff } from "@/lib/accounts/edit-account";
 import type { AccountClients } from "@/lib/accounts/provision-account";
 import { anySession } from "@/lib/auth/role-session";
 import { clientIpFrom } from "@/lib/auth/client-ip";
-import { saveImageAnswer } from "@/lib/image-use/data";
+import { saveImageAnswer } from "@/lib/image-use/save";
 import { isDataStep } from "@/lib/onboarding/schema";
 import { PHOTO_FIELD, type PhotoResult } from "@/lib/photos/photo";
 import { removeProfilePhoto, saveProfilePhoto } from "@/lib/photos/store";
@@ -56,7 +56,7 @@ export async function saveImageUseAction(values: unknown): Promise<AccountResult
   return change("saveImageUse", async ({ supabase, userId, role }) => {
     if (role !== "athlete") return { status: "error" };
     const requestHeaders = await headers();
-    return saveImageAnswer(supabase, {
+    return saveImageAnswer({ session: supabase, admin: createAdminClient() }, {
       userId,
       ip: clientIpFrom(requestHeaders),
       userAgent: requestHeaders.get("user-agent"),

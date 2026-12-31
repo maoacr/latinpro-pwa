@@ -134,7 +134,7 @@ const COACH_HOURS = /^\/admin\/entrenadores\/[^/]+\/horario$/;
 
 const NOTICES = new Set<string>(Object.values(NOTICES_PATH));
 
-const OWN_DOCUMENTS = new RegExp(`^(?:${Object.values(OWN_DOCUMENTS_PATH).join("|")})(/subir/[^/]+)?$`);
+const OWN_DOCUMENTS = new RegExp(`^(?:${Object.values(OWN_DOCUMENTS_PATH).join("|")})(/subir/[^/]+|/fotos-y-videos)?$`);
 
 /** "Mi cuenta" of the three roles, and its forms. */
 const ACCOUNT = new RegExp(`^(?:${Object.values(ACCOUNT_PATH).join("|")})(/[^/]+)?$`);
@@ -163,7 +163,8 @@ export function subpageTitle(pathname: string): string | null {
   if (pathname === "/deportista/pagos/historial") return "Historial";
   if (ACCOUNT.test(pathname)) return "Mi cuenta";
   const document = OWN_DOCUMENTS.exec(pathname);
-  if (document) return document[1] ? "Subir documento" : "Mis documentos";
+  if (document?.[1]?.startsWith("/subir")) return "Subir documento";
+  if (document) return document[1] ? "Fotos y videos" : "Mis documentos";
   const match = PAYMENT_MONTH.exec(pathname);
   if (!match) return personalizedTitle(pathname);
   if (match[3] === "/bre-b") return "Pagar con Bre-B";

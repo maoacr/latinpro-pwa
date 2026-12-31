@@ -10,6 +10,7 @@ import { AUDIENCES, type Audience, type DeleteManyResult, documentCount, peopleC
 import { type DocumentFilters, PAGE_SIZE, PERIODS, documentFiltersHref, parseDocumentFilters } from "@/lib/documents/filters";
 import { ADMIN_DOCUMENTS_PATH, personDocumentsPath } from "@/lib/documents/paths";
 import type { RequestedDocument, SaveRequestAction, SwitchRequestAction } from "@/lib/documents/requests";
+import type { ImageProgress } from "@/lib/image-use/data";
 
 import { DeleteAll } from "./delete-all";
 import { DocumentRow } from "./document-row";
@@ -118,6 +119,7 @@ function List({ audience, documents }: { audience: Audience; documents: readonly
 type AdminDocumentsProps = {
   filters: DocumentFilters;
   requests: readonly RequestedDocument[];
+  permission?: ImageProgress | null;
   saveRequest: SaveRequestAction;
   switchRequest: SwitchRequestAction;
   documents: readonly ListedDocument[];
@@ -133,7 +135,7 @@ function DeliveredFiles({
   more,
   totals,
   deleteEvery,
-}: Omit<AdminDocumentsProps, "requests" | "saveRequest" | "switchRequest">) {
+}: Omit<AdminDocumentsProps, "requests" | "permission" | "saveRequest" | "switchRequest">) {
   const { audience } = filters;
   return (
     <div className="flex flex-col gap-4">
@@ -163,7 +165,7 @@ function DeliveredFiles({
   );
 }
 
-export function AdminDocuments({ requests, saveRequest, switchRequest, ...files }: AdminDocumentsProps) {
+export function AdminDocuments({ requests, permission, saveRequest, switchRequest, ...files }: AdminDocumentsProps) {
   const { audience } = files.filters;
   return (
     <div className="flex flex-col gap-6">
@@ -179,6 +181,7 @@ export function AdminDocuments({ requests, saveRequest, switchRequest, ...files 
         key={audience}
         audience={audience}
         requests={requests}
+        permission={permission}
         saveRequest={saveRequest}
         switchRequest={switchRequest}
       />

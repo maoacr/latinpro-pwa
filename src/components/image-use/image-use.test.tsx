@@ -9,11 +9,12 @@ vi.mock("next/navigation", async (original) => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
 import { ImageUseAnswerForm } from "@/components/account/image-use";
-import { ImageUseForm, type ImageUseFormProps, LATER, LEAD } from "@/components/onboarding/image-use-form";
+import { ImageUseForm, type ImageUseFormProps, LATER, LEAD, SIGN_LATER } from "@/components/onboarding/image-use-form";
 import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { IMAGE_MESSAGES, type ImageUse } from "@/lib/image-use/answer";
 
 import { ImageUseCard } from "./image-use-card";
+import { FAKE_IMAGE, drawSignature, stubCanvas, uploadSignature } from "./testing";
 import {
   IMAGE_ERROR,
   MISMATCH_TEXT,
@@ -22,6 +23,7 @@ import {
   NO_LABEL,
   OPINION_LABEL,
   OPTIONAL_NOTE,
+  SIGNATURE_STATEMENT,
   STATE_TEXT,
   YES_LABEL,
   declarationLabel,
@@ -34,7 +36,10 @@ const press = (name: string) => act(async () => void fireEvent.click(screen.getB
 const choose = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
 const check = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  stubCanvas();
+});
 
 function setup(props: Partial<ImageUseFormProps> = {}) {
   const action = vi.fn<ImageUseFormProps["action"]>().mockResolvedValue({ status: "error" });
@@ -61,28 +66,42 @@ describe("the question in the first login (ADR-0040)", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  it("a minor's yes asks for the guardian who accepted the terms and for her opinion", async () => {
+  it("a minor's yes asks for the guardian who accepted the terms, her opinion and the signature", async () => {
     const { action } = setup();
     choose(YES_LABEL.guardian);
     await press("Guardar respuesta");
     expect(screen.getByRole("checkbox", { name: DECLARATION })).toHaveAccessibleDescription(IMAGE_MESSAGES.declarationRequired);
     expect(screen.getByRole("checkbox", { name: OPINION_LABEL })).toHaveAccessibleDescription(IMAGE_MESSAGES.opinionRequired);
+    expect(screen.getByRole("group", { name: "Firma" })).toHaveAccessibleDescription(
+      expect.stringMatching(new RegExp(`^${IMAGE_MESSAGES.signatureRequired} ${SIGNATURE_STATEMENT.guardian} Puedes firmar después`)),
+    );
     expect(action).not.toHaveBeenCalled();
+    drawSignature();
     check(DECLARATION);
     check(OPINION_LABEL);
     await press("Guardar respuesta");
-    expect(action).toHaveBeenCalledWith({ documentId: document_.id, answer: "yes", declarationAccepted: true, opinionHeard: true });
+    expect(action).toHaveBeenCalledWith({
+      documentId: document_.id,
+      answer: "yes",
+      declarationAccepted: true,
+      opinionHeard: true,
+      signature: { method: "drawn", image: FAKE_IMAGE },
+    });
     expect(screen.getByRole("alert")).toHaveTextContent(IMAGE_ERROR);
   });
 
   it("a no needs nothing else, and a success shows no alert", async () => {
     const action = vi.fn<ImageUseFormProps["action"]>(redirectingAction);
     setup({ action });
+    // She had signed and changed her mind: the signature does not travel with the no.
+    choose(YES_LABEL.guardian);
+    drawSignature();
     choose(NO_LABEL);
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Firma" })).toBeNull();
     const alerts = alertsSeen();
     await press("Guardar respuesta");
-    expect(action).toHaveBeenCalledWith(expect.objectContaining({ answer: "no" }));
+    expect(action).toHaveBeenCalledWith(expect.objectContaining({ answer: "no", signature: null }));
     expect(alerts()).toEqual([]);
   });
 
@@ -95,12 +114,24 @@ describe("the question in the first login (ADR-0040)", () => {
     expect(alerts()).toEqual([]);
   });
 
-  it("an adult decides for herself", async () => {
+  it("signing is never required to go on", async () => {
+    const { action, laterAction } = setup();
+    choose(YES_LABEL.guardian);
+    await press(SIGN_LATER);
+    expect(laterAction).toHaveBeenCalledOnce();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("an adult decides and signs for herself, also with an image of her signature", async () => {
     const { action } = setup({ answeredBy: "athlete" });
     choose(YES_LABEL.athlete);
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText(SIGNATURE_STATEMENT.athlete)).toBeInTheDocument();
+    await uploadSignature();
     await press("Guardar respuesta");
-    expect(action).toHaveBeenCalledWith(expect.objectContaining({ answer: "yes" }));
+    expect(action).toHaveBeenCalledWith(
+      expect.objectContaining({ answer: "yes", signature: { method: "uploaded", image: FAKE_IMAGE } }),
+    );
   });
 
   it("without a guardian who accepted the terms nobody can say yes, and a no is possible", () => {
@@ -119,7 +150,7 @@ describe("the question in the first login (ADR-0040)", () => {
   });
 });
 
-describe("'Mi cuenta'", () => {
+describe("in 'Documentos'", () => {
   it("withdraws with a no and goes back", async () => {
     const saveAction = vi.fn(async () => ({ status: "saved" as const }));
     render(<ImageUseAnswerForm answeredBy="guardian" guardian={guardian} document={document_} isAnswered saveAction={saveAction} />);
@@ -129,7 +160,7 @@ describe("'Mi cuenta'", () => {
     choose(NO_LABEL);
     await press("Guardar");
     expect(saveAction).toHaveBeenCalledWith(expect.objectContaining({ documentId: document_.id, answer: "no" }));
-    expect(push).toHaveBeenCalledWith("/deportista/mi-cuenta");
+    expect(push).toHaveBeenCalledWith("/deportista/documentos");
   });
 });
 
@@ -149,8 +180,11 @@ describe("ImageUseCard", () => {
     expect(screen.getByText(STATE_TEXT.admin.withdrawn)).toBeInTheDocument();
     expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       expect.stringMatching(/^Respondieron que no el .*Versión 1 del texto$/),
-      expect.stringMatching(/^Marta Gómez \(Madre\) autorizó el 3 de enero de 2027/),
+      expect.stringMatching(/^Marta Gómez \(Madre\) firmó el permiso el 3 de enero de 2027/),
     ]);
+    // Only the yes was signed.
+    const records = screen.getAllByRole("link", { name: /^Ver constancia/ });
+    expect(records.map((link) => link.getAttribute("href"))).toEqual(["/api/permiso-fotos/1"]);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
   });

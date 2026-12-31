@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(53);
+select plan(81);
 
 --   aa = admin   c1 = coach with b1 in her group
 --   b1 = minor whose guardian accepted   b2 = minor nobody accepted for   b3 = adult   b4 = inactive minor
@@ -35,10 +35,20 @@ create function pg_temp.accept(p text, p_guardian text) returns void language sq
   select pg_temp.id(p), pg_temp.document(1, k), p_guardian, 'CC', '99887766', 'Madre', p_guardian is not null
   from unnest(array['terms', 'data_policy']) k;
 $$;
+-- The file that the server uploads before the answer, with a new name each time.
+create function pg_temp.sign(p text) returns text language plpgsql security definer as $$
+declare v_path text := pg_temp.id(p) || '/' || gen_random_uuid() || '-' || repeat('a', 64) || '.webp';
+begin
+  insert into storage.objects (bucket_id, name) values ('image-signatures', v_path);
+  return v_path;
+end;
+$$;
 create function pg_temp.answer(p text, p_yes boolean, p_declared boolean default true, p_heard boolean default true, p_version int default 1)
 returns void language sql as $$
-  insert into public.image_authorizations (profile_id, legal_document_id, authorized, declaration_accepted, opinion_heard)
-  values (pg_temp.id(p), pg_temp.document(p_version), p_yes, p_declared, p_heard);
+  insert into public.image_authorizations (profile_id, legal_document_id, authorized, declaration_accepted, opinion_heard,
+    ip, user_agent, signature_path, signature_method)
+  values (pg_temp.id(p), pg_temp.document(p_version), p_yes, p_declared, p_heard,
+    '203.0.113.9', 'Navegador', case when p_yes then pg_temp.sign(p) end, case when p_yes then 'drawn' end);
 $$;
 create function pg_temp.state(p text) returns text language sql as $$
   select coalesce((select coalesce(s.authorized::text, 'none') from public.image_use_state(pg_temp.id(p)) s), 'no row');
@@ -75,14 +85,20 @@ select lives_ok($$select pg_temp.answer('b1', false, false, false)$$, 'a no need
 select is(pg_temp.state('b1'), 'false', 'and counts');
 select lives_ok($$select pg_temp.answer('b1', true)$$, 'the guardian authorizes later');
 select is(pg_temp.state('b1'), 'true', 'the last answer counts');
+select results_eq(
+  $$select signer_name, signer_doc_type::text, signer_doc_number, signer_relationship, athlete_name, athlete_doc_type::text, athlete_doc_number
+    from public.image_authorizations where authorized$$,
+  $$values ('Marta Uno', 'CC', '99887766', 'Madre', 'Bea Uno', 'TI', '370003')$$,
+  'what is signed keeps who signed and for whom, as they were that day');
 select is((select c.guardian_full_name from public.image_authorizations a join public.consents c on c.id = a.guardian_consent_id
   where a.profile_id = pg_temp.id('b1')), 'Marta Uno', 'with the guardian who accepted the terms');
 select is((select count(*)::int from public.image_authorizations where profile_id = pg_temp.id('b1') and guardian_consent_id is null), 1,
   'a no does not say that a guardian gave it');
 select lives_ok($$insert into public.image_authorizations (profile_id, legal_document_id, authorized, declaration_accepted,
-    opinion_heard, guardian_consent_id, answered_at)
-  values (pg_temp.id('b1'), pg_temp.document(), false, true, true, 1, '2020-01-01')$$, 'she withdraws it');
+    opinion_heard, guardian_consent_id, answered_at, signature_path, signature_method, signer_name, evidence_sha256)
+  values (pg_temp.id('b1'), pg_temp.document(), false, true, true, 1, '2020-01-01', 'x', 'drawn', 'Otra', 'x')$$, 'she withdraws it');
 select is((select a.guardian_consent_id is null and not a.declaration_accepted and a.answered_at = now()
+    and num_nonnulls(a.signature_path, a.signature_method, a.signer_name, a.evidence_sha256) = 0
   from public.image_authorizations a order by a.id desc limit 1), true,
   'the server writes who and when, whatever the call says');
 select is(pg_temp.state('b1'), 'false', 'withdrawn');
@@ -98,9 +114,74 @@ select lives_ok($$select pg_temp.answer('b2', false)$$, 'a no is possible anyway
 select is((select s.withdrawn from public.image_use_state() s), false, 'a no without a yes before withdraws nothing');
 
 -- ---------------------------------------------------------------------------
+-- The signature
+-- ---------------------------------------------------------------------------
+
+select pg_temp.login('b1');
+create function pg_temp.yes_with(p_path text, p_method text default 'drawn') returns void language sql as $$
+  insert into public.image_authorizations (profile_id, legal_document_id, authorized, declaration_accepted, opinion_heard,
+    signature_path, signature_method)
+  values (pg_temp.id('b1'), pg_temp.document(), true, true, true, p_path, p_method);
+$$;
+select throws_ok($$select pg_temp.yes_with(null)$$, '23514', null, 'a yes without a signature is refused');
+select throws_ok($$select pg_temp.yes_with(pg_temp.id('b1') || '/' || gen_random_uuid() || '-' || repeat('b', 64) || '.webp')$$,
+  '23514', null, 'and with a file that is not there');
+select throws_ok($$select pg_temp.yes_with(pg_temp.sign('b3'))$$, '23514', null, 'and with the signature of another athlete');
+select throws_ok($$select pg_temp.yes_with(pg_temp.sign('b1'), 'typed')$$, '23514', null, 'it is drawn or uploaded');
+select throws_ok($$select pg_temp.yes_with((select signature_path from public.image_authorizations where authorized))$$,
+  '23505', null, 'the signature of an answer never signs another one');
+select throws_ok($$insert into storage.objects (bucket_id, name) values ('image-signatures', pg_temp.id('b1') || '/x.webp')$$,
+  '42501', null, 'nobody uploads a signature with a client key');
+select is((select count(*)::int from storage.objects where bucket_id = 'image-signatures' and name not like pg_temp.id('b1') || '/%'), 0,
+  'she opens only hers');
+select ok((select count(*) from storage.objects where bucket_id = 'image-signatures') > 0, 'and those she does');
+
+select results_eq(
+  $$select r.version, r.signer_name, r.signature_method, r.ip, r.user_agent, r.withdrawn_at = now(), r.intact, length(r.evidence_sha256)
+    from public.image_authorizations a, public.image_authorization_record(a.id) r where a.authorized$$,
+  $$values (1, 'Marta Uno', 'drawn', '203.0.113.9', 'Navegador', true, true, 64)$$,
+  'the record stays after the permission is withdrawn, and says it');
+select is((select count(*)::int from public.image_authorizations a, public.image_authorization_record(a.id) r where not a.authorized), 0,
+  'a no has no record');
+create temp table signed as select id from public.image_authorizations where authorized;
+grant select on signed to authenticated;
+select pg_temp.login('b2');
+select is((select count(*)::int from signed s, public.image_authorization_record(s.id) r), 0, 'another athlete does not read it');
+select pg_temp.login('c1');
+select is((select count(*)::int from signed s, public.image_authorization_record(s.id) r), 0, 'nor a coach');
+select is((select count(*)::int from storage.objects where bucket_id = 'image-signatures'), 0, 'who opens no signature');
+select pg_temp.login('aa');
+select is((select count(*)::int from signed s, public.image_authorization_record(s.id) r), 1, 'an admin does');
+select ok((select count(*) from storage.objects where bucket_id = 'image-signatures') > 0, 'and opens the signature');
+reset role;
+select ok(not has_function_privilege('anon', 'public.image_authorization_record(bigint)', 'execute'), 'nobody without a session does');
+alter table public.image_authorizations disable trigger image_authorizations_no_update_delete;
+update public.image_authorizations set signer_name = 'Otra' where id = (select id from signed);
+select pg_temp.login('aa');
+select is((select r.intact from signed s, public.image_authorization_record(s.id) r), false, 'a change in what was signed shows');
+update public.image_authorizations set signer_name = 'Marta Uno' where id = (select id from signed);
+alter table public.image_authorizations enable trigger image_authorizations_no_update_delete;
+set local role authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Leaving it for later
+-- ---------------------------------------------------------------------------
+
+select pg_temp.login('b3');
+select is((select s.postponed from public.image_use_state() s), false, 'nobody left it for later yet');
+select lives_ok($$select public.postpone_image_question()$$, 'she leaves it for later');
+select lives_ok($$select public.postpone_image_question()$$, 'also twice');
+select results_eq($$select s.postponed, s.authorized from public.image_use_state() s$$, $$values (true, null::boolean)$$,
+  'which is not an answer');
+select throws_ok($$select * from public.image_question_postponed$$, '42501', null, 'nobody reads or writes that table');
+select pg_temp.login('c1');
+select throws_ok($$select public.postpone_image_question()$$, '42501', null, 'a coach is not asked, so she leaves nothing for later');
+
+-- ---------------------------------------------------------------------------
 -- Only about herself, and only the text of today
 -- ---------------------------------------------------------------------------
 
+select pg_temp.login('b2');
 select throws_ok($$select pg_temp.answer('b1', false)$$, '42501', null, 'she does not answer for another athlete');
 select is((select count(*)::int from public.image_authorizations where profile_id <> pg_temp.id('b2')), 0, 'nor reads her answers');
 select is(pg_temp.state('b1'), 'no row', 'nor her state');
@@ -120,6 +201,8 @@ select throws_ok($$select pg_temp.answer('b4', false)$$, '42501', null, 'an inac
 select pg_temp.login('b3');
 select lives_ok($$select pg_temp.answer('b3', true, false, false)$$, 'an adult decides for herself');
 select is(pg_temp.state('b3'), 'true', 'without a guardian');
+select results_eq($$select signer_name, signer_doc_number, signer_relationship from public.image_authorizations$$,
+  $$values ('Inés Tres', '370005', null::text)$$, 'and signs with her own name and document');
 
 -- ---------------------------------------------------------------------------
 -- The admin
@@ -169,6 +252,7 @@ select is(pg_temp.state('b3'), 'true', 'a text for tomorrow changes nothing toda
 insert into public.legal_documents (kind, version, title, body, published_at)
 values ('image_use', 3, 'Autorización de fotos y videos', 'Texto tres', now());
 select is(pg_temp.state('b3'), 'none', 'a new text is asked again');
+select is((select s.postponed from public.image_use_state(pg_temp.id('b3')) s), false, 'also to who left the old one for later');
 select is(public.current_consents_ok(pg_temp.id('b1')), true, 'and nobody is left out of the app for it');
 set local role authenticated;
 select pg_temp.login('b3');
@@ -179,9 +263,15 @@ reset role;
 -- With the account
 -- ---------------------------------------------------------------------------
 
+update storage.objects set created_at = now() - interval '2 hours' where bucket_id = 'image-signatures';
+select is((select count(*)::int from public.leftover_document_files() l join public.image_authorizations a on a.signature_path = l.path), 0,
+  'the job of every hour leaves the signatures of the answers');
+create temp table kept as select signature_path from public.image_authorizations where profile_id = pg_temp.id('b1') and authorized;
 delete from auth.users where id = pg_temp.id('b1');
 select is((select count(*)::int from public.image_authorizations where profile_id = pg_temp.id('b1')), 0,
   'the answers go only with the account');
+select is((select count(*)::int from kept k join public.leftover_document_files() l on l.path = k.signature_path and l.bucket = 'image-signatures'),
+  (select count(*)::int from kept), 'and the job deletes their signatures');
 
 select * from finish();
 rollback;
