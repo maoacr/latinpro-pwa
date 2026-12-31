@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { watchAlerts } from "./support/alerts";
 import {
   type TestAccount,
   cleanup,
@@ -77,6 +78,7 @@ test.describe("minor athlete", () => {
         test.setTimeout(120_000);
         const ip = randomIp();
         await fakePush(page, { permission: "denied" });
+        const alertsSeen = await watchAlerts(page);
         await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
         const athlete = await firstLogin({ prefix: "e2eonbmenor", role: "athlete", minor: true });
 
@@ -227,6 +229,8 @@ test.describe("minor athlete", () => {
         await expectNoAxeViolations(page, `datos-resumen-${width}`);
         await page.getByRole("button", { name: "Confirmar datos" }).click();
         await expect(page).toHaveURL(/\/deportista$/);
+        // From the login to her home, no step that went well showed a failure on the way.
+        expect((await alertsSeen()).filter((text) => text.startsWith("No pudimos"))).toEqual([]);
 
         const stored = await personalDataOf(serviceClient(), athlete.id);
         expect(stored.personal).toMatchObject({
