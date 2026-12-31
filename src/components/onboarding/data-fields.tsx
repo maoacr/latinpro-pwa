@@ -12,6 +12,7 @@ import {
   BLOOD_TYPES,
   EMERGENCY_NAME,
   GUARDIAN_NAME,
+  type HomeValues,
   RELATIONSHIPS,
   SECOND_GUARDIAN_NAME,
   type StepValues,
@@ -160,8 +161,10 @@ export function PhoneField<V extends Record<K, string>, K extends keyof V & stri
   form: FieldsProps<V>;
   required?: boolean;
   hint?: string;
+  /** When the form has more than one phone and no group around it says whose this one is. */
+  label?: string;
 }) {
-  return <TextField {...props} {...PHONE} />;
+  return <TextField {...PHONE} {...props} />;
 }
 
 type RegisteredNames = Pick<ProfileIdentity, "firstName" | "secondName" | "firstSurname" | "secondSurname">;
@@ -207,17 +210,26 @@ export function IdentityStepFields({
   );
 }
 
-export function ContactStepFields(form: FieldsProps<StepValues["contacto"]>) {
+/** Where she lives: the address by parts, the neighborhood and the city. */
+export function HomeFields({
+  titled = false,
+  ...form
+}: FieldsProps<HomeValues> & {
+  /** With "Dirección" over the address, for a form that has other fields around it. */
+  titled?: boolean;
+}) {
   const { values, errors, idOf, onChange } = form;
+  const address = <AddressFields values={values} errors={errors} idOf={idOf} onChange={onChange} />;
   return (
     <>
-      <FieldGrid>
-        <PhoneField name="phone" form={form} />
-      </FieldGrid>
-      <fieldset className={fieldGroup}>
-        <legend className={fieldGroupTitle}>Dirección</legend>
-        <AddressFields values={values} errors={errors} idOf={idOf} onChange={onChange} />
-      </fieldset>
+      {titled ? (
+        <fieldset className={fieldGroup}>
+          <legend className={fieldGroupTitle}>Dirección</legend>
+          {address}
+        </fieldset>
+      ) : (
+        address
+      )}
       <FieldGrid>
         <TextField name="neighborhood" form={form} label="Barrio" required placeholder="Escribe el barrio" />
         <TextField
@@ -229,6 +241,17 @@ export function ContactStepFields(form: FieldsProps<StepValues["contacto"]>) {
           autoComplete="address-level2"
         />
       </FieldGrid>
+    </>
+  );
+}
+
+export function ContactStepFields(form: FieldsProps<StepValues["contacto"]>) {
+  return (
+    <>
+      <FieldGrid>
+        <PhoneField name="phone" form={form} />
+      </FieldGrid>
+      <HomeFields {...form} titled />
     </>
   );
 }

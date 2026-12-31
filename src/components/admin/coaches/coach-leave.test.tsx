@@ -141,6 +141,7 @@ describe("CoachAccess", () => {
     docType: "CC",
     docNumber: "1023456789",
     photoPath: null,
+    phone: null,
     status: "active",
     reason: null,
   };

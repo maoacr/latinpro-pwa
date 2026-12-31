@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", async (original) => ({ ...(await original<object>()), toast }));
 
+import { NO_ADDITIONAL_DATA } from "@/lib/athletes/additional-data";
 import type { CreateAthleteAction } from "@/lib/athletes/schema";
 
 import type { GroupOption } from "@/lib/groups/options";
 
 import { AthleteForm, SERVER_ERROR } from "./athlete-form";
+import { ADDITIONAL_TITLE, minorHint } from "./additional-data-fields";
 import { NO_GROUPS_HINT, NO_GROUP_HINT } from "./group-field";
 
 // The Radix checkbox measures itself; jsdom has no ResizeObserver.
@@ -67,7 +69,7 @@ beforeEach(() => {
 });
 
 describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
-  it("asks only for the ADR fields: no email, no date of birth, second surname optional", () => {
+  it("asks only for the ADR fields: no email, the rest closed, second surname optional", () => {
     setup();
     for (const label of [
       "Primer nombre",
@@ -198,7 +200,7 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
       modality: "competitive",
       level: "2",
       groupId: "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d",
-    });
+    }, NO_ADDITIONAL_DATA);
     expect(screen.getByRole("heading", { name: "Deportista creada" })).toHaveFocus();
     expect(screen.getByText("sofiaramirez")).toBeInTheDocument();
     expect(screen.getByText("La contraseña es el número de documento.")).toBeInTheDocument();
@@ -272,5 +274,97 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     expect(screen.getByRole("button", { name: "Crear deportista" })).not.toHaveAttribute(
       "aria-busy",
     );
+  });
+});
+
+describe("'Datos adicionales' (ADR-0036)", () => {
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const group = (name: string) => within(screen.getByRole("group", { name }));
+  const fillIn = (name: string, label: string, value: string) =>
+    fireEvent.change(group(name).getByLabelText(label, { exact: true }), { target: { value } });
+  const created = () =>
+    vi.fn<CreateAthleteAction>(async () => ({ status: "created", username: "sofiaramirez" }));
+
+  it("is closed at first, and says that health is not registered here", () => {
+    setup();
+    const toggle = screen.getByRole("button", { name: ADDITIONAL_TITLE });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(field("Fecha de nacimiento")).not.toHaveAttribute("aria-required");
+    expect(screen.getByText(/Los datos de salud los llenan ella o su acudiente/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/alergias|EPS|acepto/i)).toBeNull();
+  });
+
+  it("sends the groups that were added", async () => {
+    const action = created();
+    setup(action);
+    fillRequired();
+    press(ADDITIONAL_TITLE);
+    fill("Fecha de nacimiento", "2014-03-14");
+    fill("Celular de la deportista", "310 555 0101");
+    press("Agregar acudiente");
+    fillIn("Acudiente", "Primer nombre", "Marta");
+    fillIn("Acudiente", "Primer apellido", "Ruiz");
+    fillIn("Acudiente", "Parentesco", "Madre");
+    fillIn("Acudiente", "Celular", "3105550102");
+    await submit();
+    expect(action.mock.calls[0][0]).toMatchObject({ firstName: "Sofía", firstSurname: "Ramírez" });
+    expect(action.mock.calls[0][1]).toMatchObject({
+      birthDate: "2014-03-14",
+      phone: "310 555 0101",
+      home: null,
+      guardian: { firstName: "Marta", firstSurname: "Ruiz", relationship: "Madre", phone: "3105550102" },
+      emergency: null,
+    });
+  });
+
+  it("an added group goes complete: the summary names it and opens the section", async () => {
+    const action = created();
+    setup(action);
+    fillRequired();
+    press(ADDITIONAL_TITLE);
+    press("Agregar contacto de emergencia");
+    press(ADDITIONAL_TITLE);
+    expect(screen.queryByRole("group", { name: "Contacto de emergencia" })).toBeNull();
+    expect(screen.getByText("Con datos")).toBeInTheDocument();
+    await submit();
+
+    expect(action).not.toHaveBeenCalled();
+    const line = within(screen.getByRole("alert")).getByRole("link", {
+      name: "Contacto de emergencia, Primer nombre: Escribe el primer nombre.",
+    });
+    const input = group("Contacto de emergencia").getByLabelText("Primer nombre");
+    expect(line).toHaveAttribute("href", `#${input.id}`);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+
+    press("Quitar contacto de emergencia");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await submit();
+    expect(action).toHaveBeenCalledExactlyOnceWith(expect.anything(), NO_ADDITIONAL_DATA);
+  });
+
+  it("shows the errors that only the server finds", async () => {
+    setup(async () => ({ status: "invalid", fieldErrors: {}, additionalErrors: { personal: { phone: "Revisa el celular." } } }));
+    fillRequired();
+    await submit();
+    expect(field("Celular de la deportista")).toHaveAccessibleDescription("Revisa el celular.");
+  });
+
+  it("each group has its title once", () => {
+    setup();
+    press(ADDITIONAL_TITLE);
+    press("Agregar dirección");
+    expect(screen.getAllByText("Dirección", { exact: true })).toHaveLength(1);
+  });
+
+  it("an adult has no guardian, and a date that contradicts the mark says so", () => {
+    setup();
+    press(ADDITIONAL_TITLE);
+    fill("Fecha de nacimiento", "1990-01-01");
+    expect(field("Fecha de nacimiento")).toHaveAccessibleDescription(minorHint(false));
+    fireEvent.click(field("Es adulta"));
+    expect(field("Fecha de nacimiento")).toHaveAccessibleDescription("");
+    expect(screen.queryByRole("button", { name: "Agregar acudiente" })).toBeNull();
   });
 });

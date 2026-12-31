@@ -8,9 +8,12 @@ import {
 } from "@/app/admin/deportistas/actions";
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AthleteProfileView } from "@/components/admin/athletes/athlete-profile";
+import { AthleteRecordCards } from "@/components/admin/athletes/athlete-record";
+import { AthleteTerms } from "@/components/admin/athletes/athlete-terms";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { confirmManualPaymentAction, createFirstMonthChargeAction } from "@/app/admin/pagos/actions";
 import { AthleteAttendance } from "@/components/attendance/athlete-attendance";
+import { HealthCard } from "@/components/coach-athletes/health-card";
 import { ProfileClasses } from "@/components/personalized/profile-classes";
 import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
 import { deleteDocumentsOfAction, deletePersonDocumentAction } from "@/app/admin/documentos/actions";
@@ -18,7 +21,8 @@ import { PersonDocuments } from "@/components/documents/person-documents";
 import { type AthleteStatus, athleteProfilePath, parseProfileTab } from "@/lib/athletes/filters";
 import { loadAthleteMonth } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
-import { athleteDisplayName } from "@/lib/athletes/profile";
+import { type AthleteProfile, athleteDisplayName } from "@/lib/athletes/profile";
+import { loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "@/lib/athletes/record";
 import { loadChecklist } from "@/lib/documents/data";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
@@ -38,6 +42,25 @@ export const metadata: Metadata = {
 };
 
 type Client = Awaited<ReturnType<typeof loadProfile>>["supabase"];
+
+async function Record({ supabase, profile }: { supabase: Client; profile: AthleteProfile }) {
+  return (
+    <AthleteRecordCards
+      record={await loadAthleteRecord(supabase, profile.id)}
+      name={athleteDisplayName(profile)}
+      isMinor={profile.isMinor}
+      today={bogotaDate(new Date())}
+    />
+  );
+}
+
+async function HealthTab({ supabase, id }: { supabase: Client; id: string }) {
+  return <HealthCard health={await loadAthleteHealth(supabase, id)} />;
+}
+
+async function TermsTab({ supabase, id }: { supabase: Client; id: string }) {
+  return <AthleteTerms rows={await loadAcceptances(supabase, id)} />;
+}
 
 async function AttendanceTab({ supabase, id, name }: { supabase: Client; id: string; name: string }) {
   const [month, { data }] = await Promise.all([
@@ -114,6 +137,7 @@ async function Profile({
       profile={profile}
       name={athleteDisplayName(profile)}
       photoUrl={photoUrl}
+      record={tab === "datos" ? <Record supabase={supabase} profile={profile} /> : null}
       tab={tab}
       groups={groups}
       plan={plan}
@@ -130,12 +154,16 @@ async function Profile({
         <PersonalizedTab supabase={supabase} id={profile.id} isActive={profile.status === "active"} />
       ) : tab === "documentos" ? (
         <DocumentsTab supabase={supabase} id={profile.id} status={profile.status} />
+      ) : tab === "salud" ? (
+        <HealthTab supabase={supabase} id={profile.id} />
+      ) : tab === "terminos" ? (
+        <TermsTab supabase={supabase} id={profile.id} />
       ) : null}
     </AthleteProfileView>
   );
 }
 
-/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel", "Pagos" (P4b), "Asistencia", "Personalizados" and "Documentos". */
+/** "Admin · … · deportista perfil" (S8), with a tab for each part of the record of the athlete. */
 export default function AthleteProfilePage({
   params,
   searchParams,

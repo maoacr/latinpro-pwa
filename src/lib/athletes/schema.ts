@@ -9,6 +9,8 @@ import {
 } from "@/lib/accounts/identity-schema";
 import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 
+import type { AdditionalData, AdditionalErrors } from "./additional-data";
+
 /*
  * Create-athlete form (S7; ADR-0006, ADR-0009, ADR-0021, ADR-0036).
  *
@@ -107,12 +109,15 @@ export type AthleteInput = z.output<typeof athleteSchema>;
 /** Outcome of the create action, shaped to what the form renders. */
 export type CreateAthleteResult =
   | { status: "created"; username: string }
-  | { status: "invalid"; fieldErrors: AthleteFieldErrors }
+  | { status: "invalid"; fieldErrors: AthleteFieldErrors; additionalErrors?: AdditionalErrors }
   | { status: "duplicate" }
   | { status: "forbidden" }
   | { status: "error" };
 
-export type CreateAthleteAction = (values: AthleteFormValues) => Promise<CreateAthleteResult>;
+export type CreateAthleteAction = (
+  values: AthleteFormValues,
+  additional: AdditionalData,
+) => Promise<CreateAthleteResult>;
 
 export function parseAthleteForm(values: unknown) {
   return athleteSchema.safeParse(values);

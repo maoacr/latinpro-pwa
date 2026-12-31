@@ -150,11 +150,13 @@ test("a list row opens the athlete profile with only the tabs that have a screen
   const tabs = page.getByRole("navigation", { name: "Secciones del perfil" });
   await expect(tabs.getByRole("link")).toHaveText([
     "Datos",
+    "Salud",
     "Plan y nivel",
     "Pagos",
     "Asistencia",
     "Personalizados",
     "Documentos",
+    "Términos",
   ]);
   await expect(chips(page).getByRole("listitem")).toHaveText(["Activa", "Nivel 2", "Gimnasia artística"]);
   const datos = page.getByRole("region", { name: "Datos", exact: true });

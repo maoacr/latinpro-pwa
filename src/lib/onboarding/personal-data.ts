@@ -38,6 +38,8 @@ export type DataContext = {
   healthAnswered: boolean;
   /** The guardians as they are saved, also the names that could not be split in parts. */
   guardians: { main: SavedGuardian | null; second: SavedGuardian | null };
+  /** The academy wrote some of it at registration, and she has not reviewed it yet (ADR-0036). */
+  isPreloaded: boolean;
   /** Same for the emergency contact. */
   emergencyName: string | null;
 };
@@ -47,7 +49,7 @@ type PersonalRow = Database["public"]["Tables"]["personal_data"]["Row"];
 const text = (value: string | null | undefined) => value ?? "";
 
 /** Columns of a name by parts, the same in guardians and (with a prefix) in the rest. */
-const nameColumns = (name: PersonName) => ({
+export const nameColumns = (name: PersonName) => ({
   full_name: fullName(name),
   first_name: name.firstName,
   second_name: name.secondName,
@@ -55,7 +57,7 @@ const nameColumns = (name: PersonName) => ({
   second_surname: name.secondSurname,
 });
 
-const addressColumns = (address: Address) => ({
+export const addressColumns = (address: Address) => ({
   address: formatAddress(address),
   address_road_type: address.roadType,
   address_road_number: address.roadNumber,
@@ -70,6 +72,15 @@ const addressColumns = (address: Address) => ({
   address_floor: address.floor,
   address_unit: address.unit,
   address_detail: address.addressDetail,
+});
+
+export const emergencyColumns = ({ name, phone }: ParsedStep["emergencia"]) => ({
+  emergency_name: fullName(name),
+  emergency_first_name: name.firstName,
+  emergency_second_name: name.secondName,
+  emergency_first_surname: name.firstSurname,
+  emergency_second_surname: name.secondSurname,
+  emergency_phone: phone,
 });
 
 /** An address saved before it had parts opens whole, as one without nomenclature. */
@@ -227,6 +238,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
       salud: true,
     },
     guardians: { main: savedGuardian(primary), second: savedGuardian(second) },
+    isPreloaded: Boolean(p?.preloaded_at),
     emergencyName: p?.emergency_name ?? null,
     healthAnswered: Boolean(h && (h.eps || h.blood_type || h.allergies || h.conditions || h.medications)),
   };
@@ -358,7 +370,7 @@ export async function saveStep<S extends DataStep>(
     case "identidad": {
       const identity = data as ParsedStep["identidad"];
       await fillMissingNames(client, userId, identity);
-      await upsertPersonal(client, userId, { birth_date: identity.birthDate });
+      await upsertPersonal(client, userId, { birth_date: identity.birthDate, preloaded_at: null });
       return;
     }
     case "contacto": {
@@ -374,18 +386,9 @@ export async function saveStep<S extends DataStep>(
     case "acudiente":
       await saveGuardians(client, userId, data as ParsedStep["acudiente"]);
       return;
-    case "emergencia": {
-      const emergency = data as ParsedStep["emergencia"];
-      await upsertPersonal(client, userId, {
-        emergency_name: fullName(emergency.name),
-        emergency_first_name: emergency.name.firstName,
-        emergency_second_name: emergency.name.secondName,
-        emergency_first_surname: emergency.name.firstSurname,
-        emergency_second_surname: emergency.name.secondSurname,
-        emergency_phone: emergency.phone,
-      });
+    case "emergencia":
+      await upsertPersonal(client, userId, emergencyColumns(data as ParsedStep["emergencia"]));
       return;
-    }
     case "salud": {
       const health = data as ParsedStep["salud"];
       const { error } = await client.from("health_data").upsert(

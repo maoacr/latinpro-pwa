@@ -227,7 +227,8 @@ function isValidBirthDate(value: string, today: string) {
 }
 
 export type IdentityValues = { secondName: string; secondSurname: string; birthDate: string };
-export type ContactValues = { phone: string; neighborhood: string; city: string } & AddressValues;
+export type HomeValues = { neighborhood: string; city: string } & AddressValues;
+export type ContactValues = { phone: string } & HomeValues;
 export type GuardianValues = {
   relationship: string;
   firstName: string;
