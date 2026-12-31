@@ -337,6 +337,23 @@ test("the coach reads the ones of her athletes, and nobody else's", async ({ pag
   expect((await page.request.get(`/api/documentos/${open.id}`)).status()).toBe(404);
 });
 
+test("she is told of a document that the academy asks for", async ({ page }) => {
+  const name = `Aviso ${runSuffix()}`;
+  created.push(name);
+  await seedRequest(serviceClient(), "athlete", name);
+  await login(page, accounts.sofia);
+  await page.goto("/deportista/notificaciones");
+  const notice = page
+    .getByRole("region", { name: "Notificaciones", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+  await expect(notice).toContainText("La academia te pide");
+  await check(page, "aviso");
+  await notice.getByRole("link").click();
+  await expect(page).toHaveURL(/\/deportista\/documentos$/);
+  await expect(row(page, { name })).toContainText("Pendiente");
+});
+
 test("retiring an athlete deletes her documents", async ({ page }) => {
   const client = serviceClient();
   const { admin, retire } = accounts;
