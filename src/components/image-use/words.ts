@@ -39,7 +39,7 @@ export const STATE_TEXT: Record<"admin" | "athlete", Record<ImageAnswer, string>
     yes: "Puedes publicar sus fotos y videos.",
     no: "No publiques sus fotos ni sus videos.",
     withdrawn: "Retiraron el permiso. No publiques nada nuevo y revisa lo que ya está publicado.",
-    none: "Nadie ha respondido. Mientras tanto, no publiques sus fotos ni sus videos.",
+    none: "Falta la respuesta. Mientras tanto, no publiques sus fotos ni sus videos.",
   },
   athlete: {
     yes: "La academia puede publicar tus fotos y videos.",

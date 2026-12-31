@@ -42,7 +42,7 @@ export const NO_ENROLLMENT = "Sin disciplina asignada";
 
 /** Who can be published (ADR-0040): "no" is also whoever has not answered. */
 const PHOTO_ITEMS: ReadonlyArray<{ label: string; photos: PhotoFilter | null }> = [
-  { label: "Con y sin permiso de fotos", photos: null },
+  { label: "Fotos: todas", photos: null },
   { label: "Con permiso", photos: "si" },
   { label: "Sin permiso", photos: "no" },
 ];

@@ -111,7 +111,7 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
     );
     const photos = within(screen.getByRole("group", { name: "Permiso de fotos y videos" }));
     expect(photos.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Con y sin permiso de fotos", "/admin/deportistas?nivel=2"],
+      ["Fotos: todas", "/admin/deportistas?nivel=2"],
       ["Con permiso", "/admin/deportistas?nivel=2&fotos=si"],
       ["Sin permiso", "/admin/deportistas?nivel=2&fotos=no"],
     ]);
