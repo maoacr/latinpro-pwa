@@ -47,7 +47,8 @@ export async function auditActions(client: SupabaseClient, entityId: string): Pr
     .from("audit_log")
     .select("action")
     .eq("entity", "profiles")
-    .eq("entity_id", entityId);
+    .eq("entity_id", entityId)
+    .order("id");
   if (error) throw new Error(`audit_log: ${error.message}`);
   return (data ?? []).map((row) => row.action as string);
 }
