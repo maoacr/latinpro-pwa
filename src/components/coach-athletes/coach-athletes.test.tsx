@@ -75,10 +75,9 @@ const profile: CoachAthleteProfile = {
   initials: "SR",
   emergency: { name: "Marta Ruiz", phone: "3001234567" },
   hasHealthAlert: true,
+  training: [{ ...gym, level: 2 }],
   groups: [
     {
-      ...gym,
-      level: 2,
       id: "g1",
       name: "Nivel 2 tarde",
       slots: [

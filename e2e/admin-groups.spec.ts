@@ -12,6 +12,8 @@ import {
   runSuffix,
   serviceClient,
 } from "./support/local-supabase";
+import { fakePush } from "./support/notices";
+import { createAthleteWithoutPlan, createPackage, deletePackages } from "./support/plans";
 
 /*
  * Admin groups and schedules against a LOCAL Supabase: create, edit and delete a group,
@@ -79,12 +81,14 @@ async function setDay(page: Page, day: string, startsAt: string, endsAt: string)
   await slot.getByLabel("Hora de fin").fill(endsAt);
 }
 
-async function fillGroup(page: Page, name: string) {
+const levelToggle = (page: Page, level: string) =>
+  form(page).getByRole("group", { name: "Niveles" }).getByRole("button", { name: level });
+
+async function fillGroup(page: Page, name: string, levels: readonly string[] = ["Nivel 5"]) {
   await field(page, "Nombre del grupo").fill(name);
   await field(page, "Disciplina").selectOption({ label: "Gimnasia artística" });
-  await field(page, "Modalidad").selectOption("competitive");
-  await field(page, "Nivel").selectOption("5");
   await field(page, "Entrenador").selectOption(accounts.coach.id);
+  for (const level of levels) await levelToggle(page, level).click();
 }
 
 async function expectNoAxeViolations(page: Page) {
@@ -200,12 +204,84 @@ test("one coach leads several levels at the same time, shown together (L65)", as
   await expectNoAxeViolations(page);
 });
 
-test("Porras asks neither modality nor level", async ({ page }) => {
+test("one group with several levels: one timetable, and each athlete buys only of her level (L84)", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const client = serviceClient();
+  // The levels whose packages other specs create too: nobody else is sent to choose a plan.
+  const athletes = await Promise.all(
+    [4, 5].map(async (level) => ({
+      level,
+      account: await createAthleteWithoutPlan(client, { username: `e2egrplevel${level}${suffix}`, level }),
+      pkg: await createPackage(client, { modality: "competitive", level, priceCop: 100_000 + level }),
+    })),
+  );
+  const name = `Varios niveles ${suffix}`;
+  try {
+    // Created once, with its levels together
+    await loginAsAdmin(page);
+    await page.goto(NEW);
+    await fillGroup(page, name, ["Nivel 5", "Recreativo", "Nivel 3", "Nivel 4"]);
+    await setDay(page, "Domingo", "13:00", "14:00");
+    await screenshot(page, "varios-niveles");
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
+    await expect(row(page, name)).toContainText("Niveles 3 a 5, Recreativo · 0 deportistas");
+    const group = await client.from("groups").select("id, levels, recreational").eq("name", name).single();
+    expect(group.data).toMatchObject({ levels: [3, 4, 5], recreational: true });
+
+    for (const { level, account, pkg } of athletes) {
+      // The same group is offered to both levels
+      await page.goto(`/admin/deportistas/${account.id}?tab=plan`);
+      await page.getByRole("link", { name: `Asignar grupo de Nivel ${level} · Gimnasia artística` }).click();
+      await field(page, "Grupo").selectOption(group.data!.id);
+      await page.getByRole("button", { name: "Guardar grupo" }).click();
+      await expect(page.getByRole("region", { name: "Plan y nivel" })).toContainText(name);
+
+      const context = await browser.newContext({ locale: "es-CO", extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+      const own = await context.newPage();
+      await fakePush(own, { permission: "denied" });
+      await login(own, account);
+      await expect(own).toHaveURL(/\/bienvenida\/plan$/);
+      for (const other of athletes) {
+        await expect(own.getByRole("radio", { name: other.pkg.name, exact: true })).toHaveCount(other.pkg === pkg ? 1 : 0);
+      }
+      await own.getByText(pkg.name, { exact: true }).click();
+      await own.getByRole("button", { name: "Continuar" }).click();
+      await expect(own).toHaveURL(/\/deportista$/);
+      await own.goto("/deportista/clases");
+      await expect(own.getByRole("listitem").filter({ hasText: name })).toContainText("Domingo · 13:00 a 14:00");
+      await screenshot(own, `varios-niveles-deportista-${level}`);
+      await context.close();
+    }
+
+    // A level with athletes does not leave the group
+    await page.goto(`${LIST}/${group.data!.id}`);
+    await levelToggle(page, "Nivel 4").click();
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(form(page).getByRole("alert")).toHaveText(
+      "En este grupo hay 1 deportista de Nivel 4. Pásala a otro grupo antes de quitar ese nivel.",
+    );
+    await expectNoAxeViolations(page);
+    await levelToggle(page, "Nivel 4").click();
+    await levelToggle(page, "Nivel 3").click();
+    await page.getByRole("button", { name: "Guardar grupo" }).click();
+    await expect(page).toHaveURL(new RegExp(`${LIST}\\?dia=7$`));
+    await expect(row(page, name)).toContainText("Niveles 4 y 5, Recreativo · 2 deportistas");
+  } finally {
+    await cleanup(client, athletes.map(({ account }) => account));
+    await deletePackages(client, athletes.map(({ pkg }) => pkg));
+  }
+});
+
+test("Porras asks no level", async ({ page }) => {
   await loginAsAdmin(page);
   await page.goto(NEW);
   await field(page, "Disciplina").selectOption({ label: "Porras" });
-  await expect(field(page, "Modalidad")).toHaveCount(0);
-  await expect(field(page, "Nivel")).toHaveCount(0);
+  await expect(form(page).getByRole("group", { name: "Niveles" })).toHaveCount(0);
   await screenshot(page, "porras");
   await expectNoAxeViolations(page);
 });

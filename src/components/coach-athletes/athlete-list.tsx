@@ -59,7 +59,7 @@ function EmptyList() {
 }
 
 function AthleteRow({ athlete }: { athlete: CoachAthlete }) {
-  const training = [...new Set(athlete.training.map(scopeLabel))].join(", ");
+  const training = athlete.training.map(scopeLabel).join(", ");
   return (
     <li className={cn("flex items-center gap-3", listDivider)}>
       <Link

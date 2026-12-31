@@ -12,7 +12,7 @@ export type EmergencyContact = { name: string; phone: string };
 export type CoachAthlete = {
   id: string;
   name: string;
-  /** What she trains with this coach, one per group. */
+  /** What she trains with this coach: her own level in each group. */
   training: TrainingLabelSource[];
   /** Null until she fills in her data. */
   emergency: EmergencyContact | null;
@@ -35,10 +35,10 @@ export type ContactData = {
   city: string | null;
 };
 
-export type CoachAthleteProfile = Omit<CoachAthlete, "training"> & {
+export type CoachAthleteProfile = CoachAthlete & {
   initials: string;
   /** Her groups with this coach. */
-  groups: Array<TrainingLabelSource & { id: string; name: string; slots: Slot[] }>;
+  groups: Array<{ id: string; name: string; slots: Slot[] }>;
   contact: ContactData;
   health: HealthData;
 };
