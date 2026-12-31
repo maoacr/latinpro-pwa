@@ -15,9 +15,9 @@ import {
   MonthAttendance,
   NO_DOCUMENTS,
   NO_EMERGENCY_TEXT,
-  NO_HEALTH_TEXT,
   NO_MARKS,
 } from "./athlete-profile";
+import { NO_HEALTH_TEXT } from "./health-card";
 
 const gym = { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive" } as const;
 const sofia: CoachAthlete = {

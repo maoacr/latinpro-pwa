@@ -575,14 +575,14 @@ isOneToOne: false
                   ]
                 },"personal_data": {
                   Row: {
-                    "address": string | null,"address_cross_number": string | null,"address_cross_suffix": string | null,"address_detail": string | null,"address_floor": string | null,"address_other": string | null,"address_place_name": string | null,"address_place_type": string | null,"address_plate": string | null,"address_road_number": string | null,"address_road_suffix": string | null,"address_road_type": string | null,"address_tower": string | null,"address_unit": string | null,"birth_date": string | null,"city": string | null,"completed_at": string | null,"created_at": string,"emergency_first_name": string | null,"emergency_first_surname": string | null,"emergency_name": string | null,"emergency_phone": string | null,"emergency_second_name": string | null,"emergency_second_surname": string | null,"neighborhood": string | null,"phone": string | null,"photo_path": string | null,"profile_id": string,"updated_at": string
+                    "address": string | null,"address_cross_number": string | null,"address_cross_suffix": string | null,"address_detail": string | null,"address_floor": string | null,"address_other": string | null,"address_place_name": string | null,"address_place_type": string | null,"address_plate": string | null,"address_road_number": string | null,"address_road_suffix": string | null,"address_road_type": string | null,"address_tower": string | null,"address_unit": string | null,"birth_date": string | null,"city": string | null,"completed_at": string | null,"created_at": string,"emergency_first_name": string | null,"emergency_first_surname": string | null,"emergency_name": string | null,"emergency_phone": string | null,"emergency_second_name": string | null,"emergency_second_surname": string | null,"neighborhood": string | null,"phone": string | null,"photo_path": string | null,"preloaded_at": string | null,"profile_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"address_cross_number"?: string | null,"address_cross_suffix"?: string | null,"address_detail"?: string | null,"address_floor"?: string | null,"address_other"?: string | null,"address_place_name"?: string | null,"address_place_type"?: string | null,"address_plate"?: string | null,"address_road_number"?: string | null,"address_road_suffix"?: string | null,"address_road_type"?: string | null,"address_tower"?: string | null,"address_unit"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_first_name"?: string | null,"emergency_first_surname"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emergency_second_name"?: string | null,"emergency_second_surname"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id": string,"updated_at"?: string
+                    "address"?: string | null,"address_cross_number"?: string | null,"address_cross_suffix"?: string | null,"address_detail"?: string | null,"address_floor"?: string | null,"address_other"?: string | null,"address_place_name"?: string | null,"address_place_type"?: string | null,"address_plate"?: string | null,"address_road_number"?: string | null,"address_road_suffix"?: string | null,"address_road_type"?: string | null,"address_tower"?: string | null,"address_unit"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_first_name"?: string | null,"emergency_first_surname"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emergency_second_name"?: string | null,"emergency_second_surname"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"preloaded_at"?: string | null,"profile_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"address_cross_number"?: string | null,"address_cross_suffix"?: string | null,"address_detail"?: string | null,"address_floor"?: string | null,"address_other"?: string | null,"address_place_name"?: string | null,"address_place_type"?: string | null,"address_plate"?: string | null,"address_road_number"?: string | null,"address_road_suffix"?: string | null,"address_road_type"?: string | null,"address_tower"?: string | null,"address_unit"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_first_name"?: string | null,"emergency_first_surname"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emergency_second_name"?: string | null,"emergency_second_surname"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"profile_id"?: string,"updated_at"?: string
+                    "address"?: string | null,"address_cross_number"?: string | null,"address_cross_suffix"?: string | null,"address_detail"?: string | null,"address_floor"?: string | null,"address_other"?: string | null,"address_place_name"?: string | null,"address_place_type"?: string | null,"address_plate"?: string | null,"address_road_number"?: string | null,"address_road_suffix"?: string | null,"address_road_type"?: string | null,"address_tower"?: string | null,"address_unit"?: string | null,"birth_date"?: string | null,"city"?: string | null,"completed_at"?: string | null,"created_at"?: string,"emergency_first_name"?: string | null,"emergency_first_surname"?: string | null,"emergency_name"?: string | null,"emergency_phone"?: string | null,"emergency_second_name"?: string | null,"emergency_second_surname"?: string | null,"neighborhood"?: string | null,"phone"?: string | null,"photo_path"?: string | null,"preloaded_at"?: string | null,"profile_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1176,6 +1176,9 @@ isOneToOne: false
 "group_class_changes":
 { Args: { "p_from": string }; Returns: Json
                            },
+"group_people_from":
+{ Args: { "p_date": string,"p_group_id": string }; Returns: string[]
+                           },
 "group_people_on":
 { Args: { "p_date": string,"p_group_id": string }; Returns: string[]
                            },
@@ -1234,6 +1237,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "coach_name": string,"group_id": string
             }[]
+                           },
+"notice_settle_time":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "notify_person":
 { Args: { "p_data": Json,"p_key": string,"p_kind": Database["public"]['Enums']["notice_kind"],"p_profile_id": string }; Returns: undefined
@@ -1358,6 +1364,9 @@ isOneToOne: false
                            },
 "reactivate_coach":
 { Args: { "p_coach_id": string }; Returns: Json
+                           },
+"register_athlete_data":
+{ Args: { "p_athlete_id": string,"p_guardians"?: Json,"p_personal": Json }; Returns: undefined
                            },
 "reject_payment":
 { Args: { "p_payment_id": string,"p_reason": string }; Returns: {
@@ -1531,12 +1540,18 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"tell_requested_document":
+{ Args: { "p_request_id": string }; Returns: undefined
+                           },
+"untell_requested_document":
+{ Args: { "p_profile_id"?: string,"p_request_id": string }; Returns: undefined
+                           },
 "within_weekly_hours":
 { Args: { "p_ends_at": string,"p_starts_at": string,"p_weekday": number }; Returns: boolean
                            }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received"|"document_requested"|"group_timetable_changed","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1656,7 +1671,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested", "group_timetable_changed"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

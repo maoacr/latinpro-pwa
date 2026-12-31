@@ -39,6 +39,8 @@ export type Coach = {
   docType: DocType;
   docNumber: string;
   photoPath: string | null;
+  /** She writes it in "Mi cuenta" (ADR-0035). */
+  phone: string | null;
   status: CoachStatus;
   /** Why she left, or null while she is active. */
   reason: string | null;
@@ -52,7 +54,7 @@ export async function getCoach(client: Client, id: string): Promise<Coach | null
   if (!UUID.test(id)) return null;
   const { data, error } = await client
     .from("profiles")
-    .select(`id, username, ${NAME_COLUMNS}, doc_type, doc_number, status, status_reason_kind, status_reason, personal_data(photo_path)`)
+    .select(`id, username, ${NAME_COLUMNS}, doc_type, doc_number, status, status_reason_kind, status_reason, personal_data(photo_path, phone)`)
     .eq("id", id)
     .eq("role", "coach")
     .maybeSingle();
@@ -68,6 +70,7 @@ export async function getCoach(client: Client, id: string): Promise<Coach | null
       docType: data.doc_type,
       docNumber: data.doc_number,
       photoPath: data.personal_data?.photo_path ?? null,
+      phone: data.personal_data?.phone ?? null,
       status: data.status,
       reason: data.status === "active" ? null : statusReasonText(data.status_reason_kind, data.status_reason),
     }

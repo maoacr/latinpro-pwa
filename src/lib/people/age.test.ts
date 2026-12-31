@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contradictsMinorMark } from "./age";
+import { ageOn, contradictsMinorMark } from "./age";
 
 const TODAY = "2026-12-31";
 
@@ -20,4 +20,13 @@ describe("contradictsMinorMark (ADR-0021, ADR-0022)", () => {
   it("says nothing without a date", () => {
     expect(contradictsMinorMark("", true, TODAY)).toBe(false);
   });
+});
+
+describe("ageOn", () => {
+  it.each([
+    ["2014-12-31", 12],
+    ["2015-01-01", 11],
+    ["2014-03-14", 12],
+    ["2026-12-31", 0],
+  ])("%s", (birthDate, years) => expect(ageOn(birthDate, "2026-12-31")).toBe(years));
 });

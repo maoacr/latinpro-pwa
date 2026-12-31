@@ -13,6 +13,12 @@ import {
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { Toaster } from "@/components/ui/sonner";
 import { DOC_TYPES } from "@/lib/accounts/doc-types";
+import {
+  type AdditionalErrors,
+  type AdditionalGroup,
+  NO_ADDITIONAL_DATA,
+  parseAdditionalData,
+} from "@/lib/athletes/additional-data";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
 import type { GroupOption } from "@/lib/groups/options";
 import {
@@ -36,6 +42,7 @@ import {
   levelName,
 } from "@/lib/training/scope";
 
+import { AdditionalDataFields, additionalErrorItems } from "./additional-data-fields";
 import { CredentialsCard, type CredentialsCopy } from "./credentials-card";
 import { GroupField } from "./group-field";
 import { CheckField, Field, FieldGrid, FormActions, SUMMARY_TITLE, SelectControl } from "./form-parts";
@@ -56,8 +63,8 @@ import {
  * no email fields; second surname optional; document type CC | TI | RC (L83); "Es adulta"
  * (default no, ADR-0021); enrollment = discipline (active only), modality and level
  * (required for competitive, ADR-0009) and its group (ADR-0037 L59) styled like the
- * designed fields. Date of birth
- * and the guardian's contact data are not asked here (ADR-0021, ADR-0022).
+ * designed fields. The date of birth and the guardian's phone of the artboard are in "Datos
+ * adicionales", with the rest of what the academy may already know (ADR-0036).
  *
  * Errors show under each field (design rule) and, on submit, in a summary at the top
  * that links to every field. On success the designed credentials card is shown once.
@@ -120,7 +127,11 @@ export function AthleteForm(props: AthleteFormProps) {
 function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
   const [values, setValues] = useState<AthleteFormValues>(INITIAL);
   const [errors, setErrors] = useState<AthleteFieldErrors>({});
+  const [additional, setAdditional] = useState(NO_ADDITIONAL_DATA);
+  const [additionalErrors, setAdditionalErrors] = useState<AdditionalErrors>({});
+  const [additionalOpen, setAdditionalOpen] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [submits, setSubmits] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
@@ -151,7 +162,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
 
   useEffect(() => {
     if (showSummary) summaryRef.current?.focus();
-  }, [showSummary, errors]);
+  }, [showSummary, errors, submits]);
 
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
@@ -169,9 +180,21 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
     }
   }
 
-  function showErrors(fieldErrors: AthleteFieldErrors) {
+  function clearAdditionalError(group: AdditionalGroup, field?: string) {
+    setAdditionalErrors((current) =>
+      current[group]
+        ? { ...current, [group]: field ? { ...current[group], [field]: undefined } : undefined }
+        : current,
+    );
+  }
+
+  function showErrors(fieldErrors: AthleteFieldErrors, extra: AdditionalErrors = {}) {
     setErrors(fieldErrors);
+    setAdditionalErrors(extra);
+    // Its fields have to be on screen for the summary to link to them.
+    if (Object.keys(extra).length) setAdditionalOpen(true);
     setShowSummary(true);
+    setSubmits((count) => count + 1);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -180,17 +203,19 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
     setServerError(null);
 
     const parsed = parseAthleteForm(values);
-    if (!parsed.success) {
-      showErrors(athleteFieldErrors(parsed.error));
+    const extra = parseAdditionalData(additional, !values.isAdult);
+    if (!parsed.success || !extra.success) {
+      showErrors(parsed.success ? {} : athleteFieldErrors(parsed.error), extra.success ? {} : extra.errors);
       return;
     }
     setShowSummary(false);
     setErrors({});
+    setAdditionalErrors({});
 
     setPending(true);
     let result: CreateAthleteResult;
     try {
-      result = await action(values);
+      result = await action(values, additional);
     } catch {
       result = { status: "error" };
     }
@@ -201,7 +226,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
         setCreated(result.username);
         return;
       case "invalid":
-        showErrors(result.fieldErrors);
+        showErrors(result.fieldErrors, result.additionalErrors);
         return;
       case "duplicate":
         showErrors({ docNumber: ATHLETE_MESSAGES.duplicate });
@@ -223,7 +248,13 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
     );
   }
 
-  const summary = FIELD_ORDER.filter((field) => errors[field]);
+  const summary = [
+    ...FIELD_ORDER.filter((field) => errors[field]).map((field) => ({
+      href: `#${idOf(field)}`,
+      text: `${FIELD_LABEL[field]}: ${errors[field]}`,
+    })),
+    ...additionalErrorItems(additionalErrors, baseId),
+  ];
   const describedBy = (field: AthleteField) => (errors[field] ? `${idOf(field)}-error` : undefined);
   const invalid = (field: AthleteField) => (errors[field] ? true : undefined);
   const competitive = values.modality === "competitive";
@@ -254,13 +285,13 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
             {SUMMARY_TITLE}
           </p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {summary.map((field) => (
-              <li key={field}>
+            {summary.map(({ href, text }) => (
+              <li key={href}>
                 <a
-                  href={`#${idOf(field)}`}
+                  href={href}
                   className="text-sm leading-[1.5] font-medium text-foreground underline underline-offset-3"
                 >
-                  {FIELD_LABEL[field]}: {errors[field]}
+                  {text}
                 </a>
               </li>
             ))}
@@ -353,6 +384,17 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
             ) : null}
           </FieldGrid>
         </section>
+
+        <AdditionalDataFields
+          baseId={baseId}
+          isAdult={values.isAdult}
+          open={additionalOpen}
+          onToggle={() => setAdditionalOpen((open) => !open)}
+          values={additional}
+          errors={additionalErrors}
+          onChange={setAdditional}
+          onClearError={clearAdditionalError}
+        />
 
         <div role="note" className={note}>
           {USERNAME_NOTE}

@@ -16,3 +16,9 @@ export function contradictsMinorMark(birthDate: string, isMinor: boolean, today:
   const isAdult = birthDate <= adultSince(today);
   return isAdult === isMinor;
 }
+
+/** Whole years on `today`; both dates are "YYYY-MM-DD". */
+export function ageOn(birthDate: string, today: string): number {
+  const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
+  return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
+}

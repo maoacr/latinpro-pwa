@@ -7,6 +7,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const device = (n: number) => ({ id: uuid(900 + n), endpoint: `https://fcm.googleapis.com/${n}`, p256dh: "key", auth: "auth" });
 const NOW = new Date("2027-01-08T20:00:00Z"); // 15:00 in Bogotá.
 
+const slots = [{ weekday: 1, startsAt: "16:00", endsAt: "18:00" }];
 const reminder = (n: number, devices = [device(n)]) => ({
   id: uuid(n),
   kind: "class_reminder",
@@ -52,12 +53,16 @@ describe("sendWaitingNotices", () => {
       [
         reminder(1),
         { ...reminder(2), kind: "payment_confirmed", data: { paymentId: uuid(3), period: "2027-01-01" } },
+        { ...reminder(4), kind: "document_requested", data: { documents: [{ id: uuid(5), name: "Certificado médico" }] } },
+        { ...reminder(6), kind: "group_timetable_changed", data: { groupId: uuid(500), groupName: "Nivel 2", slots, was: slots } },
       ],
     ];
     await send();
     expect(deliver.mock.calls.map(([, , options]) => options)).toEqual([
       { ttl: 3600, urgent: true },
       { ttl: 86400, urgent: false },
+      { ttl: 86400, urgent: false },
+      { ttl: 86400, urgent: true },
     ]);
   });
 

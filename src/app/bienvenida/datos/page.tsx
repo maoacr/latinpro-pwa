@@ -19,10 +19,12 @@ export const metadata: Metadata = {
 async function Data() {
   const { supabase, userId } = await requireOnboardingStep(ONBOARDING_DATA_PATH);
   const context = await loadDataContext(supabase, userId);
-  // Resume at the first step whose required data is missing (progress is saved per step).
-  const initialStep: StepId =
-    stepsFor(context.isMinor).find((step) => step !== "resumen" && step !== "salud" && !context.complete[step]) ??
-    "resumen";
+  const steps = stepsFor(context.isMinor);
+  // Resume at the first step whose required data is missing (progress is saved per step). What the
+  // academy wrote at registration is not her progress: she reviews it from the start.
+  const initialStep: StepId = context.isPreloaded
+    ? steps[0]
+    : (steps.find((step) => step !== "resumen" && step !== "salud" && !context.complete[step]) ?? "resumen");
   return (
     <DataWizard
       isMinor={context.isMinor}

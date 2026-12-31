@@ -32,7 +32,7 @@ const row = {
   status: "active",
   status_reason_kind: null,
   status_reason: null,
-  personal_data: { photo_path: `${COACH_ID}/a.webp` },
+  personal_data: { photo_path: `${COACH_ID}/a.webp`, phone: "3105550103" },
 };
 const oldNames = { first_name: "Laura", second_name: null, first_surname: "Pérez", second_surname: "Gil" };
 const newNames = { first_name: "Lorena", second_name: null, first_surname: "Pérez", second_surname: null };
@@ -95,6 +95,7 @@ describe("getCoach", () => {
       docType: "CC",
       docNumber: "1023456789",
       photoPath: `${COACH_ID}/a.webp`,
+      phone: "3105550103",
       status: "active",
       reason: null,
     });

@@ -22,6 +22,14 @@ const makeup = {
   makeupEndsAt: "12:00",
 };
 
+const requested = (...names: string[]) => ({ documents: names.map((name) => ({ id: ID, name })) });
+const timetable = {
+  groupId: ID,
+  groupName: "Nivel 2",
+  slots: [2, 4].map((weekday) => ({ weekday, startsAt: "15:30", endsAt: "17:30" })),
+  was: [1, 3].map((weekday) => ({ weekday, startsAt: "16:00", endsAt: "18:00" })),
+};
+
 const notice = (kind: NoticeKind, data: object): NoticeContent => {
   const parsed = parseNotice({ kind, data });
   if (!parsed) throw new Error(`unreadable ${kind}`);
@@ -41,6 +49,8 @@ const EVERY: Record<NoticeKind, object> = {
   payment_confirmed: payment,
   payment_rejected: { ...payment, reason: "El valor no es $180.000" },
   receipt_received: { ...payment, athleteName: "Sofía Ramírez" },
+  document_requested: requested("Permiso de Sofía"),
+  group_timetable_changed: timetable,
 };
 const KINDS = Object.keys(EVERY) as NoticeKind[];
 
@@ -99,6 +109,24 @@ describe("pushText", () => {
     expect(push("payment_rejected", { ...payment, reason: null }).body).toBe("Pago de enero");
   });
 
+  it("says how many documents are asked for, and not which, because their names are written by hand", () => {
+    expect(push("document_requested", requested("Certificado médico"))).toEqual({
+      title: "La academia te pide un documento",
+      body: "Mira cuál es y súbelo en Mis documentos.",
+    });
+    expect(push("document_requested", requested("Hoja de vida", "Certificado de cursos"), "coach")).toEqual({
+      title: "La academia te pide 2 documentos",
+      body: "Mira cuáles son y súbelos en Mis documentos.",
+    });
+  });
+
+  it.each(["athlete", "coach"] as const)("has the new timetable of the group and the one before, for the %s", (role) => {
+    expect(push("group_timetable_changed", timetable, role)).toEqual({
+      title: "Cambió el horario de tu grupo",
+      body: "Nivel 2 · Martes y jueves de 15:30 a 17:30 · Antes: lunes y miércoles de 16:00 a 18:00",
+    });
+  });
+
   it("tells the month of a payment", () => {
     expect(push("payment_due", EVERY.payment_due)).toEqual({
       title: "Tienes un pago pendiente",
@@ -153,6 +181,13 @@ describe("noticeText", () => {
     expect(text("personalized_cancelled", { ...personalized, otherCoach: true }, "coach").detail).toMatch(/La da otro entrenador$/);
   });
 
+  it("names the documents the academy asks for", () => {
+    expect(text("document_requested", requested("Certificado médico", "Foto tipo carné"))).toEqual({
+      title: "La academia te pide 2 documentos",
+      detail: "Certificado médico · Foto tipo carné",
+    });
+  });
+
   it("joins the payments she owes", () => {
     expect(text("payment_due", { periods: ["2026-12-01", "2027-01-01"] })).toEqual({
       title: "Tienes 2 pagos pendientes",
@@ -171,6 +206,10 @@ describe("noticeHref", () => {
     ["class_reminder", "athlete", "/deportista/clases"],
     ["personalized_booked", "athlete", `/deportista/clases/personalizadas/${ID}`],
     ["personalized_booked", "coach", `/entrenador/agenda/personalizadas/${ID}`],
+    ["document_requested", "athlete", "/deportista/documentos"],
+    ["document_requested", "coach", "/entrenador/documentos"],
+    ["group_timetable_changed", "athlete", "/deportista/clases"],
+    ["group_timetable_changed", "coach", "/entrenador/agenda"],
   ] as const)("%s for %s", (kind, role, href) => {
     expect(noticeHref(notice(kind, EVERY[kind]), role)).toBe(href);
   });
@@ -185,6 +224,7 @@ describe("parseNotice", () => {
     ["an unknown kind", { kind: "tournament", data: {} }],
     ["facts of another kind", { kind: "class_reminder", data: payment }],
     ["no facts", { kind: "payment_due", data: null }],
+    ["a day that is not one", { kind: "group_timetable_changed", data: { ...timetable, slots: [{ ...timetable.slots[0], weekday: 8 }] } }],
   ])("answers null to %s", (_, row) => {
     expect(parseNotice(row)).toBeNull();
   });

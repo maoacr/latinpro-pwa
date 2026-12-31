@@ -166,17 +166,16 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     const tabs = screen.getByRole("navigation", { name: "Secciones del perfil" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Datos",
+      "Salud",
       "Plan y nivel",
       "Pagos",
       "Asistencia",
       "Personalizados",
       "Documentos",
+      "Términos",
     ]);
     expect(within(tabs).getByRole("link", { name: "Pagos" })).toHaveAttribute("href", expect.stringMatching(/\?tab=pagos$/));
     expect(within(tabs).getByRole("link", { name: "Datos" })).toHaveAttribute("aria-current", "page");
-    for (const absent of ["Salud", "Términos"]) {
-      expect(screen.queryByRole("link", { name: absent })).toBeNull();
-    }
   });
 
   it("shows username and document read-only and the editable names", () => {

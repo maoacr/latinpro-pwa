@@ -11,6 +11,8 @@ import {
 import { type TrainingScope, groupAdmits } from "@/lib/groups/options";
 import type { Database } from "@/lib/supabase/database.types";
 
+import { parseAdditionalData } from "./additional-data";
+import { registerAthleteData } from "./register-data";
 import {
   ATHLETE_MESSAGES,
   type CreateAthleteResult,
@@ -26,8 +28,8 @@ import {
  * 2. Validate the input (same schema as the form), that the discipline is active and
  *    that the group, when given, admits that discipline, modality and level.
  * 3. `provisionAccount` creates the account (role athlete, is_minor = !isAdult) with
- *    its enrollments, her group from today (ADR-0037 L59) and an `athlete.created` audit
- *    row, or nothing at all.
+ *    its enrollments, her group from today (ADR-0037 L59), the data the academy already has
+ *    (ADR-0036) and an `athlete.created` audit row, or nothing at all.
  */
 
 type Client = SupabaseClient<Database>;
@@ -65,6 +67,8 @@ async function groupMatches(admin: Client, groupId: string, scope: TrainingScope
 export async function createAthlete(
   values: unknown,
   { session, admin }: AthleteClients,
+  /** "Datos adicionales" (ADR-0036). */
+  additional?: unknown,
 ): Promise<CreateAthleteResult> {
   let actorId: string | null;
   try {
@@ -79,6 +83,8 @@ export async function createAthlete(
   if (!parsed.success) {
     return { status: "invalid", fieldErrors: athleteFieldErrors(parsed.error) };
   }
+  const extra = parseAdditionalData(additional, !parsed.data.isAdult);
+  if (!extra.success) return { status: "invalid", fieldErrors: {}, additionalErrors: extra.errors };
   const { enrollments, groupId, isAdult, ...identity } = parsed.data;
 
   try {
@@ -111,15 +117,23 @@ export async function createAthlete(
     logPrefix: LOG_PREFIX,
     audit: { action: "athlete.created", details: { enrollments: rows, ...(groupId ? { group_id: groupId } : {}) } },
     insertRelated: async (userId) => {
-      if (!rows.length) return null;
-      const { error } = await admin
-        .from("enrollments")
-        .insert(rows.map((row) => ({ athlete_id: userId, ...row })));
-      if (error) return { context: "enrollments", error };
-      if (!groupId) return null;
-      // With the admin's own session: the function checks her role and records who did it.
-      const assigned = await session.rpc("set_athlete_group", { p_athlete_id: userId, p_group_id: groupId });
-      return assigned.error ? { context: "group", error: assigned.error } : null;
+      if (rows.length) {
+        const { error } = await admin
+          .from("enrollments")
+          .insert(rows.map((row) => ({ athlete_id: userId, ...row })));
+        if (error) return { context: "enrollments", error };
+      }
+      // With the admin's own session: the functions check her role and record who did it.
+      if (groupId) {
+        const { error } = await session.rpc("set_athlete_group", { p_athlete_id: userId, p_group_id: groupId });
+        if (error) return { context: "group", error };
+      }
+      if (extra.data) {
+        const { error } = await registerAthleteData(session, userId, extra.data);
+        // Only the code: the message of a constraint can carry her data.
+        if (error) return { context: "additional data", error: { code: error.code, message: "refused" } };
+      }
+      return null;
     },
   });
   return result.status === "created" ? { status: "created", username: result.username } : result;

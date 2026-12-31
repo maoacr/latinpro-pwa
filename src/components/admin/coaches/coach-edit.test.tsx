@@ -19,6 +19,7 @@ const coach: Coach = {
   docType: "CC",
   docNumber: "1023456789",
   photoPath: null,
+  phone: "3105550103",
   status: "active",
   reason: null,
 };
@@ -56,6 +57,7 @@ describe("CoachEdit ('Editar entrenador')", () => {
       ["Tipo de documento", "CC · Cédula de ciudadanía"],
       ["Número de documento", "1023456789"],
       ["Usuario", "lauraperez"],
+      ["Celular", "310 555 0103"],
     ]) {
       expect(field(label)).toHaveValue(value);
       expect(field(label)).toHaveAttribute("readonly");

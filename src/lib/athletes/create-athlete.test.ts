@@ -209,6 +209,58 @@ describe("createAthlete with a group (ADR-0037 L59)", () => {
   });
 });
 
+describe("createAthlete with additional data (ADR-0036)", () => {
+  const guardian = { firstName: "Marta", firstSurname: "Ruiz", relationship: "Madre", phone: "310 555 0102", hasSecond: false };
+
+  it("registers it with the admin's session, also without an enrollment", async () => {
+    const values = input({ disciplineId: "", modality: "", level: "" });
+    const additional = { birthDate: "2014-03-14", phone: "", home: null, guardian, emergency: null };
+    expect((await createAthlete(values, clients, additional)).status).toBe("created");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("register_athlete_data", {
+      p_athlete_id: NEW_ID,
+      p_personal: { birth_date: "2014-03-14", phone: null },
+      p_guardians: [
+        {
+          full_name: "Marta Ruiz",
+          first_name: "Marta",
+          second_name: null,
+          first_surname: "Ruiz",
+          second_surname: null,
+          relationship: "Madre",
+          phone: "3105550102",
+        },
+      ],
+    });
+    // Its own rows are audited by the database, without the values.
+    expect(JSON.stringify(inserts("audit_log")[0].rows)).not.toContain("Marta");
+  });
+
+  it("the guardian of an adult is left out", async () => {
+    await createAthlete(input({ isAdult: true }), clients, { birthDate: "1990-01-01", guardian });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("register_athlete_data", expect.objectContaining({ p_guardians: [] }));
+  });
+
+  it("checks it before creating anything", async () => {
+    const result = await createAthlete(input(), clients, { phone: "123", guardian: { ...guardian, firstName: "" } });
+    expect(result).toEqual({
+      status: "invalid",
+      fieldErrors: {},
+      additionalErrors: {
+        personal: { phone: "Escribe un celular de 10 dígitos." },
+        guardian: { firstName: "Escribe el primer nombre." },
+      },
+    });
+    expect(auth.createUser).not.toHaveBeenCalled();
+  });
+
+  it("creates nothing when it cannot be saved, and logs no data", async () => {
+    state.setGroup = { error: { code: "23514", message: "violates check: Marta Ruiz" } };
+    expect(await createAthlete(input(), clients, { guardian })).toEqual({ status: "error" });
+    expect(auth.deleteUser).toHaveBeenCalledExactlyOnceWith(NEW_ID);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Marta");
+  });
+});
+
 describe("createAthlete (S7)", () => {
   it("creates the auth user, profile, enrollment and audit row and returns the username", async () => {
     const result = await createAthlete(input(), clients);

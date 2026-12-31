@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { correctDocument } from "@/lib/accounts/correct-document";
 import type { CorrectDocumentResult, DocumentFormValues } from "@/lib/accounts/document";
+import type { AdditionalData } from "@/lib/athletes/additional-data";
 import { type AthleteClients, createAthlete } from "@/lib/athletes/create-athlete";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import {
@@ -47,9 +48,12 @@ async function clients(context: string): Promise<AthleteClients | null> {
 }
 
 /** "Nueva deportista" (S7). */
-export async function createAthleteAction(values: AthleteFormValues): Promise<CreateAthleteResult> {
+export async function createAthleteAction(
+  values: AthleteFormValues,
+  additional: AdditionalData,
+): Promise<CreateAthleteResult> {
   const supabase = await clients("createAthlete");
-  return supabase ? createAthlete(values, supabase) : { status: "error" };
+  return supabase ? createAthlete(values, supabase, additional) : { status: "error" };
 }
 
 /** Profile "Datos": names and "Es adulta" (S8). */
