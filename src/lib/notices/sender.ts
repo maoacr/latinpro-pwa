@@ -64,7 +64,7 @@ function optionsFor(notice: NoticeContent, now: Date): DeliverOptions {
 
 const messageFor = (id: string, notice: NoticeContent, role: AppRole, now: Date): PushMessage => ({
   id,
-  ...pushText(notice, bogotaDate(now)),
+  ...pushText(notice, role, bogotaDate(now)),
   url: NOTICES_PATH[role],
 });
 

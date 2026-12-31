@@ -31,7 +31,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 
 | Case | Built |
 | --- | --- |
-| Text on a locked screen | No names, groups, reasons or amounts |
+| Text on a locked screen (L78) | Group, day, hour, reason of a group class, make-up, coach and month. Never the name of an athlete, an amount, or the reason of a personalized class or a rejected receipt |
 | Closing several days | One notice with all the classes |
 | Shared phone | Signing out silences it; only who turned it on gets it back by signing in |
 | Class cancelled between its reminder and the sending | The reminder is not sent |
@@ -55,3 +55,4 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - L2 — New library: `web-push` 4 (named exports only; its types still describe 3).
 - L3 — App icons made from the letters of the logo: the existing icon cuts the P.
 - L4 — Tried from end to end on the local stack with a stand-in for the push service: no notice left the machine. The agent's environment has no browser: `e2e/notices.spec.ts` runs only in CI, and a real phone can be tried only in production.
+- L5 — The first real notice arrived on Dec 30. The owner asked for more in the notice itself (L78 of the docs): `pushText()` now reads as `noticeText()` without what a locked screen must not show.
