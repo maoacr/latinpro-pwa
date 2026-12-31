@@ -21,7 +21,7 @@ The more private option, or the one that is easiest to change. "Owner" marks the
 
 | Case | Built | Where |
 | --- | --- | --- |
-| Correcting a coach's or an athlete's document (Owner) | Not possible: it is the password | `updateCoach`, `updateAthleteDetails` |
+| Correcting a coach's or an athlete's document | Apart from the names: it is the password. See [correct-document.md](correct-document.md) | `correctDocument` |
 | Admin adding or removing an athlete's photo (Owner) | No, only she does (ADR-0035); the database refuses it | `set_profile_photo` |
 | A coach seeing the photos of her athletes (Owner) | No. Brief §5.2 draws the photo in the attendance list, ADR-0036 does not list it among what a coach sees | policy `profile_photos_select_own_or_admin` |
 | Photo of a retired athlete (Owner) | Kept, seen by admins only | `retireAthlete` |
