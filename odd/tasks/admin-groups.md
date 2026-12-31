@@ -54,7 +54,7 @@ Admin screens that P5 (prorated first month, `payments.md` S5) needs, following 
 
 ## Open questions (owner)
 
-- Deactivating a coach who still has groups: the artboard says "Tiene 2 grupos asignados. Quedarán sin entrenador.", but `groups.coach_id` is required (design review R2.4).
+- Deactivating a coach who still has groups: built in [coach-leave.md](coach-leave.md).
 - Coach profile: needs an artboard.
 - Assumed in G4, to confirm: Recreativo stays one group without levels; "Nivel 1 novato" and "Nivel 1 avanzado" are two groups of level 1 with the same packages; Porras is part of the MVP with its own packages.
 - An athlete of level 1 changes between novato and avanzado by changing her group, so that change is not in "Historial de nivel".

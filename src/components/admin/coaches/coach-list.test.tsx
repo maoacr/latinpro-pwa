@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import type { CoachListItem } from "@/lib/coaches/list";
 
-import { CoachList, NO_HOURS, coachMeta } from "./coach-list";
+import { CoachList, NO_ACTIVE, NO_HOURS, coachMeta } from "./coach-list";
 
 const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   id: "1",
   name: "Laura Pérez",
   status: "active",
+  reason: null,
   disciplines: ["Gimnasia artística"],
   groupCount: 3,
   hasHours: true,
@@ -18,17 +19,25 @@ const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
 });
 
 describe("CoachList ('Admin · … · entrenadores')", () => {
-  it("shows each coach with discipline, groups and status", () => {
-    render(<CoachList coaches={[coach(), coach({ id: "2", name: "Ana Moreno", status: "inactive", disciplines: [], groupCount: 0, initials: "AM" })]} />);
-    const rows = within(screen.getByRole("region", { name: "Lista de entrenadores" })).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "LPLaura PérezGimnasia artística · 3 grupos · ActivoHorarioEditar",
-      "AMAna Moreno0 grupos · InactivoHorarioEditar",
-    ]);
+  const left = coach({ id: "2", name: "Ana Moreno", status: "retired", reason: "Cambio de ciudad", groupCount: 0, initials: "AM" });
+  const rowsOf = (name: string) =>
+    within(screen.getByRole("region", { name })).getAllByRole("listitem").map((row) => row.textContent);
+
+  it("shows each coach with discipline, groups and status, and apart the ones who left, with the reason", () => {
+    render(<CoachList coaches={[coach(), left]} />);
+    expect(rowsOf("Lista de entrenadores")).toEqual(["LPLaura PérezGimnasia artística · 3 grupos · ActivoHorarioEditar"]);
+    expect(rowsOf("Dados de baja")).toEqual(["AMAna MorenoMotivo: Cambio de ciudadEditar"]);
     expect(screen.getByRole("link", { name: "Nuevo entrenador" })).toHaveAttribute(
       "href",
       "/admin/entrenadores/nuevo",
     );
+  });
+
+  it("has no list of the ones who left when nobody did, and says when nobody is active", () => {
+    const { rerender } = render(<CoachList coaches={[coach()]} />);
+    expect(screen.queryByRole("region", { name: "Dados de baja" })).toBeNull();
+    rerender(<CoachList coaches={[left]} />);
+    expect(screen.getByRole("region", { name: "Lista de entrenadores" })).toHaveTextContent(NO_ACTIVE);
   });
 
   it("shows her photo in the circle, and a link to edit her", () => {
@@ -44,7 +53,7 @@ describe("CoachList ('Admin · … · entrenadores')", () => {
     render(<CoachList coaches={[coach()]} />);
     expect(screen.getByRole("link", { name: "Horario de Laura Pérez" })).toHaveAttribute("href", "/admin/entrenadores/1/horario");
     expect(coachMeta(coach({ hasHours: false }))).toContain(NO_HOURS);
-    expect(coachMeta(coach({ hasHours: false, status: "inactive" }))).not.toContain(NO_HOURS);
+    expect(coachMeta({ ...left, hasHours: false })).not.toContain(NO_HOURS);
   });
 
   it("writes one group in singular", () => {

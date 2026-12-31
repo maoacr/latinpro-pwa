@@ -901,6 +901,9 @@ isOneToOne: false
 "claim_notices":
 { Args: { "p_limit"?: number }; Returns: Json
                            },
+"coach_deletion_block":
+{ Args: { "p_coach_id": string }; Returns: string
+                           },
 "coach_has_scope":
 { Args: { "p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"] }; Returns: boolean
                            },
@@ -1062,6 +1065,9 @@ isOneToOne: false
       } },
 "day_hours":
 { Args: { "p_coach_id": string,"p_date": string }; Returns: unknown
+                           },
+"delete_coach":
+{ Args: { "p_coach_id": string }; Returns: Json
                            },
 "delete_hours_exception":
 { Args: { "p_confirmed"?: (string)[],"p_id": string }; Returns: Json
@@ -1234,6 +1240,9 @@ isOneToOne: false
 "queue_payment_reminders":
 { Args: { "p_at"?: string }; Returns: number
                            },
+"reactivate_coach":
+{ Args: { "p_coach_id": string }; Returns: Json
+                           },
 "reject_payment":
 { Args: { "p_payment_id": string,"p_reason": string }; Returns: {
               "athlete_id": string,
@@ -1268,6 +1277,9 @@ isOneToOne: false
                            },
 "reminder_setting":
 { Args: { "p_default": number,"p_key": string }; Returns: number
+                           },
+"retire_coach":
+{ Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_groups"?: Json,"p_reason"?: string,"p_reason_kind": Database["public"]['Enums']["status_reason_kind"] }; Returns: Json
                            },
 "run_notices":
 { Args: Record<PropertyKey, never>; Returns: undefined

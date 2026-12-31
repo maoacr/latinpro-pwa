@@ -29,6 +29,9 @@ const row = {
   second_surname: "Gil",
   doc_type: "CC",
   doc_number: "1023456789",
+  status: "active",
+  status_reason_kind: null,
+  status_reason: null,
   personal_data: { photo_path: `${COACH_ID}/a.webp` },
 };
 const oldNames = { first_name: "Laura", second_name: null, first_surname: "Pérez", second_surname: "Gil" };
@@ -92,6 +95,13 @@ describe("getCoach", () => {
       docType: "CC",
       docNumber: "1023456789",
       photoPath: `${COACH_ID}/a.webp`,
+      status: "active",
+      reason: null,
+    });
+    const left = { ...row, status: "retired", status_reason_kind: "other", status_reason: "Se fue a otro club" };
+    expect(await getCoach(setup({ found: left }).clients.session, COACH_ID)).toMatchObject({
+      status: "retired",
+      reason: "Se fue a otro club",
     });
     expect(await getCoach(setup({ found: null }).clients.session, COACH_ID)).toBeNull();
     expect(await getCoach(setup().clients.session, "nuevo")).toBeNull();

@@ -99,6 +99,11 @@ export async function removeProfilePhoto(
   return (await emptyFolder(admin, profileId)) ? unlinked : { status: "error" };
 }
 
+/** The files of an account that was deleted. A failure is logged: nobody can open them. */
+export async function deleteProfilePhotos(admin: Client, profileId: string): Promise<void> {
+  await emptyFolder(admin, profileId);
+}
+
 /** Short-lived links by path. A photo that cannot be signed is left out (initials). */
 export async function signPhotoUrls(
   client: Client,
