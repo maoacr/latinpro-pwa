@@ -4,10 +4,9 @@ import { cn } from "cn";
 import { AlertDialog } from "radix-ui";
 import { useId, useState } from "react";
 
-import { Field, controlA11y } from "@/components/admin/athletes/form-parts";
 import { secondaryButton } from "@/components/admin/athletes/styles";
+import { ReasonField } from "@/components/admin/hours/reason-field";
 import { ErrorText, Sheet, sheetText } from "@/components/admin/payments/action-sheet";
-import { textAreaControl } from "@/components/forms/styles";
 import { primaryButton as sheetPrimary, secondaryButton as sheetSecondary } from "@/components/onboarding/styles";
 import { CANCEL_REASON_MAX, type CancelAction, type PersonalizedClass } from "@/lib/personalized/classes";
 import { cancelReasonSchema } from "@/lib/personalized/schema";
@@ -18,7 +17,7 @@ import { useClassChange } from "./use-class-change";
 /*
  * "Admin · … · cancelar": the class goes and whoever bought it gets it back. The athlete
  * uses it within its month; when the academy cancels, also the next one (ADR-0038). The admin
- * writes why, because the athlete reads it.
+ * says why, because the athlete reads it.
  */
 
 export const CANCEL_TITLE = "¿Cancelar esta clase personalizada?";
@@ -53,6 +52,7 @@ export function CancelClass({
   function handleOpenChange(next: boolean) {
     if (pending) return;
     setOpen(next);
+    setReason("");
     setError(null);
     setReasonError(undefined);
   }
@@ -78,18 +78,19 @@ export function CancelClass({
     >
       <AlertDialog.Description className={sheetText}>{returnText(item, byAdmin)}</AlertDialog.Description>
       {byAdmin ? (
-        <Field id={`${id}-reason`} label="Motivo" required hint="La deportista lo lee." error={reasonError} announceError>
-          <textarea
-            {...controlA11y(`${id}-reason`, { error: reasonError, hint: true, required: true })}
-            className={textAreaControl}
+        <div className="@container flex flex-col gap-4">
+          <ReasonField
+            id={`${id}-reason`}
+            required
+            hint="La deportista lo lee."
+            error={reasonError}
             maxLength={CANCEL_REASON_MAX}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
+            onChange={(value) => {
+              setReason(value);
               setReasonError(undefined);
             }}
           />
-        </Field>
+        </div>
       ) : null}
       <ErrorText text={error} />
       <div className="mt-2 flex flex-col gap-3">

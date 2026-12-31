@@ -31,7 +31,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 
 | Case | Built |
 | --- | --- |
-| Text on a locked screen (L78) | Group, day, hour, reason of a group class, make-up, coach and month. Never the name of an athlete, an amount, or the reason of a personalized class or a rejected receipt |
+| Text on a locked screen (L78, L79) | Group, day, hour, make-up, coach, month and a reason of the list. Never the name of an athlete, an amount, the reason of a rejected receipt or anything written by hand: `isPredefinedReason()` in `lib/hours/reasons` |
 | Closing several days | One notice with all the classes |
 | Shared phone | Signing out silences it; only who turned it on gets it back by signing in |
 | Class cancelled between its reminder and the sending | The reminder is not sent |
@@ -56,3 +56,4 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - L3 — App icons made from the letters of the logo: the existing icon cuts the P.
 - L4 — Tried from end to end on the local stack with a stand-in for the push service: no notice left the machine. The agent's environment has no browser: `e2e/notices.spec.ts` runs only in CI, and a real phone can be tried only in production.
 - L5 — The first real notice arrived on Dec 30. The owner asked for more in the notice itself (L78 of the docs): `pushText()` now reads as `noticeText()` without what a locked screen must not show.
+- L6 — The owner asked for predefined texts (L79 of the docs): the reasons are a list, `CLASS_REASONS` in `lib/hours/reasons`, in one `ReasonField` for closures, group classes and personalized classes. No migration: it is saved as text, and reasons from before stay as they are.

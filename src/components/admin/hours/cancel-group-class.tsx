@@ -6,7 +6,7 @@ import { AlertDialog } from "radix-ui";
 import { useId, useState } from "react";
 
 import { Field, SelectControl, controlA11y } from "@/components/admin/athletes/form-parts";
-import { fieldControl, secondaryButton } from "@/components/admin/athletes/styles";
+import { secondaryButton } from "@/components/admin/athletes/styles";
 import { ErrorText, Sheet, sheetText } from "@/components/admin/payments/action-sheet";
 import { primaryButton as sheetPrimary, secondaryButton as sheetSecondary } from "@/components/onboarding/styles";
 import { longDay } from "@/lib/attendance/dates";
@@ -15,12 +15,13 @@ import {
   type CancelGroupClassValues,
   type ChangeResult,
   type ComingClass,
-  GROUP_REASON_HINT,
   HOURS_MESSAGES,
+  REASON_MAX,
   cancelGroupClassSchema,
 } from "@/lib/hours/hours";
 
 import { MakeupChoice, useConfirmedChange } from "./confirmed-change";
+import { ReasonField } from "./reason-field";
 
 /*
  * One class of a group that will not happen: which one, why and whether it is made up for
@@ -70,7 +71,7 @@ export function CancelGroupClass({
     const [date = "", startsAt = ""] = when.split(" ");
     const missing: Errors = {
       when: when ? undefined : CLASS_REQUIRED,
-      reason: reason.trim() ? undefined : HOURS_MESSAGES.reasonRequired,
+      reason: reason ? undefined : HOURS_MESSAGES.reasonRequired,
       makeup: makeup === null,
     };
     setErrors(missing);
@@ -111,20 +112,16 @@ export function CancelGroupClass({
             ))}
           </SelectControl>
         </Field>
-        <Field id={`${id}-reason`} label="Motivo" required error={errors.reason} hint={GROUP_REASON_HINT} announceError>
-          <input
-            {...controlA11y(`${id}-reason`, { error: errors.reason, hint: true, required: true })}
-            type="text"
-            autoComplete="off"
-            maxLength={100}
-            className={fieldControl}
-            value={reason}
-            onChange={(event) => {
-              setReason(event.target.value);
-              setErrors((current) => ({ ...current, reason: undefined }));
-            }}
-          />
-        </Field>
+        <ReasonField
+          id={`${id}-reason`}
+          required
+          error={errors.reason}
+          maxLength={REASON_MAX}
+          onChange={(value) => {
+            setReason(value);
+            setErrors((current) => ({ ...current, reason: undefined }));
+          }}
+        />
         <MakeupChoice
           of="one"
           value={makeup}

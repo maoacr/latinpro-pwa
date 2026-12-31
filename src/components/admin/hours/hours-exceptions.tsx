@@ -21,20 +21,22 @@ import { badgeTones } from "@/components/payments/styles";
 import { longDay } from "@/lib/attendance/dates";
 import type { Holiday } from "@/lib/hours/holidays";
 import {
-  GROUP_REASON_HINT,
   type ConfirmableAction,
   type ExceptionErrors,
   type ExceptionValues,
   type HoursException,
   type HoursExceptionKind,
   type Owner,
+  REASON_MAX,
   datesLabel,
   exceptionErrors,
   exceptionHours,
   exceptionSchema,
 } from "@/lib/hours/hours";
+import { holidayReason } from "@/lib/hours/reasons";
 
 import { useConfirmedChange } from "./confirmed-change";
+import { ReasonField } from "./reason-field";
 
 /*
  * Dates that are not a usual week (ADR-0038): closures and extra hours of the academy or of
@@ -49,7 +51,7 @@ export const ACADEMY_WORDS: Words = {
   empty: "No hay cierres programados.",
   add: "Agregar cierre o fecha",
   kinds: { closed: "La academia cierra", open: "Abre horas extra" },
-  reasonHint: GROUP_REASON_HINT,
+  reasonHint: "Las deportistas y los entrenadores lo leen.",
 };
 
 export const COACH_WORDS: Words = {
@@ -153,23 +155,34 @@ function ExceptionForm({
             <option value="open">{words.kinds.open}</option>
           </SelectControl>
         </Field>
-        <Field
-          id={idOf("reason")}
-          label="Motivo"
-          required={reasonRequired}
-          error={errors.reason}
-          hint={words.reasonHint}
-          announceError
-        >
-          <input
-            {...controlA11y(idOf("reason"), { error: errors.reason, hint: true, required: reasonRequired })}
-            type="text"
-            autoComplete="off"
-            value={values.reason}
-            onChange={(event) => update("reason", event.target.value)}
-            className={fieldControl}
+        {owner === null ? (
+          <ReasonField
+            id={idOf("reason")}
+            required={reasonRequired}
+            hint={words.reasonHint}
+            error={errors.reason}
+            maxLength={REASON_MAX}
+            onChange={(value) => update("reason", value)}
           />
-        </Field>
+        ) : (
+          <Field
+            id={idOf("reason")}
+            label="Motivo"
+            required={reasonRequired}
+            error={errors.reason}
+            hint={words.reasonHint}
+            announceError
+          >
+            <input
+              {...controlA11y(idOf("reason"), { error: errors.reason, hint: true, required: reasonRequired })}
+              type="text"
+              autoComplete="off"
+              value={values.reason}
+              onChange={(event) => update("reason", event.target.value)}
+              className={fieldControl}
+            />
+          </Field>
+        )}
       </FieldGrid>
       <FieldGrid>
         {date("fromDate", "Primer día", true)}
@@ -300,7 +313,7 @@ function HolidayRow({ holiday, closed, save }: { holiday: Holiday; closed: boole
           disabled={change.pending}
           aria-busy={change.pending || undefined}
           onClick={() =>
-            change.submit({ ...EMPTY, fromDate: holiday.date, reason: `Festivo: ${holiday.name}` })
+            change.submit({ ...EMPTY, fromDate: holiday.date, reason: holidayReason(holiday.name) })
           }
           className={cn(textButton, "shrink-0")}
         >

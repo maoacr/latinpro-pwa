@@ -8,7 +8,7 @@ const ID = "3f0e8c1a-1111-4222-8333-444455556666";
 const TODAY = "2027-01-07";
 const slot = { date: "2027-01-08", startsAt: "16:00", endsAt: "18:00" };
 const groupClass = { groupName: "Nivel 2", ...slot };
-const closure = { reason: "Se fue la luz", makeup: true, hadMakeup: false, classes: [groupClass] };
+const closure = { reason: "Corte de luz o agua", makeup: true, hadMakeup: false, classes: [groupClass] };
 const personalized = { classId: ID, coachName: "Laura Gómez", athleteName: "Sofía Ramírez", ...slot };
 const payment = { paymentId: ID, period: "2027-01-01" };
 const makeup = {
@@ -61,15 +61,15 @@ describe("pushText", () => {
   it("tells the class that is cancelled, why and whether it is made up", () => {
     expect(push("class_cancelled", closure)).toEqual({
       title: "Clase cancelada",
-      body: "Nivel 2 · Viernes 8 de enero, 16:00 · Se fue la luz · Por reponer",
+      body: "Nivel 2 · Viernes 8 de enero, 16:00 · Corte de luz o agua · Por reponer",
     });
   });
 
   it("starts with the dates when the academy closes several days", () => {
     const classes = [groupClass, { ...groupClass, groupName: "Porras", date: "2027-01-11" }];
-    expect(push("class_cancelled", { ...closure, reason: "Vacaciones", makeup: false, classes }, "coach")).toEqual({
+    expect(push("class_cancelled", { ...closure, reason: "Festivo: Navidad", makeup: false, classes }, "coach")).toEqual({
       title: "2 clases canceladas",
-      body: "Viernes 8 de enero al lunes 11 de enero · Nivel 2, Porras · Vacaciones · No se reponen",
+      body: "Viernes 8 de enero al lunes 11 de enero · Nivel 2, Porras · Festivo: Navidad · No se reponen",
     });
   });
 
@@ -87,7 +87,12 @@ describe("pushText", () => {
     expect(push("personalized_booked", personalized, "coach").body).toBe("Viernes 8 de enero, 16:00");
   });
 
-  it("says where her own reasons are, only when there is one", () => {
+  it("shows a reason of the list, and says where one written by hand is", () => {
+    const written = "Mateo está enfermo";
+    expect(push("class_cancelled", { ...closure, reason: written }).body).toBe(
+      "Nivel 2 · Viernes 8 de enero, 16:00 · El motivo está en la app · Por reponer",
+    );
+    expect(push("personalized_cancelled", { ...personalized, reason: "Clima" }).body).toMatch(/16:00 · Clima$/);
     expect(push("personalized_cancelled", EVERY.personalized_cancelled).body).toMatch(/16:00 · El motivo está en la app$/);
     expect(push("personalized_cancelled", { ...personalized, reason: null }).body).toMatch(/16:00$/);
     expect(push("payment_rejected", EVERY.payment_rejected).body).toBe("Pago de enero · El motivo está en la app");
@@ -110,7 +115,7 @@ describe("noticeText", () => {
   it("has the reason and the make-up of a cancelled class", () => {
     expect(text("class_cancelled", closure)).toEqual({
       title: "Clase cancelada",
-      detail: "Nivel 2 · Viernes 8 de enero, 16:00 · Se fue la luz · Por reponer",
+      detail: "Nivel 2 · Viernes 8 de enero, 16:00 · Corte de luz o agua · Por reponer",
     });
     expect(text("class_cancelled", { ...closure, makeup: false }).detail).toMatch(/No se repone$/);
   });

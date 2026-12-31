@@ -150,7 +150,7 @@ describe("classes of a group that do not happen (L75)", () => {
   });
 
   it("only accepts a cancellation with its reason and the decision, and a make-up with date and hour", () => {
-    const values = { date: "2027-01-08", startsAt: "16:00", reason: "Evento", makeup: true };
+    const values = { date: "2027-01-08", startsAt: "16:00", reason: "Clima", makeup: true };
     expect(cancelGroupClassSchema.safeParse(values).success).toBe(true);
     expect(cancelGroupClassSchema.safeParse({ ...values, makeup: null }).success).toBe(false);
     expect(cancelGroupClassSchema.safeParse({ ...values, reason: " " }).success).toBe(false);
