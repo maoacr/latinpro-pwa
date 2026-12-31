@@ -15,6 +15,7 @@ import {
   type CancelGroupClassValues,
   type ChangeResult,
   type ComingClass,
+  GROUP_REASON_HINT,
   HOURS_MESSAGES,
   cancelGroupClassSchema,
 } from "@/lib/hours/hours";
@@ -90,7 +91,7 @@ export function CancelGroupClass({
       }
     >
       <AlertDialog.Description className={sheetText}>
-        Las deportistas del grupo verán la clase cancelada, con el motivo.
+        A las deportistas del grupo y a su entrenador les llega un aviso, con el motivo.
       </AlertDialog.Description>
       <div className="@container flex flex-col gap-4">
         <Field id={`${id}-when`} label="Clase" required error={errors.when} announceError>
@@ -110,9 +111,9 @@ export function CancelGroupClass({
             ))}
           </SelectControl>
         </Field>
-        <Field id={`${id}-reason`} label="Motivo" required error={errors.reason} announceError>
+        <Field id={`${id}-reason`} label="Motivo" required error={errors.reason} hint={GROUP_REASON_HINT} announceError>
           <input
-            {...controlA11y(`${id}-reason`, { error: errors.reason, required: true })}
+            {...controlA11y(`${id}-reason`, { error: errors.reason, hint: true, required: true })}
             type="text"
             autoComplete="off"
             maxLength={100}

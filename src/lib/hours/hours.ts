@@ -109,6 +109,10 @@ export type HourErrorKey = `${number}.${"startsAt" | "endsAt"}`;
 export type HourErrors = Partial<Record<HourErrorKey, string>>;
 export const hourErrorKey = (index: number, time: "startsAt" | "endsAt"): HourErrorKey => `${index}.${time}`;
 
+/** The reason goes in the notice of the phone, and anyone can read a locked screen (ADR-0039). */
+export const GROUP_REASON_HINT =
+  "Lo leen las deportistas y los entrenadores, también en el aviso del celular. No escribas nombres ni datos de salud.";
+
 export const HOURS_MESSAGES = {
   startRequired: "Escribe la hora de inicio.",
   endRequired: "Escribe la hora de fin.",

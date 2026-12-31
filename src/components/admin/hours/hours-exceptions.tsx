@@ -21,6 +21,7 @@ import { badgeTones } from "@/components/payments/styles";
 import { longDay } from "@/lib/attendance/dates";
 import type { Holiday } from "@/lib/hours/holidays";
 import {
+  GROUP_REASON_HINT,
   type ConfirmableAction,
   type ExceptionErrors,
   type ExceptionValues,
@@ -48,7 +49,7 @@ export const ACADEMY_WORDS: Words = {
   empty: "No hay cierres programados.",
   add: "Agregar cierre o fecha",
   kinds: { closed: "La academia cierra", open: "Abre horas extra" },
-  reasonHint: "Las deportistas y los entrenadores lo leen.",
+  reasonHint: GROUP_REASON_HINT,
 };
 
 export const COACH_WORDS: Words = {
