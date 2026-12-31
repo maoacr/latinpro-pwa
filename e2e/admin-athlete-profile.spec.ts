@@ -148,7 +148,14 @@ test("a list row opens the athlete profile with only the tabs that have a screen
   await expect(main(page).getByRole("heading", { name: "Perfil" })).toBeVisible();
 
   const tabs = page.getByRole("navigation", { name: "Secciones del perfil" });
-  await expect(tabs.getByRole("link")).toHaveText(["Datos", "Plan y nivel", "Pagos", "Asistencia", "Personalizados"]);
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Datos",
+    "Plan y nivel",
+    "Pagos",
+    "Asistencia",
+    "Personalizados",
+    "Documentos",
+  ]);
   await expect(chips(page).getByRole("listitem")).toHaveText(["Activa", "Nivel 2", "Gimnasia artística"]);
   const datos = page.getByRole("region", { name: "Datos", exact: true });
   await expect(datos).toContainText(`Cédula de ciudadanía · ${accounts.edit.password}`);
