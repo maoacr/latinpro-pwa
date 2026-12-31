@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import { auditActions } from "./support/athletes";
 import { expectAlignedFields } from "./support/form-layout";
@@ -89,7 +89,14 @@ async function save(page: Page, back: string) {
   await expect(page.getByText("Datos actualizados").first()).toBeVisible();
 }
 
-for (const width of [390, 1440]) {
+/** Free space between the end of one element and the start of the next one below it. */
+async function gapBelow(above: Locator, below: Locator) {
+  const [first, second] = await Promise.all([above.boundingBox(), below.boundingBox()]);
+  if (!first || !second) throw new Error("Both elements must be visible");
+  return second.y - (first.y + first.height);
+}
+
+for (const width of [390, 834, 1440]) {
   test(`the athlete: her account and its forms at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page, accounts.athlete, /\/deportista$/);
@@ -103,6 +110,18 @@ for (const width of [390, 1440]) {
       await expect(page.locator("form:visible")).toBeVisible();
       await expectAlignedFields(page);
       await check(page, `deportista-${section}-${width}`);
+    }
+
+    // The longest form, with the second guardian open: nothing touches the notice or the bottom bar.
+    await page.goto(`${ATHLETE}/acudiente`);
+    const form = page.locator("form:visible");
+    await form.getByRole("button", { name: "Agregar segundo acudiente" }).click();
+    const notice = form.getByText("El acudiente que aceptó los términos no se cambia desde aquí.");
+    expect(await gapBelow(form.getByRole("button", { name: "Quitar segundo acudiente" }), notice)).toBeGreaterThanOrEqual(16);
+    if (width < 768) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const bar = page.getByRole("navigation", { name: "Navegación principal" });
+      expect(await gapBelow(form.getByRole("link", { name: "Cancelar" }), bar)).toBeGreaterThanOrEqual(16);
     }
   });
 }
