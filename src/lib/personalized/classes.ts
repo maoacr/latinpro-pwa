@@ -119,6 +119,11 @@ export function academyCancellations(classes: readonly PersonalizedClass[], toda
   return classes.filter((item) => item.status === "cancelled" && !item.cancelledByAthlete && item.date >= today);
 }
 
+/** The same for her coach, who did not cancel any herself: also the ones the athlete took away. */
+export function coachCancellations(classes: readonly PersonalizedClass[], today: string): PersonalizedClass[] {
+  return classes.filter((item) => item.status === "cancelled" && item.date >= today);
+}
+
 /** What someone can still book: "3 clases para enero y 1 para febrero", or "1 clase entre enero y febrero". */
 export function creditsLabel({ months, bookable }: Pick<BookableHours, "months" | "bookable">): string | null {
   const open = months.filter(({ available }) => available > 0);

@@ -1,0 +1,311 @@
+"use client";
+
+import { cn } from "cn";
+
+import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields";
+import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
+import { NAME_FIELDS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
+import { CLUB_TAG, READ_ONLY_TAG } from "@/components/forms/words";
+import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
+import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
+import {
+  BLOOD_TYPES,
+  EMERGENCY_NAME,
+  GUARDIAN_NAME,
+  RELATIONSHIPS,
+  SECOND_GUARDIAN_NAME,
+  type StepValues,
+} from "@/lib/onboarding/schema";
+
+import { fieldControl, fieldGroup, fieldGroupTitle, readOnlyControl, secondaryButton } from "./styles";
+
+/*
+ * Fields of each section of the personal data (ADR-0022), the same in the first login
+ * ("Primer ingreso · … · datos …") and in "Mi cuenta". They render only the fields: the form,
+ * its notes and its buttons belong to each screen.
+ */
+
+export const HEALTH_NOTE =
+  "Son datos sensibles. Es opcional. Solo lo ven la administración y tus entrenadoras.";
+
+/** Names of the fields in the error summary, in the order they are shown. */
+const FIELD_LABEL: Record<string, string> = {
+  ...nameFieldLabels(GUARDIAN_NAME),
+  birthDate: "Fecha de nacimiento",
+  relationship: "Parentesco",
+  phone: "Celular",
+  ...ADDRESS_LABEL,
+  neighborhood: "Barrio",
+  city: "Ciudad",
+  ...nameFieldLabels(SECOND_GUARDIAN_NAME, "del segundo acudiente"),
+  secondRelationship: "Parentesco del segundo acudiente",
+  secondPhone: "Celular del segundo acudiente",
+  ...nameFieldLabels(EMERGENCY_NAME),
+  emergencyPhone: "Celular",
+  eps: "EPS",
+  bloodType: "Tipo de sangre",
+  allergies: "Alergias",
+  conditions: "Condiciones o lesiones",
+  medications: "Medicamentos",
+};
+
+/** Lines of the error summary, each one linked to its field. */
+export function errorItems(errors: Record<string, string | undefined>, idOf: (field: string) => string) {
+  return Object.keys(FIELD_LABEL)
+    .filter((field) => errors[field])
+    .map((field) => ({ href: `#${idOf(field)}`, text: `${FIELD_LABEL[field]}: ${errors[field]}` }));
+}
+
+export type FieldsProps<V> = {
+  values: V;
+  errors: Record<string, string | undefined>;
+  idOf: (field: string) => string;
+  onChange: <K extends keyof V & string>(field: K, value: V[K]) => void;
+};
+
+type TextOptions = {
+  label: string;
+  required?: boolean;
+  placeholder: string;
+  type?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  autoComplete?: string;
+  hint?: string;
+};
+
+/** Text input of one of the values, with its label, tag and inline error. */
+function TextField<V extends Record<K, string>, K extends keyof V & string>({
+  name,
+  form: { values, errors, idOf, onChange },
+  label,
+  required = false,
+  placeholder,
+  type = "text",
+  inputMode,
+  autoComplete = "off",
+  hint,
+}: TextOptions & { name: K; form: FieldsProps<V> }) {
+  const error = errors[name];
+  return (
+    <Field id={idOf(name)} label={label} required={required} error={error} hint={hint}>
+      <input
+        {...controlA11y(idOf(name), { error, required, hint: Boolean(hint) })}
+        type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={values[name]}
+        onChange={(event) => onChange(name, event.target.value as V[K])}
+        className={fieldControl}
+      />
+    </Field>
+  );
+}
+
+function SelectField<V extends Record<K, string>, K extends keyof V & string>({
+  name,
+  form: { values, errors, idOf, onChange },
+  label,
+  required = false,
+  options,
+}: {
+  name: K;
+  form: FieldsProps<V>;
+  label: string;
+  required?: boolean;
+  options: readonly string[];
+}) {
+  const error = errors[name];
+  return (
+    <Field id={idOf(name)} label={label} required={required} error={error}>
+      <SelectControl
+        {...controlA11y(idOf(name), { error, required })}
+        value={values[name]}
+        onChange={(event) => onChange(name, event.target.value as V[K])}
+      >
+        <option value="">Elige una opción</option>
+        {options.map((value) => (
+          <option key={value} value={value}>
+            {value}
+          </option>
+        ))}
+      </SelectControl>
+    </Field>
+  );
+}
+
+/** What is shown and not edited here: by default, what the academy registered. */
+export function ClubField({
+  id,
+  label,
+  value,
+  tag = CLUB_TAG,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  tag?: string;
+}) {
+  return (
+    <Field id={id} label={label} required={false} tag={tag}>
+      <input id={id} readOnly value={value} className={readOnlyControl} />
+    </Field>
+  );
+}
+
+const PHONE = { label: "Celular", type: "tel", inputMode: "tel", placeholder: "300 000 0000" } as const;
+
+export function PhoneField<V extends Record<K, string>, K extends keyof V & string>(props: {
+  name: K;
+  form: FieldsProps<V>;
+  required?: boolean;
+  hint?: string;
+}) {
+  return <TextField {...props} {...PHONE} />;
+}
+
+type RegisteredNames = Pick<ProfileIdentity, "firstName" | "secondName" | "firstSurname" | "secondSurname">;
+
+/** Her names: the registered ones as they are, and the second ones that are missing, to fill in. */
+export function RegisteredNameFields<V extends { secondName: string; secondSurname: string }>({
+  names,
+  form,
+}: {
+  names: RegisteredNames;
+  form: FieldsProps<V>;
+}) {
+  return NAME_FIELDS.map(({ name, label, placeholder }) => {
+    const registered = names[name];
+    return registered || name === "firstName" || name === "firstSurname" ? (
+      <ClubField key={name} id={form.idOf(name)} label={label} value={registered ?? ""} />
+    ) : (
+      <TextField key={name} name={name} form={form} label={label} placeholder={placeholder} />
+    );
+  });
+}
+
+export function IdentityStepFields({
+  profile,
+  ...form
+}: FieldsProps<StepValues["identidad"]> & { profile: ProfileIdentity }) {
+  const { values, errors, idOf, onChange } = form;
+  return (
+    <FieldGrid>
+      <RegisteredNameFields names={profile} form={form} />
+      <ClubField id={idOf("docType")} label="Tipo de documento" value={DOC_TYPE_NAME[profile.docType]} />
+      <ClubField id={idOf("docNumber")} label="N.º de documento" value={profile.docNumber} />
+      <Field id={idOf("birthDate")} label="Fecha de nacimiento" required error={errors.birthDate}>
+        <DateControl
+          {...controlA11y(idOf("birthDate"), { error: errors.birthDate, required: true })}
+          type="date"
+          autoComplete="bday"
+          value={values.birthDate}
+          onChange={(event) => onChange("birthDate", event.target.value)}
+        />
+      </Field>
+    </FieldGrid>
+  );
+}
+
+export function ContactStepFields(form: FieldsProps<StepValues["contacto"]>) {
+  const { values, errors, idOf, onChange } = form;
+  return (
+    <>
+      <FieldGrid>
+        <PhoneField name="phone" form={form} />
+      </FieldGrid>
+      <fieldset className={fieldGroup}>
+        <legend className={fieldGroupTitle}>Dirección</legend>
+        <AddressFields values={values} errors={errors} idOf={idOf} onChange={onChange} />
+      </fieldset>
+      <FieldGrid>
+        <TextField name="neighborhood" form={form} label="Barrio" required placeholder="Escribe el barrio" />
+        <TextField
+          name="city"
+          form={form}
+          label="Ciudad"
+          required
+          placeholder="Escribe la ciudad"
+          autoComplete="address-level2"
+        />
+      </FieldGrid>
+    </>
+  );
+}
+
+export function GuardianStepFields({
+  main,
+  ...form
+}: FieldsProps<StepValues["acudiente"]> & {
+  /** The main guardian once she accepted the terms: only her phone changes (ADR-0021). */
+  main?: SavedGuardian | null;
+}) {
+  const { values, errors, idOf, onChange } = form;
+  const names = { values: values as Omit<StepValues["acudiente"], "hasSecond">, errors, idOf };
+  return (
+    <>
+      <FieldGrid>
+        {main ? (
+          <>
+            <ClubField id={idOf("mainName")} label="Nombre" value={main.name} tag={READ_ONLY_TAG} />
+            <ClubField id={idOf("mainRelationship")} label="Parentesco" value={main.relationship} tag={READ_ONLY_TAG} />
+          </>
+        ) : (
+          <>
+            <NameFields {...names} keys={GUARDIAN_NAME} onChange={onChange} />
+            <SelectField name="relationship" form={form} label="Parentesco" required options={RELATIONSHIPS} />
+          </>
+        )}
+        <PhoneField name="phone" form={form} required />
+      </FieldGrid>
+      {values.hasSecond ? (
+        <fieldset className={fieldGroup}>
+          <legend className={fieldGroupTitle}>Segundo acudiente</legend>
+          <FieldGrid>
+            <NameFields {...names} keys={SECOND_GUARDIAN_NAME} onChange={onChange} />
+            <SelectField name="secondRelationship" form={form} label="Parentesco" required options={RELATIONSHIPS} />
+            <PhoneField name="secondPhone" form={form} required />
+          </FieldGrid>
+          <button
+            type="button"
+            onClick={() => onChange("hasSecond", false)}
+            className={cn(secondaryButton, "mt-4 w-full")}
+          >
+            Quitar segundo acudiente
+          </button>
+        </fieldset>
+      ) : (
+        <button type="button" onClick={() => onChange("hasSecond", true)} className={cn(secondaryButton, "w-full")}>
+          Agregar segundo acudiente
+        </button>
+      )}
+    </>
+  );
+}
+
+export function EmergencyStepFields(form: FieldsProps<StepValues["emergencia"]>) {
+  const { values, errors, idOf, onChange } = form;
+  return (
+    <FieldGrid>
+      <NameFields keys={EMERGENCY_NAME} values={values} errors={errors} idOf={idOf} onChange={onChange} />
+      <PhoneField name="emergencyPhone" form={form} required />
+    </FieldGrid>
+  );
+}
+
+export function HealthStepFields(form: FieldsProps<StepValues["salud"]>) {
+  return (
+    <FieldGrid>
+      <TextField name="eps" form={form} label="EPS" placeholder="Escribe la EPS" />
+      <SelectField name="bloodType" form={form} label="Tipo de sangre" options={BLOOD_TYPES} />
+      <TextField name="allergies" form={form} label="Alergias" placeholder="Escribe alergias si las hay" />
+      <TextField
+        name="conditions"
+        form={form}
+        label="Condiciones o lesiones"
+        placeholder="Escribe condiciones o lesiones"
+      />
+      <TextField name="medications" form={form} label="Medicamentos" placeholder="Escribe medicamentos actuales" />
+    </FieldGrid>
+  );
+}

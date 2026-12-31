@@ -9,17 +9,12 @@ import { primaryButton } from "@/components/admin/athletes/styles";
 import { shellGlass } from "@/components/app-shell/shell-styles";
 
 /*
- * "Entrenador · … · asistencia salir sin guardar": asks before leaving a class with marks
- * that were not saved, from "Volver", from any link of the app or when closing the tab.
+ * "Entrenador · … · asistencia salir sin guardar", also for "Mi cuenta" (brief 4.5): asks before
+ * leaving a screen with changes that were not saved, from its own buttons, from any link of the
+ * app or when closing the tab.
  */
 
 export const LEAVE_TITLE = "¿Salir sin guardar?";
-
-export function leaveText(changes: number): string {
-  return changes === 1
-    ? "Tienes 1 cambio de asistencia sin guardar."
-    : `Tienes ${changes} cambios de asistencia sin guardar.`;
-}
 
 /** The app link a plain click is about to follow, or null. */
 function linkOf(event: MouseEvent): string | null {
@@ -30,10 +25,19 @@ function linkOf(event: MouseEvent): string | null {
   return link.origin === window.location.origin ? link.href : null;
 }
 
-export function useLeaveGuard({ changes, onDiscard }: { changes: number; onDiscard: () => void }) {
+export function useLeaveGuard({
+  isDirty,
+  text,
+  onDiscard,
+}: {
+  /** There is something to lose. */
+  isDirty: boolean;
+  /** What would be lost. */
+  text: string;
+  onDiscard: () => void;
+}) {
   const router = useRouter();
   const [leave, setLeave] = useState<(() => void) | null>(null);
-  const isDirty = changes > 0;
 
   useEffect(() => {
     if (!isDirty) return;
@@ -69,7 +73,7 @@ export function useLeaveGuard({ changes, onDiscard }: { changes: number; onDisca
           >
             <AlertDialog.Title className="m-0 text-lg leading-[1.25] font-bold">{LEAVE_TITLE}</AlertDialog.Title>
             <AlertDialog.Description className="m-0 text-sm leading-[1.5] font-medium text-foreground">
-              {leaveText(changes)}
+              {text}
             </AlertDialog.Description>
             <div className="mt-2 flex flex-col gap-4">
               <AlertDialog.Cancel className={primaryButton}>Seguir editando</AlertDialog.Cancel>

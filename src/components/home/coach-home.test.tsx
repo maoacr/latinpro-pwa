@@ -6,6 +6,8 @@ import { classKey } from "@/lib/attendance/classes";
 import { newMark } from "@/lib/attendance/marks";
 import { createMemoryQueue } from "@/lib/attendance/queue";
 import { SyncError } from "@/lib/attendance/sync";
+import { CHANGES_TITLE } from "@/components/schedule/class-changes";
+import type { PersonalizedClass } from "@/lib/personalized/classes";
 
 import { CoachHome, NO_CLASSES_TODAY } from "./coach-home";
 
@@ -67,5 +69,27 @@ describe("coach home", () => {
     await renderWithSync(<CoachHome firstName="Laura" classes={[]} today={TODAY} />);
     expect(screen.getByRole("heading", { name: NO_CLASSES_TODAY })).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("says also on that day which personalized class was cancelled (ADR-0038)", async () => {
+    const cancelled: PersonalizedClass = {
+      id: "p1",
+      athleteId: SOFIA,
+      athleteName: "Sofía Ramírez",
+      coachId: "c1",
+      coachName: "Laura Pérez",
+      date: TODAY,
+      startsAt: "09:00",
+      endsAt: "10:00",
+      status: "cancelled",
+      attendance: null,
+      movedFrom: null,
+      cancelReason: null,
+      cancelledByAthlete: true,
+      canChange: false,
+    };
+    await renderWithSync(<CoachHome firstName="Laura" classes={[]} cancelled={[cancelled]} today={TODAY} />);
+    const changes = within(screen.getByRole("region", { name: CHANGES_TITLE }));
+    expect(changes.getByRole("link")).toHaveTextContent("Clase personalizada con Sofía RamírezLa canceló la deportista.");
   });
 });

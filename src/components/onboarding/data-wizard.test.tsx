@@ -5,7 +5,8 @@ import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { ADDRESS_MESSAGES } from "@/lib/address/address";
 import { EMPTY_STEP_VALUES, MESSAGES, type StepValues } from "@/lib/onboarding/schema";
 
-import { DATA_SERVER_ERROR, DataWizard, type DataWizardProps, HEALTH_NOTE, INCOMPLETE_ERROR } from "./data-wizard";
+import { HEALTH_NOTE } from "./data-fields";
+import { DATA_SERVER_ERROR, DataWizard, type DataWizardProps, INCOMPLETE_ERROR } from "./data-wizard";
 
 const EMPTY: StepValues = {
   ...EMPTY_STEP_VALUES,

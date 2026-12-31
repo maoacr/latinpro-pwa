@@ -1,0 +1,166 @@
+import { redirect } from "next/navigation";
+
+import { removeOwnPhotoAction, saveOwnPhotoAction, saveSectionAction } from "@/app/mi-cuenta/actions";
+import { DeviceCard } from "@/components/notices/device-card";
+import { ACCOUNT_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
+import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
+import { type Account, loadAccount } from "@/lib/accounts/my-account";
+import { addressPreview } from "@/lib/address/address";
+import { formatEffectiveDate } from "@/lib/athletes/level-history";
+import { phoneText } from "@/lib/coach-athletes/athletes";
+import type { ChecklistItem } from "@/lib/documents/document";
+import { loadChecklist } from "@/lib/documents/data";
+import { type DataContext, type SavedGuardian, loadDataContext } from "@/lib/onboarding/personal-data";
+import { type DataStep, bogotaToday, isDataStep, stepsFor } from "@/lib/onboarding/schema";
+import { contradictsMinorMark } from "@/lib/people/age";
+import { fullName } from "@/lib/people/full-name";
+import { athleteSession } from "@/lib/plans/session";
+
+import { ClubRow, EditRow, RowsCard } from "./data-rows";
+import { DocumentsLink } from "./documents-link";
+import { HeaderCard } from "./header-card";
+import { SectionForm, type SectionData } from "./section-form";
+import { SignInCard } from "./sign-in-card";
+import { NO_PHONE, REVIEW_NOTE, SECTION_TITLE } from "./words";
+
+/*
+ * "Deportista · movil|tablet|escritorio · mi cuenta" with the overrides of ADR-0036: no email, and
+ * her data is hers to edit (ADR-0035), one row for each section of ADR-0022.
+ */
+
+export const NO_HEALTH = "Sin completar";
+export const MISSING = "Falta completar";
+
+const guardianLine = ({ name, relationship, phone }: SavedGuardian) =>
+  [name, relationship, phoneText(phone)].filter(Boolean).join(" · ");
+
+function healthLines({ eps, bloodType, allergies, conditions, medications }: DataContext["values"]["salud"]): string[] {
+  const answers = [
+    ["EPS", eps],
+    ["Tipo de sangre", bloodType],
+    ["Alergias", allergies],
+    ["Condiciones o lesiones", conditions],
+    ["Medicamentos", medications],
+  ];
+  const lines = answers.filter(([, answer]) => answer.trim()).map(([label, answer]) => `${label}: ${answer}`);
+  return lines.length ? lines : [NO_HEALTH];
+}
+
+/** Everything she keeps up to date, with what is saved now. */
+export function AthleteDataCard({ context, today }: { context: DataContext; today: string }) {
+  const { isMinor, profile, values, guardians, emergencyName } = context;
+  const { birthDate } = values.identidad;
+  const { phone, neighborhood, city } = values.contacto;
+  const filled = (lines: ReadonlyArray<string | null>) => lines.filter((line): line is string => Boolean(line));
+  return (
+    <RowsCard label="Tus datos">
+      <ClubRow label="Nombre" value={fullName(profile)} />
+      <ClubRow label="Documento" value={`${DOC_TYPE_NAME[profile.docType]} · ${profile.docNumber}`} />
+      <EditRow
+        title={SECTION_TITLE.identidad}
+        lines={[birthDate ? `Fecha de nacimiento: ${formatEffectiveDate(birthDate)}` : MISSING]}
+        note={contradictsMinorMark(birthDate, isMinor, today) ? REVIEW_NOTE : null}
+        href={athleteSectionPath("identidad")}
+      />
+      <EditRow
+        title={SECTION_TITLE.contacto}
+        lines={filled([
+          phone ? phoneText(phone) : NO_PHONE,
+          addressPreview(values.contacto),
+          filled([neighborhood, city]).join(", "),
+        ])}
+        href={athleteSectionPath("contacto")}
+      />
+      {isMinor ? (
+        <EditRow
+          title={SECTION_TITLE.acudiente}
+          lines={filled([
+            guardians.main ? guardianLine(guardians.main) : MISSING,
+            guardians.second && guardianLine(guardians.second),
+          ])}
+          href={athleteSectionPath("acudiente")}
+        />
+      ) : null}
+      <EditRow
+        title={SECTION_TITLE.emergencia}
+        lines={[
+          filled([emergencyName, values.emergencia.emergencyPhone && phoneText(values.emergencia.emergencyPhone)]).join(
+            " · ",
+          ) || MISSING,
+        ]}
+        href={athleteSectionPath("emergencia")}
+      />
+      <EditRow title={SECTION_TITLE.salud} lines={healthLines(values.salud)} href={athleteSectionPath("salud")} />
+    </RowsCard>
+  );
+}
+
+export function AthleteAccountView({
+  account,
+  context,
+  documents,
+  today,
+}: {
+  account: Account;
+  context: DataContext;
+  documents: readonly ChecklistItem[];
+  today: string;
+}) {
+  return (
+    <>
+      <HeaderCard
+        name={`${account.names.firstName} ${account.names.firstSurname}`}
+        lines={account.training}
+        initials={account.initials}
+        photoUrl={account.photoUrl}
+        savePhotoAction={saveOwnPhotoAction}
+        removePhotoAction={removeOwnPhotoAction}
+      />
+      <AthleteDataCard context={context} today={today} />
+      <DocumentsLink audience="athlete" items={documents} />
+      <SignInCard username={account.username} />
+    </>
+  );
+}
+
+export async function AthleteAccount() {
+  const session = await athleteSession({ redirectAway: true });
+  if (!session) return null;
+  const { supabase, userId } = session;
+  const [account, context, documents] = await Promise.all([
+    loadAccount(supabase, userId),
+    loadDataContext(supabase, userId),
+    loadChecklist(supabase, "athlete", userId),
+  ]);
+  return (
+    <>
+      <AthleteAccountView account={account} context={context} documents={documents} today={bogotaToday()} />
+      <DeviceCard role="athlete" userId={userId} />
+    </>
+  );
+}
+
+function sectionData(section: DataStep, { values, profile, isMinor, guardians }: DataContext): SectionData {
+  switch (section) {
+    case "identidad":
+      return { section, values: values[section], profile, isMinor };
+    case "contacto":
+      return { section, values: values[section] };
+    case "acudiente":
+      return { section, values: values[section], main: guardians.main };
+    case "emergencia":
+      return { section, values: values[section] };
+    case "salud":
+      return { section, values: values[section] };
+  }
+}
+
+/** The form of one section; an address that is not one of hers goes back to "Mi cuenta". */
+export async function AthleteSection({ params }: { params: Promise<{ seccion: string }> }) {
+  const { seccion } = await params;
+  const session = await athleteSession({ redirectAway: true });
+  if (!session) return null;
+  const context = await loadDataContext(session.supabase, session.userId);
+  if (!isDataStep(seccion) || !stepsFor(context.isMinor).includes(seccion)) redirect(ACCOUNT_PATH.athlete);
+  return <SectionForm data={sectionData(seccion, context)} saveAction={saveSectionAction} />;
+}

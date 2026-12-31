@@ -7,7 +7,7 @@ import { type Address, type AddressValues, EMPTY_ADDRESS, formatAddress } from "
 import { type PersonName, type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
-import type { DataStep, ParsedStep, StepValues } from "./schema";
+import type { DataStep, ParsedGuardianContact, ParsedStep, StepValues } from "./schema";
 
 /*
  * Personal data form of the first login (S9, ADR-0022), saved step by step with the
@@ -26,6 +26,8 @@ export type ProfileIdentity = {
   docNumber: string;
 };
 
+export type SavedGuardian = { name: string; relationship: string; phone: string };
+
 export type DataContext = {
   isMinor: boolean;
   profile: ProfileIdentity;
@@ -34,6 +36,10 @@ export type DataContext = {
   complete: Record<DataStep, boolean>;
   /** Any health field answered. */
   healthAnswered: boolean;
+  /** The guardians as they are saved, also the names that could not be split in parts. */
+  guardians: { main: SavedGuardian | null; second: SavedGuardian | null };
+  /** Same for the emergency contact. */
+  emergencyName: string | null;
 };
 
 type PersonalRow = Database["public"]["Tables"]["personal_data"]["Row"];
@@ -105,6 +111,10 @@ const guardianName = (row: GuardianNameRow | undefined): PersonNameValues =>
     },
     row?.full_name,
   );
+
+const savedGuardian = (
+  row: { full_name: string; relationship: string; phone: string } | undefined,
+): SavedGuardian | null => row ? { name: row.full_name, relationship: row.relationship, phone: row.phone } : null;
 
 function fail(table: string, error: { code: string }): never {
   throw new Error(`${table}: ${error.code}`);
@@ -216,11 +226,13 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
       emergencia: Boolean(p?.emergency_name && p.emergency_phone),
       salud: true,
     },
+    guardians: { main: savedGuardian(primary), second: savedGuardian(second) },
+    emergencyName: p?.emergency_name ?? null,
     healthAnswered: Boolean(h && (h.eps || h.blood_type || h.allergies || h.conditions || h.medications)),
   };
 }
 
-async function upsertPersonal(
+export async function upsertPersonal(
   client: Client,
   userId: string,
   values: Partial<Database["public"]["Tables"]["personal_data"]["Insert"]>,
@@ -269,22 +281,70 @@ async function saveGuardians(client: Client, userId: string, data: ParsedStep["a
     : await client.from("guardians").insert(primaryRow);
   if (primaryWrite.error) fail("guardians", primaryWrite.error);
 
-  if (data.second) {
-    const secondRow = {
+  await saveSecondGuardian(client, userId, secondId, data.second);
+}
+
+async function saveSecondGuardian(
+  client: Client,
+  userId: string,
+  currentId: string | undefined,
+  second: ParsedStep["acudiente"]["second"],
+) {
+  if (second) {
+    const row = {
       athlete_id: userId,
-      ...nameColumns(data.second.name),
-      relationship: data.second.relationship,
-      phone: data.second.phone,
+      ...nameColumns(second.name),
+      relationship: second.relationship,
+      phone: second.phone,
       is_primary: false,
     };
-    const write = secondId
-      ? await client.from("guardians").update(secondRow).eq("id", secondId)
-      : await client.from("guardians").insert(secondRow);
+    const write = currentId
+      ? await client.from("guardians").update(row).eq("id", currentId)
+      : await client.from("guardians").insert(row);
     if (write.error) fail("guardians", write.error);
-  } else if (secondId) {
-    const removed = await client.from("guardians").delete().eq("id", secondId);
+  } else if (currentId) {
+    const removed = await client.from("guardians").delete().eq("id", currentId);
     if (removed.error) fail("guardians", removed.error);
   }
+}
+
+/** "Mi cuenta": the phone of the main guardian, and the second one. */
+export async function saveGuardianContact(
+  client: Client,
+  userId: string,
+  { phone, second }: ParsedGuardianContact,
+): Promise<void> {
+  const { data, error } = await client
+    .from("guardians")
+    .update({ phone })
+    .eq("athlete_id", userId)
+    .eq("is_primary", true)
+    .select("id");
+  if (error) fail("guardians", error);
+  if (!data.length) throw new Error("guardians: no main guardian");
+  const current = await client.from("guardians").select("id").eq("athlete_id", userId).eq("is_primary", false).maybeSingle();
+  if (current.error) fail("guardians", current.error);
+  await saveSecondGuardian(client, userId, current.data?.id, second);
+}
+
+/** Fills in the second name and surname that are missing; the ones the academy registered stay. */
+export async function fillMissingNames(
+  client: Client,
+  userId: string,
+  given: Pick<PersonName, "secondName" | "secondSurname">,
+): Promise<void> {
+  const { data: profile, error } = await client
+    .from("profiles")
+    .select("second_name, second_surname")
+    .eq("id", userId)
+    .single();
+  if (error) fail("profiles", error);
+  const names: { second_name?: string; second_surname?: string } = {};
+  if (!profile.second_name && given.secondName) names.second_name = given.secondName;
+  if (!profile.second_surname && given.secondSurname) names.second_surname = given.secondSurname;
+  if (!Object.keys(names).length) return;
+  const updated = await client.from("profiles").update(names).eq("id", userId);
+  if (updated.error) fail("profiles", updated.error);
 }
 
 /** Saves one step (progress is kept between visits). */
@@ -297,20 +357,7 @@ export async function saveStep<S extends DataStep>(
   switch (step) {
     case "identidad": {
       const identity = data as ParsedStep["identidad"];
-      // The athlete may add a missing second name/surname; values set by the club stay.
-      const { data: profile, error } = await client
-        .from("profiles")
-        .select("second_name, second_surname")
-        .eq("id", userId)
-        .single();
-      if (error) fail("profiles", error);
-      const names: { second_name?: string | null; second_surname?: string | null } = {};
-      if (!profile.second_name && identity.secondName) names.second_name = identity.secondName;
-      if (!profile.second_surname && identity.secondSurname) names.second_surname = identity.secondSurname;
-      if (Object.keys(names).length) {
-        const updated = await client.from("profiles").update(names).eq("id", userId);
-        if (updated.error) fail("profiles", updated.error);
-      }
+      await fillMissingNames(client, userId, identity);
       await upsertPersonal(client, userId, { birth_date: identity.birthDate });
       return;
     }

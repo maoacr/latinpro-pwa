@@ -941,6 +941,9 @@ isOneToOne: false
 "cancel_scheduled_level_change":
 { Args: { "p_entry_id": string }; Returns: undefined
                            },
+"changed_fields":
+{ Args: { "p_new": Json,"p_old": Json }; Returns: (string)[]
+                           },
 "choose_plan":
 { Args: { "p_package_id": string,"p_personalized_qty": number }; Returns: {
               "athlete_id": string,

@@ -73,20 +73,12 @@ describe("MoreList", () => {
     expect(screen.getByRole("link", { name: "Configuración" })).toHaveAttribute("href", "/admin/configuracion");
   });
 
-  it("destinations without a screen yet are inactive (no link, aria-disabled)", () => {
-    setup();
-    for (const label of ["Mi cuenta"]) {
-      const row = screen.getByRole("link", { name: label });
-      expect(row).toHaveAttribute("aria-disabled", "true");
-      expect(row).not.toHaveAttribute("href");
-    }
-  });
-
   it.each([
     ["Entrenadores", "/admin/entrenadores"],
     ["Paquetes", "/admin/paquetes"],
     ["Documentos", "/admin/documentos"],
     ["Asistencia", "/admin/asistencia"],
+    ["Mi cuenta", "/admin/mi-cuenta"],
   ])("'%s' is a real link now that the screen exists", (label, href) => {
     setup();
     const row = screen.getByRole("link", { name: label });

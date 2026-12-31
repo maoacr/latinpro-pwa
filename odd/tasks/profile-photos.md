@@ -25,7 +25,7 @@ The more private option, or the one that is easiest to change. "Owner" marks the
 | Admin adding or removing an athlete's photo (Owner) | No, only she does (ADR-0035); the database refuses it | `set_profile_photo` |
 | A coach seeing the photos of her athletes (Owner) | No. Brief §5.2 draws the photo in the attendance list, ADR-0036 does not list it among what a coach sees | policy `profile_photos_select_own_or_admin` |
 | Photo of a retired athlete (Owner) | Kept, seen by admins only | `retireAthlete` |
-| A coach changing her own photo | No: her "Mi cuenta" does not exist yet. She can already read it | `set_profile_photo` |
+| A coach changing her own photo | Yes, since her "Mi cuenta" exists (docs log L89, [my-account.md](my-account.md)). The admin can still change it | `set_profile_photo` |
 | Photo fails while creating a coach | The coach stays, because her credentials are shown once; a warning says to add it from Editar | `createCoach` |
 | Size | 512 × 512, WebP (JPEG where the browser cannot encode WebP), 512 KB at most; the chosen file up to 20 MB | `src/lib/photos` |
 
@@ -50,4 +50,3 @@ The more private option, or the one that is easiest to change. "Owner" marks the
 ## Pending
 
 - Photo in the first-login form (ADR-0022 lists it as optional, "Tus datos" has no field for it in the artboard).
-- Rest of "Mi cuenta" of the athlete (ADR-0035), and the ones of coach and admin.

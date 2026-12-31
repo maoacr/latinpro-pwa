@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 import { listDivider, note, pageSubtitle, pageTitle, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { badgeTones } from "@/components/payments/styles";
 import {
   ATTENDANCE_STATUSES,
@@ -14,8 +15,7 @@ import {
 } from "@/lib/attendance/classes";
 import { markKey, newMark } from "@/lib/attendance/marks";
 
-import { CHOICE_LABEL, TO_SYNC, UNSAVED, classMeta, classTitle } from "./labels";
-import { useLeaveGuard } from "./leave-guard";
+import { CHOICE_LABEL, TO_SYNC, UNSAVED, classMeta, classTitle, leaveText } from "./labels";
 import { reportSave } from "./save-feedback";
 import { cardTitle, choiceItem, choiceTrack, pendingText, textButton, wideButton } from "./styles";
 import { useAttendanceSync } from "./sync-provider";
@@ -135,7 +135,8 @@ export function AttendanceRoll({
   const changed = rows.filter((row) => row.isDraft);
   const { total, present, absent, marked } = summarize(rows);
   const guard = useLeaveGuard({
-    changes: changed.length,
+    isDirty: changed.length > 0,
+    text: leaveText(changed.length),
     onDiscard: () => onDraftsChange(withoutKeys(drafts, changed.map((row) => row.key))),
   });
 

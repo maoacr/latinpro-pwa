@@ -9,7 +9,7 @@ import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
 /*
  * Side rail of the "Admin/Entrenador/Deportista · tablet|escritorio · *" artboards (S5):
  * labeled items (icon over label on tablet, icon + label on desktop), the current item
- * as a blue-filled pill, Torneos disabled as "Próximamente", coach without Pagos.
+ * as a blue-filled pill, no Torneos yet, coach without Pagos.
  */
 
 function railItems() {
@@ -32,7 +32,7 @@ describe("RailNav", () => {
       "Mis clases",
       "Pagos",
       "Mi plan",
-      "TorneosPróximamente",
+      "Documentos",
     ]);
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("href", "/deportista");
@@ -40,19 +40,7 @@ describe("RailNav", () => {
     expect(inicio).toHaveClass("bg-primary/30", "text-primary-foreground");
   });
 
-  it("athlete: Torneos is disabled and marked Próximamente", () => {
-    mocks.pathname = "/deportista";
-    render(<RailNav role="athlete" />);
-    const { nav } = railItems();
-
-    const torneos = within(nav).getByRole("link", { name: "Torneos, Próximamente" });
-    expect(torneos).toHaveAttribute("aria-disabled", "true");
-    expect(torneos).not.toHaveAttribute("href");
-    expect(torneos).toHaveClass("opacity-40");
-    expect(within(torneos).getByText("Próximamente")).toBeVisible();
-  });
-
-  it("coach: Inicio, Asistencia, Deportistas, Agenda and no Pagos", () => {
+  it("coach: Inicio, Asistencia, Deportistas, Agenda, Documentos and no Pagos", () => {
     mocks.pathname = "/entrenador";
     render(<RailNav role="coach" />);
     const { nav, items } = railItems();
@@ -62,6 +50,7 @@ describe("RailNav", () => {
       "Asistencia",
       "Deportistas",
       "Agenda",
+      "Documentos",
     ]);
     expect(nav).not.toHaveTextContent("Pagos");
     expect(within(nav).getByRole("link", { name: "Inicio" })).toHaveAttribute(
@@ -229,6 +218,7 @@ describe("BottomNav", () => {
       "Asistencia",
       "Deportistas",
       "Agenda",
+      "Documentos",
     ]);
     for (const item of items) {
       expect(item.querySelector("svg")).toHaveClass("size-5.5");
@@ -242,7 +232,7 @@ describe("BottomNav", () => {
     expect(nav).not.toHaveTextContent("Pagos");
   });
 
-  it("athlete: the 'Deportista · movil · *' bar with Torneos disabled as Próximamente", () => {
+  it("athlete: the 'Deportista · movil · *' bar, with Documentos in the place of Torneos (L90)", () => {
     mocks.pathname = "/deportista";
     render(<BottomNav role="athlete" />);
     const { nav, items } = bar();
@@ -253,20 +243,31 @@ describe("BottomNav", () => {
       "Mis clases",
       "Pagos",
       "Mi plan",
-      "TorneosPróximamente",
+      "Documentos",
     ]);
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("aria-current", "page");
     expect(inicio).toHaveClass("bg-primary/30", "text-primary-foreground");
-    const torneos = within(nav).getByRole("link", { name: "Torneos, Próximamente" });
-    expect(torneos).toHaveAttribute("aria-disabled", "true");
-    expect(torneos).not.toHaveAttribute("href");
-    expect(torneos).toHaveClass("p-2", "opacity-40");
-    expect(within(torneos).getByText("Próximamente")).toHaveClass(
-      "text-[0.625rem]",
-      "font-medium",
-      "text-muted-foreground",
+  });
+
+  it.each([
+    ["coach", "/entrenador/documentos"],
+    ["athlete", "/deportista/documentos"],
+  ] as const)("%s: Documentos is the current item on her documents and on uploading one, in both menus", (role, path) => {
+    mocks.pathname = `${path}/subir/6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60`;
+    render(
+      <>
+        <BottomNav role={role} />
+        <RailNav role={role} />
+      </>,
     );
+    const links = screen.getAllByRole("link", { name: "Documentos" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", path);
+      expect(link).toHaveAttribute("aria-current", "page");
+      expect(link).toHaveClass("bg-primary/30");
+    }
   });
 });
 
