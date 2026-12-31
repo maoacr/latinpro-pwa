@@ -5,7 +5,7 @@ The admin sets when the academy opens and when each coach works; an athlete book
 ## Specs
 
 - H1 — Hours of the academy: "Horarios › Horario de la academia" has the usual week, closures and extra hours by date, the next holidays and the classes to be made up. A group outside the hours is not saved.
-- H2 — Hours of a coach: "Entrenadores › Horario", the same week and dates.
+- H2 — Hours of a coach: the ones of the academy, without loading them (L81). "Entrenadores › Horario" shows them, and the admin can give her hours of her own or take her out.
 - H3 — Changes that take classes away: every one answers first what it affects; the admin confirms exactly that list, and decides whether the group classes are made up.
 - P1 — Athlete: books, moves and cancels up to 24 hours before, from "Inicio", "Mis clases" and "Clases personalizadas".
 - P2 — Admin: "Personalizados" and the tab of the profile; books, moves, cancels with a reason and marks.
@@ -29,7 +29,8 @@ The admin sets when the academy opens and when each coach works; an athlete book
 | Case | Built |
 | --- | --- |
 | Hours offered | One after another from each opening, not every half hour |
-| Coach without hours | Not offered; the list of coaches says so |
+| Coach without hours of her own | Follows the academy each day (L81): `day_hours()` reads it, nothing is copied |
+| Coach who takes no personalized classes | Not offered; the list of coaches says so |
 | New bookings between the question and the answer | The app asks again with the new list |
 | Change of the usual hours | Does not cancel group classes; lists the groups left outside |
 | Returned class in the counters | Once, though it serves two months (`personalized_bookable`) |
@@ -50,6 +51,7 @@ The admin sets when the academy opens and when each coach works; an athlete book
 - L1 — Four migrations, `20270101100000` to `20270101130000`, applied only to the local stack. `save_group` now answers `{status}` and takes the confirmed classes.
 - L2 — No new libraries. The holidays are computed (`src/lib/hours/holidays.ts`) and tested against the 19 of 2027.
 - L3 — Verification: lint, typecheck, unit and pgTAP tests, build, and the main flows over HTTP of the built app as admin, coach and athletes. The agent's environment has no browser, so `e2e/personalized.spec.ts` (with axe) runs only in CI.
+- L4 — Coaches follow the academy (docs L81): migration `20270105100000`. In `save_weekly_hours()` null hours mean the academy, none mean no personalized classes, and a list means her own. Verified like L3, with pictures of a print renderer.
 
 ## Pending
 

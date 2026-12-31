@@ -59,9 +59,8 @@ async function AcademyHours() {
       <WeeklyHoursForm
         hours={hours}
         title="Horario general"
-        intro="Los grupos y las clases personalizadas se programan dentro de estas horas."
+        intro="Los grupos, las clases personalizadas y los entrenadores siguen estas horas. Quien tenga horas propias las conserva."
         closedLabel="Cerrado"
-        allowEmpty={false}
         action={saveWeeklyHoursAction.bind(null, null)}
       />
     </div>

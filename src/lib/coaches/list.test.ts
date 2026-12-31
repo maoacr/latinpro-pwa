@@ -12,9 +12,9 @@ function clientWith(answer: { data?: unknown; error?: { message: string } }) {
     data: paths.map((path) => ({ path, signedUrl: `https://storage.test/${path}`, error: null })),
     error: null,
   });
-  const not = async () => ({ data: [{ coach_id: "2" }], error: null });
+  const without = Promise.resolve({ data: [{ id: "3" }], error: null });
   const client = {
-    from: (table: string) => ({ select: () => (table === "weekly_hours" ? { not } : { eq }) }),
+    from: (table: string) => ({ select: () => (table === "coaches_without_personalized" ? without : { eq }) }),
     storage: { from: () => ({ createSignedUrls }) },
   } as unknown as Client;
   return { client, eq };
@@ -32,9 +32,9 @@ describe("listCoaches", () => {
       ],
     });
     expect(await listCoaches(client)).toEqual([
-      { id: "3", name: "Diego Castro", status: "active", reason: null, disciplines: [], groupCount: 0, hasHours: false, initials: "DC", photoUrl: null },
-      { id: "2", name: "Laura Pérez", status: "active", reason: null, disciplines: ["Gimnasia artística"], groupCount: 2, hasHours: true, initials: "LP", photoUrl: "https://storage.test/2/a.webp" },
-      { id: "1", name: "Ana Moreno", status: "retired", reason: "Cambio de ciudad", disciplines: [], groupCount: 0, hasHours: false, initials: "AM", photoUrl: null },
+      { id: "3", name: "Diego Castro", status: "active", reason: null, disciplines: [], groupCount: 0, takesPersonalized: false, initials: "DC", photoUrl: null },
+      { id: "2", name: "Laura Pérez", status: "active", reason: null, disciplines: ["Gimnasia artística"], groupCount: 2, takesPersonalized: true, initials: "LP", photoUrl: "https://storage.test/2/a.webp" },
+      { id: "1", name: "Ana Moreno", status: "retired", reason: "Cambio de ciudad", disciplines: [], groupCount: 0, takesPersonalized: true, initials: "AM", photoUrl: null },
     ]);
     expect(eq).toHaveBeenCalledExactlyOnceWith("role", "coach");
   });

@@ -7,7 +7,7 @@ import type { TestAccount } from "./local-supabase";
  * coach, the credits of an athlete and the classes the database holds (ADR-0038).
  */
 
-/** Hours of a coach every day of the week, written as an admin would. */
+/** Hours of her own for a coach, every day of the week: without them she follows the academy (L81). */
 export async function setCoachHours(client: SupabaseClient, coach: TestAccount, startsAt: string, endsAt: string) {
   const { error } = await client
     .from("weekly_hours")

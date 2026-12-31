@@ -15,6 +15,17 @@ import type { PersonalizedClass } from "@/lib/personalized/classes";
 /** Whose hours: null is the academy. */
 export type Owner = string | null;
 
+/**
+ * When a coach takes personalized classes (L81): in all the hours of the academy, as they
+ * are each day; in hours of her own; or never.
+ */
+export type CoachWeekSource = "academy" | "own" | "none";
+export type CoachWeek = {
+  source: CoachWeekSource;
+  /** Her usual week: the one of the academy while she follows it. */
+  hours: Slot[];
+};
+
 export type HoursExceptionKind = "closed" | "open";
 
 export type HoursException = {

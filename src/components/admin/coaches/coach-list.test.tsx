@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CoachListItem } from "@/lib/coaches/list";
 
-import { CoachList, NO_ACTIVE, NO_HOURS, coachMeta } from "./coach-list";
+import { CoachList, NO_ACTIVE, NO_PERSONALIZED, coachMeta } from "./coach-list";
 
 const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   id: "1",
@@ -12,7 +12,7 @@ const coach = (override: Partial<CoachListItem> = {}): CoachListItem => ({
   reason: null,
   disciplines: ["Gimnasia artística"],
   groupCount: 3,
-  hasHours: true,
+  takesPersonalized: true,
   initials: "LP",
   photoUrl: null,
   ...override,
@@ -49,11 +49,11 @@ describe("CoachList ('Admin · … · entrenadores')", () => {
     );
   });
 
-  it("links her hours, and says when athletes cannot book with her yet", () => {
+  it("links her hours, and says when she takes no personalized classes", () => {
     render(<CoachList coaches={[coach()]} />);
     expect(screen.getByRole("link", { name: "Horario de Laura Pérez" })).toHaveAttribute("href", "/admin/entrenadores/1/horario");
-    expect(coachMeta(coach({ hasHours: false }))).toContain(NO_HOURS);
-    expect(coachMeta({ ...left, hasHours: false })).not.toContain(NO_HOURS);
+    expect(coachMeta(coach({ takesPersonalized: false }))).toContain(NO_PERSONALIZED);
+    expect(coachMeta({ ...left, takesPersonalized: false })).not.toContain(NO_PERSONALIZED);
   });
 
   it("writes one group in singular", () => {
