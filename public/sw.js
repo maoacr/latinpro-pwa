@@ -1,5 +1,8 @@
 /*
- * Service worker of the app (ADR-0027): keeps the last "Asistencia" page of the coach or
+ * Service worker of the app. It has two jobs: the page that opens without signal and, at the
+ * end of the file, the notices of the phone (ADR-0039).
+ *
+ * Without signal (ADR-0027): keeps the last "Asistencia" page of the coach or
  * the admin, with the files it needs, so it opens without signal. Everything else goes to
  * the network untouched.
  *
@@ -14,6 +17,7 @@ const ASSETS = "latinpro-assets-v1";
 /** Role home → its attendance page, the one that opens without signal. */
 const KEPT_PAGES = { "/entrenador": "/entrenador/asistencia", "/admin": "/admin/asistencia" };
 const KEPT = new Set(Object.values(KEPT_PAGES));
+const LOGIN = "/login";
 
 /** With a kept copy at hand, a slow network counts as no network. */
 const NAVIGATION_TIMEOUT_MS = 5000;
@@ -77,8 +81,12 @@ async function dropUnusedAssets(pages, assets) {
   await Promise.all(unused.map((request) => assets.delete(request)));
 }
 
+async function closeNotices() {
+  for (const notice of await self.registration.getNotifications()) notice.close();
+}
+
 async function forget() {
-  await Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
+  await Promise.all([caches.delete(PAGES), caches.delete(ASSETS), closeNotices()]);
 }
 
 self.addEventListener("message", (event) => {
@@ -103,6 +111,17 @@ async function navigateHome(request, keptPath) {
   }
 }
 
+/** The icon of the installed app opens the login: without signal, the page she keeps. */
+async function navigateLogin(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const pages = await caches.open(PAGES);
+    for (const path of KEPT) if (await pages.match(path)) return Response.redirect(path);
+    throw error;
+  }
+}
+
 async function asset(request) {
   return (await (await caches.open(ASSETS)).match(request)) ?? fetch(request);
 }
@@ -116,7 +135,60 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     if (KEPT.has(url.pathname)) event.respondWith(navigate(request, url.pathname));
     else if (KEPT_PAGES[url.pathname]) event.respondWith(navigateHome(request, KEPT_PAGES[url.pathname]));
+    else if (url.pathname === LOGIN) event.respondWith(navigateLogin(request));
   } else if (url.pathname.startsWith("/_next/static/") || url.pathname === "/_next/image") {
     event.respondWith(asset(request));
   }
+});
+
+/* -- Notices of the phone (ADR-0039) ------------------------------------------------------ */
+
+const NOTICE_ICON = "/brand/app-icon-192.png";
+/** Only its shape shows, in the status bar of Android. */
+const NOTICE_BADGE = "/brand/notice-badge.png";
+
+const openWindows = () => self.clients.matchAll({ type: "window", includeUncontrolled: true });
+
+/** Something is always shown: a browser takes the permission away from who does not. */
+async function showNotice(data) {
+  let message = {};
+  try {
+    message = data?.json() ?? {};
+  } catch {
+    // Not ours: the general words below.
+  }
+  await self.registration.showNotification(message.title ?? "Latin Pro", {
+    body: message.body ?? "Tienes una notificación nueva.",
+    icon: NOTICE_ICON,
+    badge: NOTICE_BADGE,
+    lang: "es-CO",
+    // The same notice sent twice takes the place of the first.
+    tag: message.id,
+    data: { url: message.url ?? LOGIN },
+  });
+  // The screens that are open count it.
+  for (const client of await openWindows()) client.postMessage({ type: "notice" });
+}
+
+async function openNotice(url) {
+  const target = new URL(url, self.location.origin);
+  const href = target.origin === self.location.origin ? target.href : self.location.origin;
+  const [client] = await openWindows();
+  if (client) {
+    try {
+      const moved = await client.navigate(href);
+      await (moved ?? client).focus();
+      return;
+    } catch {
+      // A window this worker does not control cannot be moved: a new one.
+    }
+  }
+  await self.clients.openWindow(href);
+}
+
+self.addEventListener("push", (event) => event.waitUntil(showNotice(event.data)));
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openNotice(event.notification.data?.url ?? LOGIN));
 });

@@ -7,6 +7,7 @@ import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
 import { textButton } from "@/components/attendance/styles";
 import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
 import { amountLarge, reasonBox, sectionTitle } from "@/components/payments/styles";
+import { TurnOnNote } from "@/components/notices/turn-on-note";
 import { ProgressBar } from "@/components/progress-bar";
 import { ClassChanges } from "@/components/schedule/class-changes";
 import { EMPTY_TEXT, EMPTY_TITLE } from "@/components/schedule/empty-classes";
@@ -27,8 +28,8 @@ import { buttonGrid, cardLabel, cardText, cardValue, greeting, greetingMeta } fr
  * "Deportista · movil|tablet|escritorio · inicio [vacio]" (brief 4.1; ADR-0012, ADR-0013):
  * her next class, the payments that need her and the classes of her month, with the usage
  * bar of the "mi plan" artboard. No rooms (ADR-0036). The classes that changed go first and
- * the personalized ones still to book have their card (ADR-0038). Not shown because they do
- * not exist yet: the missing document note and the notifications notice.
+ * the personalized ones still to book have their card (ADR-0038). The missing document note
+ * is not shown because it does not exist yet.
  */
 
 export const NO_PLAN_TITLE = "Aún no tienes un plan";
@@ -185,6 +186,7 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
         <NoPlan />
       )}
       <ClassChanges changes={changes} cancelled={cancelled} today={bogotaDate(now)} />
+      <TurnOnNote role="athlete" />
       {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
       {toBook > 0 ? <ToBookCard count={toBook} /> : null}
       {payments.map((payment) => (

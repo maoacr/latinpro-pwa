@@ -99,6 +99,16 @@ jobs:
             "NEXT_PUBLIC_SUPABASE_ANON_KEY=" + .ANON_KEY,
             "SUPABASE_SERVICE_ROLE_KEY=" + .SERVICE_ROLE_KEY' >> "$GITHUB_ENV"
 
+      - name: Make throwaway keys for the phone notices
+        # Made here and gone with the job: they sign nothing that leaves it.
+        run: |
+          set -o pipefail
+          pnpm exec web-push generate-vapid-keys --json | jq -er '
+            "NEXT_PUBLIC_VAPID_PUBLIC_KEY=" + .publicKey,
+            "VAPID_PRIVATE_KEY=" + .privateKey' >> "$GITHUB_ENV"
+          echo "VAPID_SUBJECT=mailto:ci@example.com" >> "$GITHUB_ENV"
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - name: Build
         run: pnpm build
 

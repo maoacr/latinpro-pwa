@@ -22,7 +22,7 @@ export const getCurrentAccount = cache(async () => {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("role, status, username, first_name, first_surname")
+    .select("id, role, status, username, first_name, first_surname")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error(`profiles: ${error.message}`);

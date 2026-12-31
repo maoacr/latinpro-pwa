@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { logout } from "@/app/login/actions";
+import { NoticeBell } from "@/components/notices/notice-bell";
+import { PushSync } from "@/components/notices/push-sync";
 import { getCurrentAccount } from "@/lib/auth/current-account";
 import {
   type AppRole,
@@ -11,7 +13,10 @@ import {
   SESSION_EXPIRED_PATH,
   homeForRole,
 } from "@/lib/auth/roles";
+import { countUnread } from "@/lib/notices/data";
+import { NOTICES_PATH } from "@/lib/notices/paths";
 import { siteName } from "@/lib/site";
+import { createClient } from "@/lib/supabase/server";
 
 import { ACCOUNT_HREF } from "./nav-config";
 import { BottomNav, RailNav, ShellTitle } from "./shell-nav";
@@ -55,6 +60,26 @@ async function HeaderUserMenu({
   );
 }
 
+/** Unread notices of the bell. Without the count the rest of the app works the same. */
+async function unreadOf(userId: string): Promise<number> {
+  try {
+    return await countUnread(await createClient(), userId);
+  } catch (error) {
+    console.error(`bell: ${error instanceof Error ? error.message : "unknown error"}`);
+    return 0;
+  }
+}
+
+async function HeaderBell({ role }: { role: AppRole }) {
+  const { id } = await requireAccount(role);
+  return (
+    <>
+      <NoticeBell href={NOTICES_PATH[role]} unread={await unreadOf(id)} />
+      <PushSync userId={id} />
+    </>
+  );
+}
+
 /** Placeholder with the size of the avatar button while the account streams in. */
 function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }) {
   return <span aria-hidden="true" className={shellTriggerAvatar[trigger]} />;
@@ -73,6 +98,9 @@ function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }
  * Deportista · movil · *" artboards: header with the 36 px icon logo on the left and the
  * 40 px avatar on the right (padding 16 px), the 28 px title 24 px below, the content
  * (bottom padding 112 px) and the inset bottom bar.
+ *
+ * The bell beside the avatar is not in the artboards (ADR-0039): they draw "Notificaciones"
+ * and not the way to it.
  *
  * The content area renders only `children` (each home is built in a later task).
  */
@@ -106,9 +134,14 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
               height={192}
               className="block size-9 md:hidden"
             />
-            <Suspense fallback={<AvatarPlaceholder trigger="board" />}>
-              <HeaderUserMenu role={role} trigger="board" />
-            </Suspense>
+            <div className="flex items-center gap-3">
+              <Suspense fallback={<AvatarPlaceholder trigger="board" />}>
+                <HeaderBell role={role} />
+              </Suspense>
+              <Suspense fallback={<AvatarPlaceholder trigger="board" />}>
+                <HeaderUserMenu role={role} trigger="board" />
+              </Suspense>
+            </div>
           </div>
           <ShellTitle role={role} />
         </header>

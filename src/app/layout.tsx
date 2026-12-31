@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   },
   description: siteDescription,
   applicationName: siteName,
+  appleWebApp: { capable: true, title: siteName, statusBarStyle: "black" },
   openGraph: {
     type: "website",
     locale: "es_CO",
