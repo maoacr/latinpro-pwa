@@ -10,6 +10,7 @@ import {
   IDENTITY_FIELD_ORDER,
   IdentityFields,
 } from "@/components/admin/accounts/identity-fields";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { Toaster } from "@/components/ui/sonner";
 import { DOC_TYPES } from "@/lib/accounts/doc-types";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
@@ -102,15 +103,21 @@ const CREDENTIALS_COPY: CredentialsCopy = {
   back: { href: ATHLETES_PATH, label: "Volver a deportistas" },
 };
 
-export function AthleteForm({
-  disciplines,
-  groups,
-  action,
-}: {
+type AthleteFormProps = {
   disciplines: DisciplineOption[];
   groups: readonly GroupOption[];
   action: CreateAthleteAction;
-}) {
+};
+
+export function AthleteForm(props: AthleteFormProps) {
+  return (
+    <FreshOnVisit>
+      <AthleteFields {...props} />
+    </FreshOnVisit>
+  );
+}
+
+function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
   const [values, setValues] = useState<AthleteFormValues>(INITIAL);
   const [errors, setErrors] = useState<AthleteFieldErrors>({});
   const [showSummary, setShowSummary] = useState(false);

@@ -113,6 +113,12 @@ test("admin creates a coach from the navigation and the coach logs in", async ({
     "0 grupos · Activo",
   );
 
+  // Next keeps the screen she left alive: opened again, the form is empty, without the card.
+  await page.getByRole("link", { name: "Nuevo entrenador" }).click();
+  await expect(page).toHaveURL(new RegExp(`${NEW}$`));
+  await expect(page.getByRole("textbox", { name: "Primer nombre" })).toHaveValue("");
+  await expect(page.getByRole("heading", { name: "Entrenador creado" })).toHaveCount(0);
+
   // First login: the credentials work and the coach goes to her onboarding (ADR-0022).
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const coachPage = await context.newPage();

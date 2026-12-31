@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -207,6 +208,25 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
       "href",
       "/admin/deportistas",
     );
+  });
+
+  it("starts empty on the next visit, also after creating an athlete", async () => {
+    const action: CreateAthleteAction = async () => ({ status: "created", username: "sofiaramirez" });
+    // Next hides the screen somebody leaves instead of removing it.
+    const screenOf = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <AthleteForm disciplines={[GYM, CHEER]} groups={GROUPS} action={action} />
+      </Activity>
+    );
+    const { rerender } = render(screenOf("visible"));
+    fillRequired();
+    await submit();
+    expect(screen.getByRole("heading", { name: "Deportista creada" })).toBeInTheDocument();
+    rerender(screenOf("hidden"));
+    rerender(screenOf("visible"));
+    expect(screen.queryByText("sofiaramirez")).toBeNull();
+    expect(field("Primer nombre")).toHaveValue("");
+    expect(field("Número de documento")).toHaveValue("");
   });
 
   it("copies the username with the 'Usuario copiado' toast", async () => {
