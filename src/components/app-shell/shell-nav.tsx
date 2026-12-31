@@ -13,7 +13,6 @@ import {
   MORE_LABEL,
   NAV_ITEMS,
   type NavItem,
-  SOON_LABEL,
   subpageTitle,
 } from "./nav-config";
 import { shellFocus, shellGlass, shellSoftText } from "./shell-styles";
@@ -35,8 +34,8 @@ const isMoreCurrent = (pathname: string) => MORE_ITEMS.some((item) => isCurrent(
  * (owner decisions L53, L55), hidden from md up: floating glass bar of 72 px, inset
  * 16 px, padding 0 × 8 px, items spaced around, 22 px icon over a 12 px label, the
  * current item as the blue-filled pill (primary 30 %, white). Admin: "Más" is current on
- * its list and on the sections outside the bar. Athlete: Torneos at 40 % with the 10 px
- * "Próximamente" line ("Pronto" in the artboards; business override ADR-0031).
+ * its list and on the sections outside the bar. Five long labels do not fit a narrow phone
+ * with the 8 px sides and the 12 px text of the artboards, so both shrink there.
  */
 export function BottomNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
@@ -58,16 +57,13 @@ export function BottomNav({ role }: { role: AppRole }) {
           const body = (
             <>
               <Icon name={item.icon} className="size-5.5" />
-              <span className="text-xs leading-[normal] font-semibold">{item.label}</span>
-              {item.soon ? (
-                <span className="text-[0.625rem] leading-[normal] font-medium text-muted-foreground">
-                  {SOON_LABEL}
-                </span>
-              ) : null}
+              <span className="text-xs leading-[normal] font-semibold whitespace-nowrap max-[389px]:text-[0.6875rem]">
+                {item.label}
+              </span>
             </>
           );
           const base = cn(
-            "flex flex-col items-center gap-1 rounded-[1rem] p-2 no-underline",
+            "flex flex-col items-center gap-1 rounded-[1rem] p-2 no-underline max-[413px]:px-1 max-[359px]:px-0",
             current ? "bg-primary/30 text-primary-foreground" : shellSoftText,
           );
           return (
@@ -84,9 +80,7 @@ export function BottomNav({ role }: { role: AppRole }) {
                 <span
                   role="link"
                   aria-disabled="true"
-                  aria-current={current ? "page" : undefined}
-                  aria-label={item.soon ? `${item.label}, ${SOON_LABEL}` : undefined}
-                  className={cn(base, item.soon && "opacity-40")}
+                  className={base}
                 >
                   {body}
                 </span>
@@ -103,8 +97,7 @@ export function BottomNav({ role }: { role: AppRole }) {
  * Side rail navigation of the "Admin | Entrenador | Deportista · tablet|escritorio · *"
  * artboards: one sidebar in two states (ADR-0036). Tablet (compact): every item, the
  * icon over a 12 px label; desktop (expanded): the icon beside a 15 px label. The
- * current item is a blue-filled pill (primary 30 %, white text). Torneos keeps the
- * business override: disabled, "Próximamente".
+ * current item is a blue-filled pill (primary 30 %, white text).
  */
 export function RailNav({ role }: { role: AppRole }) {
   const pathname = usePathname();
@@ -120,11 +113,6 @@ export function RailNav({ role }: { role: AppRole }) {
               <span className="text-xs leading-[normal] font-semibold xl:text-[0.9375rem]">
                 {item.label}
               </span>
-              {item.soon ? (
-                <span className="text-[0.625rem] leading-[normal] font-medium text-muted-foreground">
-                  {SOON_LABEL}
-                </span>
-              ) : null}
             </>
           );
           const base = cn(
@@ -146,8 +134,7 @@ export function RailNav({ role }: { role: AppRole }) {
                 <span
                   role="link"
                   aria-disabled="true"
-                  aria-label={item.soon ? `${item.label}, ${SOON_LABEL}` : undefined}
-                  className={cn(base, item.soon && "opacity-40")}
+                  className={base}
                 >
                   {body}
                 </span>

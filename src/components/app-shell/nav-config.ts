@@ -12,8 +12,8 @@ import { ROLE_HOME } from "@/lib/auth/roles";
 import type { IconName } from "./icons";
 
 /**
- * Navigation of each role, with the business rules of ADR-0031/ADR-0036: Torneos is
- * "Próximamente" and coaches have no Pagos.
+ * Navigation of each role, with the business rules of ADR-0036: coaches have no Pagos.
+ * Torneos comes back to the athlete when it exists (ADR-0031, owner decision L90).
  *
  * - `href`: only set when the destination exists. Items without it are shown as in the
  *   design but are not links yet (their screens come in later tasks).
@@ -22,7 +22,6 @@ export type NavItem = {
   label: string;
   icon: IconName;
   href?: string;
-  soon?: boolean;
 };
 
 /**
@@ -30,6 +29,8 @@ export type NavItem = {
  * (ADR-0036, log L50), from the "Admin · tablet|escritorio · *", "Entrenador · …" and
  * "Deportista · …" artboards. Tablet shows every item with its icon over the label,
  * desktop the icon beside the label; the items and icons are the same in both states.
+ * "Documentos" of the coach and the athlete is not in the artboards, and has the place of
+ * "Torneos" until there are tournaments (owner decision L90).
  */
 export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
   admin: [
@@ -49,13 +50,14 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Asistencia", icon: "check", href: COACH_ATTENDANCE_PATH },
     { label: "Deportistas", icon: "users", href: COACH_ATHLETES_PATH },
     { label: "Agenda", icon: "calendar", href: "/entrenador/agenda" },
+    { label: "Documentos", icon: "file", href: OWN_DOCUMENTS_PATH.coach },
   ],
   athlete: [
     { label: "Inicio", icon: "home", href: ROLE_HOME.athlete },
     { label: "Mis clases", icon: "calendar", href: "/deportista/clases" },
     { label: "Pagos", icon: "card", href: "/deportista/pagos" },
     { label: "Mi plan", icon: "list", href: "/deportista/plan" },
-    { label: "Torneos", icon: "trophy", soon: true },
+    { label: "Documentos", icon: "file", href: OWN_DOCUMENTS_PATH.athlete },
   ],
 };
 
@@ -108,9 +110,6 @@ export const MORE_ITEMS: readonly NavItem[] = (
     return href ? { label, icon, href } : { label, icon };
   })
   .concat({ label: "Mi cuenta", icon: "user", href: ACCOUNT_PATH.admin });
-
-/** Label shown for items that are not available yet (ADR-0031). */
-export const SOON_LABEL = "Próximamente";
 
 const MONTH_NAME = new Intl.DateTimeFormat("es-CO", { month: "long", timeZone: "UTC" });
 

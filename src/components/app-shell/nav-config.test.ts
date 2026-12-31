@@ -28,21 +28,19 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       ["Asistencia", "check"],
       ["Deportistas", "users"],
       ["Agenda", "calendar"],
+      ["Documentos", "file"],
     ]);
     expect(labels(NAV_ITEMS.coach)).not.toContain("Pagos");
   });
 
-  it("athlete: 'Deportista · tablet|escritorio · *' with Torneos as Próximamente (ADR-0031)", () => {
+  it("athlete: 'Deportista · tablet|escritorio · *', with Documentos in the place of Torneos (L90)", () => {
     expect(icons(NAV_ITEMS.athlete)).toEqual([
       ["Inicio", "home"],
       ["Mis clases", "calendar"],
       ["Pagos", "card"],
       ["Mi plan", "list"],
-      ["Torneos", "trophy"],
+      ["Documentos", "file"],
     ]);
-    const torneos = NAV_ITEMS.athlete.find((item) => item.label === "Torneos");
-    expect(torneos).toMatchObject({ soon: true });
-    expect(torneos?.href).toBeUndefined();
   });
 
   it("links the items whose screens exist", () => {
@@ -63,12 +61,14 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
       "/entrenador/asistencia",
       "/entrenador/deportistas",
       "/entrenador/agenda",
+      "/entrenador/documentos",
     ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/deportista",
       "/deportista/clases",
       "/deportista/pagos",
       "/deportista/plan",
+      "/deportista/documentos",
     ]);
   });
 });

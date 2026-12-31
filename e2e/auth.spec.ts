@@ -107,7 +107,8 @@ for (const role of ["admin", "coach", "athlete"] as const) {
       "page",
     );
     if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
-    if (role === "athlete") await expect(nav.getByText("Próximamente")).toBeVisible();
+    // No tournaments yet (owner decision L90).
+    await expect(nav.getByText("Torneos")).toHaveCount(0);
     await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
     // The menu shows the username, never an email.
@@ -333,8 +334,8 @@ const RAIL = {
       "Configuración",
     ],
   },
-  coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda"] },
-  athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "Torneos"] },
+  coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda", "Documentos"] },
+  athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "Documentos"] },
 } as const;
 
 for (const [width, height, railWidth, padding] of [
@@ -380,11 +381,6 @@ for (const [width, height, railWidth, padding] of [
         expect(await paintedColor(inicio, "color")).toEqual([255, 255, 255, 255]);
 
         if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
-        if (role === "athlete") {
-          const torneos = nav.getByRole("link", { name: "Torneos, Próximamente" });
-          await expect(torneos).toHaveAttribute("aria-disabled", "true");
-          await expect(torneos.getByText("Próximamente")).toBeVisible();
-        }
 
         // The mobile bottom bar is hidden (only the rail navigation is exposed) and
         // there is no role switching.
@@ -591,8 +587,8 @@ test.describe("mobile structure at 390px", () => {
   });
 
   const MOBILE = {
-    coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda"] },
-    athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "TorneosPróximamente"] },
+    coach: { items: ["Inicio", "Asistencia", "Deportistas", "Agenda", "Documentos"] },
+    athlete: { items: ["Inicio", "Mis clases", "Pagos", "Mi plan", "Documentos"] },
   } as const;
 
   for (const role of ["coach", "athlete"] as const) {
@@ -613,7 +609,7 @@ test.describe("mobile structure at 390px", () => {
       await expect(items).toHaveText([...MOBILE[role].items]);
       for (const [index, label] of MOBILE[role].items.entries()) {
         await expect(items.nth(index).locator("svg")).toHaveCount(1);
-        const text = items.nth(index).getByText(label.replace("Próximamente", ""), { exact: true });
+        const text = items.nth(index).getByText(label, { exact: true });
         await expect(text).toHaveCSS("font-size", "12px");
         // Painted inside the bar.
         const box = await items.nth(index).boundingBox();
@@ -622,12 +618,6 @@ test.describe("mobile structure at 390px", () => {
       await expectPill(nav.getByRole("link", { name: "Inicio" }));
 
       if (role === "coach") await expect(nav.getByText("Pagos")).toHaveCount(0);
-      if (role === "athlete") {
-        const torneos = nav.getByRole("link", { name: "Torneos, Próximamente" });
-        await expect(torneos).toHaveAttribute("aria-disabled", "true");
-        await expect(torneos).toHaveCSS("opacity", "0.4");
-        await expect(torneos.getByText("Próximamente")).toHaveCSS("font-size", "10px");
-      }
 
       const dir = process.env.E2E_SCREENSHOT_DIR;
       if (dir) await page.screenshot({ path: `${dir}/latinpro-mob-impl-${role}-390.png` });
@@ -636,6 +626,27 @@ test.describe("mobile structure at 390px", () => {
       expect(
         (await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations,
       ).toEqual([]);
+
+      // Five labels also fit the narrow phones: whole, in one line, inside the bar and apart.
+      for (const width of [375, 360, 344, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        const bar = await nav.boundingBox();
+        if (!bar) throw new Error("The bar must be visible");
+        const boxes = await items.evaluateAll((elements) =>
+          elements.map((element) => {
+            const item = element.getBoundingClientRect();
+            const text = element.querySelector("span:last-child")?.getBoundingClientRect() ?? new DOMRect();
+            return { left: item.left, right: item.right, text: { left: text.left, right: text.right, height: text.height } };
+          }),
+        );
+        boxes.forEach(({ left, right, text }, index) => {
+          expect(text.left).toBeGreaterThanOrEqual(left - 0.5);
+          expect(text.right).toBeLessThanOrEqual(right + 0.5);
+          expect(text.height).toBeLessThan(20);
+          expect(left).toBeGreaterThanOrEqual(index > 0 ? boxes[index - 1].right : bar.x + 4);
+          expect(right).toBeLessThanOrEqual(bar.x + bar.width - 4);
+        });
+      }
     });
   }
 });
