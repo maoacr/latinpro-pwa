@@ -387,14 +387,14 @@ isOneToOne: false
                   ]
                 },"login_attempts": {
                   Row: {
-                    "at": string,"id": number,"ip": unknown,"success": boolean,"username": string
+                    "at": string,"cleared_at": string | null,"id": number,"ip": unknown,"success": boolean,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at"?: string,"id"?: never,"ip"?: unknown,"success": boolean,"username": string
+                    "at"?: string,"cleared_at"?: string | null,"id"?: never,"ip"?: unknown,"success": boolean,"username": string
                   }
                   Update: {
-                    "at"?: string,"id"?: never,"ip"?: unknown,"success"?: boolean,"username"?: string
+                    "at"?: string,"cleared_at"?: string | null,"id"?: never,"ip"?: unknown,"success"?: boolean,"username"?: string
                   }
                   Relationships: [
                     
@@ -996,6 +996,9 @@ isOneToOne: false
       } },
 "connect_notice_sender":
 { Args: { "p_secret": string,"p_url": string }; Returns: undefined
+                           },
+"correct_document":
+{ Args: { "p_doc_number": string,"p_doc_type": Database["public"]['Enums']["doc_type"],"p_profile_id": string }; Returns: Json
                            },
 "create_manual_first_month_charge":
 { Args: { "p_amount_cop": number,"p_athlete_id": string,"p_classes_included": number,"p_group_id"?: string,"p_note"?: string,"p_period": string }; Returns: {
