@@ -7,12 +7,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 import type { Slot } from "@/lib/groups/week";
 import type { Affected, ChangeResult, ConfirmableAction, GroupClassChange, HourValues } from "@/lib/hours/hours";
 import { HOURS_MESSAGES } from "@/lib/hours/hours";
+import { CLASS_REASONS, OTHER_REASON } from "@/lib/hours/reasons";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
 
 import { CANCEL_CLASS, CLASS_REQUIRED, CancelGroupClass } from "./cancel-group-class";
 import { AFFECTED_TITLE, CLASSES_TITLE, GROUPS_TITLE, MAKEUP_QUESTION, MAKEUP_REQUIRED } from "./confirmed-change";
 import { ACADEMY_WORDS, COACH_WORDS, Holidays, HoursExceptions } from "./hours-exceptions";
 import { Makeups } from "./makeups";
+import { DETAIL_HINT, DETAIL_LABEL, ReasonField } from "./reason-field";
 import { WeeklyHoursForm, copyToWeek } from "./weekly-hours-form";
 
 const TODAY = "2026-12-30";
@@ -121,7 +123,7 @@ describe("HoursExceptions", () => {
     setup(save);
     await click("Agregar cierre o fecha");
     change("Primer día", "2027-01-11");
-    change("Motivo", "Reyes Magos");
+    change("Motivo", "Festivo");
     await click("Guardar fecha");
     const dialog = within(screen.getByRole("alertdialog"));
     expect(dialog.getByRole("group", { name: MAKEUP_QUESTION })).toBeInTheDocument();
@@ -131,7 +133,7 @@ describe("HoursExceptions", () => {
     await click("No se reponen");
     expect(dialog.getByText("No se les descuentan a las deportistas de su paquete.")).toBeInTheDocument();
     await click("Confirmar cambio");
-    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ fromDate: "2027-01-11", allDay: true }), {
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ fromDate: "2027-01-11", allDay: true, reason: "Festivo" }), {
       classIds: ["p1"],
       makeup: false,
     });
@@ -164,6 +166,28 @@ describe("HoursExceptions", () => {
     await click("Quitar: Viernes 1 de enero");
     expect(remove).toHaveBeenCalledExactlyOnceWith("e1", null);
     expect(router.refresh).toHaveBeenCalled();
+  });
+});
+
+describe("ReasonField", () => {
+  it("offers the list, and saves the detail of another reason in its place", () => {
+    const onChange = vi.fn();
+    render(<ReasonField id="reason" required maxLength={100} onChange={onChange} />);
+    expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
+      "Selecciona un motivo",
+      ...CLASS_REASONS,
+      OTHER_REASON,
+    ]);
+    change("Motivo", "Clima");
+    expect(onChange).toHaveBeenLastCalledWith("Clima");
+    expect(screen.queryByLabelText(DETAIL_LABEL)).toBeNull();
+    change("Motivo", OTHER_REASON);
+    expect(onChange).toHaveBeenLastCalledWith(OTHER_REASON);
+    expect(screen.getByLabelText(DETAIL_LABEL)).toHaveAccessibleDescription(DETAIL_HINT);
+    change(DETAIL_LABEL, " Grabación de un video ");
+    expect(onChange).toHaveBeenLastCalledWith("Grabación de un video");
+    change(DETAIL_LABEL, " ");
+    expect(onChange).toHaveBeenLastCalledWith(OTHER_REASON);
   });
 });
 
@@ -227,10 +251,10 @@ describe("classes of a group that do not happen (L75)", () => {
     expect(screen.getByText(MAKEUP_REQUIRED)).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
     change("Clase", "2027-01-08 16:00");
-    change("Motivo", "Evento");
+    change("Motivo", "Clima");
     await click("Se repone");
     await click("Cancelar clase");
-    expect(action).toHaveBeenCalledExactlyOnceWith({ date: "2027-01-08", startsAt: "16:00", reason: "Evento", makeup: true });
+    expect(action).toHaveBeenCalledExactlyOnceWith({ date: "2027-01-08", startsAt: "16:00", reason: "Clima", makeup: true });
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });

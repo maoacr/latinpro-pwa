@@ -1,15 +1,16 @@
 import { z } from "zod";
 
 import { type AppRole, ROLE_HOME } from "@/lib/auth/roles";
-import { addDays, bogotaDate, dayAndMonth, longDay } from "@/lib/attendance/dates";
+import { bogotaDate, dayAndMonth, longDay } from "@/lib/attendance/dates";
+import { isPredefinedReason } from "@/lib/hours/reasons";
 import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 import { monthName } from "@/lib/plans/plan-choice";
 
 /*
  * What a notice says (ADR-0039). The database stores the facts and this file puts them into
- * words twice: whole for the notification center, which only she opens, and discreet for the
- * phone, whose locked screen anyone can read: there it says that something changed and when,
- * never a name, a group, a reason or an amount.
+ * words: whole for the notification center, which only she opens, and almost whole for the
+ * phone, whose locked screen anyone can read: there an athlete is never named, and a
+ * reason shows only when it comes from the list of the academy.
  */
 
 const date = z.iso.date();
@@ -89,16 +90,6 @@ const joined = (...parts: (string | null | undefined)[]) => parts.filter(Boolean
 /** "Viernes 8 de enero, 16:00" */
 const whenOf = (item: Slot) => `${longDay(item.date)}, ${item.startsAt}`;
 
-/** "hoy a las 16:00", "mañana a las 16:00", "el viernes 8 de enero a las 16:00" */
-function spokenWhen(item: Slot, today: string): string {
-  const day =
-    item.date === today ? "hoy" : item.date === addDays(today, 1) ? "mañana" : `el ${lowerFirst(longDay(item.date))}`;
-  return `${day} a las ${item.startsAt}`;
-}
-
-/** "La clase de hoy a las 16:00", "La clase del viernes 8 de enero a las 16:00" */
-const classOf = (item: Slot, today: string) => `La clase de ${spokenWhen(item, today)}`.replace(" de el ", " del ");
-
 /** "enero", "enero y febrero", "enero, febrero y marzo" */
 export const monthsOf = (periods: readonly string[]) =>
   new Intl.ListFormat("es-CO", { type: "conjunction" }).format(periods.map((period) => monthName(period)));
@@ -113,6 +104,10 @@ function whenAll(classes: readonly Slot[]): string {
 
 const groupsOf = (classes: readonly { groupName: string }[]) =>
   [...new Set(classes.map(({ groupName }) => groupName))].join(", ");
+
+/** One class: its group and when. Several: the dates first, because a coach can have many groups. */
+const classesOf = (classes: readonly (Slot & { groupName: string })[]) =>
+  classes.length === 1 ? [groupsOf(classes), whenAll(classes)] : [whenAll(classes), groupsOf(classes)];
 
 /** The other person of a personalized class. */
 const withWhom = (role: AppRole, { coachName, athleteName }: { coachName: string; athleteName: string }) =>
@@ -132,9 +127,10 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
     }
     case "class_cancelled": {
       const { classes, reason, makeup } = notice.data;
+      const one = classes.length === 1;
       return {
-        title: classes.length === 1 ? "Clase cancelada" : `${classes.length} clases canceladas`,
-        detail: joined(groupsOf(classes), whenAll(classes), reason, makeup ? "Por reponer" : "No se repone"),
+        title: one ? "Clase cancelada" : `${classes.length} clases canceladas`,
+        detail: joined(...classesOf(classes), reason, makeup ? "Por reponer" : one ? "No se repone" : "No se reponen"),
       };
     }
     case "class_restored": {
@@ -142,7 +138,7 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
       const one = classes.length === 1;
       return {
         title: one ? "La clase sí se hará" : `${classes.length} clases sí se harán`,
-        detail: joined(groupsOf(classes), whenAll(classes), hadMakeup ? "Ya no hay reposición" : null),
+        detail: joined(...classesOf(classes), hadMakeup ? "Ya no hay reposición" : null),
       };
     }
     case "makeup_changed": {
@@ -205,68 +201,45 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
   }
 }
 
-/** For the phone. `today` is the day in Bogotá when it is sent. */
-export function pushText(notice: NoticeContent, today: string): PushText {
+const REASON_INSIDE = "El motivo está en la app";
+const shownReason = (reason: string) => (isPredefinedReason(reason) ? reason : REASON_INSIDE);
+
+/** The notice without what a locked screen must not show: who the athlete is, and what was written by hand. */
+function discreet(notice: NoticeContent): NoticeContent {
   switch (notice.kind) {
-    case "class_reminder":
-      return { title: "Recordatorio de clase", body: `Tienes clase ${spokenWhen(notice.data, today)}.` };
-    case "class_cancelled": {
-      const { classes } = notice.data;
-      return classes.length === 1
-        ? {
-            title: "Clase cancelada",
-            body: `${classOf(classes[0], today)} no se hará. Abre la app para ver el detalle.`,
-          }
-        : {
-            title: "Clases canceladas",
-            body: `Se cancelaron ${classes.length} clases. Abre la app para ver cuáles son.`,
-          };
-    }
-    case "class_restored": {
-      const { classes } = notice.data;
-      return {
-        title: "Cambio en tus clases",
-        body:
-          classes.length === 1
-            ? `${classOf(classes[0], today)} sí se hará.`
-            : `${classes.length} clases que estaban canceladas sí se harán.`,
-      };
-    }
-    case "makeup_changed": {
-      const { makeup, makeupDate, makeupStartsAt } = notice.data;
-      if (makeupDate && makeupStartsAt) {
-        return {
-          title: "Reposición de clase",
-          body: `Tu clase se repone ${spokenWhen({ date: makeupDate, startsAt: makeupStartsAt }, today)}.`,
-        };
-      }
-      return {
-        title: "Cambio en tus clases",
-        body: makeup ? "La reposición de tu clase queda por programar." : "Una clase cancelada no se repone.",
-      };
-    }
+    case "class_cancelled":
+      return { ...notice, data: { ...notice.data, reason: shownReason(notice.data.reason) } };
     case "personalized_booked":
-      return { title: `${PERSONALIZED} agendada`, body: `Tienes clase ${spokenWhen(notice.data, today)}.` };
-    case "personalized_moved": {
-      const { data } = notice;
-      return data.date !== data.wasDate || data.startsAt !== data.wasStartsAt
-        ? { title: `${PERSONALIZED} cambiada`, body: `Ahora es ${spokenWhen(data, today)}.` }
-        : { title: "Cambio de entrenador", body: `${classOf(data, today)} tiene otro entrenador.` };
-    }
+      return { ...notice, data: { ...notice.data, athleteName: "" } };
+    case "personalized_moved":
+      return { ...notice, data: { ...notice.data, athleteName: "" } };
     case "personalized_cancelled":
-      return {
-        title: `${PERSONALIZED} cancelada`,
-        body: `${classOf(notice.data, today)} ${notice.data.otherCoach ? "la da otro entrenador" : "no se hará"}.`,
-      };
-    case "payment_due":
-      return { title: "Pago pendiente", body: "Abre la app para pagar y subir el comprobante." };
-    case "payment_confirmed":
-      return { title: "Pago confirmado", body: "La academia confirmó tu pago." };
+      return { ...notice, data: { ...notice.data, athleteName: "", reason: notice.data.reason && shownReason(notice.data.reason) } };
     case "payment_rejected":
-      return { title: "Revisa tu pago", body: "Hay que subir el comprobante de nuevo. El motivo está en la app." };
+      return { ...notice, data: { ...notice.data, reason: notice.data.reason && REASON_INSIDE } };
     case "receipt_received":
-      return { title: "Nuevo comprobante de pago", body: "Hay un comprobante por revisar." };
+      return { ...notice, data: { ...notice.data, athleteName: "" } };
+    default:
+      return notice;
   }
+}
+
+/**
+ * For the phone, which shows it without opening the app. Days go with their date, because it
+ * can be read the day after; only the reminder of a class of `today` (in Bogotá) says "hoy",
+ * since it never arrives after the class starts.
+ */
+export function pushText(notice: NoticeContent, role: AppRole, today: string): PushText {
+  if (notice.kind === "class_reminder") {
+    const { data } = notice;
+    const day = data.date === today ? "hoy" : `el ${lowerFirst(longDay(data.date))}`;
+    return {
+      title: `Tienes clase ${day} a las ${data.startsAt}`,
+      body: "groupName" in data ? data.groupName : `${PERSONALIZED} con ${data.coachName}`,
+    };
+  }
+  const { title, detail } = noticeText(discreet(notice), role);
+  return { title, body: detail };
 }
 
 const paymentPath = (period: string) => `/deportista/pagos/${period.slice(0, 7)}`;

@@ -119,11 +119,11 @@ export const HOURS_MESSAGES = {
   datePast: "Elige una fecha desde hoy.",
   dateOrder: "La última fecha no puede ser antes de la primera.",
   dateSpan: "Elige máximo 3 meses.",
-  reasonRequired: "Escribe el motivo.",
+  reasonRequired: "Selecciona un motivo.",
   reasonTooLong: "Escribe máximo 100 caracteres.",
 } as const;
 
-const REASON_MAX = 100;
+export const REASON_MAX = 100;
 const MAX_DAYS = 92;
 
 const time = (message: string) =>

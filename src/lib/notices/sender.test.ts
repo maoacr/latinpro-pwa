@@ -40,8 +40,8 @@ describe("sendWaitingNotices", () => {
     expect(deliver.mock.calls.map(([to]) => to.id)).toEqual([device(1).id, device(2).id]);
     expect(deliver.mock.calls[0][1]).toEqual({
       id: uuid(1),
-      title: "Recordatorio de clase",
-      body: "Tienes clase hoy a las 16:00.",
+      title: "Tienes clase hoy a las 16:00",
+      body: "Nivel 2",
       url: "/deportista/notificaciones",
     });
     expect(settled).toEqual([{ p_results: [{ id: uuid(1), outcome: "sent" }], p_gone: [] }]);

@@ -190,14 +190,14 @@ test("an admin books for her, the coach sees it, and she reads why it was cancel
   await row.click();
   await page.getByRole("button", { name: "Cancelar clase" }).click();
   const dialog = page.getByRole("alertdialog");
-  await dialog.getByLabel("Motivo").fill("Evento en la academia");
+  await dialog.getByLabel("Motivo").selectOption("Evento o competencia");
   await dialog.getByRole("button", { name: "Cancelar clase" }).click();
-  await expect(page.getByText("Motivo: Evento en la academia")).toBeVisible();
+  await expect(page.getByText("Motivo: Evento o competencia")).toBeVisible();
 
   const athleteContext = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
   const athlete = await athleteContext.newPage();
   await login(athlete, accounts.mateo, /\/deportista$/);
-  await expect(athlete.getByRole("region", { name: "Cambios en tus clases" })).toContainText("Evento en la academia");
+  await expect(athlete.getByRole("region", { name: "Cambios en tus clases" })).toContainText("Evento o competencia");
   await expect(athlete.getByText("1 clase por agendar")).toBeVisible();
   await expectGoodAtEverySize(athlete, "inicio-cambios");
   await athleteContext.close();
@@ -232,7 +232,8 @@ test("closing some hours asks whether the group classes are made up", async ({ p
 
   await page.getByRole("button", { name: "Agregar cierre o fecha" }).click();
   const closing = page.getByRole("form", { name: "Agregar cierre o fecha" });
-  await closing.getByLabel("Motivo").fill(`Evento ${suffix}`);
+  await closing.getByLabel("Motivo").selectOption("Otro motivo");
+  await closing.getByLabel("¿Cuál es el motivo?").fill(`Evento ${suffix}`);
   await closing.getByLabel("Primer día").fill(date);
   await closing.getByLabel("Todo el día").click();
   await closing.getByLabel("Desde").fill("19:00");

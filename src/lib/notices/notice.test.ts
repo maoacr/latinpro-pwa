@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import type { AppRole } from "@/lib/auth/roles";
+
 import { type NoticeContent, type NoticeKind, agoLabel, noticeHref, noticeText, parseNotice, pushText } from "./notice";
 
 const ID = "3f0e8c1a-1111-4222-8333-444455556666";
 const TODAY = "2027-01-07";
 const slot = { date: "2027-01-08", startsAt: "16:00", endsAt: "18:00" };
 const groupClass = { groupName: "Nivel 2", ...slot };
-const closure = { reason: "Mateo está enfermo", makeup: true, hadMakeup: false, classes: [groupClass] };
+const closure = { reason: "Corte de luz o agua", makeup: true, hadMakeup: false, classes: [groupClass] };
 const personalized = { classId: ID, coachName: "Laura Gómez", athleteName: "Sofía Ramírez", ...slot };
 const payment = { paymentId: ID, period: "2027-01-01" };
 const makeup = {
   groupName: "Nivel 2",
   date: "2027-01-08",
   startsAt: "16:00",
-  reason: "Mateo está enfermo",
+  reason: "Se fue la luz",
   makeup: true,
   makeupDate: "2027-01-15",
   makeupStartsAt: "10:00",
@@ -34,7 +36,7 @@ const EVERY: Record<NoticeKind, object> = {
   makeup_changed: { changeId: ID, state: "2027-01-15T10:00", ...makeup },
   personalized_booked: personalized,
   personalized_moved: { ...personalized, wasDate: "2027-01-09", wasStartsAt: "09:00", coachChanged: false },
-  personalized_cancelled: { ...personalized, reason: "Mateo está enfermo", byAthlete: false },
+  personalized_cancelled: { ...personalized, reason: "Tiene gripa", byAthlete: false },
   payment_due: { periods: ["2027-01-01"] },
   payment_confirmed: payment,
   payment_rejected: { ...payment, reason: "El valor no es $180.000" },
@@ -43,45 +45,77 @@ const EVERY: Record<NoticeKind, object> = {
 const KINDS = Object.keys(EVERY) as NoticeKind[];
 
 describe("pushText", () => {
-  it.each(KINDS)("%s: no name, group, reason or amount on the locked screen", (kind) => {
-    const { title, body } = pushText(notice(kind, EVERY[kind]), TODAY);
-    expect(title).not.toBe("");
-    expect(body).not.toBe("");
-    expect(`${title} ${body}`).not.toMatch(/Mateo|enfermo|Laura|Sofía|Nivel|\$|180/);
+  const push = (kind: NoticeKind, data: object, role: AppRole = "athlete", today = TODAY) =>
+    pushText(notice(kind, data), role, today);
+
+  it.each(KINDS.flatMap((kind) => (["athlete", "coach", "admin"] as const).map((role) => [kind, role] as const)))(
+    "%s for %s: no athlete, amount or reason of her own on the locked screen",
+    (kind, role) => {
+      const { title, body } = push(kind, EVERY[kind], role);
+      expect(title).not.toBe("");
+      expect(body).not.toBe("");
+      expect(`${title} ${body}`).not.toMatch(/Sofía|Ramírez|Tiene gripa|\$|180/);
+    },
+  );
+
+  it("tells the class that is cancelled, why and whether it is made up", () => {
+    expect(push("class_cancelled", closure)).toEqual({
+      title: "Clase cancelada",
+      body: "Nivel 2 · Viernes 8 de enero, 16:00 · Corte de luz o agua · Por reponer",
+    });
+  });
+
+  it("starts with the dates when the academy closes several days", () => {
+    const classes = [groupClass, { ...groupClass, groupName: "Porras", date: "2027-01-11" }];
+    expect(push("class_cancelled", { ...closure, reason: "Festivo: Navidad", makeup: false, classes }, "coach")).toEqual({
+      title: "2 clases canceladas",
+      body: "Viernes 8 de enero al lunes 11 de enero · Nivel 2, Porras · Festivo: Navidad · No se reponen",
+    });
   });
 
   it.each([
-    ["2027-01-08", "La clase de hoy a las 16:00 no se hará. Abre la app para ver el detalle."],
-    ["2027-01-07", "La clase de mañana a las 16:00 no se hará. Abre la app para ver el detalle."],
-    ["2027-01-04", "La clase del viernes 8 de enero a las 16:00 no se hará. Abre la app para ver el detalle."],
-  ])("a class cancelled, read on %s", (today, body) => {
-    expect(pushText(notice("class_cancelled", closure), today)).toEqual({ title: "Clase cancelada", body });
+    ["2027-01-08", "Tienes clase hoy a las 16:00"],
+    ["2027-01-07", "Tienes clase el viernes 8 de enero a las 16:00"],
+  ])("a reminder sent on %s", (today, title) => {
+    expect(push("class_reminder", EVERY.class_reminder, "athlete", today)).toEqual({ title, body: "Nivel 2" });
   });
 
-  it("tells how many when the academy closes several days", () => {
-    const classes = [groupClass, { ...groupClass, date: "2027-01-11" }, { ...groupClass, date: "2027-01-13" }];
-    expect(pushText(notice("class_cancelled", { ...closure, classes }), TODAY).body).toBe(
-      "Se cancelaron 3 clases. Abre la app para ver cuáles son.",
-    );
+  it("names the coach to the athlete, and nobody to the coach", () => {
+    const { classId, coachName } = personalized;
+    expect(push("class_reminder", { classId, coachName, ...slot }).body).toBe("Clase personalizada con Laura Gómez");
+    expect(push("personalized_booked", personalized).body).toBe("Con Laura Gómez · Viernes 8 de enero, 16:00");
+    expect(push("personalized_booked", personalized, "coach").body).toBe("Viernes 8 de enero, 16:00");
   });
 
-  it("tells when the class is", () => {
-    expect(pushText(notice("class_reminder", EVERY.class_reminder), "2027-01-08").body).toBe("Tienes clase hoy a las 16:00.");
-    expect(pushText(notice("personalized_moved", EVERY.personalized_moved), TODAY).body).toBe("Ahora es mañana a las 16:00.");
-    expect(pushText(notice("makeup_changed", EVERY.makeup_changed), TODAY).body).toBe(
-      "Tu clase se repone el viernes 15 de enero a las 10:00.",
+  it("shows a reason of the list, and says where one written by hand is", () => {
+    const written = "Mateo está enfermo";
+    expect(push("class_cancelled", { ...closure, reason: written }).body).toBe(
+      "Nivel 2 · Viernes 8 de enero, 16:00 · El motivo está en la app · Por reponer",
     );
+    expect(push("personalized_cancelled", { ...personalized, reason: "Clima" }).body).toMatch(/16:00 · Clima$/);
+    expect(push("personalized_cancelled", EVERY.personalized_cancelled).body).toMatch(/16:00 · El motivo está en la app$/);
+    expect(push("personalized_cancelled", { ...personalized, reason: null }).body).toMatch(/16:00$/);
+    expect(push("payment_rejected", EVERY.payment_rejected).body).toBe("Pago de enero · El motivo está en la app");
+    expect(push("payment_rejected", { ...payment, reason: null }).body).toBe("Pago de enero");
+  });
+
+  it("tells the month of a payment", () => {
+    expect(push("payment_due", EVERY.payment_due)).toEqual({
+      title: "Tienes un pago pendiente",
+      body: "De enero. Paga y sube el comprobante.",
+    });
+    expect(push("receipt_received", EVERY.receipt_received, "admin").body).toBe("Pago de enero");
   });
 });
 
 describe("noticeText", () => {
-  const text = (kind: NoticeKind, data: object, role: "athlete" | "coach" | "admin" = "athlete") =>
+  const text = (kind: NoticeKind, data: object, role: AppRole = "athlete") =>
     noticeText(notice(kind, data), role);
 
   it("has the reason and the make-up of a cancelled class", () => {
     expect(text("class_cancelled", closure)).toEqual({
       title: "Clase cancelada",
-      detail: "Nivel 2 · Viernes 8 de enero, 16:00 · Mateo está enfermo · Por reponer",
+      detail: "Nivel 2 · Viernes 8 de enero, 16:00 · Corte de luz o agua · Por reponer",
     });
     expect(text("class_cancelled", { ...closure, makeup: false }).detail).toMatch(/No se repone$/);
   });
@@ -90,7 +124,7 @@ describe("noticeText", () => {
     const classes = [groupClass, { ...groupClass, date: "2027-01-11" }, { ...groupClass, groupName: "Porras", date: "2027-01-12" }];
     expect(text("class_cancelled", { ...closure, reason: "Vacaciones", makeup: false, classes })).toEqual({
       title: "3 clases canceladas",
-      detail: "Nivel 2, Porras · Viernes 8 de enero al martes 12 de enero · Vacaciones · No se repone",
+      detail: "Viernes 8 de enero al martes 12 de enero · Nivel 2, Porras · Vacaciones · No se reponen",
     });
   });
 
