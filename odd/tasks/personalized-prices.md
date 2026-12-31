@@ -15,7 +15,7 @@ The app charged the initial 45,000 and nobody could change it or create a bundle
 
 | Rule | Where |
 | --- | --- |
-| Limits, always cheaper, how many athletes have each quantity | migration `20270114100000`, tests `33_personalized_prices` |
+| Limits, always cheaper, how many athletes have each quantity | migration `20270114100000`, tests `36_personalized_prices` |
 | Forms, saving, who pays another price, texts | `lib/catalog/personalized-prices` |
 | Confirming with what was seen | `app/admin/paquetes/personalizadas/actions`, `components/admin/packages/price-change` |
 | Next total | `nextTotalCop` in `lib/plans/plan-summary` |
