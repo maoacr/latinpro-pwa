@@ -1,6 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
+import { correctDocument } from "@/lib/accounts/correct-document";
+import type { CorrectDocumentResult, DocumentFormValues } from "@/lib/accounts/document";
 import { type AthleteClients, createAthlete } from "@/lib/athletes/create-athlete";
+import { athleteProfilePath } from "@/lib/athletes/filters";
 import {
   addEnrollment,
   cancelScheduledLevelChange,
@@ -54,6 +59,18 @@ export async function updateAthleteDetailsAction(
 ): Promise<ProfileActionResult> {
   const supabase = await clients("manageAthlete");
   return supabase ? updateAthleteDetails(athleteId, values, supabase) : { status: "error" };
+}
+
+/** "Corregir documento" (L86). */
+export async function correctAthleteDocumentAction(
+  athleteId: string,
+  values: DocumentFormValues,
+): Promise<CorrectDocumentResult> {
+  const supabase = await clients("correctDocument");
+  if (!supabase) return { status: "error" };
+  const result = await correctDocument(supabase.session, "athlete", athleteId, values);
+  if (result.status === "saved") revalidatePath(athleteProfilePath(athleteId));
+  return result;
 }
 
 /** Profile "Plan y nivel": add a modality (S8). */

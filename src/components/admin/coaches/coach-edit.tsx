@@ -32,15 +32,15 @@ import { type CoachFormProblem, useCoachForm } from "./use-coach-form";
 
 /*
  * "Editar entrenador" (owner request; no artboard): the fields of "entrenador alta" with
- * the coach's data. Her photo is saved on its own, right away. The document and the
- * username are read-only, as in the athlete's profile, because she signs in with them
- * (ADR-0006, ADR-0007).
+ * the coach's data. Her photo is saved on its own, right away. She signs in with the username
+ * and the document, so they are read-only here: the first never changes, and the second has
+ * its own screen, under this form (ADR-0006, ADR-0007, L86).
  */
 
 export const EDIT_TITLE = "Editar entrenador";
 export const EDIT_SAVED = "Datos guardados";
 export const SIGN_IN_NOTE =
-  "El usuario y el documento no cambian, porque son los datos con los que ingresa.";
+  "El usuario no cambia. El documento se corrige aparte, porque también es su contraseña.";
 export const EDIT_ERROR = "No pudimos guardar el cambio. Inténtalo de nuevo.";
 export const EDIT_FORBIDDEN = "No tienes permiso para editar entrenadores.";
 export const EDIT_NOT_FOUND = "No encontramos este entrenador.";

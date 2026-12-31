@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import Link from "next/link";
 
-import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
+import { documentText } from "@/lib/accounts/document";
 import {
   type ProfileTab,
   athleteActionPath,
@@ -56,6 +56,8 @@ import {
  * P5: "Datos" has the designed "Grupo" row and "Plan y nivel" assigns or changes the
  * group of each enrollment (ADR-0037 L59).
  *
+ * "Corregir documento" opens its own screen: the number is also her password (L86).
+ *
  * "Plan y nivel" also shows the package she chose, read-only (ADR-0013).
  */
 
@@ -67,6 +69,7 @@ export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "personalizados", label: "Personalizados" },
 ];
 
+export const DOCUMENT_ROW_TEXT = "El tipo o el número, que también es su contraseña";
 export const RETIRE_ROW_TEXT = "Desactiva el acceso y conserva los pagos";
 export const INACTIVATE_ROW_TEXT = "Desactiva el acceso hasta que la reactives";
 export const REACTIVATE_ROW_TEXT = "Se restablece el acceso";
@@ -214,7 +217,7 @@ function DatosTab({
           <InfoRow
             label="Documento"
             tag="Cargado por el club"
-            value={`${DOC_TYPE_NAME[profile.docType]} · ${profile.docNumber}`}
+            value={documentText(profile)}
           />
           <InfoRow label="Usuario" tag="Generado automáticamente" value={profile.username} />
           {groups.map((group) => (
@@ -227,6 +230,11 @@ function DatosTab({
               value={statusReasonText(profile.statusReasonKind, profile.statusReason)}
             />
           ) : null}
+          <ActionRow
+            title="Corregir documento"
+            meta={DOCUMENT_ROW_TEXT}
+            action={{ href: athleteActionPath(profile.id, "documento"), label: "Corregir", hint: "documento" }}
+          />
           <ActionRow
             title="Cambiar nivel o modalidad"
             meta="Se registra en el historial"

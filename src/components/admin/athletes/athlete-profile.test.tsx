@@ -186,6 +186,10 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     expect(screen.getByLabelText("Segundo apellido")).toHaveValue("Gómez");
     expect(screen.queryByLabelText("Número de documento")).toBeNull();
     expect(screen.queryByLabelText("Usuario")).toBeNull();
+    expect(screen.getByRole("link", { name: "Corregir documento" })).toHaveAttribute(
+      "href",
+      `/admin/deportistas/${ID}/documento`,
+    );
   });
 
   it("offers Inactivar and Retirar for an active athlete", () => {

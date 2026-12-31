@@ -214,6 +214,12 @@ select public.set_athlete_group(pg_temp.uid('b7'), pg_temp.g('mixed'));
 select is(pg_temp.open_groups(), 'mixed', 'one group can take both');
 select public.set_athlete_group(pg_temp.uid('b7'), pg_temp.g('other'));
 select is(pg_temp.open_groups(), 'mixed, other', 'her level 2 moves and Recreativo stays where it was');
+-- The oldest group ends first. In real life each change has its own time; here all of them share
+-- the one of the transaction, and the tie was solved in any order.
+reset role;
+update public.athlete_group_memberships set created_at = now() - interval '1 hour'
+where athlete_id = pg_temp.uid('b7') and group_id = pg_temp.g('mixed');
+set local role authenticated;
 select public.set_athlete_group(pg_temp.uid('b7'), pg_temp.g('rec'));
 select is(pg_temp.open_groups(), 'other, rec', 'then Recreativo moves, and the first group ends');
 select public.set_athlete_group(pg_temp.uid('b7'), pg_temp.g('rec'));
