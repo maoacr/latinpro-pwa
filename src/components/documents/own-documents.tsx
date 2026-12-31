@@ -21,6 +21,8 @@ const LEAD: Record<Audience, string> = {
   athlete: "Los ven la academia y tus entrenadores.",
   coach: "Solo los ven tú y la administración.",
 };
+/** Whether she gave it is not for her coaches (ADR-0040). */
+export const PERMISSION_LEAD = "El permiso de fotos y videos lo ve solo la academia.";
 export const EMPTY = {
   title: "Nada por entregar",
   text: "Cuando la academia te pida un documento, aparecerá aquí.",
@@ -39,6 +41,7 @@ export async function OwnDocuments({ audience }: { audience: Audience }) {
       <p className={cn(pageLead, "mt-0")}>
         {progress.asked ? `${progressText(progress)} ` : ""}
         {LEAD[audience]}
+        {status ? ` ${PERMISSION_LEAD}` : ""}
       </p>
       <DocumentChecklist
         items={items}

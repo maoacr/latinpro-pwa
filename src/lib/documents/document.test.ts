@@ -34,7 +34,7 @@ describe("progress of a person", () => {
     [[item(false), item(false), item(true)], "Te faltan 2 de 3 documentos.", "Le faltan 2 de 3 documentos."],
     [[item(false)], "Te falta 1 de 1 documento.", "Le falta 1 de 1 documento."],
     // The file of what is no longer asked does not count.
-    [[item(true), item(true, false)], "Entregaste todos los documentos solicitados.", "Entregó todos los documentos solicitados."],
+    [[item(true), item(true, false)], "No tienes documentos pendientes.", "No tiene documentos pendientes."],
   ])("%#", (items, hers, theirs) => {
     expect(progressText(progressOf(items))).toBe(hers);
     expect(progressText(progressOf(items), "third")).toBe(theirs);

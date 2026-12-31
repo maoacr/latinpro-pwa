@@ -11,7 +11,7 @@ import { type ImageRecord, NOT_INTACT, NO_IMAGE, RECORD_TITLE, recordFields, rec
  */
 
 const PAGE = { width: 612, height: 792 };
-const MARGIN = 56;
+const MARGIN = 48;
 const WIDTH = PAGE.width - MARGIN * 2;
 /** Where the values start, on the right of their labels. */
 const VALUE_X = 110;
@@ -20,7 +20,7 @@ const TEXT = rgb(0.08, 0.1, 0.16);
 const MUTED = rgb(0.36, 0.4, 0.48);
 const LINE = rgb(0.82, 0.85, 0.9);
 
-const SIGNATURE = { width: 260, height: 130 };
+const SIGNATURE = { width: 230, height: 104 };
 
 /** The fonts of every PDF reader draw Latin letters only: anything else would break the file. */
 function printable(font: PDFFont, text: string): string {
@@ -129,7 +129,7 @@ export async function recordPdf(record: ImageRecord, signature: Uint8Array | nul
   writer.text("Latin Pro", { size: 10, bold: true, color: MUTED });
   writer.text(RECORD_TITLE, { size: 17, bold: true });
   writer.space(4);
-  writer.text(recordStatus(record), { size: 11 });
+  for (const line of recordStatus(record)) writer.text(line, { size: 11 });
   if (!record.intact) writer.text(NOT_INTACT, { size: 11, bold: true });
 
   const [signer, athlete, how] = recordFields(record);

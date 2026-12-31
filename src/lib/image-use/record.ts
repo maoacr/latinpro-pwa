@@ -35,11 +35,11 @@ export const RECORD_TITLE = "Constancia del permiso para usar fotos y videos";
 export const NO_IMAGE = "No pudimos mostrar la imagen de la firma.";
 export const NOT_INTACT = "Los datos guardados no coinciden con el código de esta constancia.";
 
-/** "Permiso retirado el 4 de enero de 2027, 9:10 a. m.", or that it was signed. */
-export const recordStatus = ({ answeredAt, withdrawnAt }: ImageRecord) =>
-  withdrawnAt
-    ? `Firmado el ${formatMoment(answeredAt)}. Retirado el ${formatMoment(withdrawnAt)}.`
-    : `Firmado el ${formatMoment(answeredAt)}.`;
+/** "Firmado el 3 de enero de 2027, 10:32 a. m.", and when it was withdrawn in another line. */
+export const recordStatus = ({ answeredAt, withdrawnAt }: ImageRecord): string[] => [
+  `Firmado el ${formatMoment(answeredAt)}`,
+  ...(withdrawnAt ? [`Retirado el ${formatMoment(withdrawnAt)}`] : []),
+];
 
 const documentText = ({ docType, docNumber }: { docType: DocType; docNumber: string }) =>
   `${DOC_TYPE_NAME[docType]} ${docNumber}`;
