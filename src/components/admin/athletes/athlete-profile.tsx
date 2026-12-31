@@ -155,10 +155,10 @@ function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
   );
 }
 
-const rowItem = cn("flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider);
+export const rowItem = cn("flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider);
 
 /** "Documento · Cargado por el club / Tarjeta de identidad · 1072345678". */
-function InfoRow({ label, tag, value }: { label: string; tag: string; value: string }) {
+export function InfoRow({ label, tag, value }: { label: string; tag: string; value: string }) {
   return (
     <li className={cn(rowItem, "flex-col items-stretch gap-1")}>
       <div className="flex items-center justify-between gap-2">
@@ -171,7 +171,7 @@ function InfoRow({ label, tag, value }: { label: string; tag: string; value: str
 }
 
 /** "Retirar deportista / Desactiva el acceso y conserva los pagos · Retirar". */
-function ActionRow({
+export function ActionRow({
   title,
   meta,
   action,
