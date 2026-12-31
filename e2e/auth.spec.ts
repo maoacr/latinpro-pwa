@@ -644,6 +644,8 @@ test.describe("mobile structure at 390px", () => {
           expect(text.right).toBeLessThanOrEqual(right + 0.5);
           expect(text.height).toBeLessThan(20);
           expect(left).toBeGreaterThanOrEqual(index > 0 ? boxes[index - 1].right : bar.x + 4);
+          // Enough space not to read two labels as one word.
+          if (index > 0) expect(text.left - boxes[index - 1].text.right).toBeGreaterThanOrEqual(5);
           expect(right).toBeLessThanOrEqual(bar.x + bar.width - 4);
         });
       }

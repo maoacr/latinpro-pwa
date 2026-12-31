@@ -57,7 +57,7 @@ export function BottomNav({ role }: { role: AppRole }) {
           const body = (
             <>
               <Icon name={item.icon} className="size-5.5" />
-              <span className="text-xs leading-[normal] font-semibold whitespace-nowrap max-[389px]:text-[0.6875rem]">
+              <span className="text-xs leading-[normal] font-semibold whitespace-nowrap max-[389px]:text-[0.6875rem] max-[343px]:text-[0.625rem]">
                 {item.label}
               </span>
             </>
