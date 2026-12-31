@@ -21,6 +21,8 @@ export const IDENTITY_MESSAGES = {
   docNumberDigits: "Escribe solo números, sin puntos ni espacios.",
   docNumberTooShort: "Revisa el número: tiene menos dígitos de los requeridos.",
   docNumberTooLong: "Revisa el número: tiene más dígitos de los permitidos.",
+  /** The other account may be an athlete, a coach or an admin, so it names no role. */
+  duplicate: "Ya existe una cuenta con este tipo y número de documento.",
 } as const;
 
 /** Raw identity values of a form (strings from the inputs). */

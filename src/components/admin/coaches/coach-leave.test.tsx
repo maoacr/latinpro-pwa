@@ -150,6 +150,11 @@ describe("CoachAccess", () => {
     return deleteAction;
   }
 
+  it("opens the correction of the document, also of one who left (L86)", () => {
+    setup({ override: { status: "retired", reason: "Lesión" } });
+    expect(screen.getByRole("link", { name: "Corregir documento de Ana Moreno" })).toHaveAttribute("href", "/admin/entrenadores/1/documento");
+  });
+
   it("offers to let an active coach go", () => {
     setup();
     expect(screen.getByRole("link", { name: "Dar de baja a Ana Moreno" })).toHaveAttribute("href", "/admin/entrenadores/1/baja");

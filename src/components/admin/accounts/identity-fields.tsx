@@ -11,7 +11,8 @@ import type { IdentityFormValues } from "@/lib/accounts/identity-schema";
  * fields for every admin-provisioned account (ADR-0006). The second surname is optional,
  * although the artboards mark it "Obligatorio" (ADR-0006, ADR-0036).
  *
- * Renders only the fields, so each form keeps its own card, grid and extra fields.
+ * Renders only the fields, so each form keeps its own card, grid and extra fields. "Corregir
+ * documento" takes only the two of the document.
  */
 
 export type IdentityField = keyof IdentityFormValues;
@@ -42,7 +43,8 @@ export const IDENTITY_FIELD_LABEL = Object.fromEntries(
   FIELDS.map((field) => [field.name, field.label]),
 ) as Record<IdentityField, string>;
 
-export function IdentityFields({
+export function IdentityFields<F extends IdentityField = IdentityField>({
+  only,
   docTypes,
   values,
   errors,
@@ -50,19 +52,23 @@ export function IdentityFields({
   onChange,
   readOnly = [],
 }: {
+  /** The fields to show; all of them when it is missing. */
+  only?: readonly F[];
   /** Document types this role can have, in the order of the picker. */
   docTypes: readonly DocType[];
-  values: IdentityFormValues;
-  errors: Partial<Record<IdentityField, string>>;
-  idOf: (field: IdentityField) => string;
-  onChange: (field: IdentityField, value: string) => void;
+  values: Record<F, string>;
+  errors: Partial<Record<F, string>>;
+  idOf: (field: F) => string;
+  onChange: (field: F, value: string) => void;
   /** Fields shown with the "Cargado por el club" style, without editing them. */
   readOnly?: readonly IdentityField[];
 }) {
-  return FIELDS.map(({ name, label, required, placeholder, inputMode }) => {
+  const wanted: readonly IdentityField[] = only ?? IDENTITY_FIELD_ORDER;
+  const shown = FIELDS.filter((field): field is FieldSpec & { name: F } => wanted.includes(field.name));
+  return shown.map(({ name, label, required, placeholder, inputMode }) => {
     const id = idOf(name);
     if (readOnly.includes(name)) {
-      const value = name === "docType" ? docTypeLabel(values.docType as DocType) : values[name];
+      const value = name === "docType" ? docTypeLabel(values[name] as DocType) : values[name];
       return (
         <Field key={name} id={id} label={label} required={required} tag="Cargado por el club">
           <input id={id} readOnly value={value} className={readOnlyControl} />

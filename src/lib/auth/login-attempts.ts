@@ -27,7 +27,10 @@ export type RecentAttempts = {
   ipAttempts: LoginAttempt[];
 };
 
-/** Attempts after `since` for the username (failures and successes) and the IP (failures). */
+/**
+ * Attempts after `since` for the username (failures and successes) and the IP (failures).
+ * Without the failures cleared when her document was corrected (L86).
+ */
 export async function fetchRecentAttempts(
   client: ServiceClient,
   { username, ip, since }: { username: string; ip: string | null; since: Date },
@@ -40,6 +43,7 @@ export async function fetchRecentAttempts(
     .from("login_attempts")
     .select("at, success")
     .eq("username", username)
+    .is("cleared_at", null)
     .gt("at", sinceIso)
     .order("at", { ascending: false })
     .limit(limit);
@@ -50,6 +54,7 @@ export async function fetchRecentAttempts(
         .select("at, success")
         .eq("ip", ip)
         .eq("success", false)
+        .is("cleared_at", null)
         .gt("at", sinceIso)
         .order("at", { ascending: false })
         .limit(limit)

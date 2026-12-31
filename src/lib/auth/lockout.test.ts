@@ -234,7 +234,7 @@ describe("fetchRecentAttempts limit (S6)", () => {
             return Promise.resolve({ data: [], error: null }).then(resolve);
           },
         };
-        for (const method of ["select", "eq", "gt", "order", "limit"]) {
+        for (const method of ["select", "eq", "is", "gt", "order", "limit"]) {
           builder[method] = (...args: unknown[]) => {
             calls.push({ method, args });
             return builder;
@@ -256,6 +256,13 @@ describe("fetchRecentAttempts limit (S6)", () => {
     const { client, queries } = fakeClient();
     await fetchRecentAttempts(client as never, query);
     expect(limits(queries)).toEqual([IP_MAX_ATTEMPTS, IP_MAX_ATTEMPTS]);
+  });
+
+  it("leaves out the failures cleared with a corrected document (L86)", async () => {
+    const { client, queries } = fakeClient();
+    await fetchRecentAttempts(client as never, query);
+    expect(queries).toHaveLength(2);
+    for (const calls of queries) expect(calls).toContainEqual({ method: "is", args: ["cleared_at", null] });
   });
 
   it("follows the passed-in config (max of the two limits)", async () => {

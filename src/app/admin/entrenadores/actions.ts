@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { correctDocument } from "@/lib/accounts/correct-document";
+import type { CorrectDocumentResult, DocumentFormValues } from "@/lib/accounts/document";
 import type { AccountClients } from "@/lib/accounts/provision-account";
 import { createCoach } from "@/lib/coaches/create-coach";
 import { type DeleteCoachResult, type RetireCoachValues, parseRetireCoach } from "@/lib/coaches/leave";
@@ -13,6 +15,7 @@ import {
   type CoachNameValues,
   type CreateCoachResult,
   type UpdateCoachResult,
+  coachPath,
 } from "@/lib/coaches/schema";
 import { type ChangeResult, type Confirmation, confirmationSchema } from "@/lib/hours/hours";
 import { PHOTO_FIELD, type PhotoResult } from "@/lib/photos/photo";
@@ -51,6 +54,15 @@ export async function updateCoachAction(id: string, values: CoachNameValues): Pr
   if (!supabase) return { status: "error" };
   const result = await updateCoach(id, values, supabase);
   if (result.status === "saved") revalidatePath(COACHES_PATH);
+  return result;
+}
+
+/** "Corregir documento" (L86). */
+export async function correctCoachDocumentAction(id: string, values: DocumentFormValues): Promise<CorrectDocumentResult> {
+  const supabase = await clients("correctDocument");
+  if (!supabase) return { status: "error" };
+  const result = await correctDocument(supabase.session, "coach", id, values);
+  if (result.status === "saved") revalidatePath(coachPath(id));
   return result;
 }
 

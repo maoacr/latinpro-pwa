@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
+  IDENTITY_MESSAGES,
   type IdentityFormValues,
   firstErrors,
   identityShape,
@@ -13,16 +14,16 @@ import {
  * - "Nuevo entrenador" (ADR-0006): registered the same way as an athlete, with the identity
  *   fields only, and always an adult ("Los entrenadores siempre son adultos."), so without
  *   "Registro civil" (L83).
- * - "Editar entrenador": the names only, as in the athlete's profile. The username and the
- *   document, which is the password, stay as they are (ADR-0006, ADR-0007).
+ * - "Editar entrenador": the names only, as in the athlete's profile. The username never
+ *   changes, and the document has its own screen, because it is the password (ADR-0007, L86).
  */
 
 export const COACHES_PATH = "/admin/entrenadores";
 export const NEW_COACH_PATH = `${COACHES_PATH}/nuevo`;
 export const coachPath = (id: string) => `${COACHES_PATH}/${id}`;
+export const coachDocumentPath = (id: string) => `${coachPath(id)}/documento`;
 
-/** The document may belong to an athlete or an admin, so it names no role. */
-export const COACH_DUPLICATE = "Ya existe una cuenta con este tipo y número de documento.";
+export const COACH_DUPLICATE = IDENTITY_MESSAGES.duplicate;
 
 export type CoachFormValues = IdentityFormValues;
 export type CoachField = keyof CoachFormValues;
