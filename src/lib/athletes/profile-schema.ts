@@ -6,7 +6,6 @@ import type { AthleteStatus } from "./filters";
 import { formatEffectiveDate, isIsoDate } from "./level-history";
 import {
   ATHLETE_MESSAGES,
-  type DocType,
   UUID,
   optionalName,
   requiredName,
@@ -33,11 +32,6 @@ export const STATUS_LABEL: Record<AthleteStatus, string> = {
   active: "Activa",
   inactive: "Inactiva",
   retired: "Retirada",
-};
-
-export const DOC_TYPE_NAME: Record<DocType, string> = {
-  CC: "Cédula de ciudadanía",
-  TI: "Tarjeta de identidad",
 };
 
 export const RETIRE_CONFIRMATION = "RETIRAR";

@@ -2,6 +2,8 @@ import { randomInt } from "node:crypto";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DocType } from "../../src/lib/accounts/doc-types";
+
 /*
  * Helpers for the admin athlete E2E suite (S7) on the LOCAL Supabase stack (see
  * local-supabase.ts). Athletes created through the UI are found by document and
@@ -29,7 +31,7 @@ export type CreatedAthlete = {
 
 export async function findByDocument(
   client: SupabaseClient,
-  docType: "CC" | "TI",
+  docType: DocType,
   docNumber: string,
 ): Promise<CreatedAthlete | null> {
   const { data, error } = await client
@@ -56,7 +58,7 @@ export async function auditActions(client: SupabaseClient, entityId: string): Pr
 /** Deletes the athletes created with these documents and their login attempts. */
 export async function cleanupDocuments(
   client: SupabaseClient,
-  documents: ReadonlyArray<{ docType: "CC" | "TI"; docNumber: string }>,
+  documents: ReadonlyArray<{ docType: DocType; docNumber: string }>,
 ) {
   for (const { docType, docNumber } of documents) {
     const athlete = await findByDocument(client, docType, docNumber);

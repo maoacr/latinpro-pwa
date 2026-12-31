@@ -34,6 +34,10 @@ describe("CoachForm ('Admin · … · entrenador alta')", () => {
     setup();
     expect(screen.getAllByRole("textbox")).toHaveLength(5);
     expect(field("Tipo de documento")).toHaveValue("CC");
+    expect(within(field("Tipo de documento")).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "CC · Cédula de ciudadanía",
+      "TI · Tarjeta de identidad",
+    ]);
     expect(field("Segundo apellido")).not.toHaveAttribute("aria-required");
     expect(screen.getByText("Los entrenadores siempre son adultos.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Es adulta")).toBeNull();

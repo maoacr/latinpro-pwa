@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import type { DocType } from "../src/lib/accounts/doc-types";
+
 import { expectAlignedFields } from "./support/form-layout";
 import {
   auditActions,
@@ -35,7 +37,7 @@ test.skip(skipReason !== null, skipReason ?? "");
 test.describe.configure({ mode: "default" });
 
 let accounts: Record<"admin" | "coach" | "athlete", TestAccount>;
-const documents: Array<{ docType: "CC" | "TI"; docNumber: string }> = [];
+const documents: Array<{ docType: DocType; docNumber: string }> = [];
 const extraUsernames: string[] = [];
 
 test.beforeAll(async () => {
@@ -74,7 +76,7 @@ async function loginAsAdmin(page: Page) {
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 
 /** Fills the required fields with a fresh athlete and remembers it for cleanup. */
-async function fillNewAthlete(page: Page, docType: "CC" | "TI" = "TI") {
+async function fillNewAthlete(page: Page, docType: DocType = "TI") {
   const name = `Prueba${letterSuffix()}`;
   const surname = `Atleta${letterSuffix()}`;
   const docNumber = randomDocument();
@@ -160,6 +162,42 @@ test("admin creates an athlete, sees the credentials once and the athlete logs i
   extraUsernames.push(expected);
   await login(athletePage, expected, athlete.docNumber);
   await expect(athletePage).toHaveURL(/\/bienvenida\/terminos$/);
+  await athleteContext.close();
+});
+
+test("an athlete is created with her civil registry, which her guardian cannot use (L83)", async ({
+  page,
+  browser,
+}) => {
+  await loginAsAdmin(page);
+  await page.goto(NEW);
+  await expect(field(page, "Tipo de documento").locator("option")).toHaveText([
+    "CC · Cédula de ciudadanía",
+    "TI · Tarjeta de identidad",
+    "RC · Registro civil",
+  ]);
+  const athlete = await fillNewAthlete(page, "RC");
+  await page.getByRole("button", { name: "Crear deportista" }).click();
+  await expect(page.getByRole("heading", { name: "Deportista creada" })).toBeFocused();
+
+  const stored = await findByDocument(serviceClient(), "RC", athlete.docNumber);
+  expect(stored).toMatchObject({ role: "athlete", is_minor: true, doc_type: "RC" });
+  await page.goto(`${LIST}/${stored?.id}`);
+  await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText(
+    `Registro civil · ${athlete.docNumber}`,
+  );
+
+  const athleteContext = await browser.newContext();
+  const athletePage = await athleteContext.newPage();
+  await athletePage.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+  const username = stored?.username ?? "";
+  extraUsernames.push(username);
+  await login(athletePage, username, athlete.docNumber);
+  await expect(athletePage).toHaveURL(/\/bienvenida\/terminos$/);
+  await expect(field(athletePage, "Tipo de documento").locator("option")).toHaveText([
+    "CC · Cédula de ciudadanía",
+    "TI · Tarjeta de identidad",
+  ]);
   await athleteContext.close();
 });
 

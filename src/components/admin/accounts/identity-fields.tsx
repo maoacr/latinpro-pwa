@@ -3,12 +3,8 @@
 import { Field, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_FIELDS } from "@/components/forms/name-fields";
 import { fieldControl, readOnlyControl } from "@/components/forms/styles";
-import {
-  DOC_TYPES,
-  DOC_TYPE_LABEL,
-  type DocType,
-  type IdentityFormValues,
-} from "@/lib/accounts/identity-schema";
+import { type DocType, docTypeLabel } from "@/lib/accounts/doc-types";
+import type { IdentityFormValues } from "@/lib/accounts/identity-schema";
 
 /*
  * Identity fields of "Admin · … · deportista crear" and "entrenador alta": the same six
@@ -47,12 +43,15 @@ export const IDENTITY_FIELD_LABEL = Object.fromEntries(
 ) as Record<IdentityField, string>;
 
 export function IdentityFields({
+  docTypes,
   values,
   errors,
   idOf,
   onChange,
   readOnly = [],
 }: {
+  /** Document types this role can have, in the order of the picker. */
+  docTypes: readonly DocType[];
   values: IdentityFormValues;
   errors: Partial<Record<IdentityField, string>>;
   idOf: (field: IdentityField) => string;
@@ -63,7 +62,7 @@ export function IdentityFields({
   return FIELDS.map(({ name, label, required, placeholder, inputMode }) => {
     const id = idOf(name);
     if (readOnly.includes(name)) {
-      const value = name === "docType" ? DOC_TYPE_LABEL[values.docType as DocType] : values[name];
+      const value = name === "docType" ? docTypeLabel(values.docType as DocType) : values[name];
       return (
         <Field key={name} id={id} label={label} required={required} tag="Cargado por el club">
           <input id={id} readOnly value={value} className={readOnlyControl} />
@@ -80,9 +79,9 @@ export function IdentityFields({
       <Field key={name} id={id} label={label} required={required} error={errors[name]}>
         {name === "docType" ? (
           <SelectControl {...control}>
-            {DOC_TYPES.map((type) => (
+            {docTypes.map((type) => (
               <option key={type} value={type}>
-                {DOC_TYPE_LABEL[type]}
+                {docTypeLabel(type)}
               </option>
             ))}
           </SelectControl>

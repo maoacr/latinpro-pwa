@@ -109,7 +109,11 @@ describe("athlete create schema (S7; ADR-0006, ADR-0036)", () => {
     });
   });
 
-  it("accepts only CC and TI", () => {
+  it("accepts CC, TI and RC, the document of a child under 7 (L83)", () => {
+    for (const docType of ["CC", "TI", "RC"]) {
+      const result = parseAthleteForm(values({ docType }));
+      expect(result.success && result.data.docType).toBe(docType);
+    }
     expect(errorsOf(values({ docType: "CE" }))).toEqual({
       docType: ATHLETE_MESSAGES.docTypeRequired,
     });

@@ -2,19 +2,14 @@ import { z } from "zod";
 
 import { normalizeNamePart } from "@/lib/auth/username";
 
+import type { DocType } from "./doc-types";
+
 /*
  * Identity fields shared by every admin-provisioned account (ADR-0006: a coach is
  * registered "the same way" as an athlete): first name, first surname and document
- * (CC | TI + number) are required; second name and second surname are optional.
+ * (type + number) are required; second name and second surname are optional. Each form
+ * says which document types it takes (doc-types.ts).
  */
-
-export const DOC_TYPES = ["CC", "TI"] as const;
-export type DocType = (typeof DOC_TYPES)[number];
-
-export const DOC_TYPE_LABEL: Record<DocType, string> = {
-  CC: "CC · Cédula de ciudadanía",
-  TI: "TI · Tarjeta de identidad",
-};
 
 export const IDENTITY_MESSAGES = {
   firstNameRequired: "Escribe el primer nombre.",
@@ -68,13 +63,12 @@ export const optionalName = z
   .optional()
   .transform((value) => (value ? value : null));
 
-/** Zod shape of the identity fields, to spread into the form of each role. */
-export const identityShape = {
+/** Zod shape of the identity fields but the document type, which depends on the role. */
+const personShape = {
   firstName: requiredName(IDENTITY_MESSAGES.firstNameRequired),
   secondName: optionalName,
   firstSurname: requiredName(IDENTITY_MESSAGES.firstSurnameRequired),
   secondSurname: optionalName,
-  docType: z.enum(DOC_TYPES, { error: IDENTITY_MESSAGES.docTypeRequired }),
   // Digits only, 6 to 15: it is also the password (ADR-0007) and Supabase Auth
   // rejects passwords under 6 characters (same rule as scripts/bootstrap-admin).
   docNumber: z
@@ -85,6 +79,16 @@ export const identityShape = {
     .min(6, { error: IDENTITY_MESSAGES.docNumberTooShort })
     .max(15, { error: IDENTITY_MESSAGES.docNumberTooLong }),
 };
+
+/** Required document type, one of those the form offers. */
+export function docTypeField<const Types extends readonly [DocType, ...DocType[]]>(types: Types) {
+  return z.enum(types, { error: IDENTITY_MESSAGES.docTypeRequired });
+}
+
+/** Zod shape of the identity fields, to spread into the form of each role. */
+export function identityShape<const Types extends readonly [DocType, ...DocType[]]>(docTypes: Types) {
+  return { ...personShape, docType: docTypeField(docTypes) };
+}
 
 /** First message per field, keyed by the form field name. */
 export function firstErrors<Field extends string>(error: z.ZodError): Partial<Record<Field, string>> {

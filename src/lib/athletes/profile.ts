@@ -2,12 +2,13 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DocType } from "@/lib/accounts/doc-types";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Modality } from "@/lib/training/scope";
 
 import type { AthleteStatus } from "./filters";
 import { bogotaToday, currentEntry, isScheduled, newestFirst, registrationDate } from "./level-history";
-import { type DocType, UUID } from "./schema";
+import { UUID } from "./schema";
 import type { StatusReasonKind } from "./status-reasons";
 
 /*

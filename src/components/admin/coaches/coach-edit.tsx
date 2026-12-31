@@ -17,6 +17,7 @@ import {
 import { note, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { readOnlyControl } from "@/components/onboarding/styles";
 import { ProfilePhoto } from "@/components/photos/profile-photo";
+import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
 import type { Coach } from "@/lib/coaches/manage-coach";
 import {
   COACHES_PATH,
@@ -114,6 +115,7 @@ export function CoachEdit({
         <section className={sectionCard} aria-label="Identidad">
           <FieldGrid>
             <IdentityFields
+              docTypes={ADULT_DOC_TYPES}
               values={form.values}
               errors={form.errors}
               idOf={form.idOf}

@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-import { IDENTITY_MESSAGES, firstErrors, optionalName, requiredName } from "@/lib/accounts/identity-schema";
+import { ADULT_DOC_TYPES, type AdultDocType } from "@/lib/accounts/doc-types";
+import {
+  IDENTITY_MESSAGES,
+  docTypeField,
+  firstErrors,
+  optionalName,
+  requiredName,
+} from "@/lib/accounts/identity-schema";
 import {
   type AddressValues,
   EMPTY_ADDRESS,
@@ -21,14 +28,6 @@ import type { PersonName } from "@/lib/people/full-name";
  * (optional, sensitive) and a summary.
  */
 
-export const DOC_TYPES = ["CC", "TI"] as const;
-export type DocType = (typeof DOC_TYPES)[number];
-
-export const DOC_TYPE_LABEL: Record<DocType, string> = {
-  CC: "CC · Cédula de ciudadanía",
-  TI: "TI · Tarjeta de identidad",
-};
-
 /** Guardian relationship options. "Madre" is the designed example. */
 export const RELATIONSHIPS = ["Madre", "Padre", "Otro"] as const;
 
@@ -40,7 +39,7 @@ export const MESSAGES = {
   declarationRequired: "Confirma que actúas como representante legal de la deportista.",
   firstNameRequired: IDENTITY_MESSAGES.firstNameRequired,
   firstSurnameRequired: IDENTITY_MESSAGES.firstSurnameRequired,
-  docTypeRequired: "Elige el tipo de documento.",
+  docTypeRequired: IDENTITY_MESSAGES.docTypeRequired,
   docNumberRequired: "Escribe el número de documento.",
   docNumberDigits: "Escribe solo números, sin puntos ni espacios.",
   docNumberTooShort: "Revisa el número: tiene menos dígitos de los requeridos.",
@@ -151,7 +150,7 @@ export const CONSENT_NAME = {
 export type ParsedConsent = {
   guardian: {
     name: PersonName;
-    docType: DocType;
+    docType: AdultDocType;
     docNumber: string;
     relationship: string;
   } | null;
@@ -167,7 +166,7 @@ const minorConsent = acceptances.extend({
   guardianSecondName: optionalName,
   guardianFirstSurname: firstSurname,
   guardianSecondSurname: optionalName,
-  guardianDocType: z.enum(DOC_TYPES, { error: MESSAGES.docTypeRequired }),
+  guardianDocType: docTypeField(ADULT_DOC_TYPES),
   guardianDocNumber: docNumber,
   guardianRelationship: relationship,
   declarationAccepted: z.literal(true, { error: MESSAGES.declarationRequired }),
