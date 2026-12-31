@@ -42,6 +42,6 @@ Without artboard, from pieces of other screens: the rows of "Editar entrenador" 
 ## Log
 
 - L1 — Owner (Dec 30): "Otra cosa que me preocupa es el CRUD de los entrenadores, que no se pueda eliminar después de haber sido creado. Eso es bastante básico e importante."
-- L2 — The groups change hands in the same step. It was suggested to the owner and is waiting for the answer (docs, Open topics). If it changes, only `retire_coach` and the selects of the form do.
+- L2 — The groups change hands in the same step. The owner was told so and approved the release ("si", Dec 30).
 - L3 — Migration `20270104100000_remove_coaches.sql`: functions only, no table changes.
 - L4 — Verification: lint, types, unit, pgTAP on a clean database and build pass, and the built app was walked over HTTP as admin and coach. `e2e/coach-leave.spec.ts` was NOT run here (no browser): CI runs it.
