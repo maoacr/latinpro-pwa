@@ -5,7 +5,7 @@ import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-sta
 import { CoachHours } from "@/components/schedule/coach-hours";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { roleSession } from "@/lib/auth/role-session";
-import { loadExceptions, loadWeeklyHours } from "@/lib/hours/data";
+import { loadCoachWeek, loadExceptions } from "@/lib/hours/data";
 
 export const metadata: Metadata = {
   title: "Mis horas",
@@ -17,15 +17,15 @@ async function MyHours() {
   if (!session) return null;
   const { supabase, userId } = session;
   const today = bogotaDate(new Date());
-  const [hours, exceptions, academy] = await Promise.all([
-    loadWeeklyHours(supabase, userId),
+  const [week, exceptions, academy] = await Promise.all([
+    loadCoachWeek(supabase, userId),
     loadExceptions(supabase, userId, today),
     loadExceptions(supabase, null, today),
   ]);
-  return <CoachHours hours={hours} exceptions={exceptions} academy={academy} />;
+  return <CoachHours week={week} exceptions={exceptions} academy={academy} />;
 }
 
-/** Coach "Mis horas" (ADR-0038): the hours the admin gave her, read-only and with her own client (RLS). */
+/** Coach "Mis horas" (ADR-0038): the hours of the academy or the ones the admin gave her, read-only and with her own client (RLS). */
 export default function MyHoursPage() {
   return (
     <Suspense fallback={<AthleteListLoading />}>

@@ -14,6 +14,7 @@ import {
 import {
   type CancelGroupClassValues,
   type ChangeResult,
+  type CoachWeekSource,
   type Confirmation,
   type ExceptionValues,
   type HourValues,
@@ -64,9 +65,22 @@ export async function saveWeeklyHoursAction(
   confirmation: Confirmation | null,
 ): Promise<ChangeResult> {
   const parsed = parseWeek(values);
-  if (!validOwner(owner) || !parsed.success) return ERROR;
+  // Without hours it would mean something else for a coach: saveCoachSourceAction() says it.
+  if (!validOwner(owner) || !parsed.success || parsed.data.length === 0) return ERROR;
   return change("saveWeeklyHours", confirmation, (client, confirmed) =>
     saveWeeklyHours(client, owner, parsed.data, confirmed),
+  );
+}
+
+/** A coach without hours of her own: she follows the academy, or takes no personalized classes (L81). */
+export async function saveCoachSourceAction(
+  coachId: string,
+  source: Exclude<CoachWeekSource, "own">,
+  confirmation: Confirmation | null,
+): Promise<ChangeResult> {
+  if (!UUID.test(coachId) || !["academy", "none"].includes(source)) return ERROR;
+  return change("saveCoachSource", confirmation, (client, confirmed) =>
+    saveWeeklyHours(client, coachId, source === "academy" ? null : [], confirmed),
   );
 }
 

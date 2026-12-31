@@ -10,7 +10,7 @@ import { parseMyClasses } from "@/lib/schedule/my-classes";
 
 import { AthleteClasses, NO_CLASSES_DAY, NOTHING_BOOKED } from "./athlete-classes";
 import { CoachAgenda } from "./coach-agenda";
-import { CoachHours, NO_HOURS_TITLE } from "./coach-hours";
+import { COACH_HOURS_SUBTITLE, CoachHours, NO_HOURS_TITLE } from "./coach-hours";
 import { CHANGES_TITLE } from "./class-changes";
 import { EMPTY_DAY } from "./agenda-day";
 import { EMPTY_TITLE } from "./empty-classes";
@@ -285,7 +285,7 @@ describe("CoachHours (ADR-0038)", () => {
   ];
 
   it("shows her usual week, her dates and the ones of the academy, and changes nothing", () => {
-    render(<CoachHours hours={hours} exceptions={[mine]} academy={[closure]} />);
+    render(<CoachHours week={{ source: "own", hours }} exceptions={[mine]} academy={[closure]} />);
     const week = within(screen.getByRole("region", { name: "Semana habitual" })).getAllByRole("listitem");
     expect(week).toHaveLength(7);
     expect(week[0]).toHaveTextContent("LunesNo das clases");
@@ -295,8 +295,12 @@ describe("CoachHours (ADR-0038)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("says what is missing when the admin has not set them", () => {
-    render(<CoachHours hours={[]} exceptions={[]} academy={[]} />);
+  it("says that she has the hours of the academy, or that she takes none", () => {
+    const { rerender } = render(<CoachHours week={{ source: "academy", hours }} exceptions={[]} academy={[]} />);
+    expect(screen.getByText(COACH_HOURS_SUBTITLE.academy)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Semana habitual" })).toBeInTheDocument();
+    rerender(<CoachHours week={{ source: "none", hours: [] }} exceptions={[]} academy={[closure]} />);
     expect(screen.getByRole("heading", { name: NO_HOURS_TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Semana habitual" })).toBeNull();
   });
 });

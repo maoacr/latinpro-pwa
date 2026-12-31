@@ -62,6 +62,8 @@ export const COACH_WORDS: Words = {
   reasonHint: "Solo lo ven los administradores y el entrenador.",
 };
 
+export const FOLLOWER_WORDS: Words = { ...COACH_WORDS, title: "Fechas sin personalizadas", empty: "Ninguna por ahora." };
+
 const EMPTY: ExceptionValues = {
   kind: "closed",
   fromDate: "",
@@ -75,12 +77,14 @@ const EMPTY: ExceptionValues = {
 function ExceptionForm({
   owner,
   words,
+  onlyClosures,
   today,
   action,
   onClose,
 }: {
   owner: Owner;
   words: Words;
+  onlyClosures: boolean;
   today: string;
   action: ConfirmableAction<ExceptionValues>;
   onClose: () => void;
@@ -145,16 +149,18 @@ function ExceptionForm({
     <form noValidate onSubmit={handleSubmit} aria-label={words.add} className="flex flex-col gap-6">
       <ServerAlert message={change.error} />
       <FieldGrid>
-        <Field id={idOf("kind")} label="Qué pasa" required>
-          <SelectControl
-            {...controlA11y(idOf("kind"), { required: true })}
-            value={values.kind}
-            onChange={(event) => update("kind", event.target.value as HoursExceptionKind)}
-          >
-            <option value="closed">{words.kinds.closed}</option>
-            <option value="open">{words.kinds.open}</option>
-          </SelectControl>
-        </Field>
+        {onlyClosures ? null : (
+          <Field id={idOf("kind")} label="Qué pasa" required>
+            <SelectControl
+              {...controlA11y(idOf("kind"), { required: true })}
+              value={values.kind}
+              onChange={(event) => update("kind", event.target.value as HoursExceptionKind)}
+            >
+              <option value="closed">{words.kinds.closed}</option>
+              <option value="open">{words.kinds.open}</option>
+            </SelectControl>
+          </Field>
+        )}
         {owner === null ? (
           <ReasonField
             id={idOf("reason")}
@@ -248,6 +254,7 @@ function ExceptionRow({
 export function HoursExceptions({
   owner,
   words,
+  onlyClosures = false,
   exceptions,
   today,
   save,
@@ -255,6 +262,8 @@ export function HoursExceptions({
 }: {
   owner: Owner;
   words: Words;
+  /** A coach who follows the academy has no extra hours of her own to add. */
+  onlyClosures?: boolean;
   exceptions: readonly HoursException[];
   today: string;
   save: ConfirmableAction<ExceptionValues>;
@@ -277,7 +286,7 @@ export function HoursExceptions({
         <p className={rowMeta}>{words.empty}</p>
       )}
       {adding ? (
-        <ExceptionForm owner={owner} words={words} today={today} action={save} onClose={() => setAdding(false)} />
+        <ExceptionForm owner={owner} words={words} onlyClosures={onlyClosures} today={today} action={save} onClose={() => setAdding(false)} />
       ) : (
         <div className="flex">
           <button type="button" onClick={() => setAdding(true)} className={cn(secondaryButton, "w-full md:w-auto")}>

@@ -167,6 +167,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"coaches_without_personalized": {
+                  Row: {
+                    "created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "coaches_without_personalized_id_fkey"
+      columns: ["id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"consents": {
                   Row: {
                     "accepted_at": string,"declaration_accepted": boolean,"guardian_doc_number": string | null,"guardian_doc_type": Database["public"]['Enums']["doc_type"] | null,"guardian_first_name": string | null,"guardian_first_surname": string | null,"guardian_full_name": string | null,"guardian_relationship": string | null,"guardian_second_name": string | null,"guardian_second_surname": string | null,"id": number,"ip": unknown,"legal_document_id": string,"profile_id": string,"user_agent": string | null
