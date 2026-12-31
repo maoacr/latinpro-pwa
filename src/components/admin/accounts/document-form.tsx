@@ -4,7 +4,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertDialog } from "radix-ui";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
@@ -123,14 +123,7 @@ function ConfirmDialog({
   );
 }
 
-export function DocumentForm({
-  role,
-  name,
-  username,
-  current,
-  back,
-  action,
-}: {
+type DocumentFormProps = {
   role: DocumentRole;
   name: string;
   username: string;
@@ -138,7 +131,47 @@ export function DocumentForm({
   /** The person's screen. */
   back: { href: string; label: string };
   action: CorrectDocumentAction;
-}) {
+};
+
+export function DocumentForm({ username, ...props }: DocumentFormProps) {
+  const [visit, setVisit] = useState(0);
+  const [handOver, setHandOver] = useState(false);
+
+  // Next keeps visited routes alive (Activity): each visit starts from the document of today,
+  // without the card or the errors of the one before.
+  useLayoutEffect(
+    () => () => {
+      setHandOver(false);
+      setVisit((count) => count + 1);
+    },
+    [],
+  );
+
+  if (handOver) {
+    return (
+      <CredentialsCard
+        username={username}
+        copy={{
+          title: DOCUMENT_SAVED,
+          text: "Su contraseña ahora es el número nuevo. Avísale, porque tiene que volver a ingresar.",
+          note: "Entrega las credenciales por un canal seguro.",
+          back: props.back,
+        }}
+      />
+    );
+  }
+  const { docType, docNumber } = props.current;
+  return <DocumentFields key={`${visit} ${docType} ${docNumber}`} {...props} onNewNumber={() => setHandOver(true)} />;
+}
+
+function DocumentFields({
+  role,
+  name,
+  current,
+  back,
+  action,
+  onNewNumber,
+}: Omit<DocumentFormProps, "username"> & { onNewNumber: () => void }) {
   const router = useRouter();
   const baseId = useId();
   const idOf = (field: DocumentField) => `${baseId}-${field}`;
@@ -148,7 +181,6 @@ export function DocumentForm({
   const [serverError, setServerError] = useState<string | null>(null);
   const [change, setChange] = useState<{ before: AccountDocument; after: AccountDocument } | null>(null);
   const [pending, setPending] = useState(false);
-  const [handOver, setHandOver] = useState(false);
   const submitRef = useRef<HTMLButtonElement>(null);
   /** An answer takes the focus to its own message. */
   const answered = useRef(false);
@@ -180,7 +212,7 @@ export function DocumentForm({
     setChange(null);
     switch (result.status) {
       case "saved":
-        if (change.before.docNumber !== change.after.docNumber) return setHandOver(true);
+        if (change.before.docNumber !== change.after.docNumber) return onNewNumber();
         toast.success(DOCUMENT_SAVED);
         return router.push(back.href);
       case "invalid":
@@ -190,20 +222,6 @@ export function DocumentForm({
       default:
         setServerError(ERRORS[result.status]);
     }
-  }
-
-  if (handOver) {
-    return (
-      <CredentialsCard
-        username={username}
-        copy={{
-          title: DOCUMENT_SAVED,
-          text: "Su contraseña ahora es el número nuevo. Avísale, porque tiene que volver a ingresar.",
-          note: "Entrega las credenciales por un canal seguro.",
-          back,
-        }}
-      />
-    );
   }
 
   return (

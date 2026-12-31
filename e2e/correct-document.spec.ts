@@ -118,6 +118,11 @@ test("a mistyped number: the new one is the password, also for a locked account"
   await page.getByRole("link", { name: "Volver al perfil" }).click();
   await expect(page.getByRole("region", { name: "Datos", exact: true })).toContainText(right);
 
+  // Opened again, the form starts from the new document, not from the card of before.
+  await page.getByRole("link", { name: "Corregir documento" }).click();
+  await expect(page.getByRole("textbox", { name: "Número de documento" })).toHaveValue(right);
+  await expect(page.getByRole("heading", { name: "Documento corregido" })).toHaveCount(0);
+
   // The session that was open ends, and only the new number opens another.
   await open.goto("/deportista");
   await expect(open).toHaveURL(/\/(sesion-expirada|login)/);
@@ -164,8 +169,10 @@ test("a coach's document, without RC", async ({ page, browser }) => {
   await loginAsAdmin(page);
   await page.goto(`/admin/entrenadores/${coach.id}`);
   await page.getByRole("link", { name: /^Corregir documento/ }).click();
-  await expect(page.getByLabel("Tipo de documento").getByRole("option")).toHaveCount(2);
-  await page.getByLabel("Número de documento").fill(right);
+  await expect(page).toHaveURL(/\/documento$/);
+  // By role: Next keeps the previous screen in the page, hidden, with its own read-only field.
+  await expect(page.getByRole("combobox", { name: "Tipo de documento" }).getByRole("option")).toHaveCount(2);
+  await page.getByRole("textbox", { name: "Número de documento" }).fill(right);
   await expectNoAxeViolations(page);
   await send(page);
   await page.getByRole("alertdialog").getByRole("button", { name: "Confirmar" }).click();

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { push, success } = vi.hoisted(() => ({ push: vi.fn(), success: vi.fn() }));
@@ -84,6 +85,26 @@ describe("DocumentForm ('Corregir documento', L86)", () => {
     expect(screen.queryByText(/1072345679/)).toBeNull();
     expect(screen.getByRole("link", { name: "Volver al perfil" })).toHaveAttribute("href", BACK.href);
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("starts again from the document of today on the next visit", async () => {
+    const action: CorrectDocumentAction = async () => ({ status: "saved" });
+    const screenOf = (mode: "visible" | "hidden", docNumber: string) => (
+      <Activity mode={mode}>
+        <DocumentForm role="athlete" name="Sofía Ramírez" username="sofiaramirez" current={{ docType: "TI", docNumber }} back={BACK} action={action} />
+      </Activity>
+    );
+    const { rerender } = render(screenOf("visible", "1072345678"));
+    change("Número de documento", "1072345679");
+    await press("Corregir documento");
+    await press("Confirmar");
+    // The page is read again after the change, and the card stays.
+    rerender(screenOf("visible", "1072345679"));
+    expect(screen.getByRole("heading", { name: DOCUMENT_SAVED })).toBeInTheDocument();
+    rerender(screenOf("hidden", "1072345679"));
+    rerender(screenOf("visible", "1072345679"));
+    expect(screen.queryByRole("heading", { name: DOCUMENT_SAVED })).toBeNull();
+    expect(screen.getByLabelText("Número de documento")).toHaveValue("1072345679");
   });
 
   it("from RC to TI with the same number, says that the password stays and goes back", async () => {
