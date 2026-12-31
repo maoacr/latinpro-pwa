@@ -1,4 +1,4 @@
--- ADR-0010, ADR-0033, ADR-0039 (L90): who is told that a document is asked for and that the
+-- ADR-0010, ADR-0033, ADR-0039 (L91): who is told that a document is asked for and that the
 -- timetable of a group changes, in one notice for what changes within a few minutes.
 begin;
 create extension if not exists pgtap with schema extensions;

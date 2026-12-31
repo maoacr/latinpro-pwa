@@ -9,7 +9,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - N3 — "Notificaciones" for the three roles, with the unread count in the bell.
 - N4 — The phone: on and off per device, how to install the app on an iPhone, and the optional last step of the first login.
 - N5 — Admin: when the reminders go out, and how far each one got.
-- N6 — A document that is requested, and the new days or hours of a group (docs L90).
+- N6 — A document that is requested, and the new days or hours of a group (docs L91).
 
 ## Where the rules live
 
@@ -62,4 +62,4 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - L4 — Tried from end to end on the local stack with a stand-in for the push service: no notice left the machine. The agent's environment has no browser: `e2e/notices.spec.ts` runs only in CI, and a real phone can be tried only in production.
 - L5 — The first real notice arrived on Dec 30. The owner asked for more in the notice itself (L78 of the docs): `pushText()` now reads as `noticeText()` without what a locked screen must not show.
 - L6 — The owner asked for predefined texts (L79 of the docs): the reasons are a list, `CLASS_REASONS` in `lib/hours/reasons`, in one `ReasonField` for closures, group classes and personalized classes. No migration: it is saved as text, and reasons from before stay as they are.
-- L7 — The owner asked for two more notices (L90 of the docs). Tried on the local stack with the real functions of the admin and a stand-in for the push service. `documents.spec.ts` now runs after the other specs, because asking for a document tells everybody. Neither spec was run here (no browser): CI runs them.
+- L7 — The owner asked for two more notices (L91 of the docs). Tried on the local stack with the real functions of the admin and a stand-in for the push service. `documents.spec.ts` now runs after the other specs, because asking for a document tells everybody. Neither spec was run here (no browser): CI runs them.

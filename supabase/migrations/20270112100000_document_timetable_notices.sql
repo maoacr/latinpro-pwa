@@ -1,4 +1,4 @@
--- Two more notices (owner, L90): the academy asks for a new document, and the timetable of a
+-- Two more notices (owner, L91): the academy asks for a new document, and the timetable of a
 -- group changes.
 --
 -- ADR-0010  A group has weekly slots, a coach and its athletes.
