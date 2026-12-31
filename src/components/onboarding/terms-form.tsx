@@ -8,14 +8,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NAME_PARTS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
+import { ADULT_DOC_TYPES, docTypeLabel } from "@/lib/accounts/doc-types";
 import { EMPTY_NAME, type PersonNameValues } from "@/lib/people/full-name";
 import {
   CONSENT_NAME,
   type ConsentField,
   type ConsentResult,
   type ConsentValues,
-  DOC_TYPES,
-  DOC_TYPE_LABEL,
   type FieldErrors,
   RELATIONSHIPS,
   parseConsent,
@@ -315,9 +314,9 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
                     value={values.guardianDocType}
                     onChange={(event) => update("guardianDocType", event.target.value)}
                   >
-                    {DOC_TYPES.map((type) => (
+                    {ADULT_DOC_TYPES.map((type) => (
                       <option key={type} value={type}>
-                        {DOC_TYPE_LABEL[type]}
+                        {docTypeLabel(type)}
                       </option>
                     ))}
                   </SelectControl>

@@ -11,6 +11,7 @@ import {
   IdentityFields,
 } from "@/components/admin/accounts/identity-fields";
 import { Toaster } from "@/components/ui/sonner";
+import { DOC_TYPES } from "@/lib/accounts/doc-types";
 import { ATHLETES_PATH } from "@/lib/athletes/filters";
 import type { GroupOption } from "@/lib/groups/options";
 import {
@@ -51,7 +52,7 @@ import {
 
 /*
  * "Admin · movil|tablet|escritorio · deportista crear" with the ADR overrides (S7):
- * no email fields; second surname optional; document type CC | TI; "Es adulta"
+ * no email fields; second surname optional; document type CC | TI | RC (L83); "Es adulta"
  * (default no, ADR-0021); enrollment = discipline (active only), modality and level
  * (required for competitive, ADR-0009) and its group (ADR-0037 L59) styled like the
  * designed fields. Date of birth
@@ -263,7 +264,7 @@ export function AthleteForm({
       <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-6">
         <section className={sectionCard}>
           <FieldGrid>
-            <IdentityFields values={values} errors={errors} idOf={idOf} onChange={update} />
+            <IdentityFields docTypes={DOC_TYPES} values={values} errors={errors} idOf={idOf} onChange={update} />
 
             <Field id={`${baseId}-usuario`} label="Usuario de acceso" required={false} tag="Generado automáticamente">
               <input id={`${baseId}-usuario`} readOnly value={preview} className={readOnlyControl} />

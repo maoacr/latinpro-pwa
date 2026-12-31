@@ -89,11 +89,11 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     expect(screen.getAllByText("Obligatorio")).toHaveLength(4);
   });
 
-  it("offers CC and TI and only the given (active) disciplines", () => {
+  it("offers CC, TI and RC and only the given (active) disciplines", () => {
     setup();
     expect(
       within(field("Tipo de documento")).getAllByRole("option").map((o) => o.textContent),
-    ).toEqual(["CC · Cédula de ciudadanía", "TI · Tarjeta de identidad"]);
+    ).toEqual(["CC · Cédula de ciudadanía", "TI · Tarjeta de identidad", "RC · Registro civil"]);
     expect(
       within(field("Disciplina")).getAllByRole("option").map((o) => o.textContent),
     ).toEqual(["Elige la disciplina", "Gimnasia artística", "Porras"]);

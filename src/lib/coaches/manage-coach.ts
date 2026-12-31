@@ -7,7 +7,7 @@ import {
   callerIsActiveAdmin,
   logAccountError,
 } from "@/lib/accounts/provision-account";
-import type { DocType } from "@/lib/accounts/identity-schema";
+import type { DocType } from "@/lib/accounts/doc-types";
 import { UUID } from "@/lib/athletes/schema";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
 import type { PhotoResult } from "@/lib/photos/photo";

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import Link from "next/link";
 
+import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import {
   type ProfileTab,
   athleteActionPath,
@@ -9,7 +10,6 @@ import {
 import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import type { AthleteProfile, LevelHistoryEntry, ProfileEnrollment } from "@/lib/athletes/profile";
 import {
-  DOC_TYPE_NAME,
   type DetailsFormValues,
   type EnrollmentFormValues,
   type ProfileActionResult,

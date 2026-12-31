@@ -7,11 +7,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ADDRESS_LABEL, AddressFields } from "@/components/forms/address-fields";
 import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
 import { NameFields, nameFieldLabels } from "@/components/forms/name-fields";
+import { DOC_TYPE_NAME, type DocType } from "@/lib/accounts/doc-types";
 import {
   BLOOD_TYPES,
   type CompleteResult,
   type DataStep,
-  type DocType,
   EMERGENCY_NAME,
   GUARDIAN_NAME,
   RELATIONSHIPS,
@@ -54,11 +54,6 @@ export const DATA_SERVER_ERROR = "No pudimos guardar tus datos. Inténtalo de nu
 export const INCOMPLETE_ERROR = "Completa las secciones pendientes antes de confirmar.";
 export const HEALTH_NOTE =
   "Son datos sensibles. Es opcional. Solo lo ven la administración y tus entrenadoras.";
-
-const DOC_TYPE_NAME: Record<DocType, string> = {
-  CC: "Cédula de ciudadanía",
-  TI: "Tarjeta de identidad",
-};
 
 type Profile = {
   firstName: string;

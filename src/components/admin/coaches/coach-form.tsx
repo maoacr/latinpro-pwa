@@ -16,6 +16,7 @@ import {
   warningNote,
 } from "@/components/admin/athletes/styles";
 import { PhotoField } from "@/components/photos/photo-field";
+import { ADULT_DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
   COACHES_PATH,
   COACH_DUPLICATE,
@@ -149,7 +150,13 @@ export function CoachForm({ action }: { action: CreateCoachAction }) {
 
         <section className={sectionCard} aria-label="Identidad">
           <FieldGrid>
-            <IdentityFields values={form.values} errors={form.errors} idOf={form.idOf} onChange={form.update} />
+            <IdentityFields
+              docTypes={ADULT_DOC_TYPES}
+              values={form.values}
+              errors={form.errors}
+              idOf={form.idOf}
+              onChange={form.update}
+            />
           </FieldGrid>
         </section>
 
