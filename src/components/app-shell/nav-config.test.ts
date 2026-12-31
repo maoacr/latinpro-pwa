@@ -60,6 +60,7 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
     expect(NAV_ITEMS.coach.filter((i) => i.href).map((i) => i.href)).toEqual([
       "/entrenador",
       "/entrenador/asistencia",
+      "/entrenador/deportistas",
       "/entrenador/agenda",
     ]);
     expect(NAV_ITEMS.athlete.filter((i) => i.href).map((i) => i.href)).toEqual([
@@ -111,6 +112,11 @@ describe("page titles of the athlete Pagos screens (S3)", () => {
   it("titles the coach's home as its artboard, not as the 'Inicio' item", () => {
     expect(subpageTitle("/entrenador")).toBe("Hoy");
     expect(subpageTitle("/entrenador/agenda")).toBeNull();
+  });
+
+  it("titles the profile of an athlete of the coach as its artboard", () => {
+    expect(subpageTitle("/entrenador/deportistas/6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60")).toBe("Perfil");
+    expect(subpageTitle("/entrenador/deportistas")).toBeNull();
   });
 
   it("leaves every other route to its navigation item", () => {

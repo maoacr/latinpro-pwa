@@ -159,6 +159,12 @@ describe("AthleteAttendance ('deportista ficha asistencia')", () => {
     expect(screen.getByText("Asistencias del mes").nextSibling).toHaveTextContent("100 %");
   });
 
+  it("her coach only reads it, without the classes she pays (ADR-0036)", async () => {
+    await renderWithSync(<AthleteAttendance month={{ ...month, paidClasses: null }} athlete={sofia} userId={null} />);
+    expect(screen.getByText("Clases tomadas").nextSibling).toHaveTextContent(/^2$/);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("says when she has no classes yet", async () => {
     await renderWithSync(<AthleteAttendance month={{ paidClasses: null, classes: [] }} athlete={sofia} userId={USER} />);
     expect(screen.getByText(NO_CLASSES_THIS_MONTH)).toBeInTheDocument();

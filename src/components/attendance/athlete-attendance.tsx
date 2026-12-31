@@ -21,6 +21,9 @@ import { SyncStatus } from "./sync-status";
  * classes of the month. "Asistencias del mes" counts only the marked classes, and "Clases
  * tomadas" the ones she came to, of the ones she pays that month. "Corregir" opens the same
  * sheet as in "Asistencia".
+ *
+ * Her coach reads it in "Entrenador · … · deportista perfil", without the classes she pays
+ * (ADR-0036) and without "Corregir": she corrects in "Asistencia", within her days.
  */
 
 export const NO_CLASSES_THIS_MONTH = "Esta deportista todavía no tiene clases este mes.";
@@ -44,7 +47,8 @@ export function AthleteAttendance({
 }: {
   month: AthleteMonth;
   athlete: { id: string; name: string };
-  userId: string;
+  /** Who corrects; null only reads. */
+  userId: string | null;
 }) {
   const { pending, finals } = useAttendanceSync();
   const classes = useMemo(
@@ -100,7 +104,7 @@ export function AthleteAttendance({
                   >
                     {item.status ? HISTORY_LABEL[item.status] : PENDING}
                   </span>
-                  {item.groupId ? (
+                  {item.groupId && userId ? (
                     <CorrectAttendance
                       userId={userId}
                       target={{
