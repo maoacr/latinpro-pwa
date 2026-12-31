@@ -177,6 +177,16 @@ describe("service worker", () => {
     expect(worker.pages()).toEqual([]);
   });
 
+  it("never touches the screens with health data (ADR-0036)", async () => {
+    const athlete = "/entrenador/deportistas/6f1c2a4e-8b3d-4c5e-9f7a-1b2c3d4e5f60";
+    for (const path of ["/entrenador/deportistas", athlete]) {
+      await worker.send({ type: "keep", path });
+      expect(worker.request(path)).toBeNull();
+      expect(worker.request(`${path}?_rsc=1`, { mode: "cors" })).toBeNull();
+    }
+    expect(worker.pages()).toEqual([]);
+  });
+
   it("deletes the caches of earlier versions and no others", async () => {
     await worker.caches.open("latinpro-pages-v0");
     await worker.caches.open("someone-else");
