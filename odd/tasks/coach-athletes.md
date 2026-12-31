@@ -37,4 +37,4 @@
 ## Log
 
 - L1 — Owner (Dec 30), to the offer of this section with the emergency contact and health: "ok, sigamos trabajando".
-- L2 — Verification: lint, types, unit, pgTAP on a clean database and build pass, and the built app was walked over HTTP as coach, another coach, admin, athlete and without a session. `e2e/coach-athletes.spec.ts` was NOT run here (no browser): CI runs it.
+- L2 — Verification: lint, types, unit, pgTAP on a clean database and build pass, and the built app was walked over HTTP as coach, another coach, admin, athlete and without a session. `e2e/coach-athletes.spec.ts` passes in CI, with axe at 390 and 1440 px. Not tried on a real phone.
