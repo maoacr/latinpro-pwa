@@ -137,13 +137,15 @@ for (const [device, viewport] of [
     // In an accident nobody scrolls: the call is on the first screen.
     await expect(page.getByRole("link", { name: "Llamar al contacto de emergencia" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(ALLERGY)).toBeVisible();
-    await expect(page.getByText(groupName)).toBeVisible();
-    await expect(page.getByText("Asistencia de este mes")).toBeVisible();
+    // By role: Next.js keeps "Inicio", with the same group, hidden in the page.
+    const group = page.getByRole("region", { name: "Grupo y asistencia" });
+    await expect(group).toContainText(groupName);
+    await expect(group).toContainText("Asistencia de este mes");
     await expect(page.getByText(accounts.sofia.password)).toHaveCount(0);
     await expectNoAxeViolations(page);
     await screenshot(page, `ficha-${device}`);
 
-    await page.getByRole("link", { name: "Asistencia", exact: true }).last().click();
+    await page.getByRole("main").getByRole("link", { name: "Asistencia", exact: true }).click();
     await expect(page.getByRole("region", { name: "Clases del mes" })).toContainText(groupName);
     await expect(page.getByRole("button", { name: /^(Marcar|Corregir)/ })).toHaveCount(0);
     await expectNoAxeViolations(page);
