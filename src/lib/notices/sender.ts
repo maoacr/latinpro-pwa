@@ -5,7 +5,7 @@ import { bogotaDate } from "@/lib/attendance/dates";
 import type { AppRole } from "@/lib/auth/roles";
 import type { Database } from "@/lib/supabase/database.types";
 
-import { type NoticeContent, parseNotice, pushText } from "./notice";
+import { type NoticeContent, type NoticeKind, parseNotice, pushText } from "./notice";
 import { NOTICES_PATH } from "./paths";
 
 /*
@@ -53,13 +53,18 @@ const TIME_FOR_BATCHES_MS = 35_000;
 
 const DAY_SECONDS = 24 * 60 * 60;
 
+/** The ones that do not change a class wait for a phone that is saving battery. */
+const CAN_WAIT: ReadonlySet<NoticeKind> = new Set([
+  "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested",
+]);
+
 /** A reminder is of no use once the class starts; the others are news for a day. */
 function optionsFor(notice: NoticeContent, now: Date): DeliverOptions {
   if (notice.kind === "class_reminder") {
     const starts = new Date(`${notice.data.date}T${notice.data.startsAt}:00-05:00`);
     return { ttl: Math.max(60, Math.floor((starts.getTime() - now.getTime()) / 1000)), urgent: true };
   }
-  return { ttl: DAY_SECONDS, urgent: !notice.kind.startsWith("payment_") && notice.kind !== "receipt_received" };
+  return { ttl: DAY_SECONDS, urgent: !CAN_WAIT.has(notice.kind) };
 }
 
 const messageFor = (id: string, notice: NoticeContent, role: AppRole, now: Date): PushMessage => ({

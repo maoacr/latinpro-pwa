@@ -1176,6 +1176,9 @@ isOneToOne: false
 "group_class_changes":
 { Args: { "p_from": string }; Returns: Json
                            },
+"group_people_from":
+{ Args: { "p_date": string,"p_group_id": string }; Returns: string[]
+                           },
 "group_people_on":
 { Args: { "p_date": string,"p_group_id": string }; Returns: string[]
                            },
@@ -1234,6 +1237,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "coach_name": string,"group_id": string
             }[]
+                           },
+"notice_settle_time":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "notify_person":
 { Args: { "p_data": Json,"p_key": string,"p_kind": Database["public"]['Enums']["notice_kind"],"p_profile_id": string }; Returns: undefined
@@ -1526,12 +1532,18 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"tell_requested_document":
+{ Args: { "p_request_id": string }; Returns: undefined
+                           },
+"untell_requested_document":
+{ Args: { "p_profile_id"?: string,"p_request_id": string }; Returns: undefined
+                           },
 "within_weekly_hours":
 { Args: { "p_ends_at": string,"p_starts_at": string,"p_weekday": number }; Returns: boolean
                            }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received"|"document_requested"|"group_timetable_changed","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1651,7 +1663,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested", "group_timetable_changed"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

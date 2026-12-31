@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${PORT}`;
 const TERMS_VERSION_SPEC = /terms-version\.spec\.ts$/;
+const DOCUMENTS_SPEC = /documents\.spec\.ts$/;
 const NO_SUPABASE = /@no-supabase/;
 
 export default defineConfig({
@@ -28,7 +29,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: TERMS_VERSION_SPEC,
+      testIgnore: [TERMS_VERSION_SPEC, DOCUMENTS_SPEC],
       grepInvert: NO_SUPABASE,
     },
     {
@@ -38,12 +39,20 @@ export default defineConfig({
       grep: NO_SUPABASE,
     },
     {
+      // Asking for a document tells every active athlete or coach (ADR-0039), and other specs
+      // count the notices of theirs, so it runs once they are done.
+      name: "documents",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: DOCUMENTS_SPEC,
+      dependencies: ["chromium"],
+    },
+    {
       // Publishing a new terms version sends every onboarded account back to
       // /bienvenida/terminos (S9), so it runs alone once every other spec is done.
       name: "terms-version",
       use: { ...devices["Desktop Chrome"] },
       testMatch: TERMS_VERSION_SPEC,
-      dependencies: ["chromium"],
+      dependencies: ["documents"],
     },
   ],
   webServer: {
