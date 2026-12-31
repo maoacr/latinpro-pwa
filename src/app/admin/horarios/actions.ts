@@ -10,6 +10,7 @@ import {
   type GroupFormValues,
   type SaveGroupActionResult,
   groupFieldErrors,
+  levelInUseMessage,
   outsideHoursErrors,
   parseGroupForm,
 } from "@/lib/groups/schema";
@@ -31,7 +32,7 @@ async function client(context: string) {
   }
 }
 
-const ACTION_RESULT: Record<Exclude<SaveGroupResult["status"], "outside-hours" | "confirm">, SaveGroupActionResult> = {
+const ACTION_RESULT: Record<Exclude<SaveGroupResult["status"], "outside-hours" | "level-in-use" | "confirm">, SaveGroupActionResult> = {
   saved: { status: "saved" },
   "discipline-inactive": {
     status: "invalid",
@@ -60,6 +61,7 @@ export async function saveGroupAction(
   if (result.status === "outside-hours") {
     return { status: "invalid", fieldErrors: outsideHoursErrors(values.slots, result.weekdays) };
   }
+  if (result.status === "level-in-use") return { status: "error", message: levelInUseMessage(result.levels) };
   // A group that moves can cancel personalized classes of the other areas.
   if (result.status === "saved") revalidatePath("/", "layout");
   return ACTION_RESULT[result.status];

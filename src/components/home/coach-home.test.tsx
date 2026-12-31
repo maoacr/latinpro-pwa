@@ -19,8 +19,8 @@ const late = makeClass({
   groupName: "Porras",
   discipline: "Porras",
   hasLevels: false,
-  modality: "recreational",
-  level: null,
+  levels: [],
+  recreational: true,
   startsAt: "18:00",
   endsAt: "20:00",
 });

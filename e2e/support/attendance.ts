@@ -26,8 +26,7 @@ export async function createClassToday(
     .insert({
       name: spec.name,
       discipline_id: discipline.data.id,
-      modality: "competitive",
-      level: 5,
+      levels: [5],
       coach_id: spec.coach.id,
     })
     .select("id")

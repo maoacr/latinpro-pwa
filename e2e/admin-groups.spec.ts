@@ -220,8 +220,7 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
     .insert({
       name,
       discipline_id: discipline.data.id,
-      modality: "competitive",
-      level: 5,
+      levels: [5],
       coach_id: accounts.coach.id,
     })
     .select("id")

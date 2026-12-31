@@ -187,28 +187,28 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
-    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000b1' from fx$$,
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+    select 'Grupo', gym, '{1}'::smallint[], false, '00000000-0000-0000-0000-0000000000b1' from fx$$,
   '23514', null, 'group: coach must have role coach'
 );
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
-    select 'Grupo', gym, 'competitive', 1, '00000000-0000-0000-0000-0000000000c3' from fx$$,
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+    select 'Grupo', gym, '{1}'::smallint[], false, '00000000-0000-0000-0000-0000000000c3' from fx$$,
   '23514', null, 'group: coach must be active'
 );
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
-    select 'Grupo', gym, 'competitive', null, '00000000-0000-0000-0000-0000000000c1' from fx$$,
-  '23514', null, 'group: competitive requires a level'
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+    select 'Grupo', gym, '{}'::smallint[], false, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  '23514', null, 'group: a level or Recreativo is required'
 );
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
-    select 'Grupo', gym, 'recreational', 3, '00000000-0000-0000-0000-0000000000c1' from fx$$,
-  '23514', null, 'group: recreational must not have a level'
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+    select 'Grupo', gym, '{3,6}'::smallint[], false, '00000000-0000-0000-0000-0000000000c1' from fx$$,
+  '23514', null, 'group: only the levels that exist'
 );
 select lives_ok(
-  $$insert into public.groups (name, id, discipline_id, modality, level, coach_id)
-    select 'Grupo', '00000000-0000-0000-0000-0000000000f1', gym, 'competitive', 1,
+  $$insert into public.groups (name, id, discipline_id, levels, recreational, coach_id)
+    select 'Grupo', '00000000-0000-0000-0000-0000000000f1', gym, '{1}'::smallint[], false,
            '00000000-0000-0000-0000-0000000000c1' from fx$$,
   'group: valid group accepted'
 );

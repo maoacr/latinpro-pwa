@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import type { Database } from "@/lib/supabase/database.types";
-import { MODALITIES } from "@/lib/training/scope";
 
 import {
   ATTENDANCE_STATUSES,
@@ -34,8 +33,8 @@ const boardSchema = z.array(
     groupName: z.string(),
     discipline: z.string(),
     hasLevels: z.boolean(),
-    modality: z.enum(MODALITIES),
-    level: z.number().nullable(),
+    levels: z.array(z.number()),
+    recreational: z.boolean(),
     coachId: z.string(),
     coachName: z.string(),
     date: z.string(),

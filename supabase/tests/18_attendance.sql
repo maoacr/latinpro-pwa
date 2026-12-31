@@ -36,12 +36,12 @@ select
   '00000000-0000-0000-0000-0000000070c1'::uuid as coach;
 grant select on fx to public;
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select '00000000-0000-0000-0000-000000007001'::uuid, 'Nivel 2 tarde', d.id, 'competitive'::public.modality, 2,
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select '00000000-0000-0000-0000-000000007001'::uuid, 'Nivel 2 tarde', d.id, '{2}'::smallint[], false,
        '00000000-0000-0000-0000-0000000070c1'::uuid
 from public.disciplines d where d.name = 'Gimnasia artística'
 union all
-select '00000000-0000-0000-0000-000000007002'::uuid, 'Porras', d.id, 'recreational'::public.modality, null, '00000000-0000-0000-0000-0000000070c2'::uuid
+select '00000000-0000-0000-0000-000000007002'::uuid, 'Porras', d.id, '{}'::smallint[], true, '00000000-0000-0000-0000-0000000070c2'::uuid
 from public.disciplines d where d.name = 'Porras';
 
 -- Both groups train every day; the slots exist since 40 days ago.
@@ -304,8 +304,7 @@ select ok(
 );
 
 select lives_ok(
-  $$select public.save_group('Nivel 2 noche', (select id from public.disciplines where name = 'Gimnasia artística'), 'competitive',
-      coach, '[{"weekday":1,"starts_at":"19:00","ends_at":"20:00"}]', 2::smallint, own) from fx$$,
+  $$select public.save_group('Nivel 2 noche', (select id from public.disciplines where name = 'Gimnasia artística'), coach, '[{"weekday":1,"starts_at":"19:00","ends_at":"20:00"}]', '{2}', false, own) from fx$$,
   'the group changes its hours'
 );
 select is((select pg_temp.class_on(today) ->> 'startsAt' from fx), '16:00', 'the class already marked keeps its own');

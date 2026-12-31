@@ -55,6 +55,56 @@ export function scopeLabel(source: TrainingLabelSource): string {
   return [scopeLevelLabel(source), source.discipline].filter(Boolean).join(" · ");
 }
 
+/* -- Groups: one or more levels (ADR-0010, L84) ------------------------------------- */
+
+/** What a group admits, as it is stored: its levels in order and whether it takes Recreativo. */
+export type GroupLevels = { levels: readonly number[]; recreational: boolean };
+
+export function admitsLevel(
+  { levels, recreational }: GroupLevels,
+  { modality, level }: { modality: string; level: number | null },
+): boolean {
+  return modality === "recreational" ? recreational : level !== null && levels.includes(level);
+}
+
+/** "Nivel 2", "Niveles 2 y 3", "Niveles 2, 3 y 5" or, for three or more in a row, "Niveles 2 a 5". */
+function numberedLevelsLabel(levels: readonly number[]): string {
+  if (levels.length === 1) return levelName(levels[0]);
+  const last = levels[levels.length - 1];
+  if (levels.length > 2 && last - levels[0] === levels.length - 1) return `Niveles ${levels[0]} a ${last}`;
+  return `Niveles ${levels.slice(0, -1).join(", ")} y ${last}`;
+}
+
+/** "Prenivel, Niveles 1 a 3, Recreativo". */
+export function groupLevelsLabel({ levels, recreational }: GroupLevels): string {
+  const numbered = levels.filter((level) => level !== PRELEVEL);
+  return [
+    levels.includes(PRELEVEL) ? levelName(PRELEVEL) : null,
+    numbered.length ? numberedLevelsLabel(numbered) : null,
+    recreational ? MODALITY_LABEL.recreational : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** A group ready to be named. */
+export type GroupLabelSource = GroupLevels & { discipline: string; hasLevels: boolean };
+
+/** Its levels; null in a discipline without levels. */
+export function groupLevelLabel(source: Omit<GroupLabelSource, "discipline">): string | null {
+  return source.hasLevels ? groupLevelsLabel(source) : null;
+}
+
+/** "Niveles 2 a 5" or, without levels, the discipline: "Porras". */
+export function groupShortLabel(source: GroupLabelSource): string {
+  return groupLevelLabel(source) ?? source.discipline;
+}
+
+/** Groups by their first level; the ones that are only Recreativo go last. */
+export function compareGroupLevels(a: GroupLevels, b: GroupLevels): number {
+  return compareLevels(a.levels[0] ?? null, b.levels[0] ?? null);
+}
+
 /** Prenivel first, then the levels in order, then what has no level. */
 export function compareLevels(a: number | null, b: number | null): number {
   const rank = (level: number | null) => level ?? LEVELS.length;
@@ -87,4 +137,34 @@ export function changeScope<V extends ScopeFormValues>(
   if (field !== "disciplineId") return next;
   if (!asksModality(disciplines, value)) return { ...next, modality: "recreational", level: "" };
   return asksModality(disciplines, values.disciplineId) ? next : { ...next, modality: "", level: "" };
+}
+
+/** The levels a group can take, one toggle each: Prenivel, "Nivel 1" to "Nivel 5" and Recreativo. */
+export const GROUP_LEVEL_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  ...LEVELS.map((level) => ({ value: String(level), label: levelName(level) })),
+  { value: "recreational", label: MODALITY_LABEL.recreational },
+];
+
+/** The chosen toggles as they are stored, in order; what is not a level is left out. */
+export function toGroupLevels(values: readonly string[]): GroupLevels & { levels: number[] } {
+  return {
+    levels: LEVELS.filter((level) => values.includes(String(level))),
+    recreational: values.includes("recreational"),
+  };
+}
+
+/** The toggles of a stored group. */
+export function toGroupLevelValues({ levels, recreational }: GroupLevels): string[] {
+  return [...levels.map(String), ...(recreational ? ["recreational"] : [])];
+}
+
+/** changeScope for a group: a discipline without levels is stored as recreational (L65). */
+export function changeGroupDiscipline<V extends { disciplineId: string; levels: string[] }>(
+  values: V,
+  disciplineId: string,
+  disciplines: readonly DisciplineOption[],
+): V {
+  const next = { ...values, disciplineId };
+  if (!asksModality(disciplines, disciplineId)) return { ...next, levels: ["recreational"] };
+  return asksModality(disciplines, values.disciplineId) ? next : { ...next, levels: [] };
 }

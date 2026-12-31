@@ -46,14 +46,17 @@ cross join (values
 ) as v (id, modality, level, name, active)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (name, id, discipline_id, modality, level, coach_id)
-select 'Grupo', v.id::uuid, d.id, v.modality::public.modality, v.level, v.coach_id::uuid
+insert into public.groups (name, id, discipline_id, levels, recreational, coach_id)
+select 'Grupo', v.id::uuid, d.id, v.levels::smallint[], v.recreational, v.coach_id::uuid
 from public.disciplines d
 cross join (values
-  ('00000000-0000-0000-0000-0000000000f1', 'competitive', 3, '00000000-0000-0000-0000-0000000000c1'),
-  ('00000000-0000-0000-0000-0000000000f2', 'recreational', null, '00000000-0000-0000-0000-0000000000c2')
-) as v (id, modality, level, coach_id)
+  ('00000000-0000-0000-0000-0000000000f1', '{3}'::smallint[], false, '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-0000000000f2', '{}'::smallint[], true, '00000000-0000-0000-0000-0000000000c2')
+) as v (id, levels, recreational, coach_id)
 where d.name = 'Gimnasia artística';
+insert into public.athlete_group_memberships (athlete_id, group_id, from_date) values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000f1', '2026-01-01'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000f2', '2026-01-01');
 
 insert into public.schedules (group_id, weekday, starts_at, ends_at) values
   ('00000000-0000-0000-0000-0000000000f1', 1, '16:00', '18:00'),
@@ -172,14 +175,14 @@ select results_eq(
 select results_eq(
   'select athlete_id from public.enrollments',
   $$values ('00000000-0000-0000-0000-0000000000b1'::uuid)$$,
-  'C1: reads enrollments matching her groups (discipline, modality, level)'
+  'C1: reads the enrollments of the athletes of her groups'
 );
 select is_empty('select * from public.packages', 'C1: reads no packages');
 select is((select count(*)::int from public.disciplines), 2, 'C1: reads disciplines');
 select is((select count(*)::int from public.personalized_tiers), 2, 'C1: reads only active personalized tiers');
 select throws_ok(
-  $$insert into public.groups (name, discipline_id, modality, level, coach_id)
-    select name, discipline_id, modality, level, coach_id from public.groups$$,
+  $$insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+    select name, discipline_id, levels, recreational, coach_id from public.groups$$,
   '42501', null, 'C1: cannot insert groups'
 );
 update public.schedules set ends_at = '20:00';

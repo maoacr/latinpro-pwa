@@ -4,6 +4,7 @@ import {
   GROUP_MESSAGES,
   type GroupFormValues,
   groupFieldErrors,
+  levelInUseMessage,
   parseDay,
   parseGroupForm,
 } from "./schema";
@@ -13,8 +14,7 @@ const ID = "8f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d";
 const values = (override: Partial<GroupFormValues> = {}): GroupFormValues => ({
   name: " Nivel 2 tarde ",
   disciplineId: ID,
-  modality: "competitive",
-  level: "2",
+  levels: ["3", "recreational", "0"],
   coachId: ID,
   slots: [
     { weekday: 3, startsAt: "16:00", endsAt: "17:30" },
@@ -29,12 +29,12 @@ function errorsOf(override: Partial<GroupFormValues>) {
 }
 
 describe("parseGroupForm", () => {
-  it("trims the name, turns the level into a number and sorts the week", () => {
+  it("trims the name, separates Recreativo from the levels and sorts both the levels and the week", () => {
     expect(parseGroupForm(values()).data).toEqual({
       name: "Nivel 2 tarde",
       disciplineId: ID,
-      modality: "competitive",
-      level: 2,
+      levels: [0, 3],
+      recreational: true,
       coachId: ID,
       slots: [
         { weekday: 1, startsAt: "16:00", endsAt: "17:30" },
@@ -43,9 +43,9 @@ describe("parseGroupForm", () => {
     });
   });
 
-  it("drops the level of a recreational group (ADR-0009)", () => {
-    expect(parseGroupForm(values({ modality: "recreational", level: "4" })).data?.level).toBeNull();
-    expect(parseGroupForm(values({ level: "0" })).data?.level).toBe(0);
+  it("takes a group with only one level, or only with Recreativo", () => {
+    expect(parseGroupForm(values({ levels: ["0"] })).data).toMatchObject({ levels: [0], recreational: false });
+    expect(parseGroupForm(values({ levels: ["recreational"] })).data).toMatchObject({ levels: [], recreational: true });
   });
 
   it("drops the seconds some browsers add to a time", () => {
@@ -55,18 +55,18 @@ describe("parseGroupForm", () => {
 
   it("asks for every required field at once", () => {
     expect(
-      errorsOf({ name: "  ", disciplineId: "", modality: "", level: "", coachId: "", slots: [] }),
+      errorsOf({ name: "  ", disciplineId: "", levels: [], coachId: "", slots: [] }),
     ).toEqual({
       name: GROUP_MESSAGES.nameRequired,
       disciplineId: GROUP_MESSAGES.disciplineRequired,
-      modality: GROUP_MESSAGES.modalityRequired,
+      levels: GROUP_MESSAGES.levelsRequired,
       coachId: GROUP_MESSAGES.coachRequired,
       slots: GROUP_MESSAGES.slotsRequired,
     });
   });
 
-  it("asks for the level of a competitive group", () => {
-    expect(errorsOf({ level: "" })).toEqual({ level: GROUP_MESSAGES.levelRequired });
+  it("refuses a level that does not exist", () => {
+    expect(errorsOf({ levels: ["2", "6"] })).toEqual({ levels: GROUP_MESSAGES.levelsRequired });
   });
 
   it("limits the name to 60 characters", () => {
@@ -103,6 +103,25 @@ describe("parseGroupForm", () => {
     expect(errorsOf({ slots: [{ weekday: 9, startsAt: "16:00", endsAt: "17:00" }] })).toEqual({
       slots: GROUP_MESSAGES.slotsRequired,
     });
+  });
+});
+
+describe("levelInUseMessage", () => {
+  it.each([
+    [
+      [{ modality: "competitive", level: 3, athletes: 1 }],
+      "En este grupo hay 1 deportista de Nivel 3. Pásala a otro grupo antes de quitar ese nivel.",
+    ],
+    [
+      [
+        { modality: "competitive", level: 0, athletes: 4 },
+        { modality: "competitive", level: 3, athletes: 2 },
+        { modality: "recreational", level: null, athletes: 1 },
+      ],
+      "En este grupo hay 4 deportistas de Prenivel, 2 de Nivel 3 y 1 de Recreativo. Pásalas a otro grupo antes de quitar esos niveles.",
+    ],
+  ] as const)("says who has to move first: %j", (levels, message) => {
+    expect(levelInUseMessage(levels)).toBe(message);
   });
 });
 

@@ -10,7 +10,7 @@ import { athleteCount, timeRange } from "@/lib/groups/blocks";
 import type { ScheduleGroup } from "@/lib/groups/groups";
 import { type PersonalizedClass, classState, count } from "@/lib/personalized/classes";
 import { type AgendaBlock, type AgendaDay, type GroupEntry, entriesByCoach, entryNotes } from "@/lib/schedule/agenda";
-import { scopeShortLabel } from "@/lib/training/scope";
+import { groupShortLabel } from "@/lib/training/scope";
 
 import { ExceptionNotes } from "./exception-notes";
 import { StateBadge } from "./state-badge";
@@ -37,9 +37,9 @@ export type AgendaDayProps = {
   personalizedHref: (id: string) => string;
 };
 
-/** "Nivel 2 · 12 deportistas", without repeating a name that already is the level. */
+/** "Niveles 2 a 5 · 12 deportistas", without repeating a name that already is the level. */
 function groupMeta(group: ScheduleGroup): string {
-  const label = scopeShortLabel(group);
+  const label = groupShortLabel(group);
   return [label === group.name ? null : label, athleteCount(group.athletes)].filter(Boolean).join(" · ");
 }
 

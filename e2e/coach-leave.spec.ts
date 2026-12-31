@@ -54,7 +54,7 @@ test.beforeAll(async () => {
   if (discipline.error) throw new Error(`disciplines: ${discipline.error.message}`);
   const group = await client
     .from("groups")
-    .insert({ name: groupName, discipline_id: discipline.data.id, modality: "competitive", level: 5, coach_id: accounts.leaves.id })
+    .insert({ name: groupName, discipline_id: discipline.data.id, levels: [5], coach_id: accounts.leaves.id })
     .select("id")
     .single();
   if (group.error) throw new Error(`groups: ${group.error.message}`);

@@ -216,7 +216,7 @@ test("closing some hours asks whether the group classes are made up", async ({ p
   const name = `Cierre ${suffix}`;
   const group = await client
     .from("groups")
-    .insert({ name, discipline_id: discipline.data!.id, modality: "recreational", level: null, coach_id: accounts.coach.id })
+    .insert({ name, discipline_id: discipline.data!.id, recreational: true, coach_id: accounts.coach.id })
     .select("id")
     .single();
   if (group.error) throw new Error(`groups: ${group.error.message}`);

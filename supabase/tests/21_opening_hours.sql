@@ -26,8 +26,8 @@ select
   '00000000-0000-0000-0000-000000008101'::uuid as team;
 grant select on fx to public;
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select team, 'Nivel 2 tarde', d.id, 'competitive', 2, coach from fx, public.disciplines d where d.name = 'Gimnasia artística';
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select team, 'Nivel 2 tarde', d.id, '{2}'::smallint[], false, coach from fx, public.disciplines d where d.name = 'Gimnasia artística';
 insert into public.schedules (group_id, weekday, starts_at, ends_at, created_at)
 select team, day, '16:00', '18:00', now() - interval '60 days' from fx, (values (1), (3)) d (day);
 insert into public.enrollments (athlete_id, discipline_id, modality, level)
@@ -124,13 +124,13 @@ select is(public.save_weekly_hours(null, hours, '{}') ->> 'status', 'saved', 'co
 select is(pg_temp.hours(null, monday), '08:00-17:00', 'with the new hours') from fx;
 select is(pg_temp.classes(), '0 16:00, 2 16:00, 7 16:00, 9 16:00', 'the group left outside still trains');
 select is(
-  public.save_group('Nivel 2', (select id from public.disciplines where name = 'Gimnasia artística'), 'competitive', coach,
-    '[{"weekday":1,"starts_at":"16:00","ends_at":"18:00"},{"weekday":3,"starts_at":"16:00","ends_at":"18:00"}]', 2::smallint, team) ->> 'status',
+  public.save_group('Nivel 2', (select id from public.disciplines where name = 'Gimnasia artística'), coach,
+    '[{"weekday":1,"starts_at":"16:00","ends_at":"18:00"},{"weekday":3,"starts_at":"16:00","ends_at":"18:00"}]', '{2}', false, team) ->> 'status',
   'saved', 'and can be edited without moving it'
 ) from fx;
 select is(
-  public.save_group('Nivel 2', (select id from public.disciplines where name = 'Gimnasia artística'), 'competitive', coach,
-    '[{"weekday":1,"starts_at":"16:00","ends_at":"18:00"},{"weekday":5,"starts_at":"16:30","ends_at":"18:00"},{"weekday":7,"starts_at":"08:00","ends_at":"09:00"}]', 2::smallint, team),
+  public.save_group('Nivel 2', (select id from public.disciplines where name = 'Gimnasia artística'), coach,
+    '[{"weekday":1,"starts_at":"16:00","ends_at":"18:00"},{"weekday":5,"starts_at":"16:30","ends_at":"18:00"},{"weekday":7,"starts_at":"08:00","ends_at":"09:00"}]', '{2}', false, team),
   '{"status": "outside_hours", "weekdays": [5, 7]}'::jsonb, 'but a new day must fit in the hours'
 ) from fx;
 select is(

@@ -99,7 +99,7 @@ let state: {
   activeDisciplines: string[];
   profileInsert: Answer[];
   enrollmentInsert: Answer;
-  group: { discipline_id: string; modality: string; level: number | null } | null;
+  group: { discipline_id: string; levels: number[]; recreational: boolean } | null;
   setGroup: { error: { code?: string; message: string } | null };
   auditInsert: Answer;
   createUser: Array<{ data: { user: { id: string } | null }; error: { code?: string; message: string } | null }>;
@@ -122,7 +122,7 @@ beforeEach(() => {
     activeDisciplines: [DISCIPLINE],
     profileInsert: [{}],
     enrollmentInsert: {},
-    group: { discipline_id: DISCIPLINE, modality: "competitive", level: 2 },
+    group: { discipline_id: DISCIPLINE, levels: [2, 3], recreational: true },
     setGroup: { error: null },
     auditInsert: {},
     createUser: [{ data: { user: { id: NEW_ID } }, error: null }],
@@ -191,7 +191,7 @@ describe("createAthlete with a group (ADR-0037 L59)", () => {
   });
 
   it.each([
-    ["of another level", { discipline_id: DISCIPLINE, modality: "competitive", level: 3 }],
+    ["of other levels", { discipline_id: DISCIPLINE, levels: [1, 3], recreational: true }],
     ["that does not exist", null],
   ])("refuses a group %s before creating anything", async (_, group) => {
     state.group = group;

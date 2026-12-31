@@ -68,7 +68,7 @@ test.beforeAll(async () => {
   const group = must(
     await client
       .from("groups")
-      .insert({ name: groupName, discipline_id: discipline.id, modality: "competitive", level: 3, coach_id: accounts.coach.id })
+      .insert({ name: groupName, discipline_id: discipline.id, levels: [3], coach_id: accounts.coach.id })
       .select("id")
       .single(),
     "groups",

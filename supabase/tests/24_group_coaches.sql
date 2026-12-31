@@ -16,8 +16,8 @@ insert into public.profiles (id, role, username, first_name, first_surname, doc_
   ('00000000-0000-0000-0000-0000000091c2', 'coach', 'gcocoach2', 'Diego', 'Castro', 'CC', '910003'),
   ('00000000-0000-0000-0000-0000000091b1', 'athlete', 'gcoathlete', 'Bea', 'Uno', 'TI', '910004');
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select g.id::uuid, g.name, d.id, 'competitive', 2, g.coach::uuid
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select g.id::uuid, g.name, d.id, '{2}'::smallint[], false, g.coach::uuid
 from public.disciplines d, (values
   ('00000000-0000-0000-0000-000000009101', 'Nivel 2', '00000000-0000-0000-0000-0000000091c1'),
   ('00000000-0000-0000-0000-000000009102', 'Nivel 2 anterior', '00000000-0000-0000-0000-0000000091c2'),

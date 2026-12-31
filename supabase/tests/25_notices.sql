@@ -38,8 +38,8 @@ grant select on fx to public;
 
 insert into public.weekly_hours (coach_id, weekday, starts_at, ends_at)
 select coach, day, h.s, h.e from fx, unnest(array[carla, diego]) coach, generate_series(1, 7) day, (values (time '08:00', time '12:00'), ('14:00', '20:00')) h (s, e);
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select team, 'Nivel 2', gym, 'competitive', 2, diego from fx;
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select team, 'Nivel 2', gym, '{2}'::smallint[], false, diego from fx;
 insert into public.schedules (group_id, weekday, starts_at, ends_at) select team, day, '16:00', '18:00' from fx, unnest(array[1, 3, 5]) day;
 insert into public.enrollments (athlete_id, discipline_id, modality, level) select athlete, gym, 'competitive', 2 from fx, unnest(array[bea, ines]) athlete;
 insert into public.athlete_group_memberships (athlete_id, group_id, from_date)

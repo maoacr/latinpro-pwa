@@ -114,8 +114,8 @@ const group: GroupOption = {
   id: "g1",
   name: "Nivel 2 tarde",
   disciplineId: "d1",
-  modality: "competitive",
-  level: 2,
+  levels: [2],
+  recreational: false,
   slots: [
     { weekday: 2, startsAt: "16:00", endsAt: "17:30" },
     { weekday: 4, startsAt: "16:00", endsAt: "17:30" },
@@ -459,7 +459,7 @@ describe("Group of an athlete (ADR-0037 L59)", () => {
       ASSIGN,
     );
     unmount();
-    renderProfile({}, "plan", [{ ...group, level: 3 }]);
+    renderProfile({}, "plan", [{ ...group, levels: [1, 3], recreational: true }]);
     expect(screen.getByText("Sin grupo")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Asignar grupo de Nivel 2 · Gimnasia artística" })).toHaveAttribute(
       "href",

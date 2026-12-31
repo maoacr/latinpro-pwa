@@ -25,8 +25,8 @@ select m.monday, date_trunc('month', m.monday)::date as month,
 from (select (date_trunc('week', date_trunc('month', public.bogota_now()) + interval '1 month 13 days'))::date as monday) m;
 grant select on fx to public;
 insert into public.personalized_credit_entries (athlete_id, period, kind, quantity) select bea, month, 'purchased', 9 from fx;
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select '00000000-0000-0000-0000-000000008701', 'Nivel 3', d.id, 'competitive', 3, carla
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select '00000000-0000-0000-0000-000000008701', 'Nivel 3', d.id, '{3}'::smallint[], false, carla
 from fx, public.disciplines d where d.name = 'Gimnasia artística';
 insert into public.schedules (group_id, weekday, starts_at, ends_at) values ('00000000-0000-0000-0000-000000008701', 1, '16:00', '18:00');
 

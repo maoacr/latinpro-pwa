@@ -7,7 +7,7 @@ import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile"
 import { AthleteGroupForm } from "@/components/admin/athletes/group-form";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { listAthleteGroups, listGroups } from "@/lib/groups/groups";
-import { sameScope, toGroupOption } from "@/lib/groups/options";
+import { groupAdmits, toGroupOption } from "@/lib/groups/options";
 import { scopeLabel } from "@/lib/training/scope";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "../load";
@@ -39,7 +39,7 @@ async function AthleteGroup({
         athleteId={profile.id}
         scope={{ disciplineId: enrollment.disciplineId, modality: enrollment.modality, level: enrollment.level }}
         groups={groups.map(toGroupOption)}
-        currentGroupId={current.find((group) => sameScope(group, enrollment))?.id ?? ""}
+        currentGroupId={current.find((group) => groupAdmits(group, enrollment))?.id ?? ""}
         action={setAthleteGroupAction.bind(null, profile.id)}
       />
     </div>

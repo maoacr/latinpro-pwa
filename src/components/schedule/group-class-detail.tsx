@@ -8,7 +8,7 @@ import type { Group } from "@/lib/groups/groups";
 import { makeupLabel } from "@/lib/hours/hours";
 import { whenLabel } from "@/lib/personalized/classes";
 import { type GroupEntry, entryNotes } from "@/lib/schedule/agenda";
-import { scopeLevelLabel } from "@/lib/training/scope";
+import { groupLevelLabel } from "@/lib/training/scope";
 
 import { StateBadge } from "./state-badge";
 
@@ -34,7 +34,7 @@ export function GroupClassDetail({
   backHref: string;
 }) {
   const { group, state, reason, change, date } = entry;
-  const level = scopeLevelLabel(group);
+  const levels = groupLevelLabel(group);
   const isCancelled = state === "cancelled";
   return (
     <div className="flex flex-col gap-6">
@@ -46,7 +46,7 @@ export function GroupClassDetail({
         <div className="-mt-2 flex flex-wrap gap-2">
           <StateBadge state={state} />
           <span className={badgeTones.info}>{group.discipline}</span>
-          {level ? <span className={badgeTones.neutral}>{level}</span> : null}
+          {levels ? <span className={badgeTones.neutral}>{levels}</span> : null}
         </div>
         <ul className="m-0 list-none p-0">
           <DetailRow label="Día y hora">

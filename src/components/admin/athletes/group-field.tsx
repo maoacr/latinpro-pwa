@@ -1,12 +1,12 @@
 "use client";
 
-import { type GroupOption, type TrainingScope, sameScope } from "@/lib/groups/options";
+import { type GroupOption, type TrainingScope, groupAdmits } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
 
 import { Field, SelectControl, controlA11y } from "./form-parts";
 
 /*
- * "Grupo" of an athlete (P5; ADR-0010, ADR-0037 L59): the groups of her discipline,
+ * "Grupo" of an athlete (P5; ADR-0010, ADR-0037 L59): the groups that admit her discipline,
  * modality and level, each with its schedule. The field is not in the "deportista crear"
  * artboard: it follows its designed selects. The hint says what a missing group means.
  */
@@ -31,7 +31,7 @@ export function GroupField({
   required: boolean;
   error?: string;
 }) {
-  const options = groups.filter((group) => sameScope(group, scope));
+  const options = groups.filter((group) => groupAdmits(group, scope));
   const hint = options.length === 0 ? NO_GROUPS_HINT : value === "" ? NO_GROUP_HINT : null;
   return (
     <Field id={id} label="Grupo" required={required} hint={hint} error={error}>

@@ -27,8 +27,8 @@ where id = '00000000-0000-0000-0000-0000000061ab';
 
 -- Carla teaches Bea: she reads her contact data (ADR-0036) but not her photo.
 with grp as (
-  insert into public.groups (name, discipline_id, modality, level, coach_id)
-  select 'Fotos', d.id, 'competitive', 2, '00000000-0000-0000-0000-0000000061c1'
+  insert into public.groups (name, discipline_id, levels, recreational, coach_id)
+  select 'Fotos', d.id, '{2}'::smallint[], false, '00000000-0000-0000-0000-0000000061c1'
   from public.disciplines d where d.name = 'Gimnasia artística'
   returning id, discipline_id
 ), enrollment as (

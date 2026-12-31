@@ -2,16 +2,17 @@ import { z } from "zod";
 
 import { UUID } from "@/lib/athletes/schema";
 import type { Affected, Confirmation } from "@/lib/hours/hours";
-import { MODALITIES, parseLevel } from "@/lib/training/scope";
+import { GROUP_LEVEL_OPTIONS, type ModalityAndLevel, levelLabel, toGroupLevels } from "@/lib/training/scope";
 
+import { athleteCount } from "./blocks";
 import { type Slot, type Weekday, compareSlots, isWeekday, slotsOverlap } from "./week";
 
 /*
  * Group form ("Admin · … · grupo nuevo"; ADR-0008, ADR-0010, ADR-0036).
  *
  * The artboard asks for name, discipline, coach, day and start time. The ADRs add
- * modality and level (a group is discipline + modality + level), more than one weekday
- * and the end time, and remove the room. Shared by the client form (inline validation)
+ * the levels it admits, one or more (L84), more than one weekday and the end time, and
+ * remove the room. Shared by the client form (inline validation)
  * and the server action (the source of truth).
  */
 
@@ -39,8 +40,7 @@ export const GROUP_MESSAGES = {
   nameTooLong: `Escribe máximo ${GROUP_NAME_MAX} caracteres.`,
   disciplineRequired: "Elige la disciplina.",
   disciplineInactive: "Elige una disciplina activa.",
-  modalityRequired: "Elige la modalidad.",
-  levelRequired: "Elige el nivel.",
+  levelsRequired: "Elige al menos un nivel.",
   coachRequired: "Elige el entrenador.",
   coachInactive: "Elige un entrenador activo.",
   slotsRequired: "Elige al menos un día.",
@@ -58,8 +58,8 @@ export type SlotFormValues = { weekday: number; startsAt: string; endsAt: string
 export type GroupFormValues = {
   name: string;
   disciplineId: string;
-  modality: string;
-  level: string;
+  /** Values of GROUP_LEVEL_OPTIONS. */
+  levels: string[];
   coachId: string;
   slots: SlotFormValues[];
 };
@@ -90,6 +90,8 @@ const slotSchema = z
     path: ["endsAt"],
   });
 
+const LEVEL_VALUES = GROUP_LEVEL_OPTIONS.map(({ value }) => value);
+
 const groupSchema = z
   .object({
     name: z
@@ -98,8 +100,9 @@ const groupSchema = z
       .min(1, { error: GROUP_MESSAGES.nameRequired })
       .max(GROUP_NAME_MAX, { error: GROUP_MESSAGES.nameTooLong }),
     disciplineId: z.string().regex(UUID, { error: GROUP_MESSAGES.disciplineRequired }),
-    modality: z.enum(MODALITIES, { error: GROUP_MESSAGES.modalityRequired }),
-    level: z.string().trim().optional().default(""),
+    levels: z
+      .array(z.enum(LEVEL_VALUES, { error: GROUP_MESSAGES.levelsRequired }), { error: GROUP_MESSAGES.levelsRequired })
+      .min(1, { error: GROUP_MESSAGES.levelsRequired }),
     coachId: z.string().regex(UUID, { error: GROUP_MESSAGES.coachRequired }),
     slots: z
       .array(slotSchema, { error: GROUP_MESSAGES.slotsRequired })
@@ -112,14 +115,9 @@ const groupSchema = z
         });
       }),
   })
-  .superRefine((value, ctx) => {
-    if (value.modality === "competitive" && parseLevel(value.level) === null) {
-      ctx.addIssue({ code: "custom", path: ["level"], message: GROUP_MESSAGES.levelRequired });
-    }
-  })
   .transform((value) => ({
     ...value,
-    level: value.modality === "competitive" ? parseLevel(value.level) : null,
+    ...toGroupLevels(value.levels),
     slots: (value.slots as Slot[]).toSorted(compareSlots),
   }));
 
@@ -149,6 +147,21 @@ export function outsideHoursErrors(slots: readonly SlotFormValues[], weekdays: r
       weekdays.includes(weekday) ? [[slotErrorKey(index, "startsAt"), GROUP_MESSAGES.outsideHours]] : [],
     ),
   );
+}
+
+/** A level taken away that still has active athletes in the group (L84). */
+export type LevelInUse = ModalityAndLevel & { athletes: number };
+
+/** "En este grupo hay 2 deportistas de Nivel 3 y 1 de Recreativo. Pásalas a otro grupo…" */
+export function levelInUseMessage(levels: readonly LevelInUse[]): string {
+  const [first, ...rest] = levels.map((item) => ({ count: item.athletes, label: levelLabel(item) }));
+  const counts = [
+    `${athleteCount(first.count)} de ${first.label}`,
+    ...rest.map(({ count, label }) => `${count} de ${label}`),
+  ];
+  const list = counts.length > 1 ? `${counts.slice(0, -1).join(", ")} y ${counts[counts.length - 1]}` : counts[0];
+  const one = levels.length === 1 && first.count === 1;
+  return `En este grupo hay ${list}. ${one ? "Pásala" : "Pásalas"} a otro grupo antes de quitar ${levels.length === 1 ? "ese nivel" : "esos niveles"}.`;
 }
 
 /** Outcomes of the server actions, shaped to what the screens render. */

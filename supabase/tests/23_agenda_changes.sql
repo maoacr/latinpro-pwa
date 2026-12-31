@@ -31,8 +31,8 @@ grant select on fx to public;
 
 insert into public.weekly_hours (coach_id, weekday, starts_at, ends_at)
 select coach, day, h.s, h.e from fx, unnest(array[carla, diego]) coach, generate_series(1, 7) day, (values (time '08:00', time '12:00'), ('14:00', '20:00')) h (s, e);
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select team, 'Nivel 2', gym, 'competitive', 2, diego from fx;
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select team, 'Nivel 2', gym, '{2}'::smallint[], false, diego from fx;
 insert into public.schedules (group_id, weekday, starts_at, ends_at) select team, 3, '16:00', '18:00' from fx;
 insert into public.enrollments (athlete_id, discipline_id, modality, level) select bea, gym, 'competitive', 2 from fx;
 insert into public.athlete_group_memberships (athlete_id, group_id, from_date) select bea, team, public.bogota_date(now()) from fx;
@@ -130,7 +130,7 @@ select is(pg_temp.class(one), 'cancelled Cambió el horario', 'the class in them
 
 update k set one = pg_temp.book(eva, diego, 3, '16:00'), two = pg_temp.book(bea, carla, 3, '17:00') from fx;
 create function pg_temp.move_group(p_confirmed uuid[] default null) returns jsonb language sql as $$
-  select public.save_group('Nivel 2', gym, 'competitive', diego, '[{"weekday":4,"starts_at":"16:00","ends_at":"18:00"}]', 2::smallint, team, p_confirmed) from fx;
+  select public.save_group('Nivel 2', gym, diego, '[{"weekday":4,"starts_at":"16:00","ends_at":"18:00"}]', '{2}', false, team, p_confirmed) from fx;
 $$;
 select is(pg_temp.asks(pg_temp.move_group()), 'confirm Eva Dos 16:00, Bea Uno 17:00', 'asks for the classes of its coach and of its athletes');
 select is((select weekday::integer from public.schedules, fx where group_id = team), 3, 'the group has not moved');

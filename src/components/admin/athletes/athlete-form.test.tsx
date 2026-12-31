@@ -26,16 +26,16 @@ const GROUPS: GroupOption[] = [
     id: "5f1d3c2a-6b4e-4c1d-9a7b-2e5f6a7b8c9d",
     name: "Nivel 2 tarde",
     disciplineId: GYM.id,
-    modality: "competitive",
-    level: 2,
+    levels: [2],
+    recreational: false,
     slots: [
       { weekday: 2, startsAt: "16:00", endsAt: "17:30" },
       { weekday: 4, startsAt: "16:00", endsAt: "17:30" },
     ],
   },
-  { id: "g3", name: "Nivel 3", disciplineId: GYM.id, modality: "competitive", level: 3, slots: [] },
-  { id: "g0", name: "Prenivel", disciplineId: GYM.id, modality: "competitive", level: 0, slots: [] },
-  { id: "gp", name: "Porras", disciplineId: CHEER.id, modality: "recreational", level: null, slots: [] },
+  { id: "g3", name: "Nivel 3", disciplineId: GYM.id, levels: [3], recreational: false, slots: [] },
+  { id: "g0", name: "Prenivel", disciplineId: GYM.id, levels: [0], recreational: false, slots: [] },
+  { id: "gp", name: "Porras", disciplineId: CHEER.id, levels: [], recreational: true, slots: [] },
 ];
 
 function setup(action: CreateAthleteAction = vi.fn()) {

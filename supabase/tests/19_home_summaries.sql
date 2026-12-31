@@ -48,8 +48,8 @@ select a.id, d.id, 'competitive', 2
 from fx, public.disciplines d, unnest(array[fx.ana, fx.bea]) as a (id)
 where d.name = 'Gimnasia artística';
 
-insert into public.groups (id, name, discipline_id, modality, level, coach_id)
-select fx.grp, 'Nivel 2 tarde', d.id, 'competitive', 2, fx.coach
+insert into public.groups (id, name, discipline_id, levels, recreational, coach_id)
+select fx.grp, 'Nivel 2 tarde', d.id, '{2}'::smallint[], false, fx.coach
 from fx, public.disciplines d where d.name = 'Gimnasia artística';
 
 insert into public.plan_selections (athlete_id, package_id, effective_month)
