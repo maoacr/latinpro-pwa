@@ -32,6 +32,8 @@ type Op = {
 type Answer = { data?: unknown; error?: { code?: string; message: string } | null; count?: number };
 type Handler = (op: Op) => Answer;
 
+const files = { list: vi.fn(), remove: vi.fn() };
+
 function fakeClient(handlers: Record<string, Handler>, ops: Op[]) {
   return {
     from(table: string) {
@@ -165,6 +167,11 @@ beforeEach(() => {
     auditInsert: {},
     rpcAnswer: {},
   };
+  files.remove.mockReset().mockResolvedValue({ error: null });
+  files.list.mockReset().mockImplementation(async (bucket: string) => ({
+    data: bucket === "documents" ? [{ name: "certificado.pdf" }] : [],
+    error: null,
+  }));
   rpc = vi.fn(async () => ({ data: null, error: state.rpcAnswer.error ?? null }));
   const session = {
     auth: { getUser: vi.fn(async () => ({ data: { user: state.user }, error: null })) },
@@ -173,6 +180,7 @@ beforeEach(() => {
   };
   const admin = {
     auth: { admin: { createUser: vi.fn(), deleteUser: vi.fn() } },
+    storage: { from: (bucket: string) => ({ list: vi.fn(async () => files.list(bucket)), remove: files.remove }) },
     ...fakeClient(
       {
         profiles: (op) => {
@@ -643,6 +651,21 @@ describe("status changes (S10, ADR-0036: listed reasons, 'Otro' with text)", () 
       action: "athlete.retired",
       details: { previous_status: "inactive", reason_kind: "city_change", reason: null },
     });
+  });
+
+  it("deletes her files when she is retired, and only then (ADR-0014)", async () => {
+    await inactivateAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "" }, clients);
+    expect(files.remove).not.toHaveBeenCalled();
+    await retireAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "", confirmation: "RETIRAR" }, clients);
+    expect(files.remove).toHaveBeenCalledExactlyOnceWith([`${ATHLETE_ID}/certificado.pdf`]);
+  });
+
+  it("stays retired when Storage does not answer: the hourly job deletes the files", async () => {
+    files.list.mockRejectedValue(new Error("network"));
+    expect(
+      await retireAthlete(ATHLETE_ID, { reasonKind: "injury", reasonText: "", confirmation: "RETIRAR" }, clients),
+    ).toEqual({ status: "saved" });
+    expect(writes("profiles", "update")).toHaveLength(1);
   });
 
   it("refuses to retire without the typed confirmation, or twice", async () => {

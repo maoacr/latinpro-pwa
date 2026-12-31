@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { ActionRow, DOCUMENT_ROW_TEXT, InfoRow, rowItem } from "@/components/admin/athletes/athlete-profile";
 import { adminFocus, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { shellDangerText } from "@/components/app-shell/shell-styles";
 import {
   type DeleteCoachAction,
@@ -32,7 +32,7 @@ export const BLOCK_TEXT: Record<DeletionBlock, string> = {
   history: "No se puede eliminar, porque ya tiene clases o asistencias en el historial.",
   groups: "No se puede eliminar mientras tenga grupos. Pásalos a otro entrenador o bórralos.",
 };
-export const DELETE_TEXT = "Se borran su cuenta, sus datos y sus horas. No se puede deshacer.";
+export const DELETE_TEXT = "Se borran su cuenta, sus datos, sus documentos y sus horas. No se puede deshacer.";
 export const DELETED = "Entrenador eliminado";
 
 const DELETE_ERRORS: Record<Exclude<DeleteCoachResult["status"], "deleted">, string> = {

@@ -38,6 +38,12 @@ describe("UserMenu (Menú + Cerrar sesión artboards, S4)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("links to 'Mis documentos' for who has something to deliver (ADR-0033)", async () => {
+    render(<UserMenu name="Ana Prueba" username="anaprueba" logoutAction={vi.fn()} documentsHref="/entrenador/documentos" />);
+    fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
+    expect(await screen.findByRole("link", { name: "Mis documentos" })).toHaveAttribute("href", "/entrenador/documentos");
+  });
+
   it("asks for confirmation with the designed copy (usuario instead of correo)", async () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));

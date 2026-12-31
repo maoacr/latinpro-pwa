@@ -3,11 +3,14 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { deleteDocumentsOfAction, deletePersonDocumentAction } from "@/app/admin/documentos/actions";
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachAccess } from "@/components/admin/coaches/coach-access";
 import { CoachEdit } from "@/components/admin/coaches/coach-edit";
+import { PersonDocuments } from "@/components/documents/person-documents";
 import { coachDeletionBlock } from "@/lib/coaches/leave-coach";
 import { getCoach } from "@/lib/coaches/manage-coach";
+import { loadChecklist } from "@/lib/documents/data";
 import { signPhotoUrl } from "@/lib/photos/store";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,11 +30,15 @@ async function EditCoachSection({ params }: { params: Params }) {
   const coach = await getCoach(supabase, id);
   if (!coach) notFound();
 
-  const [photoUrl, block] = await Promise.all([
+  const [photoUrl, block, items] = await Promise.all([
     signPhotoUrl(supabase, coach.photoPath),
     coachDeletionBlock(supabase, coach.id),
+    loadChecklist(supabase, "coach", coach.id),
   ]);
 
+  const out = coach.status === "retired";
+  // Someone who left owes nothing: only what she delivered is worth a section.
+  const documents = !out || items.some(({ document }) => document);
   return (
     <div className="flex flex-col gap-6">
       <CoachEdit
@@ -41,6 +48,19 @@ async function EditCoachSection({ params }: { params: Params }) {
         savePhotoAction={saveCoachPhotoAction.bind(null, coach.id)}
         removePhotoAction={removeCoachPhotoAction.bind(null, coach.id)}
       />
+      {documents ? (
+        <div className="flex flex-col gap-4">
+          <h2 className="m-0 text-lg leading-[1.3] font-bold">Documentos</h2>
+          <PersonDocuments
+            audience="coach"
+            personId={coach.id}
+            out={out}
+            items={items}
+            deleteDocument={deletePersonDocumentAction}
+            deleteAll={deleteDocumentsOfAction.bind(null, coach.id)}
+          />
+        </div>
+      ) : null}
       <CoachAccess coach={coach} block={block} deleteAction={deleteCoachAction.bind(null, coach.id)} />
     </div>
   );

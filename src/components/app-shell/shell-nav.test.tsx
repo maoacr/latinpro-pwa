@@ -81,15 +81,15 @@ describe("RailNav", () => {
     expect(athletes).toHaveClass("bg-primary/30");
   });
 
-  it("items without a screen yet are not links and not current", () => {
-    mocks.pathname = "/admin";
+  it("Documentos is a link that is current on its screen", () => {
+    mocks.pathname = "/admin/documentos";
     render(<RailNav role="admin" />);
     const { nav } = railItems();
 
     const documents = within(nav).getByRole("link", { name: "Documentos" });
-    expect(documents).toHaveAttribute("aria-disabled", "true");
-    expect(documents).not.toHaveAttribute("aria-current");
-    expect(documents).not.toHaveClass("bg-primary/30");
+    expect(documents).toHaveAttribute("href", "/admin/documentos");
+    expect(documents).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Asistencia" })).not.toHaveAttribute("aria-current");
   });
 
   it("admin: the compact rail shows all 10 items, each with its icon and visible label", () => {

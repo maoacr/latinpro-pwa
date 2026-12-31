@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { deleteFilesOf } from "@/lib/documents/store";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import type { Modality } from "@/lib/training/scope";
 
@@ -61,8 +62,8 @@ import type { StatusReasonKind } from "./status-reasons";
  * retired ("Retirar"), inactive | retired -> active ("Reactivar"). Updates are
  * conditional on the status read, so a concurrent change answers `conflict`.
  *
- * TODO(ADR-0014, ADR-0033): retiring deletes the athlete's documents immediately
- * once the documents module exists.
+ * Retiring deletes the athlete's documents immediately (ADR-0014, ADR-0033): the database
+ * deletes their rows with the change of status, and here their files go right after.
  */
 
 type Client = SupabaseClient<Database>;
@@ -532,7 +533,9 @@ export function retireAthlete(
     const parsed = parseRetireForm(values);
     if (!parsed.success) return { status: "invalid", fieldErrors: profileFieldErrors(parsed.error) };
     if (allowed.target.status === "retired") return CONFLICT;
-    return changeStatus(clients, allowed, { status: "retired", ...parsed.data }, "athlete.retired");
+    const result = await changeStatus(clients, allowed, { status: "retired", ...parsed.data }, "athlete.retired");
+    if (result.status === "saved") await deleteFilesOf(clients.admin, athleteId);
+    return result;
   });
 }
 

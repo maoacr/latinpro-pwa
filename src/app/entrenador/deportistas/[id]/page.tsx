@@ -4,13 +4,14 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AthleteAttendance } from "@/components/attendance/athlete-attendance";
-import { CoachAthleteProfileView, CoachAthleteSummary, MonthAttendance } from "@/components/coach-athletes/athlete-profile";
+import { CoachAthleteProfileView, CoachAthleteSummary, DocumentsCard, MonthAttendance } from "@/components/coach-athletes/athlete-profile";
 import type { AthleteMonth } from "@/lib/attendance/classes";
 import { loadAthleteMonth } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { roleSession } from "@/lib/auth/role-session";
 import { getCoachAthlete } from "@/lib/coach-athletes/data";
 import { TAB_PARAM, parseCoachAthleteTab } from "@/lib/coach-athletes/paths";
+import { listDeliveredDocuments } from "@/lib/documents/data";
 
 /** Without her name: the title stays in the history of the browser. */
 export const metadata: Metadata = {
@@ -26,9 +27,9 @@ type Props = {
 };
 
 /** Null when it cannot be read: the emergency and health data show all the same. */
-async function readMonth(client: Client, athleteId: string, today: string): Promise<AthleteMonth | null> {
+async function orNull<Data>(reading: Promise<Data>): Promise<Data | null> {
   try {
-    return await loadAthleteMonth(client, athleteId, today);
+    return await reading;
   } catch (error) {
     console.error(`coach athlete: ${error instanceof Error ? error.message : "unknown error"}`);
     return null;
@@ -37,6 +38,10 @@ async function readMonth(client: Client, athleteId: string, today: string): Prom
 
 async function Month({ month }: { month: Promise<AthleteMonth | null> }) {
   return <MonthAttendance month={await month} />;
+}
+
+async function Documents({ client, athleteId }: { client: Client; athleteId: string }) {
+  return <DocumentsCard documents={await orNull(listDeliveredDocuments(client, athleteId))} />;
 }
 
 async function Profile({ params, searchParams }: Props) {
@@ -57,7 +62,12 @@ async function Profile({ params, searchParams }: Props) {
           athlete={athlete}
           attendance={
             <Suspense fallback={<div className="h-7" />}>
-              <Month month={readMonth(session.supabase, athlete.id, today)} />
+              <Month month={orNull(loadAthleteMonth(session.supabase, athlete.id, today))} />
+            </Suspense>
+          }
+          documents={
+            <Suspense fallback={null}>
+              <Documents client={session.supabase} athleteId={athlete.id} />
             </Suspense>
           }
         />

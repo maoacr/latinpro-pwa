@@ -23,6 +23,8 @@ type UserMenuProps = {
   logoutAction: () => Promise<void>;
   /** "Mi cuenta" of the role (ADR-0035); without it the item is shown but not active yet. */
   accountHref?: string;
+  /** "Mis documentos": only who has documents to deliver. */
+  documentsHref?: string;
   /** "board": the neutral avatar of the "· movil|tablet|escritorio · *" artboards. */
   trigger?: keyof typeof shellTriggerAvatar;
 };
@@ -111,7 +113,7 @@ export function LogoutConfirm({
  * confirmation ("Cerrar sesion movil/tablet/escritorio"). The username replaces the
  * email of the design (ADR-0006, ADR-0036).
  */
-export function UserMenu({ name, username, logoutAction, accountHref, trigger = "default" }: UserMenuProps) {
+export function UserMenu({ name, username, logoutAction, accountHref, documentsHref, trigger = "default" }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -174,6 +176,16 @@ export function UserMenu({ name, username, logoutAction, accountHref, trigger = 
                 Mi cuenta
               </button>
             )}
+            {documentsHref ? (
+              <Link
+                href={documentsHref}
+                onClick={() => setMenuOpen(false)}
+                className={cn(itemClass, "text-foreground no-underline")}
+              >
+                <Icon name="file" className="size-5" />
+                Mis documentos
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={() => {

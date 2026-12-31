@@ -13,10 +13,13 @@ import { confirmManualPaymentAction, createFirstMonthChargeAction } from "@/app/
 import { AthleteAttendance } from "@/components/attendance/athlete-attendance";
 import { ProfileClasses } from "@/components/personalized/profile-classes";
 import { PaymentsTab } from "@/components/admin/athletes/payments-tab";
-import { athleteProfilePath, parseProfileTab } from "@/lib/athletes/filters";
+import { deleteDocumentsOfAction, deletePersonDocumentAction } from "@/app/admin/documentos/actions";
+import { PersonDocuments } from "@/components/documents/person-documents";
+import { type AthleteStatus, athleteProfilePath, parseProfileTab } from "@/lib/athletes/filters";
 import { loadAthleteMonth } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { loadChecklist } from "@/lib/documents/data";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { manualPaymentTarget } from "@/lib/payments/admin";
 import { listRange } from "@/lib/personalized/classes";
@@ -51,6 +54,19 @@ async function PersonalizedTab({ supabase, id, isActive }: { supabase: Client; i
     loadPersonalizedClasses(supabase, { ...listRange(today), athleteId: id }),
   ]);
   return <ProfileClasses athleteId={id} summary={summary} classes={classes} today={today} isActive={isActive} />;
+}
+
+async function DocumentsTab({ supabase, id, status }: { supabase: Client; id: string; status: AthleteStatus }) {
+  return (
+    <PersonDocuments
+      audience="athlete"
+      personId={id}
+      out={status === "retired"}
+      items={await loadChecklist(supabase, "athlete", id)}
+      deleteDocument={deletePersonDocumentAction}
+      deleteAll={deleteDocumentsOfAction.bind(null, id)}
+    />
+  );
 }
 
 async function Profile({
@@ -112,12 +128,14 @@ async function Profile({
         <AttendanceTab supabase={supabase} id={profile.id} name={athleteDisplayName(profile)} />
       ) : tab === "personalizados" ? (
         <PersonalizedTab supabase={supabase} id={profile.id} isActive={profile.status === "active"} />
+      ) : tab === "documentos" ? (
+        <DocumentsTab supabase={supabase} id={profile.id} status={profile.status} />
       ) : null}
     </AthleteProfileView>
   );
 }
 
-/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel", "Pagos" (P4b), "Asistencia" and "Personalizados". */
+/** "Admin · … · deportista perfil" (S8): tabs "Datos", "Plan y nivel", "Pagos" (P4b), "Asistencia", "Personalizados" and "Documentos". */
 export default function AthleteProfilePage({
   params,
   searchParams,

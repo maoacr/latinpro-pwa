@@ -75,7 +75,7 @@ describe("MoreList", () => {
 
   it("destinations without a screen yet are inactive (no link, aria-disabled)", () => {
     setup();
-    for (const label of ["Documentos", "Mi cuenta"]) {
+    for (const label of ["Mi cuenta"]) {
       const row = screen.getByRole("link", { name: label });
       expect(row).toHaveAttribute("aria-disabled", "true");
       expect(row).not.toHaveAttribute("href");
@@ -85,6 +85,7 @@ describe("MoreList", () => {
   it.each([
     ["Entrenadores", "/admin/entrenadores"],
     ["Paquetes", "/admin/paquetes"],
+    ["Documentos", "/admin/documentos"],
     ["Asistencia", "/admin/asistencia"],
   ])("'%s' is a real link now that the screen exists", (label, href) => {
     setup();

@@ -42,8 +42,8 @@ import {
 /*
  * "Admin · movil|tablet|escritorio · deportista perfil" (S8): header card (initials,
  * name, status, level and discipline chips), tabs and the "Datos" rows. Only the tabs
- * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos", "Asistencia" and
- * "Personalizados" (Salud, Documentos and Términos come with their modules). The
+ * whose data exists today are rendered: "Datos", "Plan y nivel", "Pagos", "Asistencia",
+ * "Personalizados" and "Documentos" (Salud and Términos come with their modules). The
  * designed "Acudiente" and health rows are left out for the same reason.
  *
  * S10: the status reason reads as its label ("Lesión"…) or the text of "Otro"; "Plan y
@@ -67,6 +67,7 @@ export const PROFILE_TABS: ReadonlyArray<{ tab: ProfileTab; label: string }> = [
   { tab: "pagos", label: "Pagos" },
   { tab: "asistencia", label: "Asistencia" },
   { tab: "personalizados", label: "Personalizados" },
+  { tab: "documentos", label: "Documentos" },
 ];
 
 export const DOCUMENT_ROW_TEXT = "El tipo o el número, que también es su contraseña";
@@ -430,7 +431,7 @@ export function AthleteProfileView({
   cancelScheduledChange,
   children,
 }: {
-  /** Content of "Pagos", "Asistencia" or "Personalizados", when that is the open tab. */
+  /** Content of "Pagos", "Asistencia", "Personalizados" or "Documentos", when that is the open tab. */
   children?: React.ReactNode;
   profile: AthleteProfile;
   name: string;

@@ -1,6 +1,7 @@
 import type { AppRole } from "@/lib/auth/roles";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { COACH_ATHLETES_PATH } from "@/lib/coach-athletes/paths";
+import { ADMIN_DOCUMENTS_PATH, OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 import { ACADEMY_HOURS_PATH, COACH_HOURS_PATH } from "@/lib/hours/paths";
 import { NOTICES_PATH, REMINDERS_PATH } from "@/lib/notices/paths";
 import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
@@ -38,7 +39,7 @@ export const NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
     { label: "Entrenadores", icon: "user", href: "/admin/entrenadores" },
     { label: "Paquetes", icon: "tag", href: "/admin/paquetes" },
     { label: "Personalizados", icon: "list", href: ADMIN_PERSONALIZED.list },
-    { label: "Documentos", icon: "file" },
+    { label: "Documentos", icon: "file", href: ADMIN_DOCUMENTS_PATH },
     { label: "Asistencia", icon: "check", href: ADMIN_ATTENDANCE_PATH },
     { label: "Configuración", icon: "gear", href: "/admin/configuracion" },
   ],
@@ -83,6 +84,9 @@ export const BOTTOM_NAV_ITEMS: Record<AppRole, readonly NavItem[]> = {
 
 /** "Mi cuenta" of the user menu (ADR-0035): the athlete's exists; the others come later. */
 export const ACCOUNT_HREF: Partial<Record<AppRole, string>> = { athlete: "/deportista/mi-cuenta" };
+
+/** "Mis documentos" of the user menu: what the academy asks of an athlete or a coach (ADR-0033). */
+export const DOCUMENTS_HREF: Partial<Record<AppRole, string>> = OWN_DOCUMENTS_PATH;
 
 /** Destination of an admin section, from the side navigation (one source of truth). */
 const adminHref = (label: string) => NAV_ITEMS.admin.find((item) => item.label === label)?.href;
@@ -134,14 +138,17 @@ const COACH_HOURS = /^\/admin\/entrenadores\/[^/]+\/horario$/;
 
 const NOTICES = new Set<string>(Object.values(NOTICES_PATH));
 
+const OWN_DOCUMENTS = new RegExp(`^(?:${Object.values(OWN_DOCUMENTS_PATH).join("|")})(/subir/[^/]+)?$`);
+
 const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/comprobante)?$/;
 
 /**
- * Title of a screen below a navigation item, when its artboard has its own (S3): the
- * athlete's "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the
- * admin's "Grupos y horarios" behind the "Horarios" item, the hours of the academy and of a
- * coach, the "Perfil" of an athlete of the coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the coach's "Hoy" behind "Inicio".
- * Null keeps the navigation item's label.
+ * Title of a screen below a navigation item, when its artboard has its own (S3): the athlete's
+ * "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the "Mis documentos" of
+ * the athlete and the coach with "Subir documento", the admin's "Grupos y horarios" behind the
+ * "Horarios" item, the hours of the academy and of a coach, the "Perfil" of an athlete of the
+ * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios" and the
+ * coach's "Hoy" behind "Inicio". Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
   if (NOTICES.has(pathname)) return "Notificaciones";
@@ -156,6 +163,8 @@ export function subpageTitle(pathname: string): string | null {
   if (pathname === ROLE_HOME.coach) return "Hoy";
   if (pathname === "/deportista/pagos/historial") return "Historial";
   if (pathname === ACCOUNT_HREF.athlete) return "Mi cuenta";
+  const document = OWN_DOCUMENTS.exec(pathname);
+  if (document) return document[1] ? "Subir documento" : "Mis documentos";
   const match = PAYMENT_MONTH.exec(pathname);
   if (!match) return personalizedTitle(pathname);
   if (match[3] === "/bre-b") return "Pagar con Bre-B";
