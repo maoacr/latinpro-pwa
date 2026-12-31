@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { cancelGroupClass, saveException, saveWeeklyHours, scheduleMakeup, toChangeResult } from "./data";
+import { cancelGroupClass, loadCoachWeek, saveException, saveWeeklyHours, scheduleMakeup, toChangeResult } from "./data";
 import { CHANGE_FORBIDDEN } from "./hours";
 
 type Client = Parameters<typeof saveException>[0];
@@ -34,6 +34,25 @@ describe("toChangeResult", () => {
   });
 });
 
+describe("loadCoachWeek (L81)", () => {
+  const row = (coach_id: string | null, starts_at: string) => ({ coach_id, weekday: 1, starts_at, ends_at: "12:00:00" });
+  /** A client that only knows the usual weeks and who takes no personalized classes. */
+  const weeks = (rows: ReturnType<typeof row>[], out: string[] = []) => {
+    const of = (id: string | null) => Promise.resolve({ data: rows.filter(({ coach_id }) => coach_id === id), error: null });
+    const byOwner = { eq: (_: string, id: string) => of(id), is: () => of(null) };
+    const byId = { eq: (_: string, id: string) => ({ maybeSingle: async () => ({ data: out.includes(id) ? { id } : null, error: null }) }) };
+    return { from: (table: string) => ({ select: () => (table === "weekly_hours" ? byOwner : byId) }) } as unknown as Client;
+  };
+  const slot = (startsAt: string) => ({ weekday: 1, startsAt, endsAt: "12:00" });
+
+  it("has the hours of the academy, her own, or none", async () => {
+    const academy = row(null, "08:00:00");
+    expect(await loadCoachWeek(weeks([academy]), "c")).toEqual({ source: "academy", hours: [slot("08:00")] });
+    expect(await loadCoachWeek(weeks([academy, row("c", "10:00:00")]), "c")).toEqual({ source: "own", hours: [slot("10:00")] });
+    expect(await loadCoachWeek(weeks([academy], ["c"]), "c")).toEqual({ source: "none", hours: [] });
+  });
+});
+
 describe("changes of the hours", () => {
   it("saves the week of the academy with a null coach", async () => {
     const { client, rpc } = clientWith({ status: "saved" });
@@ -43,6 +62,14 @@ describe("changes of the hours", () => {
       p_hours: [{ weekday: 1, starts_at: "08:00", ends_at: "12:00" }],
       p_confirmed: undefined,
     });
+  });
+
+  it("makes a coach follow the academy with null hours, and takes her out with none", async () => {
+    const { client, rpc } = clientWith({ status: "saved" });
+    await saveWeeklyHours(client, "c", null, null);
+    expect(rpc).toHaveBeenLastCalledWith("save_weekly_hours", { p_coach_id: "c", p_hours: null, p_confirmed: undefined });
+    await saveWeeklyHours(client, "c", [], null);
+    expect(rpc).toHaveBeenLastCalledWith("save_weekly_hours", { p_coach_id: "c", p_hours: [], p_confirmed: undefined });
   });
 
   it("closes a day with what the admin confirmed and decided about the make-ups", async () => {

@@ -54,8 +54,9 @@ test.beforeAll(async () => {
   };
   await rename(client, accounts.sofia, "Sofía", surname);
   await rename(client, accounts.mateo, "Mateo", surname);
-  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 5 });
-  await enrollAthlete(client, accounts.mateo.id, { modality: "competitive", level: 5 });
+  // No spec creates packages of this level: one would send an athlete without a plan to choose it.
+  await enrollAthlete(client, accounts.sofia.id, { modality: "competitive", level: 3 });
+  await enrollAthlete(client, accounts.mateo.id, { modality: "competitive", level: 3 });
   await setCoachHours(client, accounts.coach, "08:00", "12:00");
   await giveCredits(client, accounts.sofia, bogotaMonth(1), 2);
   await giveCredits(client, accounts.mateo, bogotaMonth(1), 1);
@@ -119,7 +120,7 @@ test("an athlete books, moves and cancels her own class", async ({ page }) => {
   await main.getByRole("link", { name: "Agendar clase" }).click();
   await expect(page).toHaveURL(new RegExp(`${MINE}/agendar$`));
 
-  // No day yet: it says what is missing. The only coach with hours comes already chosen.
+  // No day yet: it says what is missing.
   await form(page).getByLabel("Entrenador", { exact: true }).selectOption(accounts.coach.id);
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
   await expect(page.getByText("Elige la fecha.")).toBeVisible();
@@ -293,6 +294,57 @@ test("an admin sets the hours of a coach", async ({ page }) => {
   await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Domingo, desde")).toHaveCount(2);
+});
+
+test("a new coach has the hours of the academy until the admin says otherwise (L81)", async ({ page, browser }) => {
+  const client = serviceClient();
+  const coach = await createAccount(client, { username: `e2eprivnueva${suffix}`, role: "coach" });
+  try {
+    await login(page, accounts.admin, /\/admin$/);
+    const hers = `/admin/entrenadores/${coach.id}/horario`;
+    await page.goto(hers);
+    const source = page.getByLabel("Cuándo da personalizadas", { exact: true });
+    await expect(source).toHaveValue("academy");
+    await expect(form(page).getByRole("listitem")).toHaveCount(7);
+    await expect(page.getByLabel("Lunes, desde")).toHaveCount(0);
+    await expectGoodAtEverySize(page, "horario-entrenador-academia");
+
+    // Nobody loaded her hours, and an athlete can already choose her.
+    const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+    const athlete = await context.newPage();
+    const option = form(athlete).getByLabel("Entrenador", { exact: true }).locator(`option[value="${coach.id}"]`);
+    await login(athlete, accounts.sofia, /\/deportista$/);
+    await athlete.goto(`${MINE}/agendar`);
+    await expect(option).toHaveCount(1);
+
+    // Her own hours start from the ones of the academy, and she keeps them until she follows it again.
+    await source.selectOption("own");
+    await expect(page.getByLabel("Lunes, desde").first()).not.toHaveValue("");
+    await page.getByRole("button", { name: "Guardar horario" }).click();
+    await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();
+    await page.goto(hers);
+    await expect(source).toHaveValue("own");
+
+    await source.selectOption("none");
+    await page.getByRole("button", { name: "Guardar horario" }).click();
+    await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();
+    await page.goto("/admin/entrenadores");
+    const row = page.getByRole("listitem").filter({ has: page.locator(`a[href="${hers}"]`) });
+    await expect(row).toContainText("No da personalizadas");
+    await athlete.goto(`${MINE}/agendar`);
+    await expect(form(athlete)).toBeVisible();
+    await expect(option).toHaveCount(0);
+
+    await page.goto(hers);
+    await source.selectOption("academy");
+    await page.getByRole("button", { name: "Guardar horario" }).click();
+    await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();
+    await page.goto(hers);
+    await expect(source).toHaveValue("academy");
+    await context.close();
+  } finally {
+    await cleanup(client, [coach]);
+  }
 });
 
 test("only an admin opens the hours and the classes of everybody", async ({ page }) => {

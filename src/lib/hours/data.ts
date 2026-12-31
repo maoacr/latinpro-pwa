@@ -6,11 +6,12 @@ import { z } from "zod";
 import type { Slot, Weekday } from "@/lib/groups/week";
 import { compareSlots } from "@/lib/groups/week";
 import { personalizedClassSchema } from "@/lib/personalized/data";
-import type { Database } from "@/lib/supabase/database.types";
+import type { Database, Json } from "@/lib/supabase/database.types";
 
 import {
   CHANGE_FORBIDDEN,
   type ChangeResult,
+  type CoachWeek,
   type Confirmation,
   type GroupClassChange,
   type HoursException,
@@ -40,6 +41,18 @@ export async function loadWeeklyHours(client: Client, owner: Owner): Promise<Slo
     .sort(compareSlots);
 }
 
+/** The usual week of a coach, and whose it is (L81). */
+export async function loadCoachWeek(client: Client, coachId: string): Promise<CoachWeek> {
+  const [own, out] = await Promise.all([
+    loadWeeklyHours(client, coachId),
+    client.from("coaches_without_personalized").select("id").eq("id", coachId).maybeSingle(),
+  ]);
+  if (out.error) throw new Error(`coaches_without_personalized: ${out.error.code}`);
+  if (out.data) return { source: "none", hours: [] };
+  if (own.length) return { source: "own", hours: own };
+  return { source: "academy", hours: await loadWeeklyHours(client, null) };
+}
+
 /** Dates that are not usual, from `from` on, in order. */
 export async function loadExceptions(client: Client, owner: Owner, from: string): Promise<HoursException[]> {
   const query = client
@@ -61,11 +74,11 @@ export async function loadExceptions(client: Client, owner: Owner, from: string)
   }));
 }
 
-/** Coaches with some hour in their usual week: without any, no athlete can book with them. */
-export async function coachesWithHours(client: Client): Promise<Set<string>> {
-  const { data, error } = await client.from("weekly_hours").select("coach_id").not("coach_id", "is", null);
-  if (error) throw new Error(`weekly_hours: ${error.code}`);
-  return new Set(data.flatMap(({ coach_id }) => coach_id ?? []));
+/** Coaches who take no personalized classes: no athlete can book with them. */
+export async function coachesWithoutPersonalized(client: Client): Promise<Set<string>> {
+  const { data, error } = await client.from("coaches_without_personalized").select("id");
+  if (error) throw new Error(`coaches_without_personalized: ${error.code}`);
+  return new Set(data.map(({ id }) => id));
 }
 
 const changesSchema = z.array(
@@ -127,18 +140,20 @@ export function toChangeResult(name: string, { data, error }: Answer, messages =
   return { status: "error", message: messages[status] };
 }
 
+/** `hours`: null makes a coach follow the academy, and none takes her out of the personalized classes. */
 export async function saveWeeklyHours(
   client: Client,
   owner: Owner,
-  hours: readonly Slot[],
+  hours: readonly Slot[] | null,
   confirmation: Confirmation | null,
 ): Promise<ChangeResult> {
   return toChangeResult(
     "save_weekly_hours",
     await client.rpc("save_weekly_hours", {
-      // The generated types do not know that a null coach is the academy.
+      // The generated types do not know that a null coach is the academy, nor null hours.
       p_coach_id: owner as string,
-      p_hours: hours.map(({ weekday, startsAt, endsAt }) => ({ weekday, starts_at: startsAt, ends_at: endsAt })),
+      p_hours: (hours?.map(({ weekday, startsAt, endsAt }) => ({ weekday, starts_at: startsAt, ends_at: endsAt })) ??
+        null) as Json,
       p_confirmed: confirmation?.classIds,
     }),
   );

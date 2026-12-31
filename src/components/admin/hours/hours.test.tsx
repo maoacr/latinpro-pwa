@@ -5,14 +5,15 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import type { Slot } from "@/lib/groups/week";
-import type { Affected, ChangeResult, ConfirmableAction, GroupClassChange, HourValues } from "@/lib/hours/hours";
+import type { Affected, ChangeResult, CoachWeek, ConfirmableAction, GroupClassChange, HourValues } from "@/lib/hours/hours";
 import { HOURS_MESSAGES } from "@/lib/hours/hours";
 import { CLASS_REASONS, OTHER_REASON } from "@/lib/hours/reasons";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
 
 import { CANCEL_CLASS, CLASS_REQUIRED, CancelGroupClass } from "./cancel-group-class";
 import { AFFECTED_TITLE, CLASSES_TITLE, GROUPS_TITLE, MAKEUP_QUESTION, MAKEUP_REQUIRED } from "./confirmed-change";
-import { ACADEMY_WORDS, COACH_WORDS, Holidays, HoursExceptions } from "./hours-exceptions";
+import { CoachWeekForm, SOURCES } from "./coach-week-form";
+import { ACADEMY_WORDS, COACH_WORDS, FOLLOWER_WORDS, Holidays, HoursExceptions } from "./hours-exceptions";
 import { Makeups } from "./makeups";
 import { DETAIL_HINT, DETAIL_LABEL, ReasonField } from "./reason-field";
 import { WeeklyHoursForm, copyToWeek } from "./weekly-hours-form";
@@ -42,9 +43,9 @@ beforeEach(() => vi.clearAllMocks());
 describe("WeeklyHoursForm", () => {
   const morning: Slot = { weekday: 1, startsAt: "08:00", endsAt: "12:00" };
 
-  function setup({ action = vi.fn<ConfirmableAction<HourValues[]>>(saved), hours = [morning], allowEmpty = false } = {}) {
+  function setup({ action = vi.fn<ConfirmableAction<HourValues[]>>(saved), hours = [morning] } = {}) {
     render(
-      <WeeklyHoursForm hours={hours} title="Horario general" intro="Las horas." closedLabel="Cerrado" allowEmpty={allowEmpty} action={action} />,
+      <WeeklyHoursForm hours={hours} title="Horario general" intro="Las horas." closedLabel="Cerrado" action={action} />,
     );
     return action;
   }
@@ -86,7 +87,7 @@ describe("WeeklyHoursForm", () => {
   it("shows what the change affects, and sends it again with what was seen", async () => {
     const action = vi.fn<ConfirmableAction<HourValues[]>>(saved);
     action.mockResolvedValueOnce({ status: "confirm", affected: { ...affected, groupClasses: [] } });
-    setup({ action, hours: [], allowEmpty: true });
+    setup({ action });
     await click("Guardar horario");
     const dialog = within(screen.getByRole("alertdialog", { name: AFFECTED_TITLE }));
     expect(dialog.getByRole("region", { name: CLASSES_TITLE })).toHaveTextContent(
@@ -94,8 +95,63 @@ describe("WeeklyHoursForm", () => {
     );
     expect(dialog.getByRole("region", { name: GROUPS_TITLE })).toHaveTextContent("PorrasSábado · 16:00 a 18:00");
     await click("Confirmar cambio");
-    expect(action).toHaveBeenLastCalledWith([], { classIds: ["p1"], makeup: null });
+    expect(action).toHaveBeenLastCalledWith([morning], { classIds: ["p1"], makeup: null });
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("CoachWeekForm (L81)", () => {
+  const monday: Slot = { weekday: 1, startsAt: "08:00", endsAt: "12:00" };
+  const LABEL = "Cuándo da personalizadas";
+
+  function setup(week: CoachWeek) {
+    const saveSource = vi.fn<ConfirmableAction<"academy" | "none">>(saved);
+    const saveHours = vi.fn<ConfirmableAction<HourValues[]>>(saved);
+    render(<CoachWeekForm week={week} academy={[monday]} saveSource={saveSource} saveHours={saveHours} />);
+    return { saveSource, saveHours };
+  }
+
+  it("shows the hours of the academy with nothing to load or to save", () => {
+    setup({ source: "academy", hours: [monday] });
+    expect(screen.getByLabelText(LABEL)).toHaveValue("academy");
+    expect(screen.getByLabelText(LABEL)).toHaveAccessibleDescription(SOURCES.academy.hint);
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Lunes08:00 a 12:00");
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.querySelector("input")).toBeNull();
+  });
+
+  it("starts her own hours from the ones of the academy", async () => {
+    const { saveSource, saveHours } = setup({ source: "academy", hours: [monday] });
+    change(LABEL, "own");
+    expect(screen.getByLabelText("Lunes, desde")).toHaveValue("08:00");
+    change("Lunes, desde", "10:00");
+    await click("Guardar horario");
+    expect(saveHours).toHaveBeenCalledExactlyOnceWith([{ ...monday, startsAt: "10:00" }], null);
+    expect(saveSource).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the academy, or takes her out, after showing the classes that are lost", async () => {
+    const { saveSource } = setup({ source: "own", hours: [{ ...monday, startsAt: "09:00" }] });
+    expect(screen.getByLabelText("Lunes, desde")).toHaveValue("09:00");
+    change(LABEL, "academy");
+    expect(screen.queryByLabelText("Lunes, desde")).toBeNull();
+    await click("Guardar horario");
+    expect(saveSource).toHaveBeenLastCalledWith("academy", null);
+
+    saveSource.mockResolvedValueOnce({ status: "confirm", affected: { ...affected, groupClasses: [], groups: [] } });
+    change(LABEL, "none");
+    await click("Guardar horario");
+    expect(screen.getByRole("alertdialog", { name: AFFECTED_TITLE })).toHaveTextContent("Sofía Ramírez");
+    await click("Confirmar cambio");
+    expect(saveSource).toHaveBeenLastCalledWith("none", { classIds: ["p1"], makeup: null });
+  });
+
+  it("asks for at least one day before saving her own hours", async () => {
+    const { saveHours } = setup({ source: "own", hours: [monday] });
+    await click(/^Quitar las horas/);
+    await click("Guardar horario");
+    expect(screen.getByRole("alert")).toHaveTextContent("Deja al menos un día con horas.");
+    expect(saveHours).not.toHaveBeenCalled();
   });
 });
 
@@ -159,6 +215,13 @@ describe("HoursExceptions", () => {
     change("Primer día", "2027-01-11");
     await click("Guardar fecha");
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("offers a coach who follows the academy only the dates she does not come", async () => {
+    render(<HoursExceptions owner="c1" words={FOLLOWER_WORDS} onlyClosures exceptions={[]} today={TODAY} save={vi.fn(saved)} remove={remove} />);
+    await click("Agregar fecha");
+    expect(screen.getByLabelText("Primer día")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Qué pasa")).toBeNull();
   });
 
   it("removes a date", async () => {

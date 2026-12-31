@@ -33,14 +33,14 @@ import { coachHoursPath } from "@/lib/hours/paths";
 export const EMPTY_TITLE = "Aún no hay entrenadores";
 export const EMPTY_TEXT = "Agrega la primera entrenadora para asignarle grupos.";
 
-export const NO_HOURS = "Sin horas para personalizadas";
+export const NO_PERSONALIZED = "No da personalizadas";
 export const LEFT_TITLE = "Dados de baja";
 export const NO_ACTIVE = "No hay entrenadores activos.";
 
-export function coachMeta({ disciplines, groupCount, status, reason, hasHours }: CoachListItem) {
+export function coachMeta({ disciplines, groupCount, status, reason, takesPersonalized }: CoachListItem) {
   if (status !== "active") return `Motivo: ${reason}`;
   const groups = groupCount === 1 ? "1 grupo" : `${groupCount} grupos`;
-  return [...disciplines, groups, "Activo", ...(hasHours ? [] : [NO_HOURS])].join(" · ");
+  return [...disciplines, groups, "Activo", ...(takesPersonalized ? [] : [NO_PERSONALIZED])].join(" · ");
 }
 
 const rowLink = cn("text-sm font-semibold no-underline", shellCyanText, adminFocus);

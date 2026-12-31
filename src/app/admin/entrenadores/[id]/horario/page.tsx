@@ -5,12 +5,17 @@ import { Suspense } from "react";
 
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
-import { COACH_WORDS, HoursExceptions } from "@/components/admin/hours/hours-exceptions";
-import { WeeklyHoursForm } from "@/components/admin/hours/weekly-hours-form";
-import { deleteExceptionAction, saveExceptionAction, saveWeeklyHoursAction } from "@/app/admin/horarios/hours-actions";
+import { CoachWeekForm } from "@/components/admin/hours/coach-week-form";
+import { COACH_WORDS, FOLLOWER_WORDS, HoursExceptions } from "@/components/admin/hours/hours-exceptions";
+import {
+  deleteExceptionAction,
+  saveCoachSourceAction,
+  saveExceptionAction,
+  saveWeeklyHoursAction,
+} from "@/app/admin/horarios/hours-actions";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { getCoach } from "@/lib/coaches/manage-coach";
-import { loadExceptions, loadWeeklyHours } from "@/lib/hours/data";
+import { loadCoachWeek, loadExceptions, loadWeeklyHours } from "@/lib/hours/data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -27,8 +32,9 @@ async function CoachHours({ params }: { params: Params }) {
   const coach = await getCoach(supabase, id);
   if (!coach) notFound();
   const today = bogotaDate(new Date());
-  const [hours, exceptions] = await Promise.all([
-    loadWeeklyHours(supabase, coach.id),
+  const [week, academy, exceptions] = await Promise.all([
+    loadCoachWeek(supabase, coach.id),
+    loadWeeklyHours(supabase, null),
     loadExceptions(supabase, coach.id, today),
   ]);
 
@@ -38,22 +44,25 @@ async function CoachHours({ params }: { params: Params }) {
         title={`${coach.firstName} ${coach.firstSurname}`}
         subtitle="Horas en las que da clases personalizadas. Las de sus grupos se descuentan solas."
       />
-      <WeeklyHoursForm
-        hours={hours}
-        title="Semana habitual"
-        intro="Solo cuentan las horas en que la academia abre."
-        closedLabel="No da clases"
-        allowEmpty
-        action={saveWeeklyHoursAction.bind(null, coach.id)}
+      <CoachWeekForm
+        // What is saved decides what the form starts from.
+        key={week.source}
+        week={week}
+        academy={academy}
+        saveSource={saveCoachSourceAction.bind(null, coach.id)}
+        saveHours={saveWeeklyHoursAction.bind(null, coach.id)}
       />
-      <HoursExceptions
-        owner={coach.id}
-        words={COACH_WORDS}
-        exceptions={exceptions}
-        today={today}
-        save={saveExceptionAction.bind(null, coach.id)}
-        remove={deleteExceptionAction}
-      />
+      {week.source === "none" ? null : (
+        <HoursExceptions
+          owner={coach.id}
+          words={week.source === "academy" ? FOLLOWER_WORDS : COACH_WORDS}
+          onlyClosures={week.source === "academy"}
+          exceptions={exceptions}
+          today={today}
+          save={saveExceptionAction.bind(null, coach.id)}
+          remove={deleteExceptionAction}
+        />
+      )}
     </div>
   );
 }
