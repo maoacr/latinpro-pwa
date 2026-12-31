@@ -2,14 +2,15 @@ import { z } from "zod";
 
 import { type AppRole, ROLE_HOME } from "@/lib/auth/roles";
 import { bogotaDate, dayAndMonth, longDay } from "@/lib/attendance/dates";
+import { isPredefinedReason } from "@/lib/hours/reasons";
 import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 import { monthName } from "@/lib/plans/plan-choice";
 
 /*
  * What a notice says (ADR-0039). The database stores the facts and this file puts them into
  * words: whole for the notification center, which only she opens, and almost whole for the
- * phone, whose locked screen anyone can read: there an athlete is never named, nor is the
- * reason of something that is only hers.
+ * phone, whose locked screen anyone can read: there an athlete is never named, and a
+ * reason shows only when it comes from the list of the academy.
  */
 
 const date = z.iso.date();
@@ -201,16 +202,19 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
 }
 
 const REASON_INSIDE = "El motivo está en la app";
+const shownReason = (reason: string) => (isPredefinedReason(reason) ? reason : REASON_INSIDE);
 
-/** The notice without what a locked screen must not show: who the athlete is, and her own reasons. */
+/** The notice without what a locked screen must not show: who the athlete is, and what was written by hand. */
 function discreet(notice: NoticeContent): NoticeContent {
   switch (notice.kind) {
+    case "class_cancelled":
+      return { ...notice, data: { ...notice.data, reason: shownReason(notice.data.reason) } };
     case "personalized_booked":
       return { ...notice, data: { ...notice.data, athleteName: "" } };
     case "personalized_moved":
       return { ...notice, data: { ...notice.data, athleteName: "" } };
     case "personalized_cancelled":
-      return { ...notice, data: { ...notice.data, athleteName: "", reason: notice.data.reason && REASON_INSIDE } };
+      return { ...notice, data: { ...notice.data, athleteName: "", reason: notice.data.reason && shownReason(notice.data.reason) } };
     case "payment_rejected":
       return { ...notice, data: { ...notice.data, reason: notice.data.reason && REASON_INSIDE } };
     case "receipt_received":

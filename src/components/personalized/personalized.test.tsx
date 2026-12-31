@@ -200,11 +200,23 @@ describe("ClassDetail ('Deportista · … · detalle')", () => {
     const dialog = within(screen.getByRole("alertdialog"));
     const send = () => act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Cancelar clase" })));
     await send();
-    expect(dialog.getByLabelText("Motivo")).toHaveAccessibleDescription("Escribe el motivo. La deportista lo lee.");
+    expect(dialog.getByLabelText("Motivo")).toHaveAccessibleDescription("Selecciona un motivo. La deportista lo lee.");
     expect(cancelAction).not.toHaveBeenCalled();
-    fireEvent.change(dialog.getByLabelText("Motivo"), { target: { value: "Evento" } });
+    fireEvent.change(dialog.getByLabelText("Motivo"), { target: { value: "Clima" } });
     await send();
-    expect(cancelAction).toHaveBeenCalledExactlyOnceWith("Evento");
+    expect(cancelAction).toHaveBeenCalledExactlyOnceWith("Clima");
+  });
+
+  it("forgets the reason of an admin who went back", async () => {
+    const cancelAction = vi.fn(async () => ({ status: "saved" as const }));
+    show({ reader: "admin", cancelAction });
+    await click("Cancelar clase");
+    fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Clima" } });
+    await click("Volver");
+    await click("Cancelar clase");
+    await click("Cancelar clase");
+    expect(screen.getByLabelText("Motivo")).toHaveAccessibleDescription(/^Selecciona un motivo/);
+    expect(cancelAction).not.toHaveBeenCalled();
   });
 
   it("explains to her why she can no longer change it", () => {

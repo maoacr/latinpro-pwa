@@ -16,7 +16,7 @@ export const pickSchema = z.object({
 export const cancelReasonSchema = z
   .string()
   .trim()
-  .min(1, { error: "Escribe el motivo." })
+  .min(1, { error: "Selecciona un motivo." })
   .max(CANCEL_REASON_MAX, { error: `Escribe máximo ${CANCEL_REASON_MAX} caracteres.` });
 
 export const markSchema = z.enum(ATTENDANCE_STATUSES);
