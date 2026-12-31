@@ -1,11 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import {
   type LoginAction,
-  type LoginResult,
   loginResultMessage,
   requiredMessages,
 } from "@/components/auth/login-schema";
@@ -19,6 +18,7 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionCall } from "@/lib/actions/use-action-call";
 import { whatsappUrl } from "@/lib/site";
 
 type FieldErrors = { username?: string; password?: string };
@@ -42,9 +42,10 @@ const errorClass = "-mt-0.5 text-[0.8125rem] leading-[1.5] text-destructive-text
 export function LoginForm({ action }: { action: LoginAction }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const { pending, run } = useActionCall();
   const [showPassword, setShowPassword] = useState(false);
 
+  const formRef = useRef<HTMLFormElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -58,6 +59,18 @@ export function LoginForm({ action }: { action: LoginAction }) {
   useEffect(() => {
     if (message) alertRef.current?.focus();
   }, [message]);
+
+  // Next keeps visited routes alive (Activity): each visit starts clean, so after "Cerrar
+  // sesión" nobody finds here the credentials of the person before.
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    return () => {
+      form?.reset();
+      setShowPassword(false);
+      setErrors({});
+      setMessage(null);
+    };
+  }, []);
 
   function clearError(field: keyof FieldErrors, value: string) {
     if (errors[field] && value.trim()) {
@@ -89,19 +102,13 @@ export function LoginForm({ action }: { action: LoginAction }) {
       return;
     }
 
-    setPending(true);
-    let result: LoginResult;
-    try {
-      result = await action({ username, password });
-    } catch {
-      result = { status: "unavailable" };
-    }
-    setPending(false);
-    setMessage(loginResultMessage(result));
+    const result = await run(() => action({ username, password }), { status: "unavailable" });
+    if (result) setMessage(loginResultMessage(result));
   }
 
   return (
     <form
+      ref={formRef}
       method="post"
       noValidate
       onSubmit={handleSubmit}

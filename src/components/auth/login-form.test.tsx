@@ -5,10 +5,12 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Activity } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { LoginForm } from "@/components/auth/login-form";
 import type { LoginResult } from "@/components/auth/login-schema";
+import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 
 const WHATSAPP = "https://wa.me/573232940600";
 
@@ -205,6 +207,40 @@ describe("LoginForm (S10)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.",
     );
+  });
+
+  it("a correct login never shows an alert and stays busy until the next screen", async () => {
+    const { username, password, submit } = setup(vi.fn(redirectingAction));
+    const seen = alertsSeen();
+
+    fill(username, password);
+    await act(async () => fireEvent.click(submit));
+
+    expect(seen()).toEqual([]);
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("after signing out it opens ready to use and without the credentials of before", async () => {
+    // Next keeps visited routes alive, hidden with Activity.
+    const screenOf = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <LoginForm action={redirectingAction} />
+      </Activity>
+    );
+    const { rerender } = render(screenOf("visible"));
+    fill(screen.getByLabelText("Usuario"), screen.getByLabelText("Contraseña"));
+    fireEvent.click(screen.getByRole("button", { name: "Ver contraseña" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ingresar" })));
+
+    rerender(screenOf("hidden"));
+    rerender(screenOf("visible"));
+
+    expect(screen.getByRole("button", { name: "Ingresar" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("Usuario")).toHaveValue("");
+    expect(screen.getByLabelText("Contraseña")).toHaveValue("");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
   });
 
   it("clears a previous alert on a new attempt and shows none after success", async () => {

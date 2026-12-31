@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
+import { watchAlerts } from "./support/alerts";
 import {
   type TestAccount,
   cleanup,
@@ -117,6 +118,33 @@ for (const role of ["admin", "coach", "athlete"] as const) {
     await expect(menu).not.toContainText("@");
   });
 }
+
+test("a correct login shows no error on the way, and nothing stays in the form after signing out", async ({ page }) => {
+  const alertsSeen = await watchAlerts(page);
+  await loginAs(page, accounts.coach);
+  await expect(page.getByRole("heading", { level: 1, name: HOME_SCREEN.coach.title })).toBeVisible();
+  expect(await alertsSeen()).toEqual([]);
+
+  await page.getByRole("button", { name: "Menú de usuario" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cerrar sesión" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel("Usuario", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Contraseña", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Ingresar" })).toBeEnabled();
+});
+
+test("without connection the login says so and she can try again", async ({ page }) => {
+  await page.goto("/login");
+  await page.route("**/login", (route) =>
+    route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+  );
+  await submitLogin(page, accounts.coach.username, accounts.coach.password);
+  await expect(formAlert(page)).toHaveText("No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.");
+  await page.unroute("**/login");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/entrenador$/);
+});
 
 test("the generic error shows for a wrong password", async ({ page }) => {
   await page.goto("/login");

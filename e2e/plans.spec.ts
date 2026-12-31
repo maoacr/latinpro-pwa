@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
+import { watchAlerts } from "./support/alerts";
 import {
   type TestAccount,
   cleanup,
@@ -99,6 +100,7 @@ for (const [width, height] of [
       test.setTimeout(90_000);
       const client = serviceClient();
       const account = await athlete("e2eplanfirst");
+      const alertsSeen = await watchAlerts(page);
       await login(page, account);
       await expect(page).toHaveURL(PLAN_STEP);
 
@@ -135,6 +137,7 @@ for (const [width, height] of [
       const appliesNow = bogotaDay() <= (await paymentDueEndDay(client));
       await page.getByRole("button", { name: "Continuar" }).click();
       await expect(page).toHaveURL(HOME);
+      expect((await alertsSeen()).filter((text) => text.startsWith("No pudimos"))).toEqual([]);
 
       expect(await selectionsOf(client, account.id)).toEqual([
         { package_id: other.id, personalized_qty: 2, effective_month: appliesNow ? thisMonth : bogotaMonth(1) },

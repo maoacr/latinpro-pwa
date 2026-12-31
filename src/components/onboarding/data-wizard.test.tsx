@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { ADDRESS_MESSAGES } from "@/lib/address/address";
 import { EMPTY_STEP_VALUES, MESSAGES, type StepValues } from "@/lib/onboarding/schema";
 
@@ -12,6 +13,7 @@ const EMPTY: StepValues = {
 };
 
 const NOTHING_DONE = { identidad: false, contacto: false, acudiente: false, emergencia: false, salud: true };
+const ALL_DONE = { identidad: true, contacto: true, acudiente: true, emergencia: true, salud: true };
 
 function setup(props: Partial<DataWizardProps> = {}) {
   const saveAction = vi.fn<DataWizardProps["saveAction"]>().mockResolvedValue({ status: "saved" });
@@ -183,12 +185,25 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
   });
 
   it("summary: confirms when every required section is saved", async () => {
-    const { completeAction } = setup({
-      initialStep: "resumen",
-      initialComplete: { identidad: true, contacto: true, acudiente: true, emergencia: true, salud: true },
-    });
+    const { completeAction } = setup({ initialStep: "resumen", initialComplete: ALL_DONE });
     await click("Confirmar datos");
     expect(completeAction).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toHaveTextContent(DATA_SERVER_ERROR);
+  });
+
+  it("confirmed: no alert, and busy until the next screen opens", async () => {
+    setup({ initialStep: "resumen", initialComplete: ALL_DONE, completeAction: redirectingAction });
+    const seen = alertsSeen();
+    await click("Confirmar datos");
+    expect(seen()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Confirmar datos" })).toBeDisabled();
+  });
+
+  it("without connection: the alert shows and she can try again", async () => {
+    const completeAction = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    setup({ initialStep: "resumen", initialComplete: ALL_DONE, completeAction });
+    await click("Confirmar datos");
+    expect(screen.getByRole("alert")).toHaveTextContent(DATA_SERVER_ERROR);
+    expect(screen.getByRole("button", { name: "Confirmar datos" })).toBeEnabled();
   });
 });

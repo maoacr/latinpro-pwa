@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { MESSAGES } from "@/lib/onboarding/schema";
 import { nameValues } from "@/lib/people/full-name";
 
@@ -140,6 +141,25 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
       (name) => screen.getByRole<HTMLInputElement>("textbox", { name }).value,
     );
     expect(shown).toEqual(expected);
+  });
+
+  it("accepted: no alert, and busy until the next step opens", async () => {
+    setup({ action: redirectingAction });
+    const seen = alertsSeen();
+    check("Acepto los términos y condiciones");
+    check("Acepto la política de tratamiento de datos");
+    await submit();
+    expect(seen()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Aceptar y continuar" })).toBeDisabled();
+  });
+
+  it("without connection: the alert shows and she can try again", async () => {
+    setup({ action: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) });
+    check("Acepto los términos y condiciones");
+    check("Acepto la política de tratamiento de datos");
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent(CONSENT_SERVER_ERROR);
+    expect(screen.getByRole("button", { name: "Aceptar y continuar" })).toBeEnabled();
   });
 
   it("shows the full text of both documents in a sheet", async () => {
