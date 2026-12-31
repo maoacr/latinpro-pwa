@@ -352,6 +352,22 @@ test("the coach and the athlete see their own classes", async ({ page }) => {
   await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Sábado · 10:00 a 12:00");
   await screenshot(page, "mis-clases");
   await expectNoAxeViolations(page);
+
+  // One more day: she is told, and the notice leads back here (ADR-0039).
+  const sunday = await client
+    .from("schedules")
+    .insert({ group_id: group.data.id, weekday: 7, starts_at: "10:00", ends_at: "12:00" });
+  if (sunday.error) throw new Error(`schedules: ${sunday.error.message}`);
+  await page.goto("/deportista/notificaciones");
+  const notice = page
+    .getByRole("region", { name: "Notificaciones", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+  await expect(notice).toContainText("Cambió el horario de tu grupo");
+  await expect(notice).toContainText(`${name} · Sábado y domingo de 10:00 a 12:00 · Antes: sábado de 10:00 a 12:00`);
+  await expectNoAxeViolations(page);
+  await notice.getByRole("link").click();
+  await expect(page).toHaveURL(/\/deportista\/clases$/);
 });
 
 test("the form lists what is missing and stays on the page", async ({ page }) => {

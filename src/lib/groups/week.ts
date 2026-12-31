@@ -54,12 +54,22 @@ export function compareSlots(a: Slot, b: Slot): number {
 
 const LIST = new Intl.ListFormat("es", { type: "conjunction" });
 
-/** "Martes y jueves · 16:00": days with the same start time together, in week order. */
-export function scheduleLabel(slots: readonly Slot[]): string {
-  const daysByStart = new Map<string, string[]>();
+/** The days of the slots that share the same hours, in week order: ["martes y jueves", "16:00"]. */
+function daysByHours(slots: readonly Slot[], hoursOf: (slot: Slot) => string): Array<[days: string, hours: string]> {
+  const days = new Map<string, string[]>();
   for (const slot of slots.toSorted(compareSlots)) {
-    daysByStart.set(slot.startsAt, [...(daysByStart.get(slot.startsAt) ?? []), weekdayName(slot.weekday).toLowerCase()]);
+    const hours = hoursOf(slot);
+    days.set(hours, [...(days.get(hours) ?? []), weekdayName(slot.weekday).toLowerCase()]);
   }
-  const text = [...daysByStart].map(([startsAt, days]) => `${LIST.format(days)} · ${startsAt}`).join(", ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return [...days].map(([hours, names]) => [LIST.format(names), hours]);
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "Martes y jueves · 16:00": days with the same start time together, in week order. */
+export const scheduleLabel = (slots: readonly Slot[]): string =>
+  capitalize(daysByHours(slots, ({ startsAt }) => startsAt).map((part) => part.join(" · ")).join(", "));
+
+/** "Martes y jueves de 16:00 a 18:00, sábado de 10:00 a 12:00" */
+export const timetableLabel = (slots: readonly Slot[]): string =>
+  capitalize(daysByHours(slots, ({ startsAt, endsAt }) => `de ${startsAt} a ${endsAt}`).map((part) => part.join(" ")).join(", "));

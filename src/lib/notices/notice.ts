@@ -2,15 +2,19 @@ import { z } from "zod";
 
 import { type AppRole, ROLE_HOME } from "@/lib/auth/roles";
 import { bogotaDate, dayAndMonth, longDay } from "@/lib/attendance/dates";
+import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
+import { AGENDA_PATH } from "@/lib/groups/schema";
+import { isWeekday, timetableLabel } from "@/lib/groups/week";
 import { isPredefinedReason } from "@/lib/hours/reasons";
 import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 import { monthName } from "@/lib/plans/plan-choice";
+import { MY_CLASSES_PATH } from "@/lib/schedule/paths";
 
 /*
  * What a notice says (ADR-0039). The database stores the facts and this file puts them into
  * words: whole for the notification center, which only she opens, and almost whole for the
- * phone, whose locked screen anyone can read: there an athlete is never named, and a
- * reason shows only when it comes from the list of the academy.
+ * phone, whose locked screen anyone can read: there an athlete is never named, and what was
+ * written by hand (a reason out of the list, the name of a document) is only said to be in the app.
  */
 
 const date = z.iso.date();
@@ -25,6 +29,8 @@ const groupClasses = z.object({
 });
 const personalized = z.object({ classId: z.uuid(), coachName: z.string(), athleteName: z.string(), ...slot });
 const payment = z.object({ paymentId: z.uuid(), period: date });
+/** Weekly slots of a group. */
+const timetable = z.array(z.object({ weekday: z.number().refine(isWeekday), startsAt: time, endsAt: time })).min(1);
 
 const contentSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -67,6 +73,14 @@ const contentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("payment_confirmed"), data: payment }),
   z.object({ kind: z.literal("payment_rejected"), data: payment.extend({ reason: z.string().nullish() }) }),
   z.object({ kind: z.literal("receipt_received"), data: payment.extend({ athleteName: z.string() }) }),
+  z.object({
+    kind: z.literal("document_requested"),
+    data: z.object({ documents: z.array(z.object({ id: z.uuid(), name: z.string() })).min(1) }),
+  }),
+  z.object({
+    kind: z.literal("group_timetable_changed"),
+    data: z.object({ groupId: z.uuid(), groupName: z.string(), slots: timetable, was: timetable }),
+  }),
 ]);
 
 export type NoticeContent = z.infer<typeof contentSchema>;
@@ -198,6 +212,20 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
         title: "Nuevo comprobante de pago",
         detail: joined(notice.data.athleteName, `Pago de ${monthName(notice.data.period)}`),
       };
+    case "document_requested": {
+      const { documents } = notice.data;
+      return {
+        title: documents.length === 1 ? "La academia te pide un documento" : `La academia te pide ${documents.length} documentos`,
+        detail: joined(...documents.map(({ name }) => name)),
+      };
+    }
+    case "group_timetable_changed": {
+      const { groupName, slots, was } = notice.data;
+      return {
+        title: "Cambió el horario de tu grupo",
+        detail: joined(groupName, timetableLabel(slots), `Antes: ${lowerFirst(timetableLabel(was))}`),
+      };
+    }
   }
 }
 
@@ -238,6 +266,13 @@ export function pushText(notice: NoticeContent, role: AppRole, today: string): P
       body: "groupName" in data ? data.groupName : `${PERSONALIZED} con ${data.coachName}`,
     };
   }
+  if (notice.kind === "document_requested") {
+    const one = notice.data.documents.length === 1;
+    return {
+      title: noticeText(notice, role).title,
+      body: `Mira ${one ? "cuál es y súbelo" : "cuáles son y súbelos"} en Mis documentos.`,
+    };
+  }
   const { title, detail } = noticeText(discreet(notice), role);
   return { title, body: detail };
 }
@@ -262,7 +297,11 @@ export function noticeHref(notice: NoticeContent, role: AppRole): string {
       if (role === "coach" && !("otherCoach" in notice.data)) return coachClassPath(notice.data.classId);
       return home;
     case "class_reminder":
-      return "classId" in notice.data ? ATHLETE_PERSONALIZED.detail(notice.data.classId) : "/deportista/clases";
+      return "classId" in notice.data ? ATHLETE_PERSONALIZED.detail(notice.data.classId) : MY_CLASSES_PATH;
+    case "document_requested":
+      return role === "admin" ? home : OWN_DOCUMENTS_PATH[role];
+    case "group_timetable_changed":
+      return role === "coach" ? AGENDA_PATH : MY_CLASSES_PATH;
     // "Inicio" has the classes that changed, with their reason and make-up (L75).
     case "class_cancelled":
     case "class_restored":
