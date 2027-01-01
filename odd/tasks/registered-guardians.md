@@ -31,7 +31,8 @@ The sheet of the terms asked again for the guardians the academy had registered,
 - L2 — The gate answered the POST of a server action with a redirect, which the browser reads as a failed action: "No pudimos guardar tus datos", for ever and with nothing in the log. That is why the actions decide where to go.
 - L3 — The trigger `consents_settle_guardian` compared names: with another spelling it deleted the main guardian and her phone. It is gone.
 - L4 — `database.types.ts` was generated from the local database.
-- L5 — Verification: lint, types, unit tests, all the pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase, with the client code of Next.js and no browser: who accepts in every case, going back from each step, two tabs, a lost answer, no connection, and a session ended on the server. `e2e/registered-guardians.spec.ts`, with axe, was NOT run here (no browser): CI runs it.
+- L5 — Verification: lint, types, unit tests, all the pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase, with the client code of Next.js and no browser: who accepts in every case, going back from each step, two tabs, a lost answer, no connection, and a session ended on the server. `e2e/registered-guardians.spec.ts`, with axe, runs in CI.
+- L6 — A finished step is not in the history, so going back from the first page of the app leaves it. Opening it again shows the step she is in.
 
 ## Pending
 

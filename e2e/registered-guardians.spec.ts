@@ -271,36 +271,51 @@ async function toSummary(page: Page) {
 
 const noFailure = (page: Page) => expect(page.getByRole("main").getByText(/^No pudimos/)).toHaveCount(0);
 
+/** Leaves the step she is in twice in the history, so going back finds it after it is finished. */
+async function openTwice(page: Page) {
+  await page.goto("/login");
+  await page.goto("/deportista");
+}
+
+/** The back button. Before the first page it leaves the app, and she opens it again. */
+async function back(page: Page) {
+  await page.goBack();
+  if (page.url() === "about:blank") await page.goto("/login");
+}
+
 test("an adult: going back from each step never leaves her stuck", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await fakePush(page, { permission: "default" });
   await adultAt(page, "e2eregback");
 
-  await page.goBack();
+  await back(page);
   await expect(page).toHaveURL(TERMS);
+  await openTwice(page);
   await acceptAsAdult(page);
   await expect(page).toHaveURL(IMAGE);
 
-  await page.goBack();
+  await back(page);
   await expect(page).toHaveURL(IMAGE);
+  await openTwice(page);
   await press(page, "Responder después");
   await expect(page).toHaveURL(DATA);
-  await expect(page.getByText("Paso 1 de 5 · Identidad")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Paso 1 de 5 · Identidad")).toBeVisible();
 
-  await page.goBack();
+  await back(page);
   await expect(page).toHaveURL(DATA);
   await toSummary(page);
-  await page.goBack();
+  await back(page);
   await expect(page).toHaveURL(DATA);
   await noFailure(page);
+  await openTwice(page);
   await toSummary(page);
   await press(page, "Confirmar datos");
   await expect(page).toHaveURL(NOTICES);
   await expect(page.getByRole("heading", { name: "Recibe los avisos" })).toBeVisible();
 
   // What the owner ran into: back from the last screen showed a finished form that could not be sent.
-  await page.goBack();
+  await back(page);
   await expect(page).toHaveURL(/\/(bienvenida\/avisos|deportista)$/);
   await expect(page.getByRole("main").getByText(/^Paso \d/)).toHaveCount(0);
   await noFailure(page);
