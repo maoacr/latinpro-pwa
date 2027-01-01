@@ -1,5 +1,6 @@
 import {
   ONBOARDING_DATA_PATH,
+  ONBOARDING_IMAGE_PATH,
   ONBOARDING_NOTICES_PATH,
   ONBOARDING_PLAN_PATH,
   ONBOARDING_TERMS_PATH,
@@ -15,7 +16,8 @@ import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeFo
  * - private route with an expired session   -> /sesion-expirada
  * - inactive/retired account (or no profile) -> signed out, private routes -> /login
  * - first-login gate (S9, ADR-0021, ADR-0022): without the current consents (every
- *   role) -> /bienvenida/terminos; athlete without completed personal data ->
+ *   role) -> /bienvenida/terminos; athlete without an answer about her photos and videos
+ *   (ADR-0040) -> /bienvenida/fotos-y-videos; athlete without completed personal data ->
  *   /bienvenida/datos; athlete without a plan (S2, ADR-0013) -> /bienvenida/plan;
  *   /bienvenida once done -> the user's home, but /bienvenida/avisos, which an athlete
  *   may open and leave as she likes (ADR-0039)
@@ -34,6 +36,8 @@ export type SessionState =
       active: boolean;
       /** Accepted the latest published terms and data policy. */
       consentsOk: boolean;
+      /** Nobody has answered about her photos and videos; only athletes are asked. */
+      imagePending: boolean;
       /** personal_data.completed_at is set (only required for athletes). */
       personalDataDone: boolean;
       /**
@@ -51,11 +55,13 @@ export type AccessDecision =
 export function pendingOnboardingPath(session: {
   role: AppRole;
   consentsOk: boolean;
+  imagePending?: boolean;
   personalDataDone: boolean;
   planPending?: boolean;
 }): string | null {
   if (!session.consentsOk) return ONBOARDING_TERMS_PATH;
   if (session.role !== "athlete") return null;
+  if (session.imagePending) return ONBOARDING_IMAGE_PATH;
   if (!session.personalDataDone) return ONBOARDING_DATA_PATH;
   if (session.planPending) return ONBOARDING_PLAN_PATH;
   return null;

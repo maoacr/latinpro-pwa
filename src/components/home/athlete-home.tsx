@@ -12,6 +12,8 @@ import { ProgressBar } from "@/components/progress-bar";
 import { ClassChanges } from "@/components/schedule/class-changes";
 import { EMPTY_TEXT, EMPTY_TITLE } from "@/components/schedule/empty-classes";
 import { bogotaDate } from "@/lib/attendance/dates";
+import { progressText } from "@/lib/documents/document";
+import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 import { nextClassLabel, paymentLine, usageView } from "@/lib/home/athlete";
 import type { AthleteHomeData } from "@/lib/home/athlete-data";
 import { classCount } from "@/lib/personalized/classes";
@@ -29,8 +31,8 @@ import { buttonGrid, cardLabel, cardText, cardValue, greeting, greetingMeta } fr
  * "Deportista · movil|tablet|escritorio · inicio [vacio]" (brief 4.1; ADR-0012, ADR-0013):
  * her next class, the payments that need her and the classes of her month, with the usage
  * bar of the "mi plan" artboard. No rooms (ADR-0036). The classes that changed go first and
- * the personalized ones still to book have their card (ADR-0038). The missing document note
- * is not shown because it does not exist yet.
+ * the personalized ones still to book have their card (ADR-0038). The missing
+ * documents have theirs, with the permission of her photos among them (ADR-0033, ADR-0040).
  */
 
 export const NO_PLAN_TITLE = "Aún no tienes un plan";
@@ -118,6 +120,20 @@ function ToBookCard({ count }: { count: number }) {
   );
 }
 
+function DocumentsCard({ documents }: Pick<AthleteHomeData, "documents">) {
+  return (
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="documentos-pendientes">
+      <h2 id="documentos-pendientes" className={cardLabel}>
+        Documentos
+      </h2>
+      <p className={cardValue}>{progressText(documents)}</p>
+      <Link href={OWN_DOCUMENTS_PATH.athlete} className={cn(textButton, "self-start")}>
+        Ver documentos
+      </Link>
+    </section>
+  );
+}
+
 type PlanText = { label: string; name: string; detail: string | null };
 
 function planText({ current, scheduled, monthClasses }: AthleteHomeData["plan"], month: string): PlanText {
@@ -189,6 +205,7 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
       <ClassChanges changes={changes} cancelled={cancelled} today={bogotaDate(now)} />
       <TurnOnNote role="athlete" />
       {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
+      {data.documents.pending > 0 ? <DocumentsCard documents={data.documents} /> : null}
       {toBook > 0 ? <ToBookCard count={toBook} /> : null}
       {payments.map((payment) => (
         <PaymentCard key={payment.id} payment={payment} now={now} dueDays={dueDays} />

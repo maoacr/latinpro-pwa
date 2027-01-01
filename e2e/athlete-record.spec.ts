@@ -126,6 +126,9 @@ test("the academy registers what it knows, she reviews it, and the admin reads t
   await field(hers, "Parentesco").selectOption("Padre");
   for (const box of await hers.getByRole("checkbox").all()) await box.click();
   await press(hers, "Aceptar y continuar");
+  await expect(hers).toHaveURL(/\/bienvenida\/fotos-y-videos$/);
+  await hers.getByText("No autorizo", { exact: true }).click();
+  await press(hers, "Guardar respuesta");
   await expect(hers).toHaveURL(/\/bienvenida\/datos$/);
   await expect(hers.getByRole("heading", { name: "Tus datos" })).toBeVisible();
   await expect(field(hers, "Fecha de nacimiento")).toHaveValue("2014-03-14");

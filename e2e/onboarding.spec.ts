@@ -12,7 +12,8 @@ import {
 } from "./support/local-supabase";
 import { fakePush } from "./support/notices";
 import { expectAlignedFields } from "./support/form-layout";
-import { consentsOf, createFirstLoginAccount, personalDataOf } from "./support/onboarding";
+import { consentsOf, createFirstLoginAccount, imageAnswersOf, personalDataOf } from "./support/onboarding";
+import { drawSignature } from "./support/signature";
 
 /*
  * First-login onboarding (S9; ADR-0021, ADR-0022) against a LOCAL Supabase. Skipped
@@ -26,6 +27,7 @@ import { consentsOf, createFirstLoginAccount, personalDataOf } from "./support/o
 
 const WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const TERMS = /\/bienvenida\/terminos$/;
+const IMAGE = /\/bienvenida\/fotos-y-videos$/;
 const DATA = /\/bienvenida\/datos$/;
 const USER_AGENT = "LatinProE2E/1.0 (onboarding)";
 
@@ -118,7 +120,7 @@ test.describe("minor athlete", () => {
           .getByRole("checkbox", { name: "Declaro que actúo como representante legal de la deportista" })
           .check();
         await page.getByRole("button", { name: "Aceptar y continuar" }).click();
-        await expect(page).toHaveURL(DATA);
+        await expect(page).toHaveURL(IMAGE);
 
         const consents = await consentsOf(serviceClient(), athlete.id);
         expect(consents.map((c) => c.legal_documents.kind).sort()).toEqual(["data_policy", "terms"]);
@@ -137,6 +139,33 @@ test.describe("minor athlete", () => {
             declaration_accepted: true,
           });
         }
+
+        // Photos and videos: apart from the terms, with nothing chosen (ADR-0040).
+        await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+        await page.getByRole("button", { name: "Guardar respuesta" }).click();
+        await expect(summary(page)).toContainText("Respuesta: Elige una respuesta.");
+        await expectNoAxeViolations(page, `fotos-errores-${width}`);
+        await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos de la deportista").click();
+        await expectNoAxeViolations(page, `fotos-menor-${width}`);
+        await page.getByRole("button", { name: "Guardar respuesta" }).click();
+        await expect(summary(page)).toContainText("Firma: Falta la firma.");
+        await drawSignature(page);
+        await expectNoAxeViolations(page, `fotos-firmada-${width}`);
+        await page.getByRole("checkbox", { name: "Soy Marta Gómez Ruiz (Madre), representante legal de la deportista" }).check();
+        await page.getByRole("checkbox", { name: /escuché su opinión/ }).check();
+        await page.getByRole("button", { name: "Guardar respuesta" }).click();
+        await expect(page).toHaveURL(DATA);
+        expect(await imageAnswersOf(serviceClient(), athlete.id)).toEqual([
+          {
+            id: expect.any(Number),
+            authorized: true,
+            ip,
+            declaration_accepted: true,
+            opinion_heard: true,
+            signer_name: "Marta Gómez Ruiz",
+            signature_method: "drawn",
+          },
+        ]);
 
         // Paso 1: identidad.
         await expect(page.getByText("Paso 1 de 6 · Identidad")).toBeVisible();
@@ -291,7 +320,12 @@ test("adult athlete: adult terms, 5 data steps without guardian", async ({ page 
   await page.getByRole("checkbox", { name: "Acepto los términos y condiciones" }).check();
   await page.getByRole("checkbox", { name: "Acepto la política de tratamiento de datos" }).check();
   await page.getByRole("button", { name: "Aceptar y continuar" }).click();
+  await expect(page).toHaveURL(IMAGE);
+  await expect(page.getByText("Este permiso es aparte de los términos y lo decides tú.")).toBeVisible();
+  // Without an answer she goes on, and the academy has none.
+  await page.getByRole("button", { name: "Responder después" }).click();
   await expect(page).toHaveURL(DATA);
+  expect(await imageAnswersOf(serviceClient(), athlete.id)).toEqual([]);
   await expect(page.getByText("Paso 1 de 5 · Identidad")).toBeVisible();
 
   // The private area stays closed until the personal data is complete.

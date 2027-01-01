@@ -4,9 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { addDays, bogotaDate } from "@/lib/attendance/dates";
+import { loadChecklist } from "@/lib/documents/data";
+import { type Progress, progressOf } from "@/lib/documents/document";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { loadGroupChanges } from "@/lib/hours/data";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
+import { permissionPending } from "@/lib/image-use/answer";
+import { loadImageStatus } from "@/lib/image-use/data";
 import { type AthletePayment, loadAthletePayments, loadPaymentSettings } from "@/lib/payments/athlete-data";
 import type { DueDays } from "@/lib/payments/due-days";
 import { bogotaMonth } from "@/lib/payments/month";
@@ -38,6 +42,8 @@ export type AthleteHomeData = {
   usage: ClassUsage;
   /** Personalized classes she can book, this month and the next. */
   toBook: number;
+  /** What the academy asks of her and is still missing, with the permission of her photos. */
+  documents: Progress;
   /** Cancelled classes of her groups and their make-ups. */
   changes: GroupClassChange[];
   /** Personalized classes the academy cancelled. */
@@ -89,7 +95,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
   const month = bogotaMonth(now);
   const today = bogotaDate(now);
   const [
-    greeting, groups, payments, settings, plan, usage, groupClasses, personalized, summary, changes,
+    greeting, groups, payments, settings, plan, usage, groupClasses, personalized, summary, changes, documents, image,
   ] = await Promise.all([
     loadGreeting(client, userId),
     listAthleteGroups(client, userId),
@@ -101,6 +107,8 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     loadPersonalizedClasses(client, { from: today, to: listRange(today).to }),
     loadPersonalizedSummary(client),
     loadGroupChanges(client, today),
+    loadChecklist(client, "athlete", userId),
+    loadImageStatus(client, userId),
   ]);
   return {
     ...greeting,
@@ -111,6 +119,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     plan,
     usage,
     toBook: summary.bookable,
+    documents: progressOf(documents, permissionPending(image)),
     changes: comingChanges(changes, today),
     cancelled: academyCancellations(personalized, today),
   };

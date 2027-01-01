@@ -36,6 +36,8 @@ type AccountFormProps<V extends object> = {
   /** Something she should know about what she saved, under the toast. */
   afterSaving?: (values: V) => string | undefined;
   backHref: string;
+  /** Names of the fields in the error summary, when they are not the ones of the personal data. */
+  fieldLabels?: Record<string, string>;
   children: (form: FieldsProps<V>) => React.ReactNode;
 };
 
@@ -59,6 +61,7 @@ function Form<V extends object>({
   saveAction,
   afterSaving,
   backHref,
+  fieldLabels,
   children,
 }: AccountFormProps<V>) {
   const router = useRouter();
@@ -111,7 +114,7 @@ function Form<V extends object>({
   return (
     <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-6">
       <ServerAlert message={problem} />
-      <ErrorSummary id={`${baseId}-summary`} version={submits} items={errorItems(errors, idOf)} />
+      <ErrorSummary id={`${baseId}-summary`} version={submits} items={errorItems(errors, idOf, fieldLabels)} />
       <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby={`${baseId}-title`}>
         <h2 id={`${baseId}-title`} className="m-0 text-lg leading-[1.3] font-bold">
           {title}

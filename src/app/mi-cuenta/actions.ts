@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 import type { AccountResult } from "@/lib/accounts/account-schema";
 import { saveSection, saveStaff } from "@/lib/accounts/edit-account";
 import type { AccountClients } from "@/lib/accounts/provision-account";
 import { anySession } from "@/lib/auth/role-session";
+import { clientIpFrom } from "@/lib/auth/client-ip";
+import { saveImageAnswer } from "@/lib/image-use/save";
 import { isDataStep } from "@/lib/onboarding/schema";
 import { PHOTO_FIELD, type PhotoResult } from "@/lib/photos/photo";
 import { removeProfilePhoto, saveProfilePhoto } from "@/lib/photos/store";
@@ -46,6 +49,20 @@ export async function saveStaffAction(values: unknown): Promise<AccountResult> {
   return change("saveStaff", async ({ supabase, userId, role }) =>
     role === "athlete" ? { status: "error" } : saveStaff(supabase, userId, role, values),
   );
+}
+
+/** Gives, changes or withdraws the permission of photos and videos of an athlete (ADR-0040). */
+export async function saveImageUseAction(values: unknown): Promise<AccountResult> {
+  return change("saveImageUse", async ({ supabase, userId, role }) => {
+    if (role !== "athlete") return { status: "error" };
+    const requestHeaders = await headers();
+    return saveImageAnswer({ session: supabase, admin: createAdminClient() }, {
+      userId,
+      ip: clientIpFrom(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+      values,
+    });
+  });
 }
 
 async function ownPhoto(

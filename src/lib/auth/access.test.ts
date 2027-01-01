@@ -5,12 +5,12 @@ import { type SessionState, resolveAccess } from "./access";
 /** Active user who finished the onboarding (consents current, personal data done, plan chosen). */
 function user(
   role: "admin" | "coach" | "athlete",
-  onboarding: { consentsOk: boolean; personalDataDone: boolean; planPending?: boolean } = {
+  onboarding: { consentsOk: boolean; imagePending?: boolean; personalDataDone: boolean; planPending?: boolean } = {
     consentsOk: true,
     personalDataDone: true,
   },
 ): Extract<SessionState, { kind: "user" }> {
-  return { kind: "user", role, active: true, planPending: false, ...onboarding };
+  return { kind: "user", role, active: true, imagePending: false, planPending: false, ...onboarding };
 }
 
 describe("resolveAccess (S4 route protection)", () => {
@@ -133,6 +133,18 @@ describe("resolveAccess (S9 first-login gate)", () => {
     expect(
       resolveAccess({ pathname: "/bienvenida/datos", session: user("athlete", consentsOnly) }),
     ).toEqual({ action: "allow" });
+  });
+
+  it("asks an athlete about her photos and videos after the terms and before her data (ADR-0040)", () => {
+    const image = "/bienvenida/fotos-y-videos";
+    const to = (onboarding: Parameters<typeof user>[1], pathname = "/deportista") =>
+      resolveAccess({ pathname, session: user("athlete", onboarding) });
+    expect(to({ ...noConsents, imagePending: true })).toEqual({ action: "redirect", to: "/bienvenida/terminos" });
+    expect(to({ ...consentsOnly, imagePending: true })).toEqual({ action: "redirect", to: image });
+    // Somebody who already uses the app is asked too, and loses nothing.
+    expect(to({ consentsOk: true, personalDataDone: true, imagePending: true })).toEqual({ action: "redirect", to: image });
+    expect(to({ ...consentsOnly, imagePending: true }, image)).toEqual({ action: "allow" });
+    expect(to({ consentsOk: true, personalDataDone: true }, image)).toEqual({ action: "redirect", to: "/deportista" });
   });
 
   it("does not ask coaches and admins for the athlete personal data", () => {

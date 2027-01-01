@@ -122,13 +122,23 @@ export const documentCount = (count: number) => plural(count, "documento", "docu
 export const peopleCount = (count: number, audience: Audience) =>
   audience === "athlete" ? plural(count, "deportista", "deportistas") : plural(count, "entrenador", "entrenadores");
 
-export const pendingCount = (items: readonly ChecklistItem[]) => items.filter(({ document }) => !document).length;
+/** How a person is doing with everything that is asked of her, documents or not. */
+export type Progress = { asked: number; pending: number };
+
+/** `permission`: whether the one of photos and videos is pending (ADR-0040); null when it is not asked. */
+export function progressOf(items: readonly ChecklistItem[], permission: boolean | null = null): Progress {
+  const asked = items.filter(({ requested }) => requested);
+  return {
+    asked: asked.length + (permission === null ? 0 : 1),
+    pending: asked.filter(({ document }) => !document).length + (permission ? 1 : 0),
+  };
+}
 
 /** "Te faltan 2 de 5 documentos.", or "Le faltan…" when somebody else reads it. */
-export function progressText(items: readonly ChecklistItem[], person: "second" | "third" = "second"): string {
-  const asked = items.filter(({ requested }) => requested);
-  const pending = pendingCount(asked);
+export function progressText({ asked, pending }: Progress, person: "second" | "third" = "second"): string {
   const second = person === "second";
-  if (!pending) return `${second ? "Entregaste" : "Entregó"} todos los documentos solicitados.`;
-  return `${second ? "Te" : "Le"} ${pending === 1 ? "falta" : "faltan"} ${pending} de ${documentCount(asked.length)}.`;
+  if (!pending) return `No ${second ? "tienes" : "tiene"} documentos pendientes.`;
+  // "1 de 1" says the same twice.
+  if (asked === 1) return `${second ? "Te" : "Le"} falta 1 documento.`;
+  return `${second ? "Te" : "Le"} ${pending === 1 ? "falta" : "faltan"} ${pending} de ${documentCount(asked)}.`;
 }

@@ -8,6 +8,7 @@ import {
   isObjectOf,
   nameError,
   objectName,
+  progressOf,
   progressText,
   sizeText,
 } from "./document";
@@ -31,12 +32,18 @@ describe("progress of a person", () => {
 
   it.each([
     [[item(false), item(false), item(true)], "Te faltan 2 de 3 documentos.", "Le faltan 2 de 3 documentos."],
-    [[item(false)], "Te falta 1 de 1 documento.", "Le falta 1 de 1 documento."],
+    [[item(false)], "Te falta 1 documento.", "Le falta 1 documento."],
     // The file of what is no longer asked does not count.
-    [[item(true), item(true, false)], "Entregaste todos los documentos solicitados.", "Entregó todos los documentos solicitados."],
+    [[item(true), item(true, false)], "No tienes documentos pendientes.", "No tiene documentos pendientes."],
   ])("%#", (items, hers, theirs) => {
-    expect(progressText(items)).toBe(hers);
-    expect(progressText(items, "third")).toBe(theirs);
+    expect(progressText(progressOf(items))).toBe(hers);
+    expect(progressText(progressOf(items), "third")).toBe(theirs);
+  });
+
+  it("counts the permission of photos and videos as one more (ADR-0040)", () => {
+    expect(progressOf([item(true)], true)).toEqual({ asked: 2, pending: 1 });
+    expect(progressOf([item(true)], false)).toEqual({ asked: 2, pending: 0 });
+    expect(progressOf([], null)).toEqual({ asked: 0, pending: 0 });
   });
 });
 

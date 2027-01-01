@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { type Role, type TestAccount, createAccount } from "./local-supabase";
+import { type Role, type TestAccount, createAccount, latestLegalDocumentIds } from "./local-supabase";
 
 /*
  * Helpers of the first-login onboarding E2E suite (S9) on the LOCAL Supabase stack
@@ -47,6 +47,38 @@ export async function consentsOf(client: SupabaseClient, profileId: string) {
     .order("id");
   if (error) throw new Error(`consents: ${error.message}`);
   return (data ?? []) as unknown as Array<ConsentRow & { legal_documents: { kind: string; version: number } }>;
+}
+
+/** Her answers about photos and videos (ADR-0040), the oldest first. */
+export async function imageAnswersOf(client: SupabaseClient, profileId: string) {
+  const { data, error } = await client
+    .from("image_authorizations")
+    .select("id, authorized, ip, declaration_accepted, opinion_heard, signer_name, signature_method")
+    .eq("profile_id", profileId)
+    .order("id");
+  if (error) throw new Error(`image_authorizations: ${error.message}`);
+  return data;
+}
+
+/** An adult who already uses the app and was never asked about her photos (ADR-0040). */
+export async function completeWithoutAnswer(client: SupabaseClient, profileId: string) {
+  const consents = await client
+    .from("consents")
+    .insert((await latestLegalDocumentIds(client)).map((id) => ({ profile_id: profileId, legal_document_id: id })));
+  if (consents.error) throw new Error(`consents: ${consents.error.message}`);
+  const personal = await client
+    .from("personal_data")
+    .insert({
+      profile_id: profileId,
+      birth_date: "2000-01-01",
+      address: "Calle E2E",
+      neighborhood: "Centro",
+      city: "Fusagasugá",
+      emergency_name: "Contacto E2E",
+      emergency_phone: "3000000000",
+      completed_at: new Date().toISOString(),
+    });
+  if (personal.error) throw new Error(`personal_data: ${personal.error.message}`);
 }
 
 export async function personalDataOf(client: SupabaseClient, profileId: string) {

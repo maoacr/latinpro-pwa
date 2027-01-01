@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { listDocuments, loadDocumentTotals } from "@/lib/documents/data";
 import { parseDocumentFilters } from "@/lib/documents/filters";
 import { listRequestedDocuments } from "@/lib/documents/requests-store";
+import { loadImageProgress } from "@/lib/image-use/data";
 import { createClient } from "@/lib/supabase/server";
 
 import { deleteEveryDocumentAction, saveRequestAction, switchRequestAction } from "./actions";
@@ -26,15 +27,17 @@ async function Documents({ searchParams }: { searchParams: SearchParams }) {
   const filters = parseDocumentFilters(await searchParams);
   const supabase = await createClient();
   const { audience } = filters;
-  const [requests, { documents, more }, totals] = await Promise.all([
+  const [requests, { documents, more }, totals, permission] = await Promise.all([
     listRequestedDocuments(supabase, audience),
     listDocuments(supabase, filters, new Date()),
     loadDocumentTotals(supabase, audience),
+    audience === "athlete" ? loadImageProgress(supabase) : null,
   ]);
   return (
     <AdminDocuments
       filters={filters}
       requests={requests}
+      permission={permission}
       saveRequest={saveRequestAction.bind(null, audience)}
       switchRequest={switchRequestAction}
       documents={documents}

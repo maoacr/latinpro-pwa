@@ -2,6 +2,8 @@ import { randomInt } from "node:crypto";
 
 import { type SupabaseClient, createClient } from "@supabase/supabase-js";
 
+import { removeSignatures, seedSignature } from "./signature";
+
 /*
  * Test accounts on a LOCAL Supabase stack for the auth E2E suite (S4).
  *
@@ -77,6 +79,7 @@ export async function latestLegalDocumentIds(client: SupabaseClient): Promise<st
   const { data, error } = await client
     .from("legal_documents")
     .select("id, kind, version")
+    .in("kind", ["terms", "data_policy"])
     .not("published_at", "is", null)
     .order("version", { ascending: false });
   if (error) throw new Error(`legal_documents: ${error.message}`);
@@ -85,9 +88,36 @@ export async function latestLegalDocumentIds(client: SupabaseClient): Promise<st
   return [...latest.values()];
 }
 
+/** Id of the text about photos and videos that is asked now to this athlete (ADR-0040). */
+export async function currentImageDocumentId(client: SupabaseClient, athleteId: string): Promise<string> {
+  const athlete = await client.from("profiles").select("is_minor").eq("id", athleteId).single();
+  if (athlete.error) throw new Error(`profiles: ${athlete.error.message}`);
+  const { data, error } = await client
+    .from("legal_documents")
+    .select("id")
+    .eq("kind", athlete.data.is_minor ? "image_use_minor" : "image_use_adult")
+    .not("published_at", "is", null)
+    .order("version", { ascending: false })
+    .limit(1)
+    .single();
+  if (error) throw new Error(`legal_documents: ${error.message}`);
+  return data.id;
+}
+
+/** An answer about the photos and videos of an athlete, so the app does not ask her. */
+export async function answerImageUse(client: SupabaseClient, athleteId: string, authorized: boolean) {
+  const { error } = await client.from("image_authorizations").insert({
+    profile_id: athleteId,
+    legal_document_id: await currentImageDocumentId(client, athleteId),
+    authorized,
+    ...(authorized ? { signature_path: await seedSignature(client, athleteId), signature_method: "drawn" } : {}),
+  });
+  if (error) throw new Error(`image_authorizations: ${error.message}`);
+}
+
 /**
  * Completes the first-login onboarding of an adult account (S9): accepts the latest
- * terms and data policy and, for athletes, saves completed personal data, so the
+ * terms and data policy and, for athletes, answers about her photos and saves completed personal data, so the
  * account lands on its home after login.
  */
 async function completeOnboarding(client: SupabaseClient, account: TestAccount) {
@@ -97,6 +127,7 @@ async function completeOnboarding(client: SupabaseClient, account: TestAccount) 
     .insert(documentIds.map((id) => ({ profile_id: account.id, legal_document_id: id })));
   if (consents.error) throw new Error(`consents ${account.username}: ${consents.error.message}`);
   if (account.role !== "athlete") return;
+  await answerImageUse(client, account.id, false);
   const personal = await client.from("personal_data").insert({
     profile_id: account.id,
     birth_date: "2000-01-01",
@@ -176,6 +207,7 @@ export async function cleanup(
     await client.from("login_attempts").delete().in("username", usernames);
   }
   for (const account of accounts) {
+    if (account.role === "athlete") await removeSignatures(client, account.id);
     await client.auth.admin.deleteUser(account.id);
   }
 }

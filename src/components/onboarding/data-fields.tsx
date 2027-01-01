@@ -51,10 +51,14 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 /** Lines of the error summary, each one linked to its field. */
-export function errorItems(errors: Record<string, string | undefined>, idOf: (field: string) => string) {
-  return Object.keys(FIELD_LABEL)
+export function errorItems(
+  errors: Record<string, string | undefined>,
+  idOf: (field: string) => string,
+  labels: Record<string, string> = FIELD_LABEL,
+) {
+  return Object.keys(labels)
     .filter((field) => errors[field])
-    .map((field) => ({ href: `#${idOf(field)}`, text: `${FIELD_LABEL[field]}: ${errors[field]}` }));
+    .map((field) => ({ href: `#${idOf(field)}`, text: `${labels[field]}: ${errors[field]}` }));
 }
 
 export type FieldsProps<V> = {

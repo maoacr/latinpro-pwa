@@ -13,7 +13,7 @@ import { PROFILE_MESSAGES, type ProfileActionResult } from "@/lib/athletes/profi
 import type { GroupOption } from "@/lib/groups/options";
 import type { PlanSummary } from "@/lib/plans/plan-summary";
 
-import { AthleteProfileView } from "./athlete-profile";
+import { AthleteProfileView, PHOTOS_OFF, PHOTOS_ON } from "./athlete-profile";
 import { AthleteGroupForm, GROUP_SAVED } from "./group-form";
 import { ChangeEnrollmentForm } from "./profile-forms";
 import { InactivateForm, ReactivateForm, RetireForm } from "./status-forms";
@@ -128,12 +128,14 @@ function renderProfile(
   tab: "datos" | "plan" = "datos",
   groups: GroupOption[] = [],
   photoUrl: string | null = null,
+  canPublish = false,
 ) {
   return render(
     <AthleteProfileView
       profile={{ ...profile, ...overrides }}
       name="Sofía Ramírez"
       photoUrl={photoUrl}
+      canPublish={canPublish}
       tab={tab}
       groups={groups}
       plan={tab === "plan" ? NO_PLAN : null}
@@ -155,6 +157,12 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     expect(screen.getByText("SR")).toBeInTheDocument();
   });
 
+  it("says in every tab when her photos can be published (ADR-0040)", () => {
+    renderProfile({}, "plan", [], null, true);
+    expect(screen.getByText(PHOTOS_ON)).toBeInTheDocument();
+    expect(screen.queryByText(PHOTOS_OFF)).toBeNull();
+  });
+
   it("shows the header chips and only the tabs that have a screen", () => {
     renderProfile();
     const chips = screen.getByRole("list", { name: "Estado y plan" });
@@ -162,6 +170,7 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
       "Activa",
       "Nivel 2",
       "Gimnasia artística",
+      PHOTOS_OFF,
     ]);
     const tabs = screen.getByRole("navigation", { name: "Secciones del perfil" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -237,7 +246,7 @@ describe("AthleteProfileView (S8, 'deportista perfil')", () => {
     const cheer = { id: "e9", disciplineId: "d2", discipline: "Porras", hasLevels: false, modality: "recreational", level: null } as const;
     renderProfile({ enrollments: [cheer], levelHistory: [] }, "plan");
     const chips = screen.getByRole("list", { name: "Estado y plan" });
-    expect(within(chips).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Activa", "Porras"]);
+    expect(within(chips).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Activa", "Porras", PHOTOS_OFF]);
     expect(screen.queryByRole("link", { name: /^Cambiar Porras/ })).toBeNull();
     expect(screen.queryByText("Recreativo", { selector: "p" })).toBeNull();
   });

@@ -14,6 +14,7 @@ const athletes: AthleteListItem[] = [
     name: "Sofía Ramírez",
     initials: "SR",
     photoUrl: "https://storage.test/sofia",
+    imageAnswer: null,
     enrollments: [{ discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 2 }],
   },
   {
@@ -22,12 +23,13 @@ const athletes: AthleteListItem[] = [
     name: "Mateo Gómez",
     initials: "MG",
     photoUrl: null,
+    imageAnswer: null,
     enrollments: [
       { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive", level: 1 },
       { discipline: "Gimnasia artística", hasLevels: true, modality: "recreational", level: null },
     ],
   },
-  { id: "3", username: "anaperez", name: "Ana Pérez", initials: "AP", photoUrl: null, enrollments: [] },
+  { id: "3", username: "anaperez", name: "Ana Pérez", initials: "AP", photoUrl: null, imageAnswer: null, enrollments: [] },
 ];
 
 describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
@@ -99,6 +101,32 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
       "Competitivo",
       "Recreativo",
     ]);
+  });
+
+  it("filters by the permission of photos, and then each row says which answer there is (ADR-0040)", () => {
+    const filters = parseAthleteFilters({ fotos: "no", nivel: "2" });
+    const answers = ["no", "withdrawn", "none"] as const;
+    render(
+      <AthleteList filters={filters} athletes={athletes.map((athlete, i) => ({ ...athlete, imageAnswer: answers[i] }))} />,
+    );
+    const photos = within(screen.getByRole("group", { name: "Permiso de fotos y videos" }));
+    expect(photos.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Fotos: todas", "/admin/deportistas?nivel=2"],
+      ["Con permiso", "/admin/deportistas?nivel=2&fotos=si"],
+      ["Sin permiso", "/admin/deportistas?nivel=2&fotos=no"],
+    ]);
+    expect(photos.getByRole("link", { name: "Sin permiso" })).toHaveAttribute("aria-current", "true");
+    const rows = within(screen.getByRole("region", { name: "Lista de deportistas" })).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/Sin permiso$/),
+      expect.stringMatching(/Permiso retirado$/),
+      expect.stringMatching(/Sin respuesta$/),
+    ]);
+  });
+
+  it("an empty list of a filter is not an empty academy", () => {
+    render(<AthleteList filters={parseAthleteFilters({ fotos: "si" })} athletes={[]} />);
+    expect(screen.getByText(NO_MATCHES)).toBeInTheDocument();
   });
 
   it("shows the empty state with 'Nueva deportista' when the academy has no athletes", () => {

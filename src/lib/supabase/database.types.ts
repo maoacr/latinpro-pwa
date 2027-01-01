@@ -403,6 +403,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"image_authorizations": {
+                  Row: {
+                    "answered_at": string,"athlete_doc_number": string | null,"athlete_doc_type": Database["public"]['Enums']["doc_type"] | null,"athlete_name": string | null,"authorized": boolean,"declaration_accepted": boolean,"evidence_sha256": string | null,"guardian_consent_id": number | null,"id": number,"ip": unknown,"legal_document_id": string,"opinion_heard": boolean,"profile_id": string,"signature_method": string | null,"signature_path": string | null,"signer_doc_number": string | null,"signer_doc_type": Database["public"]['Enums']["doc_type"] | null,"signer_name": string | null,"signer_relationship": string | null,"user_agent": string | null,"image_evidence": string | null
+                  }
+                  ComputedFields: "image_evidence"
+                  Insert: {
+                    "answered_at"?: string,"athlete_doc_number"?: string | null,"athlete_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"athlete_name"?: string | null,"authorized": boolean,"declaration_accepted"?: boolean,"evidence_sha256"?: string | null,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id": string,"opinion_heard"?: boolean,"profile_id": string,"signature_method"?: string | null,"signature_path"?: string | null,"signer_doc_number"?: string | null,"signer_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"signer_name"?: string | null,"signer_relationship"?: string | null,"user_agent"?: string | null
+                  }
+                  Update: {
+                    "answered_at"?: string,"athlete_doc_number"?: string | null,"athlete_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"athlete_name"?: string | null,"authorized"?: boolean,"declaration_accepted"?: boolean,"evidence_sha256"?: string | null,"guardian_consent_id"?: number | null,"id"?: never,"ip"?: unknown,"legal_document_id"?: string,"opinion_heard"?: boolean,"profile_id"?: string,"signature_method"?: string | null,"signature_path"?: string | null,"signer_doc_number"?: string | null,"signer_doc_type"?: Database["public"]['Enums']["doc_type"] | null,"signer_name"?: string | null,"signer_relationship"?: string | null,"user_agent"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_authorizations_guardian_consent_id_fkey"
+      columns: ["guardian_consent_id"]
+isOneToOne: false
+      referencedRelation: "consents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_authorizations_legal_document_id_fkey"
+      columns: ["legal_document_id"]
+isOneToOne: false
+      referencedRelation: "legal_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_authorizations_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"image_question_postponed": {
+                  Row: {
+                    "legal_document_id": string,"postponed_at": string,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "legal_document_id": string,"postponed_at"?: string,"profile_id": string
+                  }
+                  Update: {
+                    "legal_document_id"?: string,"postponed_at"?: string,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_question_postponed_legal_document_id_fkey"
+      columns: ["legal_document_id"]
+isOneToOne: false
+      referencedRelation: "legal_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "image_question_postponed_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"legal_documents": {
                   Row: {
                     "body": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["legal_document_kind"],"published_at": string | null,"title": string,"version": number
@@ -1161,6 +1219,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"current_image_document":
+{ Args: { "p_is_minor": boolean }; Returns: string
+                           },
 "day_hours":
 { Args: { "p_coach_id": string,"p_date": string }; Returns: unknown
                            },
@@ -1207,6 +1268,22 @@ isOneToOne: false
                            },
 "hours_of":
 { Args: { "p_date": string,"p_ends_at": string,"p_starts_at": string }; Returns: unknown
+                           },
+"image_answered_by":
+{ Args: { "p_birth_date": string,"p_is_minor": boolean }; Returns: string
+                           },
+"image_authorization_record":
+{ Args: { "p_id": number }; Returns: {
+              "answered_at": string,"athlete_doc_number": string,"athlete_doc_type": Database["public"]['Enums']["doc_type"],"athlete_name": string,"body": string,"evidence_sha256": string,"intact": boolean,"ip": string,"signature_method": string,"signature_path": string,"signer_doc_number": string,"signer_doc_type": Database["public"]['Enums']["doc_type"],"signer_name": string,"signer_relationship": string,"title": string,"user_agent": string,"version": number,"withdrawn_at": string
+            }[]
+                           },
+"image_evidence":
+{ Args: { "p_row": Omit<Database["public"]['Tables']["image_authorizations"]['Row'], Database["public"]['Tables']["image_authorizations"]['ComputedFields']> }; Returns: string
+                           },
+"image_use_state":
+{ Args: { "p_athlete_id"?: string }; Returns: {
+              "answered_by": string,"athlete_id": string,"authorized": boolean,"document_id": string,"postponed": boolean,"withdrawn": boolean
+            }[]
                            },
 "in_group_on":
 { Args: { "p_athlete_id": string,"p_date": string,"p_group_id": string }; Returns: boolean
@@ -1377,6 +1454,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"postpone_image_question":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "profile_short_name":
 { Args: { "p_profile_id": string }; Returns: string
                            },
@@ -1573,6 +1653,9 @@ isOneToOne: false
 "tell_requested_document":
 { Args: { "p_request_id": string }; Returns: undefined
                            },
+"text_sha256":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "untell_requested_document":
 { Args: { "p_profile_id"?: string,"p_request_id": string }; Returns: undefined
                            },
@@ -1581,7 +1664,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received"|"document_requested"|"group_timetable_changed","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
+            "account_status": "active"|"inactive"|"retired","app_role": "admin"|"coach"|"athlete","attendance_status": "present"|"absent","charge_kind": "plan"|"manual_prorated"|"prorated","credit_entry_kind": "purchased"|"scheduled"|"returned"|"absence_lost"|"expired"|"released","doc_type": "CC"|"TI"|"RC","hours_exception_kind": "closed"|"open","legal_document_kind": "terms"|"data_policy"|"image_use_minor"|"image_use_adult","modality": "competitive"|"recreational","notice_kind": "class_reminder"|"class_cancelled"|"class_restored"|"makeup_changed"|"personalized_booked"|"personalized_moved"|"personalized_cancelled"|"payment_due"|"payment_confirmed"|"payment_rejected"|"receipt_received"|"document_requested"|"group_timetable_changed","notice_push_status": "pending"|"sending"|"sent"|"no_device"|"failed"|"skipped","payment_status": "pending"|"to_confirm"|"confirmed","personalized_class_status": "scheduled"|"cancelled","status_reason_kind": "injury"|"city_change"|"economic"|"academy_change"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1701,7 +1784,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested", "group_timetable_changed"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
+            "account_status": ["active", "inactive", "retired"],"app_role": ["admin", "coach", "athlete"],"attendance_status": ["present", "absent"],"charge_kind": ["plan", "manual_prorated", "prorated"],"credit_entry_kind": ["purchased", "scheduled", "returned", "absence_lost", "expired", "released"],"doc_type": ["CC", "TI", "RC"],"hours_exception_kind": ["closed", "open"],"legal_document_kind": ["terms", "data_policy", "image_use_minor", "image_use_adult"],"modality": ["competitive", "recreational"],"notice_kind": ["class_reminder", "class_cancelled", "class_restored", "makeup_changed", "personalized_booked", "personalized_moved", "personalized_cancelled", "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested", "group_timetable_changed"],"notice_push_status": ["pending", "sending", "sent", "no_device", "failed", "skipped"],"payment_status": ["pending", "to_confirm", "confirmed"],"personalized_class_status": ["scheduled", "cancelled"],"status_reason_kind": ["injury", "city_change", "economic", "academy_change", "other"]
           }
         }
 } as const

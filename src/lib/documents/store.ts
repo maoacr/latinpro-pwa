@@ -8,6 +8,7 @@ import type { AccountClients } from "@/lib/accounts/provision-account";
 import { UUID } from "@/lib/athletes/schema";
 import { FILE_TYPES } from "@/lib/files/kind";
 import { lightenFile } from "@/lib/files/lighten";
+import { SIGNATURES_BUCKET } from "@/lib/image-use/signature-store";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { loadDocumentLimit } from "./data";
@@ -181,7 +182,7 @@ export async function deleteEveryDocument(
  * database already deleted their rows. A failure is only logged, because the rest is done.
  */
 export async function deleteFilesOf(admin: Client, ownerId: string): Promise<void> {
-  for (const bucket of [DOCUMENTS_BUCKET, INBOX_BUCKET]) {
+  for (const bucket of [DOCUMENTS_BUCKET, INBOX_BUCKET, SIGNATURES_BUCKET]) {
     try {
       const { data, error } = await admin.storage.from(bucket).list(ownerId, { limit: 1000 });
       if (error) logError(`list ${bucket}`, error);
@@ -192,7 +193,7 @@ export async function deleteFilesOf(admin: Client, ownerId: string): Promise<voi
   }
 }
 
-/** The hourly job: files that no document uses (ADR-0028). Running it twice changes nothing. */
+/** The hourly job: files that no document and no permission uses (ADR-0028). Running it twice changes nothing. */
 export async function deleteLeftoverFiles(admin: Client): Promise<{ files: number }> {
   const { data, error } = await admin.rpc("leftover_document_files");
   if (error) throw new Error(`leftover_document_files: ${error.code}`);

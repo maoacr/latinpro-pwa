@@ -8,7 +8,13 @@ vi.mock("sonner", () => ({ toast: { success } }));
 
 import { DocumentsLink, NOTHING_ASKED } from "@/components/account/documents-link";
 import type { ListedDocument } from "@/lib/documents/data";
-import type { ChecklistItem, DeleteDocumentAction, DeleteManyResult, DeliveredDocument } from "@/lib/documents/document";
+import {
+  type ChecklistItem,
+  type DeleteDocumentAction,
+  type DeleteManyResult,
+  type DeliveredDocument,
+  progressOf,
+} from "@/lib/documents/document";
 import { parseDocumentFilters } from "@/lib/documents/filters";
 import type { RequestedDocument, SaveRequestAction, SwitchRequestAction } from "@/lib/documents/requests";
 
@@ -96,7 +102,7 @@ describe("DocumentsLink (Mi cuenta)", () => {
     [[PENDING_ITEM, delivered(MEDICAL)], "Te falta 1 de 2 documentos."],
     [[], NOTHING_ASKED],
   ])("says how many are pending", (items, text) => {
-    render(<DocumentsLink audience="athlete" items={items} />);
+    render(<DocumentsLink audience="athlete" progress={progressOf(items)} />);
     const link = screen.getByRole("link", { name: /Mis documentos/ });
     expect(link).toHaveTextContent(text);
     expect(link).toHaveAttribute("href", "/deportista/documentos");
@@ -119,6 +125,15 @@ describe("PersonDocuments (admin)", () => {
     );
     // One file is deleted from its row.
     expect(screen.queryByRole("button", { name: "Eliminar todos" })).toBeNull();
+  });
+
+  it("shows the permission of photos and videos, which nobody deletes (ADR-0040)", () => {
+    show({ items: [delivered(MEDICAL)], permission: { answer: "none", answeredBy: "guardian" } });
+    expect(screen.getByText("Le falta 1 de 2 documentos.")).toBeInTheDocument();
+    const [row] = screen.getAllByRole("listitem");
+    expect(row).toHaveTextContent(/^Permiso para usar fotos y videos.*Pendiente$/);
+    expect(within(row).getByRole("link")).toHaveAttribute("href", "/admin/deportistas/a1?tab=terminos");
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 
   it("deletes all of a coach only once the word is typed", async () => {

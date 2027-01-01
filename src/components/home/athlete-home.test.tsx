@@ -50,6 +50,7 @@ function show(change: Partial<AthleteHomeData> = {}) {
     plan: { current: plan(), scheduled: null, monthClasses: null },
     usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
     toBook: 0,
+    documents: { asked: 2, pending: 0 },
     changes: [],
     cancelled: [],
     ...change,
@@ -190,5 +191,13 @@ describe("athlete home", () => {
       expect(screen.getByRole("region", { name: "Próxima clase" })).toBeInTheDocument();
       expect(link("Subir comprobante")).toHaveAttribute("href", "/deportista/pagos/2026-12/comprobante");
     });
+  });
+
+  it("says how many documents are missing, only while there are some", () => {
+    show();
+    expect(link("Ver documentos")).toBeNull();
+    show({ documents: { asked: 3, pending: 2 } });
+    expect(screen.getByRole("region", { name: "Documentos" })).toHaveTextContent("Te faltan 2 de 3 documentos.");
+    expect(link("Ver documentos")).toHaveAttribute("href", "/deportista/documentos");
   });
 });

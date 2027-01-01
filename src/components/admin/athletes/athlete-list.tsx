@@ -4,11 +4,13 @@ import Form from "next/form";
 import Link from "next/link";
 
 import { SegmentedLinks } from "@/components/admin/segmented-links";
+import { ImageAnswerBadge } from "@/components/image-use/image-use-card";
 import { Avatar } from "@/components/photos/avatar";
 import {
   ATHLETES_PATH,
   type AthleteFilters,
   NEW_ATHLETE_PATH,
+  type PhotoFilter,
   STATUSES,
   STATUS_FILTER_LABEL,
   athleteFiltersHref,
@@ -37,6 +39,13 @@ export const SEARCH_LABEL = "Buscar por nombre o usuario";
 export const EMPTY_TITLE = "Aún no hay deportistas";
 export const NO_MATCHES = "Ninguna deportista coincide con la búsqueda o los filtros.";
 export const NO_ENROLLMENT = "Sin disciplina asignada";
+
+/** Who can be published (ADR-0040): "no" is also whoever has not answered. */
+const PHOTO_ITEMS: ReadonlyArray<{ label: string; photos: PhotoFilter | null }> = [
+  { label: "Fotos: todas", photos: null },
+  { label: "Con permiso", photos: "si" },
+  { label: "Sin permiso", photos: "no" },
+];
 
 export function athleteMeta(athlete: AthleteListItem) {
   return athlete.enrollments.length
@@ -72,6 +81,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
           {filters.level !== null ? (
             <input type="hidden" name="nivel" value={filters.level} />
           ) : null}
+          {filters.photos ? <input type="hidden" name="fotos" value={filters.photos} /> : null}
         </label>
       </Form>
 
@@ -114,13 +124,23 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
             })),
           ]}
         />
+        <SegmentedLinks
+          label="Permiso de fotos y videos"
+          items={PHOTO_ITEMS.map(({ label, photos }) => ({
+            label,
+            href: athleteFiltersHref(filters, { photos }),
+            current: filters.photos === photos,
+          }))}
+        />
       </div>
     </>
   );
 }
 
 function isUnfiltered(filters: AthleteFilters) {
-  return !filters.q && filters.status === "active" && !filters.modality && filters.level === null;
+  return (
+    !filters.q && filters.status === "active" && !filters.modality && filters.level === null && !filters.photos
+  );
 }
 
 function NewAthleteLink() {
@@ -173,10 +193,11 @@ export function AthleteList({
                     )}
                   >
                     <Avatar initials={athlete.initials} photoUrl={athlete.photoUrl} />
-                    <span className="flex min-w-0 flex-col gap-1">
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className={rowName}>{athlete.name}</span>
                       <span className={rowMeta}>{athleteMeta(athlete)}</span>
                     </span>
+                    {athlete.imageAnswer ? <ImageAnswerBadge answer={athlete.imageAnswer} /> : null}
                   </Link>
                 </li>
               ))}

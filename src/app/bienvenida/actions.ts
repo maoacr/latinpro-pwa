@@ -7,7 +7,8 @@ import { pendingOnboardingPath } from "@/lib/auth/access";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { homeForRole } from "@/lib/auth/roles";
 import { getSenderEnv } from "@/lib/env";
-import { currentDocuments, recordConsents } from "@/lib/onboarding/consent";
+import { type SaveImageResult, postponeImageQuestion, saveImageAnswer } from "@/lib/image-use/save";
+import { currentConsentDocuments, recordConsents } from "@/lib/onboarding/consent";
 import { ONBOARDING_NOTICES_PATH } from "@/lib/onboarding/paths";
 import { completeData, saveStep } from "@/lib/onboarding/personal-data";
 import {
@@ -21,6 +22,7 @@ import {
 import { fetchOnboardingState } from "@/lib/onboarding/state";
 import { choosePlan } from "@/lib/plans/data";
 import { type PlanResult, parsePlanChoice } from "@/lib/plans/plan-choice";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -79,7 +81,7 @@ export async function acceptConsentsAction(values: unknown): Promise<ConsentResu
     const parsed = parseConsent(values, session.isMinor);
     if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
 
-    const documents = await currentDocuments(session.supabase);
+    const documents = await currentConsentDocuments(session.supabase);
     const requestHeaders = await headers();
     await recordConsents(session.supabase, {
       userId: session.userId,
@@ -91,6 +93,45 @@ export async function acceptConsentsAction(values: unknown): Promise<ConsentResu
     destination = await nextPath(session);
   } catch (error) {
     logError("acceptConsents", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}
+
+type ImageAnswerResult = Extract<SaveImageResult, { status: "invalid" }> | { status: "error" };
+
+/** "Guardar respuesta" about her photos and videos (ADR-0040): a yes or a no, both go on. */
+export async function answerImageUseAction(values: unknown): Promise<ImageAnswerResult> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    const requestHeaders = await headers();
+    const result = await saveImageAnswer({ session: session.supabase, admin: createAdminClient() }, {
+      userId: session.userId,
+      ip: clientIpFrom(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+      values,
+    });
+    if (result.status === "invalid") return result;
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("answerImageUse", error);
+    return { status: "error" };
+  }
+  redirect(destination);
+}
+
+/** "Responder después": goes on without an answer, which is a no meanwhile and waits in "Documentos". */
+export async function postponeImageUseAction(): Promise<{ status: "error" }> {
+  let destination: string;
+  try {
+    const session = await currentSession();
+    if (!session || session.role !== "athlete") return { status: "error" };
+    await postponeImageQuestion(session.supabase);
+    destination = await nextPath(session);
+  } catch (error) {
+    logError("postponeImageUse", error);
     return { status: "error" };
   }
   redirect(destination);

@@ -7,6 +7,7 @@ import { type Account, loadAccount } from "@/lib/accounts/my-account";
 import { roleSession } from "@/lib/auth/role-session";
 import { phoneText } from "@/lib/coach-athletes/athletes";
 import { loadChecklist } from "@/lib/documents/data";
+import { progressOf } from "@/lib/documents/document";
 import type { ChecklistItem } from "@/lib/documents/document";
 import { fullName } from "@/lib/people/full-name";
 
@@ -55,7 +56,7 @@ export function StaffAccountView({
         <ClubRow label="Documento" value={`${DOC_TYPE_NAME[docType]} · ${docNumber}`} />
         <EditRow title="Celular" lines={[phone ? phoneText(phone) : NO_PHONE]} href={staffDataPath(role)} />
       </RowsCard>
-      {documents ? <DocumentsLink audience="coach" items={documents} /> : null}
+      {documents ? <DocumentsLink audience="coach" progress={progressOf(documents)} /> : null}
       <SignInCard username={account.username} />
     </>
   );
