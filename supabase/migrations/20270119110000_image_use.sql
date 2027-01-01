@@ -13,22 +13,28 @@
 -- The text
 -- ---------------------------------------------------------------------------
 
--- Provisional, like the terms: the reviewed one is a new version, and everybody answers again. One
--- document holds the text for a minor and for an adult.
+-- Provisional, like the terms: the reviewed one is a new version, and everybody answers and signs
+-- again. What she signs is exactly the text of her record, so each audience has its own.
 insert into public.legal_documents (kind, version, title, body, published_at) values (
-  'image_use', 1, 'Permiso para usar fotos y videos',
+  'image_use_minor', 1, 'Permiso para usar fotos y videos',
   'Texto provisional, pendiente de revisión legal.
 
-Deportista menor de edad
 Autorizo a la academia a tomar y publicar fotos y videos de la deportista en sus redes sociales, su página web y su publicidad. Es opcional. Si no autorizas, la deportista entrena y compite igual. Puedes retirar el permiso cuando quieras.
+
 Le expliqué a la deportista dónde se pueden ver sus fotos y videos, y escuché su opinión.
+
 Firmo este permiso como representante legal de la deportista. La firma es mía.
 
-Deportista mayor de edad
+Puedes firmar después. Sin tu firma no publicamos fotos ni videos. La guardamos con este texto, tus datos, la fecha, la hora, la dirección IP y el dispositivo, solo como constancia de este permiso.',
+  now()
+), (
+  'image_use_adult', 1, 'Permiso para usar fotos y videos',
+  'Texto provisional, pendiente de revisión legal.
+
 Autorizo a la academia a tomar y publicar fotos y videos míos en sus redes sociales, su página web y su publicidad. Es opcional. Si no autorizas, entrenas y compites igual. Puedes retirar el permiso cuando quieras.
+
 Firmo este permiso en mi nombre. La firma es mía.
 
-La firma
 Puedes firmar después. Sin tu firma no publicamos fotos ni videos. La guardamos con este texto, tus datos, la fecha, la hora, la dirección IP y el dispositivo, solo como constancia de este permiso.',
   now()
 );
@@ -168,8 +174,8 @@ comment on column public.image_authorizations.evidence_sha256 is
 create index image_authorizations_profile_idx on public.image_authorizations (profile_id, id desc);
 create index image_authorizations_consent_idx on public.image_authorizations (guardian_consent_id);
 
--- The version that is asked now; null when none is published.
-create function public.current_image_document()
+-- The version that is asked now to a minor or to an adult; null when none is published.
+create function public.current_image_document(p_is_minor boolean)
 returns uuid
 language sql
 stable
@@ -178,12 +184,13 @@ set search_path = ''
 as $$
   select d.id
   from public.legal_documents d
-  where d.kind = 'image_use' and d.published_at is not null and d.published_at <= now()
+  where d.kind = (case when p_is_minor then 'image_use_minor' else 'image_use_adult' end)::public.legal_document_kind
+    and d.published_at is not null and d.published_at <= now()
   order by d.version desc
   limit 1;
 $$;
 
-revoke all on function public.current_image_document() from public, anon, authenticated;
+revoke all on function public.current_image_document(boolean) from public, anon, authenticated;
 
 -- Who gives the yes: 'guardian' for a minor, 'athlete' for an adult. When her birth date contradicts
 -- the mark of minor it is 'academy': the admin corrects the mark first (it is in the alerts of
@@ -268,7 +275,7 @@ begin
   if not found then
     raise exception 'image_authorizations: only about an athlete' using errcode = '23514';
   end if;
-  if new.legal_document_id is distinct from public.current_image_document() then
+  if new.legal_document_id is distinct from public.current_image_document(v_athlete.is_minor) then
     raise exception 'image_authorizations: not the current text' using errcode = '55000';
   end if;
 
@@ -392,9 +399,9 @@ begin
     raise exception 'postpone_image_question: only an athlete' using errcode = '42501';
   end if;
   insert into public.image_question_postponed (profile_id, legal_document_id)
-  select (select auth.uid()), d.id
-  from (select public.current_image_document() as id) d
-  where d.id is not null
+  select p.id, public.current_image_document(p.is_minor)
+  from public.profiles p
+  where p.id = (select auth.uid()) and public.current_image_document(p.is_minor) is not null
   on conflict (profile_id) do update
     set legal_document_id = excluded.legal_document_id, postponed_at = now();
 end;
@@ -409,12 +416,13 @@ grant execute on function public.postpone_image_question() to authenticated;
 -- What counts today
 -- ---------------------------------------------------------------------------
 
--- One row for each athlete while there is a published text. `authorized` is null without an answer
--- that counts: she never answered, the text changed, or somebody else has to give the yes now.
+-- One row for each athlete while there is a published text for her, which is `document_id`.
+-- `authorized` is null without an answer that counts: she never answered, the text changed, she is an
+-- adult now, or the academy has to correct her mark of minor first.
 -- `withdrawn`: there was a yes before this no, so there may be something to take down.
 -- `postponed`: she left the text of today for later.
 create function public.image_use_state(p_athlete_id uuid default null)
-returns table (athlete_id uuid, authorized boolean, withdrawn boolean, answered_by text, postponed boolean)
+returns table (athlete_id uuid, authorized boolean, withdrawn boolean, answered_by text, postponed boolean, document_id uuid)
 language sql
 stable
 security definer
@@ -423,7 +431,7 @@ as $$
   select
     s.id,
     case
-      when s.answer and s.who <> (case when s.has_guardian then 'guardian' else 'athlete' end) then null
+      when s.answer and s.who = 'academy' then null
       else s.answer
     end,
     s.answer is false and exists (
@@ -433,19 +441,19 @@ as $$
     exists (
       select 1 from public.image_question_postponed l
       where l.profile_id = s.id and l.legal_document_id = s.document_id
-    )
+    ),
+    s.document_id
   from (
     select
       p.id,
       d.id as document_id,
       public.image_answered_by(p.is_minor, b.birth_date) as who,
-      a.authorized as answer,
-      a.guardian_consent_id is not null as has_guardian
+      a.authorized as answer
     from public.profiles p
-    cross join (select public.current_image_document() as id) d
+    cross join lateral (select public.current_image_document(p.is_minor) as id) d
     left join public.personal_data b on b.profile_id = p.id
     left join lateral (
-      select i.authorized, i.guardian_consent_id
+      select i.authorized
       from public.image_authorizations i
       where i.profile_id = p.id and i.legal_document_id = d.id
       order by i.id desc

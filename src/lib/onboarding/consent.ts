@@ -18,7 +18,7 @@ type Client = SupabaseClient<Database>;
 export type LegalKind = Database["public"]["Enums"]["legal_document_kind"];
 
 /** What everybody accepts to enter; the photos and videos are answered apart (ADR-0040). */
-export type ConsentKind = Exclude<LegalKind, "image_use">;
+export type ConsentKind = Exclude<LegalKind, "image_use_minor" | "image_use_adult">;
 const CONSENT_KINDS: readonly ConsentKind[] = ["terms", "data_policy"];
 
 export type LegalDocument<Kind extends LegalKind = ConsentKind> = {

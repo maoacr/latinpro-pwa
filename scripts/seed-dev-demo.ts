@@ -133,7 +133,7 @@ async function ensureAthlete(
     }
   }
   const documents = await latestLegalDocuments(client, ["terms", "data_policy"]);
-  const [imageDocument] = await latestLegalDocuments(client, ["image_use"]);
+  const [imageDocument] = await latestLegalDocuments(client, ["image_use_adult"]);
   const writes = [
     await client.from("consents").insert(documents.map((document) => ({ profile_id: id, legal_document_id: document }))),
     await client

@@ -165,7 +165,7 @@ describe("in 'Documentos'", () => {
 });
 
 describe("ImageUseCard", () => {
-  const entry = { id: 1, authorized: true, answeredAt: "2027-01-03T15:32:00Z", version: 1, guardian };
+  const entry = { id: 1, authorized: true, answeredAt: "2027-01-03T15:32:00Z", version: 1, isForMinor: true, guardian };
   const use: ImageUse = {
     answer: "withdrawn",
     document: document_,

@@ -6,6 +6,7 @@ import { expectAlignedFields } from "./support/form-layout";
 import {
   type TestAccount,
   cleanup,
+  answerImageUse,
   createAccount,
   localSupabaseSkipReason,
   randomIp,
@@ -51,6 +52,8 @@ test.beforeAll(async () => {
   });
   const failed = minor.error ?? born.error ?? guardian.error;
   if (failed) throw new Error(failed.message);
+  // The text for a minor is another one: without an answer the login would stop to ask for it.
+  await answerImageUse(client, accounts.athlete.id, false);
 });
 
 test.afterAll(async () => {

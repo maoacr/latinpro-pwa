@@ -2,7 +2,6 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { currentDocuments } from "@/lib/onboarding/consent";
 import type { Database } from "@/lib/supabase/database.types";
 
 import {
@@ -65,9 +64,9 @@ export async function loadImageProgress(client: Client): Promise<ImageProgress |
 }
 
 export async function loadImageUse(client: Client, athleteId: string): Promise<ImageUse> {
-  const [[state], [document], consent, history] = await Promise.all([
-    loadStates(client, athleteId),
-    currentDocuments(client, ["image_use"]),
+  const [state] = await loadStates(client, athleteId);
+  const [document, consent, history] = await Promise.all([
+    state ? client.from("legal_documents").select("id, version, title, body").eq("id", state.document_id).single() : null,
     client
       .from("consents")
       .select("guardian_full_name, guardian_relationship")
@@ -78,21 +77,23 @@ export async function loadImageUse(client: Client, athleteId: string): Promise<I
       .maybeSingle(),
     client
       .from("image_authorizations")
-      .select("id, authorized, answered_at, guardian_consent_id, signer_name, signer_relationship, legal_documents(version)")
+      .select("id, authorized, answered_at, guardian_consent_id, signer_name, signer_relationship, legal_documents(kind, version)")
       .eq("profile_id", athleteId)
       .order("id", { ascending: false }),
   ]);
+  if (document?.error) throw new Error(`legal_documents: ${document.error.code}`);
   if (consent.error) throw new Error(`consents: ${consent.error.code}`);
   if (history.error) throw new Error(`image_authorizations: ${history.error.code}`);
 
   return {
     answer: state ? answerOf(state) : "none",
-    document: document ?? null,
+    document: document?.data ?? null,
     history: history.data.map((row) => ({
       id: row.id,
       authorized: row.authorized,
       answeredAt: row.answered_at,
       version: row.legal_documents.version,
+      isForMinor: row.legal_documents.kind === "image_use_minor",
       guardian:
         row.guardian_consent_id !== null && row.signer_name
           ? { name: row.signer_name, relationship: row.signer_relationship }

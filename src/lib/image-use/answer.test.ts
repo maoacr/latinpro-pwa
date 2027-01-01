@@ -73,7 +73,7 @@ describe("parseImageAnswer", () => {
 describe("entryText", () => {
   // Intl puts narrow spaces around "a. m.".
   const text = (entry: Parameters<typeof entryText>[0]) => entryText(entry).replace(/\s/g, " ");
-  const entry = { id: 1, version: 1, answeredAt: "2027-01-03T15:32:00Z" };
+  const entry = { id: 1, version: 1, isForMinor: true, answeredAt: "2027-01-03T15:32:00Z" };
   it("says who signed and when; a no does not say who gave it", () => {
     expect(text({ ...entry, authorized: true, guardian: marta })).toBe(
       "Marta Gómez (Madre) firmó el permiso el 3 de enero de 2027 a las 10:32 a. m.",
@@ -85,13 +85,13 @@ describe("entryText", () => {
 
 describe("askAgainReason", () => {
   const document = { id: DOCUMENT, version: 2, title: "t", body: "b" };
-  const last = { id: 1, version: 2, answeredAt: "2027-01-03T15:32:00Z", authorized: true, guardian: marta };
+  const last = { id: 1, version: 2, isForMinor: true, answeredAt: "2027-01-03T15:32:00Z", authorized: true, guardian: marta };
   const use: ImageUse = { answer: "none", document, history: [last], answeredBy: "athlete", guardian: marta };
 
   it("says why somebody who had answered is asked again", () => {
-    expect(askAgainReason({ ...use, history: [{ ...last, version: 1 }] })).toBe("El texto cambió desde la última respuesta.");
+    expect(askAgainReason({ ...use, history: [{ ...last, version: 1, isForMinor: false }] })).toBe("El texto cambió desde la última respuesta.");
     expect(askAgainReason(use)).toMatch(/mayor de edad/);
-    expect(askAgainReason({ ...use, answeredBy: "guardian" })).toMatch(/menor de edad/);
+    expect(askAgainReason({ ...use, history: [{ ...last, isForMinor: false }], answeredBy: "guardian" })).toMatch(/menor de edad/);
   });
 
   it("nothing to say the first time, with an answer that counts, or while the academy has to correct her mark", () => {

@@ -138,5 +138,7 @@ export function progressOf(items: readonly ChecklistItem[], permission: boolean 
 export function progressText({ asked, pending }: Progress, person: "second" | "third" = "second"): string {
   const second = person === "second";
   if (!pending) return `No ${second ? "tienes" : "tiene"} documentos pendientes.`;
+  // "1 de 1" says the same twice.
+  if (asked === 1) return `${second ? "Te" : "Le"} falta 1 documento.`;
   return `${second ? "Te" : "Le"} ${pending === 1 ? "falta" : "faltan"} ${pending} de ${documentCount(asked)}.`;
 }

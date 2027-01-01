@@ -55,6 +55,8 @@ export type ImageEntry = {
   /** ISO time of the server. */
   answeredAt: string;
   version: number;
+  /** The text for the guardian of a minor, or the one for an adult. */
+  isForMinor: boolean;
   /** Who signed for a minor. */
   guardian: ImageGuardian | null;
 };
@@ -84,8 +86,8 @@ export function entryText({ authorized, answeredAt, guardian }: ImageEntry): str
 export function askAgainReason({ answer, document, history, answeredBy }: ImageUse): string | null {
   const [last] = history;
   if (answer !== "none" || !last || !document) return null;
-  if (last.version !== document.version) return "El texto cambió desde la última respuesta.";
   if (answeredBy === "academy") return null;
+  if (last.isForMinor === (answeredBy === "guardian")) return "El texto cambió desde la última respuesta.";
   return answeredBy === "guardian"
     ? "Ahora está registrada como menor de edad, así que responde su acudiente."
     : "Ahora estás registrada como mayor de edad, así que respondes tú.";

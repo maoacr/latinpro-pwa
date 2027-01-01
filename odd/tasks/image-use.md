@@ -19,7 +19,7 @@ The academy publishes photos and videos of athletes, mostly minors, and nothing 
 | --- | --- |
 | Who answers, what a yes needs, what counts today | `image_authorizations`, its trigger and `image_use_state()`, migration `20270119110000` |
 | It is never accepted with the terms | policy `consents_insert_own` and `current_consents_ok()`, same migration |
-| Text and versions | `legal_documents`, kind `image_use` (`20270119100000` adds the kind, alone) |
+| Text and versions | `legal_documents`, kinds `image_use_minor` and `image_use_adult`, one text for each (`20270119100000` adds the kinds, alone) |
 | Form rules and sentences | `lib/image-use/answer`, `components/image-use/words` |
 | When it is asked, "Responder después" | `postpone_image_question()`, `lib/onboarding/state`, `lib/auth/access` |
 | Space to sign, strokes and image | `components/image-use/signature-pad`, `lib/image-use/ink`, `signature-image` |
@@ -27,7 +27,7 @@ The academy publishes photos and videos of athletes, mostly minors, and nothing 
 | Who signed, the code of the record | trigger of `image_authorizations`, `image_evidence()`, `image_authorization_record()` |
 | PDF of the record | `lib/image-use/record-pdf`, `/api/permiso-fotos/[id]` |
 
-To publish the reviewed text: a migration that inserts version 2 of `image_use`. Everybody is asked again. If its sentence changes, change `YES_LABEL` and the texts of the signature with it. `SIGNATURE_NOTICE` names everything that is kept.
+To publish the reviewed text: a migration that inserts version 2 of `image_use_minor` and of `image_use_adult`. Everybody is asked again, and who had signed signs again; a new version of only one asks only the people of that text. If its sentence changes, change `YES_LABEL` and the texts of the signature with it. `SIGNATURE_NOTICE` names everything that is kept.
 
 ## Log
 
@@ -36,7 +36,8 @@ To publish the reviewed text: a migration that inserts version 2 of `image_use`.
 - L3 — She writes her own birth date, so that date takes the yes of a guardian away, and never lets her give one.
 - L4 — Owner (Dec 31): the guardian signs with the finger or uploads an image; signing never blocks and waits in "Documentos"; no code to the email.
 - L5 — The SHA-256 of the image is in the name of its file, which only the server writes, so the database does not trust the call for it.
-- L6 — Verification: lint, types, unit tests, pgTAP on a database rebuilt from zero and build pass. The built app was driven against the local Supabase with a guardian, an adult and an admin, in jsdom with a canvas of its own. `e2e/image-use.spec.ts` and the changes in `onboarding.spec.ts` and `athlete-record.spec.ts`, with axe, were NOT run here (no browser): CI runs them.
+- L6 — The text has two documents, one for a minor and one for an adult, so the record only holds what was signed. Changing the mark of minor asks again.
+- L7 — Verification: lint, types, unit tests, pgTAP on a database rebuilt from zero and build pass. The built app was driven against the local Supabase with a guardian, an adult and an admin, in jsdom with a canvas of its own. `e2e/image-use.spec.ts` (with a finger at 320 px and turning the phone) and the changes in other specs, with axe, were NOT run here (no browser): CI runs them.
 
 ## Pending
 

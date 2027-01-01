@@ -88,12 +88,14 @@ export async function latestLegalDocumentIds(client: SupabaseClient): Promise<st
   return [...latest.values()];
 }
 
-/** Id of the text about photos and videos that is asked now (ADR-0040). */
-export async function currentImageDocumentId(client: SupabaseClient): Promise<string> {
+/** Id of the text about photos and videos that is asked now to this athlete (ADR-0040). */
+export async function currentImageDocumentId(client: SupabaseClient, athleteId: string): Promise<string> {
+  const athlete = await client.from("profiles").select("is_minor").eq("id", athleteId).single();
+  if (athlete.error) throw new Error(`profiles: ${athlete.error.message}`);
   const { data, error } = await client
     .from("legal_documents")
     .select("id")
-    .eq("kind", "image_use")
+    .eq("kind", athlete.data.is_minor ? "image_use_minor" : "image_use_adult")
     .not("published_at", "is", null)
     .order("version", { ascending: false })
     .limit(1)
@@ -106,7 +108,7 @@ export async function currentImageDocumentId(client: SupabaseClient): Promise<st
 export async function answerImageUse(client: SupabaseClient, athleteId: string, authorized: boolean) {
   const { error } = await client.from("image_authorizations").insert({
     profile_id: athleteId,
-    legal_document_id: await currentImageDocumentId(client),
+    legal_document_id: await currentImageDocumentId(client, athleteId),
     authorized,
     ...(authorized ? { signature_path: await seedSignature(client, athleteId), signature_method: "drawn" } : {}),
   });

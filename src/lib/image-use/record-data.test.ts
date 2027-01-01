@@ -107,3 +107,23 @@ it("does not exist for whoever may not read it", async () => {
   expect(await imageRecordPdf(clientWith([]), 1)).toBeNull();
   expect(download).not.toHaveBeenCalled();
 });
+
+it("fits on one page with the text of a guardian and the details of a real phone, also once withdrawn", async () => {
+  const body = [
+    "Texto provisional, pendiente de revisión legal.",
+    "Autorizo a la academia a tomar y publicar fotos y videos de la deportista en sus redes sociales, su página web y su publicidad. Es opcional. Si no autorizas, la deportista entrena y compite igual. Puedes retirar el permiso cuando quieras.",
+    "Le expliqué a la deportista dónde se pueden ver sus fotos y videos, y escuché su opinión.",
+    "Firmo este permiso como representante legal de la deportista. La firma es mía.",
+    "Puedes firmar después. Sin tu firma no publicamos fotos ni videos. La guardamos con este texto, tus datos, la fecha, la hora, la dirección IP y el dispositivo, solo como constancia de este permiso.",
+  ].join("\n\n");
+  const real = row({
+    body,
+    withdrawn_at: "2027-02-03T15:32:00Z",
+    ip: "2800:0484:1f7f:6a80:5d1c:9f3e:77ab:12cd",
+    user_agent:
+      "Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36",
+    signer_name: "María Fernanda Rodríguez Santamaría",
+    athlete_name: "Ana Valentina Montenegro Rodríguez",
+  });
+  expect((await read((await imageRecordPdf(clientWith([real]), 1))!)).pages).toBe(1);
+});

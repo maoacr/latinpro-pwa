@@ -109,7 +109,7 @@ export async function loadAcceptances(client: Client, athleteId: string): Promis
     published,
     accepted.data.flatMap(({ legal_documents: { kind, ...document }, ...row }) =>
       // The permission of photos is answered apart and has its own card (ADR-0040).
-      kind === "image_use"
+      kind === "image_use_minor" || kind === "image_use_adult"
         ? []
         : [
             {

@@ -12,7 +12,7 @@ import {
   serviceClient,
 } from "./support/local-supabase";
 import { completeWithoutAnswer, createFirstLoginAccount, imageAnswersOf } from "./support/onboarding";
-import { drawSignature, signatureImage } from "./support/signature";
+import { drawSignature, inkOf, signWithFinger, signatureImage } from "./support/signature";
 
 /*
  * Permission to publish photos and videos (ADR-0040) against a LOCAL Supabase: how she signs it and
@@ -82,7 +82,7 @@ test("she leaves it for later, signs it in 'Documentos', withdraws it, and the r
   // Signing is never required to go on, and it is asked only once.
   await page.getByRole("button", { name: "Firmar después" }).click();
   await expect(page).toHaveURL(/\/deportista$/);
-  await expect(page.getByRole("region", { name: "Documentos", exact: true })).toContainText(/Te faltan? \d+ de \d+/);
+  await expect(page.getByRole("region", { name: "Documentos", exact: true })).toContainText(/Te faltan? \d+/);
   await page.goto("/deportista/documentos");
   await expect(row).toContainText("Pendiente");
   await check(page, "documentos-pendiente");
@@ -125,6 +125,44 @@ test("she leaves it for later, signs it in 'Documentos', withdraws it, and the r
   expect((await imageAnswersOf(client, athlete.id)).map((answer) => [answer.authorized, answer.signature_method])).toEqual([
     [true, "drawn"], [false, null], [true, "uploaded"],
   ]);
+});
+
+test("a phone: she signs with the finger from side to side, and turning it loses nothing", async ({ browser }) => {
+  const athlete = await pending("e2efotosdedo");
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+  const page = await context.newPage();
+  await login(page, athlete, /\/bienvenida\/fotos-y-videos$/);
+  await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos míos").tap();
+
+  const pad = page.locator("canvas");
+  await pad.scrollIntoViewIfNeeded();
+  expect((await pad.boundingBox())!.width).toBeGreaterThanOrEqual(318);
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const before = await scrolled();
+  await signWithFinger(page);
+  // The page did not move with the finger.
+  expect(await scrolled()).toBe(before);
+  const ink = await inkOf(page);
+  expect(ink.share).toBeGreaterThan(0.005);
+  await check(page, "firma-dedo-320");
+
+  for (const viewport of [{ width: 640, height: 320 }, { width: 320, height: 640 }]) {
+    await page.setViewportSize(viewport);
+    await expect(async () => {
+      const { width } = (await pad.boundingBox())!;
+      const turned = await inkOf(page);
+      // As many pixels as the screen has, and the same strokes in the same place, not stretched.
+      expect(turned.pixels).toBe(Math.round(width * 3));
+      for (const side of ["left", "right", "top", "bottom"] as const) expect(turned[side]).toBeCloseTo(ink[side], 1);
+    }).toPass();
+  }
+  await page.getByRole("button", { name: "Borrar" }).tap();
+  expect((await inkOf(page)).share).toBe(0);
+  await signWithFinger(page);
+  await page.getByRole("button", { name: "Guardar respuesta" }).tap();
+  await expect(page).toHaveURL(/\/deportista$/);
+  expect(await imageAnswersOf(serviceClient(), athlete.id)).toMatchObject([{ authorized: true, signature_method: "drawn" }]);
+  await context.close();
 });
 
 test("nobody else opens the record of her signature", async ({ page }) => {

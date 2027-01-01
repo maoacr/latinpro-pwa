@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(81);
+select plan(82);
 
 --   aa = admin   c1 = coach with b1 in her group
 --   b1 = minor whose guardian accepted   b2 = minor nobody accepted for   b3 = adult   b4 = inactive minor
@@ -26,7 +26,7 @@ $$;
 create function pg_temp.login(p text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p), 'role', 'authenticated')::text, true);
 $$;
-create function pg_temp.document(p_version int default 1, p_kind text default 'image_use') returns uuid language sql security definer as $$
+create function pg_temp.document(p_version int default 1, p_kind text default 'image_use_minor') returns uuid language sql security definer as $$
   select d.id from public.legal_documents d where d.kind = p_kind::public.legal_document_kind and d.version = p_version;
 $$;
 create function pg_temp.accept(p text, p_guardian text) returns void language sql as $$
@@ -47,17 +47,19 @@ create function pg_temp.answer(p text, p_yes boolean, p_declared boolean default
 returns void language sql as $$
   insert into public.image_authorizations (profile_id, legal_document_id, authorized, declaration_accepted, opinion_heard,
     ip, user_agent, signature_path, signature_method)
-  values (pg_temp.id(p), pg_temp.document(p_version), p_yes, p_declared, p_heard,
-    '203.0.113.9', 'Navegador', case when p_yes then pg_temp.sign(p) end, case when p_yes then 'drawn' end);
+  select pg_temp.id(p), pg_temp.document(p_version, case when i.is_minor then 'image_use_minor' else 'image_use_adult' end),
+    p_yes, p_declared, p_heard,
+    '203.0.113.9', 'Navegador', case when p_yes then pg_temp.sign(p) end, case when p_yes then 'drawn' end
+  from (select coalesce((select is_minor from public.profiles where id = pg_temp.id(p)), true) as is_minor) i;
 $$;
 create function pg_temp.state(p text) returns text language sql as $$
   select coalesce((select coalesce(s.authorized::text, 'none') from public.image_use_state(pg_temp.id(p)) s), 'no row');
 $$;
 
-select is((select count(*)::int from public.legal_documents where kind = 'image_use' and published_at <= now()), 1,
-  'there is a published text');
-select ok((select body like 'Texto provisional, pendiente de revisión legal.%' from public.legal_documents where kind = 'image_use'),
-  'and it says that it is provisional');
+select is((select count(*)::int from public.legal_documents where kind::text like 'image_use%' and published_at <= now()), 2,
+  'there is a published text for a minor and another for an adult');
+select ok((select bool_and(body like 'Texto provisional, pendiente de revisión legal.%') from public.legal_documents where kind::text like 'image_use%'),
+  'and both say that they are provisional');
 
 set local role authenticated;
 
@@ -187,6 +189,8 @@ select is((select count(*)::int from public.image_authorizations where profile_i
 select is(pg_temp.state('b1'), 'no row', 'nor her state');
 select throws_ok($$insert into public.image_authorizations (profile_id, legal_document_id, authorized)
   values (pg_temp.id('b2'), pg_temp.document(1, 'terms'), false)$$, '55000', null, 'the terms are not answered here');
+select throws_ok($$insert into public.image_authorizations (profile_id, legal_document_id, authorized)
+  values (pg_temp.id('b2'), pg_temp.document(1, 'image_use_adult'), false)$$, '55000', null, 'nor the text of an adult for a minor');
 select pg_temp.login('c1');
 select throws_ok($$select pg_temp.answer('c1', true)$$, '23514', null, 'a coach is not asked');
 select is((select count(*)::int from public.image_authorizations), 0, 'nor reads the answers');
@@ -247,10 +251,10 @@ select is((select s.answered_by || pg_temp.state('b1') from public.image_use_sta
 select pg_temp.login('aa');
 
 insert into public.legal_documents (kind, version, title, body, published_at)
-values ('image_use', 2, 'Autorización de fotos y videos', 'Texto dos', now() + interval '1 day');
+values ('image_use_adult', 2, 'Autorización de fotos y videos', 'Texto dos', now() + interval '1 day');
 select is(pg_temp.state('b3'), 'true', 'a text for tomorrow changes nothing today');
 insert into public.legal_documents (kind, version, title, body, published_at)
-values ('image_use', 3, 'Autorización de fotos y videos', 'Texto tres', now());
+values ('image_use_adult', 3, 'Autorización de fotos y videos', 'Texto tres', now());
 select is(pg_temp.state('b3'), 'none', 'a new text is asked again');
 select is((select s.postponed from public.image_use_state(pg_temp.id('b3')) s), false, 'also to who left the old one for later');
 select is(public.current_consents_ok(pg_temp.id('b1')), true, 'and nobody is left out of the app for it');

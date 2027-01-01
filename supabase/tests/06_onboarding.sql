@@ -89,7 +89,7 @@ select is(
 
 select results_eq(
   $$select kind::text, version, body, published_at is not null
-    from public.legal_documents where kind <> 'image_use' order by kind$$,
+    from public.legal_documents where kind::text not like 'image_use%' order by kind$$,
   $$values ('data_policy'::text, 1, 'Texto pendiente de revisión legal.'::text, true),
            ('terms'::text, 1, 'Texto pendiente de revisión legal.'::text, true)$$,
   'v1 of the terms and the data policy are seeded, published, pending legal review'
@@ -152,7 +152,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 
 select is(
-  (select count(*)::int from public.legal_documents where kind <> 'image_use'), 2,
+  (select count(*)::int from public.legal_documents where kind::text not like 'image_use%'), 2,
   'U1: reads only the published legal documents'
 );
 select is(
@@ -428,7 +428,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
 select lives_ok(
   $$insert into public.consents (profile_id, legal_document_id)
-    select '00000000-0000-0000-0000-0000000000b2', id from public.legal_documents where kind <> 'image_use'$$,
+    select '00000000-0000-0000-0000-0000000000b2', id from public.legal_documents where kind::text not like 'image_use%'$$,
   'U2 (adult): accepts both documents without guardian data'
 );
 select is(
@@ -499,7 +499,7 @@ select is((select count(*)::int from public.personal_data), 3, 'A: reads all per
 select is((select count(*)::int from public.health_data), 2, 'A: reads all health data');
 select is((select count(*)::int from public.guardians), 3, 'A: reads all guardians');
 select is((select count(*)::int from public.consents), 5, 'A: reads all consents');
-select is((select count(*)::int from public.legal_documents where kind <> 'image_use'), 3, 'A: reads drafts too');
+select is((select count(*)::int from public.legal_documents where kind::text not like 'image_use%'), 3, 'A: reads drafts too');
 select is(
   public.current_consents_ok('00000000-0000-0000-0000-0000000000b1'), true,
   'A: current_consents_ok of any user'

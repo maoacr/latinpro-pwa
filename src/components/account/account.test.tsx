@@ -277,7 +277,7 @@ describe("'Mi cuenta' of a coach and an admin (ADR-0035)", () => {
     );
     const link = screen.getByRole("link", { name: /Mis documentos/ });
     expect(link).toHaveAttribute("href", "/entrenador/documentos");
-    expect(link).toHaveTextContent("Te falta 1 de 1 documento.");
+    expect(link).toHaveTextContent("Te falta 1 documento.");
     expect(screen.getByText("Gimnasia artística · Porras")).toBeInTheDocument();
 
     rerender(<StaffAccountView role="coach" account={staff} documents={[]} />);
