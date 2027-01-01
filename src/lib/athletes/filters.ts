@@ -1,3 +1,4 @@
+import type { ContactSection } from "@/lib/onboarding/schema";
 import { MODALITIES, type Modality, parseLevel } from "@/lib/training/scope";
 
 /*
@@ -42,6 +43,10 @@ export function athleteActionPath(
   const base = `${ATHLETES_PATH}/${id}/${action}`;
   return enrollmentId ? `${base}?inscripcion=${enrollmentId}` : base;
 }
+
+/** "Corregir datos" of one section: contact, guardians or emergency contact. */
+export const athleteCorrectionPath = (id: string, section: ContactSection) =>
+  `${ATHLETES_PATH}/${id}/corregir/${section}`;
 
 export const STATUSES = ["active", "inactive", "retired"] as const;
 export type AthleteStatus = (typeof STATUSES)[number];

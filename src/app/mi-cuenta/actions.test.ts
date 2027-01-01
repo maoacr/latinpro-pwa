@@ -32,8 +32,8 @@ beforeEach(() => {
 describe("saveSectionAction", () => {
   it("saves a section of the signed-in athlete and refreshes every screen", async () => {
     signIn("athlete");
-    expect(await saveSectionAction("salud", { eps: "EPS" })).toEqual({ status: "saved" });
-    expect(mocks.saveSection).toHaveBeenCalledWith("own", "me", "salud", { eps: "EPS" });
+    expect(await saveSectionAction("salud", { eps: "EPS" }, { eps: null })).toEqual({ status: "saved" });
+    expect(mocks.saveSection).toHaveBeenCalledWith("own", "me", "salud", { eps: "EPS" }, { eps: null });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
@@ -43,14 +43,14 @@ describe("saveSectionAction", () => {
     ["a section that does not exist", "athlete", "resumen"],
   ])("refuses %s", async (_, role, section) => {
     signIn(role);
-    expect(await saveSectionAction(section, {})).toEqual({ status: "error" });
+    expect(await saveSectionAction(section, {}, null)).toEqual({ status: "error" });
     expect(mocks.saveSection).not.toHaveBeenCalled();
   });
 
   it("logs what failed without the values", async () => {
     signIn("athlete");
     mocks.saveSection.mockRejectedValue(new Error("health_data: 42501"));
-    expect(await saveSectionAction("salud", { allergies: "Penicilina" })).toEqual({ status: "error" });
+    expect(await saveSectionAction("salud", { allergies: "Penicilina" }, null)).toEqual({ status: "error" });
     expect(log).toHaveBeenCalledWith("saveSection salud: health_data: 42501");
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });

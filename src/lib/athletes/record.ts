@@ -28,17 +28,18 @@ export type AthleteRecord = {
   guardians: RecordGuardian[];
   /**
    * "empty": nothing yet. "preloaded": what the academy wrote, which she has not reviewed.
-   * "in-progress": she started her first login. "complete": she finished it.
+   * "in-progress": she accepted the terms and is filling it in, so an admin only reads it.
+   * "complete": she finished her first login.
    */
   state: "empty" | "preloaded" | "in-progress" | "complete";
 };
 
 export async function loadAthleteRecord(client: Client, athleteId: string): Promise<AthleteRecord> {
-  const [personal, guardians] = await Promise.all([
+  const [personal, guardians, consent] = await Promise.all([
     client
       .from("personal_data")
       .select(
-        "birth_date, phone, address, neighborhood, city, emergency_name, emergency_phone, completed_at, preloaded_at",
+        "birth_date, phone, address, neighborhood, city, emergency_name, emergency_phone, completed_at",
       )
       .eq("profile_id", athleteId)
       .maybeSingle(),
@@ -47,9 +48,11 @@ export async function loadAthleteRecord(client: Client, athleteId: string): Prom
       .select("full_name, relationship, phone, is_primary")
       .eq("athlete_id", athleteId)
       .order("is_primary", { ascending: false }),
+    client.from("consents").select("id").eq("profile_id", athleteId).limit(1).maybeSingle(),
   ]);
   if (personal.error) throw new Error(`personal_data: ${personal.error.code}`);
   if (guardians.error) throw new Error(`guardians: ${guardians.error.code}`);
+  if (consent.error) throw new Error(`consents: ${consent.error.code}`);
 
   const data = personal.data;
   const record = {
@@ -76,7 +79,7 @@ export async function loadAthleteRecord(client: Client, athleteId: string): Prom
     Object.values(record.contact).every((value) => !value);
   return {
     ...record,
-    state: data?.completed_at ? "complete" : isEmpty ? "empty" : data?.preloaded_at ? "preloaded" : "in-progress",
+    state: data?.completed_at ? "complete" : consent.data ? "in-progress" : isEmpty ? "empty" : "preloaded",
   };
 }
 

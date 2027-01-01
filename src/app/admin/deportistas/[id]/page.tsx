@@ -50,6 +50,7 @@ async function Record({ supabase, profile }: { supabase: Client; profile: Athlet
   return (
     <AthleteRecordCards
       record={await loadAthleteRecord(supabase, profile.id)}
+      id={profile.id}
       name={athleteDisplayName(profile)}
       isMinor={profile.isMinor}
       today={bogotaDate(new Date())}

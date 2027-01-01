@@ -169,16 +169,16 @@ export async function AthleteAccount() {
   );
 }
 
-function sectionData(section: DataStep, { values, profile, isMinor, guardians }: DataContext): SectionData {
+function sectionData(section: DataStep, { values, profile, isMinor, guardians, seen }: DataContext): SectionData {
   switch (section) {
     case "identidad":
       return { section, values: values[section], profile, isMinor };
     case "contacto":
-      return { section, values: values[section] };
+      return { section, values: values[section], seen: seen[section] };
     case "acudiente":
-      return { section, values: values[section], main: guardians.main };
+      return { section, values: values[section], main: guardians.main, seen: seen[section] };
     case "emergencia":
-      return { section, values: values[section] };
+      return { section, values: values[section], seen: seen[section] };
     case "salud":
       return { section, values: values[section] };
   }

@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 
+import type { AccountResult } from "@/lib/accounts/account-schema";
 import { correctDocument } from "@/lib/accounts/correct-document";
 import type { CorrectDocumentResult, DocumentFormValues } from "@/lib/accounts/document";
 import type { AdditionalData } from "@/lib/athletes/additional-data";
+import { correctAthleteContact } from "@/lib/athletes/correct-contact";
 import { type AthleteClients, createAthlete } from "@/lib/athletes/create-athlete";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import {
@@ -27,6 +29,7 @@ import type {
   RetireFormValues,
 } from "@/lib/athletes/profile-schema";
 import type { AthleteFormValues, CreateAthleteResult } from "@/lib/athletes/schema";
+import type { Seen } from "@/lib/onboarding/contact-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -75,6 +78,24 @@ export async function correctAthleteDocumentAction(
   const result = await correctDocument(supabase.session, "athlete", athleteId, values);
   if (result.status === "saved") revalidatePath(athleteProfilePath(athleteId));
   return result;
+}
+
+/** "Corregir datos": contact, guardians or emergency contact, and how they were when the form opened (L96). */
+export async function correctAthleteContactAction(
+  athleteId: string,
+  section: string,
+  values: unknown,
+  seen: Seen,
+): Promise<AccountResult> {
+  try {
+    const result = await correctAthleteContact(await createClient(), athleteId, section, values, seen ?? null);
+    if (result.status === "saved") revalidatePath(athleteProfilePath(athleteId));
+    return result;
+  } catch (error) {
+    // Only the table or the function, and the code: never the data of a minor.
+    console.error(`correctAthleteContact: ${error instanceof Error ? error.message : "unknown error"}`);
+    return { status: "error" };
+  }
 }
 
 /** Profile "Plan y nivel": add a modality (S8). */

@@ -9,6 +9,7 @@ import type { AccountClients } from "@/lib/accounts/provision-account";
 import { anySession } from "@/lib/auth/role-session";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { saveImageAnswer } from "@/lib/image-use/save";
+import type { Seen } from "@/lib/onboarding/contact-data";
 import { isDataStep } from "@/lib/onboarding/schema";
 import { PHOTO_FIELD, type PhotoResult } from "@/lib/photos/photo";
 import { removeProfilePhoto, saveProfilePhoto } from "@/lib/photos/store";
@@ -36,11 +37,11 @@ async function change(context: string, run: (session: Session) => Promise<Accoun
   }
 }
 
-/** One section of the data of an athlete. */
-export async function saveSectionAction(section: unknown, values: unknown): Promise<AccountResult> {
+/** One section of the data of an athlete, and how it was when its form opened. */
+export async function saveSectionAction(section: unknown, values: unknown, seen: Seen): Promise<AccountResult> {
   if (!isDataStep(section)) return { status: "error" };
   return change(`saveSection ${section}`, async ({ supabase, userId, role }) =>
-    role === "athlete" ? saveSection(supabase, userId, section, values) : { status: "error" },
+    role === "athlete" ? saveSection(supabase, userId, section, values, seen ?? null) : { status: "error" },
   );
 }
 

@@ -9,7 +9,7 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 - F3 — "Nueva deportista" has "Datos adicionales": date of birth, phone, address, one or two guardians and emergency contact. All optional; a group that is started must be complete. Never health.
 - F4 — On her first login she reviews what the academy registered from the first step.
 - F5 — Whoever accepts the terms becomes the main guardian. A guardian registered before is only a contact and is never written for whoever accepts.
-- F6 — The admin never accepts for anyone, and does not change the data of an athlete afterwards.
+- F6 — The admin never accepts for anyone. Correcting the contact afterwards is in `correct-contact.md`.
 - F7 — "Editar entrenador" shows the mobile phone the coach wrote, read-only.
 - F8 — A bar of tabs or filters that does not fit opens with the current one in sight, on every screen that uses it (`components/admin/segment-track`).
 
@@ -34,5 +34,5 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 
 ## Pending
 
-- Whether the admin may correct contact and emergency data, and write health at registration (Owner; docs, Open topics).
+- Whether the admin may write health at registration (Owner; docs, Open topics).
 - Changing the main guardian (Owner; docs, Open topics).

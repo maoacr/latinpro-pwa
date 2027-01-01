@@ -108,7 +108,7 @@ test("the academy registers what it knows, she reviews it, and the admin reads t
   expect(await auditActions(client, athlete.id)).toEqual(expect.arrayContaining(["personal_data.updated", "guardian.added"]));
 
   const profile = `/admin/deportistas/${athlete.id}`;
-  const card = page.getByRole("region", { name: "Contacto y acudientes" });
+  const card = page.getByRole("region", { name: "Acudientes" });
   await page.goto(profile);
   await expect(page.getByText("Estos datos los registró la academia.")).toBeVisible();
   await expect(card.getByRole("link", { name: "Llamar a Marta Ruiz" })).toHaveAttribute("href", "tel:+573105550102");

@@ -17,12 +17,25 @@ import { useActionCall } from "@/lib/actions/use-action-call";
 /*
  * Form of one section of "Mi cuenta" (brief 4.5): "Guardar" and "Cancelar", errors in each field
  * and in a summary, "¿Salir sin guardar?" and the toast "Datos actualizados". The fields belong
- * to each section.
+ * to each section. An admin corrects the data of an athlete with the same form (ADR-0036).
  */
 
 export const SAVED = "Datos actualizados";
 export const SAVE_ERROR = "No pudimos guardar tus datos. Inténtalo de nuevo.";
 export const UNSAVED_TEXT = "Tienes cambios sin guardar en tus datos.";
+export const CHANGED_TEXT =
+  "Alguien más cambió estos datos mientras los editabas, así que no guardamos tu cambio. Carga los datos actuales y revísalos.";
+export const LOAD_CURRENT = "Cargar los datos actuales";
+
+/** What the form says to whoever fills it in; the rest is the same for everybody. */
+export type FormWords = { unsaved: string } & Record<Exclude<AccountResult["status"], "saved" | "invalid">, string>;
+
+const OWN_WORDS: FormWords = {
+  unsaved: UNSAVED_TEXT,
+  changed: CHANGED_TEXT,
+  "filling-in": SAVE_ERROR,
+  error: SAVE_ERROR,
+};
 
 type Parsed = { success: true } | { success: false; fieldErrors: Record<string, string | undefined> };
 
@@ -31,6 +44,9 @@ type AccountFormProps<V extends object> = {
   note?: string;
   /** What is saved now. */
   initial: V;
+  /** Says apart two copies of what is saved that the fields show alike. */
+  version?: unknown;
+  words?: FormWords;
   parse: (values: V) => Parsed;
   saveAction: (values: V) => Promise<AccountResult>;
   /** Something she should know about what she saved, under the toast. */
@@ -48,7 +64,7 @@ type AccountFormProps<V extends object> = {
 export function AccountForm<V extends object>(props: AccountFormProps<V>) {
   return (
     <FreshOnVisit>
-      <Form key={JSON.stringify(props.initial)} {...props} />
+      <Form key={JSON.stringify([props.initial, props.version])} {...props} />
     </FreshOnVisit>
   );
 }
@@ -57,6 +73,7 @@ function Form<V extends object>({
   title,
   note,
   initial,
+  words = OWN_WORDS,
   parse,
   saveAction,
   afterSaving,
@@ -71,11 +88,11 @@ function Form<V extends object>({
   const [baseline, setBaseline] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [submits, setSubmits] = useState(0);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Exclude<keyof FormWords, "unsaved"> | null>(null);
   const { pending, run } = useActionCall();
   const guard = useLeaveGuard({
     isDirty: JSON.stringify(values) !== JSON.stringify(baseline),
-    text: UNSAVED_TEXT,
+    text: words.unsaved,
     onDiscard: () => setValues(baseline),
   });
 
@@ -95,7 +112,7 @@ function Form<V extends object>({
     const result = await run(() => saveAction(values), { status: "error" });
     if (!result) return;
     if (result.status === "invalid") return showErrors(result.fieldErrors);
-    if (result.status === "error") return setProblem(SAVE_ERROR);
+    if (result.status !== "saved") return setProblem(result.status);
     setBaseline(values);
     toast.success(SAVED, { description: afterSaving?.(values) });
     router.push(backHref);
@@ -113,7 +130,13 @@ function Form<V extends object>({
 
   return (
     <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-6">
-      <ServerAlert message={problem} />
+      <ServerAlert message={problem && words[problem]}>
+        {problem === "changed" ? (
+          <button type="button" onClick={() => router.refresh()} className={cn(secondaryButton, "w-full md:w-fit")}>
+            {LOAD_CURRENT}
+          </button>
+        ) : null}
+      </ServerAlert>
       <ErrorSummary id={`${baseId}-summary`} version={submits} items={errorItems(errors, idOf, fieldLabels)} />
       <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby={`${baseId}-title`}>
         <h2 id={`${baseId}-title`} className="m-0 text-lg leading-[1.3] font-bold">

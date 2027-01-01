@@ -3,11 +3,21 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DocType } from "@/lib/accounts/doc-types";
-import { type Address, type AddressValues, EMPTY_ADDRESS, formatAddress } from "@/lib/address/address";
+import { type AddressValues, EMPTY_ADDRESS } from "@/lib/address/address";
 import { type PersonName, type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
-import type { DataStep, ParsedGuardianContact, ParsedStep, StepValues } from "./schema";
+import {
+  type Seen,
+  contactColumns,
+  emergencyColumns,
+  guardianColumns,
+  nameColumns,
+  seenContact,
+  seenEmergency,
+  seenGuardians,
+} from "./contact-data";
+import type { ContactSection, DataStep, ParsedStep, StepValues } from "./schema";
 
 /*
  * Personal data form of the first login (S9, ADR-0022), saved step by step with the
@@ -42,46 +52,13 @@ export type DataContext = {
   isPreloaded: boolean;
   /** Same for the emergency contact. */
   emergencyName: string | null;
+  /** The sections an admin also corrects, as they are saved (contact-data). */
+  seen: Record<ContactSection, Seen>;
 };
 
 type PersonalRow = Database["public"]["Tables"]["personal_data"]["Row"];
 
 const text = (value: string | null | undefined) => value ?? "";
-
-/** Columns of a name by parts, the same in guardians and (with a prefix) in the rest. */
-export const nameColumns = (name: PersonName) => ({
-  full_name: fullName(name),
-  first_name: name.firstName,
-  second_name: name.secondName,
-  first_surname: name.firstSurname,
-  second_surname: name.secondSurname,
-});
-
-export const addressColumns = (address: Address) => ({
-  address: formatAddress(address),
-  address_road_type: address.roadType,
-  address_road_number: address.roadNumber,
-  address_road_suffix: address.roadSuffix,
-  address_cross_number: address.crossNumber,
-  address_cross_suffix: address.crossSuffix,
-  address_plate: address.plate,
-  address_other: address.addressOther,
-  address_place_type: address.placeType,
-  address_place_name: address.placeName,
-  address_tower: address.tower,
-  address_floor: address.floor,
-  address_unit: address.unit,
-  address_detail: address.addressDetail,
-});
-
-export const emergencyColumns = ({ name, phone }: ParsedStep["emergencia"]) => ({
-  emergency_name: fullName(name),
-  emergency_first_name: name.firstName,
-  emergency_second_name: name.secondName,
-  emergency_first_surname: name.firstSurname,
-  emergency_second_surname: name.secondSurname,
-  emergency_phone: phone,
-});
 
 /** An address saved before it had parts opens whole, as one without nomenclature. */
 function addressValues(row: PersonalRow | null): AddressValues {
@@ -112,6 +89,11 @@ type GuardianNameRow = {
   second_surname: string | null;
 };
 
+const GUARDIAN_COLUMNS =
+  "full_name, first_name, second_name, first_surname, second_surname, relationship, phone, is_primary";
+
+type GuardianRow = GuardianNameRow & { relationship: string; phone: string; is_primary: boolean };
+
 const guardianName = (row: GuardianNameRow | undefined): PersonNameValues =>
   nameValues(
     {
@@ -131,6 +113,102 @@ function fail(table: string, error: { code: string }): never {
   throw new Error(`${table}: ${error.code}`);
 }
 
+const contactValues = (row: PersonalRow | null): StepValues["contacto"] => ({
+  phone: text(row?.phone),
+  ...addressValues(row),
+  neighborhood: text(row?.neighborhood),
+  city: text(row?.city),
+});
+
+function guardianValues(
+  primary: GuardianRow | undefined,
+  second: GuardianRow | undefined,
+  /** Who accepted the terms, while there is no main guardian. */
+  accepted?: GuardianNameRow & { relationship: string | null },
+): StepValues["acudiente"] {
+  const secondName = guardianName(second);
+  return {
+    relationship: primary?.relationship ?? text(accepted?.relationship),
+    ...guardianName(primary ?? accepted),
+    phone: text(primary?.phone),
+    hasSecond: Boolean(second),
+    secondRelationship: text(second?.relationship),
+    secondFirstName: secondName.firstName,
+    secondSecondName: secondName.secondName,
+    secondFirstSurname: secondName.firstSurname,
+    secondSecondSurname: secondName.secondSurname,
+    secondPhone: text(second?.phone),
+  };
+}
+
+function emergencyValues(row: PersonalRow | null): StepValues["emergencia"] {
+  const name = nameValues(
+    {
+      firstName: row?.emergency_first_name ?? null,
+      secondName: row?.emergency_second_name ?? null,
+      firstSurname: row?.emergency_first_surname ?? null,
+      secondSurname: row?.emergency_second_surname ?? null,
+    },
+    row?.emergency_name,
+  );
+  return {
+    emergencyFirstName: name.firstName,
+    emergencySecondName: name.secondName,
+    emergencyFirstSurname: name.firstSurname,
+    emergencySecondSurname: name.secondSurname,
+    emergencyPhone: text(row?.emergency_phone),
+  };
+}
+
+const seenOf = (
+  personal: PersonalRow | null,
+  primary: GuardianRow | undefined,
+  second: GuardianRow | undefined,
+): DataContext["seen"] => ({
+  contacto: seenContact(personal),
+  acudiente: seenGuardians(primary, second),
+  emergencia: seenEmergency(personal),
+});
+
+export type ContactContext = Pick<DataContext, "isMinor" | "seen"> & {
+  values: Pick<StepValues, ContactSection>;
+  main: SavedGuardian | null;
+  /** She finished her first login, so what is required cannot be left empty. */
+  isComplete: boolean;
+  /** She accepted the terms and is filling in her data: it is hers until she finishes. */
+  isFillingIn: boolean;
+};
+
+/** What an admin corrects of an athlete (ADR-0036), without reading her health. */
+export async function loadContactContext(client: Client, athleteId: string): Promise<ContactContext> {
+  const [profile, personal, guardians, consent] = await Promise.all([
+    client.from("profiles").select("is_minor").eq("id", athleteId).single(),
+    client.from("personal_data").select("*").eq("profile_id", athleteId).maybeSingle(),
+    client.from("guardians").select(GUARDIAN_COLUMNS).eq("athlete_id", athleteId).order("created_at"),
+    client.from("consents").select("id").eq("profile_id", athleteId).limit(1).maybeSingle(),
+  ]);
+  if (profile.error) fail("profiles", profile.error);
+  if (personal.error) fail("personal_data", personal.error);
+  if (guardians.error) fail("guardians", guardians.error);
+  if (consent.error) fail("consents", consent.error);
+
+  const primary = guardians.data.find((row) => row.is_primary);
+  const second = guardians.data.find((row) => !row.is_primary);
+  const isComplete = Boolean(personal.data?.completed_at);
+  return {
+    isMinor: profile.data.is_minor,
+    values: {
+      contacto: contactValues(personal.data),
+      acudiente: guardianValues(primary, second),
+      emergencia: emergencyValues(personal.data),
+    },
+    seen: seenOf(personal.data, primary, second),
+    main: savedGuardian(primary),
+    isComplete,
+    isFillingIn: !isComplete && consent.data !== null,
+  };
+}
+
 export async function loadDataContext(client: Client, userId: string): Promise<DataContext> {
   const [profile, personal, health, guardians, consent] = await Promise.all([
     client
@@ -142,7 +220,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     client.from("health_data").select("*").eq("profile_id", userId).maybeSingle(),
     client
       .from("guardians")
-      .select("full_name, first_name, second_name, first_surname, second_surname, relationship, phone, is_primary")
+      .select(GUARDIAN_COLUMNS)
       .eq("athlete_id", userId)
       .order("created_at"),
     client
@@ -166,16 +244,6 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
   const h = health.data;
   const primary = guardians.data?.find((g) => g.is_primary);
   const second = guardians.data?.find((g) => !g.is_primary);
-  const secondName = guardianName(second);
-  const emergencyName = nameValues(
-    {
-      firstName: p?.emergency_first_name ?? null,
-      secondName: p?.emergency_second_name ?? null,
-      firstSurname: p?.emergency_first_surname ?? null,
-      secondSurname: p?.emergency_second_surname ?? null,
-    },
-    p?.emergency_name,
-  );
   const accepted = consent.data ? { ...consent.data, full_name: text(consent.data.full_name) } : undefined;
 
   const values: StepValues = {
@@ -184,32 +252,10 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
       secondSurname: text(profile.data.second_surname),
       birthDate: text(p?.birth_date),
     },
-    contacto: {
-      phone: text(p?.phone),
-      ...addressValues(p),
-      neighborhood: text(p?.neighborhood),
-      city: text(p?.city),
-    },
-    acudiente: {
-      // Prefilled from the consent the guardian gave (ADR-0021).
-      relationship: primary?.relationship ?? text(accepted?.relationship),
-      ...guardianName(primary ?? accepted),
-      phone: text(primary?.phone),
-      hasSecond: Boolean(second),
-      secondRelationship: text(second?.relationship),
-      secondFirstName: secondName.firstName,
-      secondSecondName: secondName.secondName,
-      secondFirstSurname: secondName.firstSurname,
-      secondSecondSurname: secondName.secondSurname,
-      secondPhone: text(second?.phone),
-    },
-    emergencia: {
-      emergencyFirstName: emergencyName.firstName,
-      emergencySecondName: emergencyName.secondName,
-      emergencyFirstSurname: emergencyName.firstSurname,
-      emergencySecondSurname: emergencyName.secondSurname,
-      emergencyPhone: text(p?.emergency_phone),
-    },
+    contacto: contactValues(p),
+    // Prefilled from the consent the guardian gave (ADR-0021).
+    acudiente: guardianValues(primary, second, accepted),
+    emergencia: emergencyValues(p),
     salud: {
       eps: text(h?.eps),
       bloodType: text(h?.blood_type),
@@ -240,6 +286,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     guardians: { main: savedGuardian(primary), second: savedGuardian(second) },
     isPreloaded: Boolean(p?.preloaded_at),
     emergencyName: p?.emergency_name ?? null,
+    seen: seenOf(p, primary, second),
     healthAnswered: Boolean(h && (h.eps || h.blood_type || h.allergies || h.conditions || h.medications)),
   };
 }
@@ -303,13 +350,7 @@ async function saveSecondGuardian(
   second: ParsedStep["acudiente"]["second"],
 ) {
   if (second) {
-    const row = {
-      athlete_id: userId,
-      ...nameColumns(second.name),
-      relationship: second.relationship,
-      phone: second.phone,
-      is_primary: false,
-    };
+    const row = { athlete_id: userId, ...guardianColumns(second), is_primary: false };
     const write = currentId
       ? await client.from("guardians").update(row).eq("id", currentId)
       : await client.from("guardians").insert(row);
@@ -318,25 +359,6 @@ async function saveSecondGuardian(
     const removed = await client.from("guardians").delete().eq("id", currentId);
     if (removed.error) fail("guardians", removed.error);
   }
-}
-
-/** "Mi cuenta": the phone of the main guardian, and the second one. */
-export async function saveGuardianContact(
-  client: Client,
-  userId: string,
-  { phone, second }: ParsedGuardianContact,
-): Promise<void> {
-  const { data, error } = await client
-    .from("guardians")
-    .update({ phone })
-    .eq("athlete_id", userId)
-    .eq("is_primary", true)
-    .select("id");
-  if (error) fail("guardians", error);
-  if (!data.length) throw new Error("guardians: no main guardian");
-  const current = await client.from("guardians").select("id").eq("athlete_id", userId).eq("is_primary", false).maybeSingle();
-  if (current.error) fail("guardians", current.error);
-  await saveSecondGuardian(client, userId, current.data?.id, second);
 }
 
 /** Fills in the second name and surname that are missing; the ones the academy registered stay. */
@@ -374,13 +396,7 @@ export async function saveStep<S extends DataStep>(
       return;
     }
     case "contacto": {
-      const contact = data as ParsedStep["contacto"];
-      await upsertPersonal(client, userId, {
-        phone: contact.phone,
-        ...addressColumns(contact.address),
-        neighborhood: contact.neighborhood,
-        city: contact.city,
-      });
+      await upsertPersonal(client, userId, contactColumns(data as ParsedStep["contacto"]));
       return;
     }
     case "acudiente":

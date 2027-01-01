@@ -25,9 +25,12 @@ const EMPTY: AthleteRecord = {
 };
 
 function show(change: Partial<AthleteRecord> = {}, isMinor = true) {
-  render(<AthleteRecordCards record={{ ...record, ...change }} name="Sofía Ramírez" isMinor={isMinor} today="2026-12-31" />);
+  render(<AthleteRecordCards record={{ ...record, ...change }} name="Sofía Ramírez" isMinor={isMinor} today="2026-12-31" id="a1" />);
   return screen.queryAllByRole("listitem").map((item) => item.textContent);
 }
+
+const links = () =>
+  screen.queryAllByRole("link").map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")]);
 
 describe("AthleteRecordCards (ADR-0022, ADR-0036)", () => {
   it("shows who to call first, then her contact and her age", () => {
@@ -38,19 +41,22 @@ describe("AthleteRecordCards (ADR-0022, ADR-0036)", () => {
       "DirecciónCalle 7 # 12 - 34Balmoral, Fusagasugá",
       "Fecha de nacimiento14 de marzo de 2014 · 12 años",
     ]);
-    expect(screen.getAllByRole("link").map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")])).toEqual([
+    expect(links()).toEqual([
+      ["Corregir contacto de emergencia", "/admin/deportistas/a1/corregir/emergencia"],
       ["Llamar al contacto de emergencia", "tel:+573105550104"],
+      ["Corregir acudientes", "/admin/deportistas/a1/corregir/acudiente"],
       ["Llamar a Marta Ruiz", "tel:+573105550102"],
       ["Llamar a Julio Ríos", "tel:+573105550103"],
+      ["Corregir contacto", "/admin/deportistas/a1/corregir/contacto"],
       ["Llamar a Sofía Ramírez", "tel:+573105550101"],
     ]);
-    // Only to read: nothing here changes her data.
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("region", { name: "Acudientes" })).toHaveTextContent("Julio Ríos");
   });
 
   it("before her first login there is nothing to show, and it says why", () => {
     expect(show(EMPTY)).toEqual([]);
     expect(screen.getByText(EMPTY_RECORD)).toBeInTheDocument();
+    expect(links().map(([name]) => name)).toEqual(["Agregar contacto de emergencia", "Agregar contacto"]);
   });
 
   it.each(["preloaded", "in-progress"] as const)("%s: says it, and marks what is missing", (state) => {
@@ -58,6 +64,10 @@ describe("AthleteRecordCards (ADR-0022, ADR-0036)", () => {
     expect(screen.getByText(STATE_NOTE[state]!)).toBeInTheDocument();
     expect(rows.filter((row) => row?.endsWith(MISSING))).toHaveLength(2);
     expect(screen.getByText(NO_EMERGENCY)).toBeInTheDocument();
+    // There is no main guardian to correct, and while she fills it in, nothing is.
+    expect(links().map(([name]) => name)).toEqual(
+      state === "preloaded" ? ["Agregar contacto de emergencia", "Corregir contacto"] : [],
+    );
   });
 
   it("an adult has no guardian row", () => {
