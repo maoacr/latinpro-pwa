@@ -242,7 +242,7 @@ test("an account that was deactivated leaves nothing on the device", async ({ pa
   const setStatus = async (status: "active" | "inactive") => {
     const { error } = await client
       .from("profiles")
-      .update({ status, status_reason: status === "active" ? null : "E2E" })
+      .update({ status, status_reason_kind: status === "active" ? null : "economic" })
       .eq("id", accounts.mateo.id);
     if (error) throw new Error(`profiles: ${error.message}`);
   };
