@@ -14,6 +14,7 @@ import {
   createBrebKey,
   createCharge,
   deleteBrebKeys,
+  giveExpiredReceipt,
   paymentOf,
   receiptObjects,
   rejectPayment,
@@ -282,6 +283,49 @@ for (const [width, height] of [
       await expect(stale.getByText("El comprobante no es válido. Revisa el archivo y la fecha.")).toBeVisible();
       expect(await paymentOf(client, paymentId as string)).toEqual(stored);
       expect(await receiptObjects(client, account.id)).toEqual([(stored.receipt_path as string).split("/")[1]]);
+    });
+
+    test("an expired receipt is deleted once, and the payment stays for her and for the admin", async ({ page, browser }) => {
+      const secret = process.env.CRON_SECRET;
+      test.skip(!secret, "the scheduled jobs need CRON_SECRET");
+      const client = serviceClient();
+      const { account, paymentId } = await athlete("payexpired", { charged: true });
+      await giveExpiredReceipt(client, account.id, paymentId as string);
+      await login(page, account);
+      const receipt = `/deportista/pagos/${segment()}/recibo`;
+      expect((await page.request.get(receipt, { maxRedirects: 0 })).status()).toBe(302);
+
+      const clean = (authorization: string) => page.request.post("/api/pagos/limpieza", { headers: { authorization } });
+      expect((await clean("Bearer no")).status()).toBe(401);
+      expect(await receiptObjects(client, account.id)).toHaveLength(1);
+      for (let run = 0; run < 2; run++) expect((await clean(`Bearer ${secret}`)).status()).toBe(200);
+      expect(await receiptObjects(client, account.id)).toEqual([]);
+      const events = await client.from("payment_events").select("action").eq("payment_id", paymentId).eq("action", "receipt_deleted");
+      expect(events.data).toHaveLength(1);
+      expect(await paymentOf(client, paymentId as string)).toMatchObject({ status: "confirmed" });
+
+      await page.goto(`/deportista/pagos/${segment()}`);
+      await expect(page.getByText("Comprobante eliminado por antigüedad")).toBeVisible();
+      await expect(page.getByText("El pago sigue registrado.")).toBeVisible();
+      await expect(page.getByText("Confirmado").first()).toBeVisible();
+      expect((await page.request.get(receipt, { maxRedirects: 0 })).status()).toBe(404);
+      await expectNoAxeViolations(page, `comprobante-eliminado-${width}`);
+
+      const context = await browser.newContext({ viewport: { width, height } });
+      try {
+        const office = await context.newPage();
+        await office.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+        await office.goto("/login");
+        await office.getByLabel("Usuario", { exact: true }).fill(admin.username);
+        await office.getByLabel("Contraseña", { exact: true }).fill(admin.password);
+        await office.getByRole("button", { name: "Ingresar" }).click();
+        await expect(office).toHaveURL(/\/admin$/);
+        await office.goto(`/admin/pagos/${paymentId}`);
+        await expect(office.getByText("Comprobante eliminado por antigüedad")).toBeVisible();
+        await expectNoAxeViolations(office, `admin-comprobante-eliminado-${width}`);
+      } finally {
+        await context.close();
+      }
     });
   });
 }

@@ -30,5 +30,4 @@ The last day to pay, the days of a coach to mark a class, the notice for a perso
 
 ## Pending
 
-- The job that deletes expired receipts does not exist yet (ADR-0014).
 - A mark made without signal and sent after the admin shortened the days can be refused; an admin can still mark it.

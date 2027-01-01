@@ -1,16 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { athleteSession, loadAthletePayment, submitReceipt, lightenReceipt, discard } = vi.hoisted(() => ({
+const { athleteSession, loadAthletePayment, submitReceipt, lightenReceipt, discard, connectJobs } = vi.hoisted(() => ({
   athleteSession: vi.fn(),
   loadAthletePayment: vi.fn(),
   submitReceipt: vi.fn(),
   lightenReceipt: vi.fn(),
   discard: vi.fn(),
+  connectJobs: vi.fn(),
 }));
 vi.mock("@/lib/plans/session", () => ({ athleteSession }));
 vi.mock("@/lib/payments/athlete-data", () => ({ loadAthletePayment, submitReceipt }));
 vi.mock("@/lib/payments/receipt-lighten", () => ({ lightenReceipt }));
 vi.mock("@/lib/payments/receipt-discard", () => ({ discardUnlinkedReceipt: discard }));
+
+vi.mock("@/lib/jobs/connect", () => ({ connectJobs }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => "admin" }));
 
 import { submitReceiptAction } from "./actions";
 
@@ -25,6 +29,7 @@ beforeEach(() => {
   submitReceipt.mockReset().mockResolvedValue({ status: "submitted" });
   lightenReceipt.mockReset().mockResolvedValue(LIGHTER);
   discard.mockReset().mockResolvedValue(undefined);
+  connectJobs.mockReset().mockResolvedValue(undefined);
 });
 
 const submittedPath = () => submitReceipt.mock.calls[0][1].path;
@@ -51,6 +56,19 @@ describe("submitReceiptAction (ADR-0014)", () => {
     fail();
     expect((await submit()).status).not.toBe("submitted");
     expect(discarded()).toEqual([ORIGINAL, LIGHTER]);
+  });
+
+  it("connects the job that will delete it one day, without depending on it", async () => {
+    connectJobs.mockRejectedValue(new Error("connect_notice_sender: 57014"));
+    expect(await submit()).toEqual({ status: "submitted" });
+    expect(connectJobs).toHaveBeenCalledExactlyOnceWith("admin");
+    expect(discarded()).toEqual([ORIGINAL]);
+  });
+
+  it("does not connect it for a receipt that was not submitted", async () => {
+    submitReceipt.mockResolvedValue({ status: "invalid" });
+    await submit();
+    expect(connectJobs).not.toHaveBeenCalled();
   });
 
   it("touches nothing without her session", async () => {

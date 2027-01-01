@@ -10,6 +10,7 @@ import { FirstMonthChargeButton } from "@/components/admin/payments/first-month-
 import { ReviewActions } from "@/components/admin/payments/review-actions";
 import { pageLead, secondaryButton } from "@/components/onboarding/styles";
 import { PaymentBadge } from "@/components/payments/payment-badge";
+import { ReceiptGone } from "@/components/payments/receipt-gone";
 import { keyLabel, keyRow, keyValue, listCard, reasonBox } from "@/components/payments/styles";
 import { paymentBadge } from "@/lib/payments/athlete";
 import { type AdminPayment, loadAdminPayment } from "@/lib/payments/admin-data";
@@ -40,7 +41,11 @@ async function Receipt({ payment, client }: { payment: AdminPayment; client: Cli
     return <p className={cn(box, "m-0", shellSoftText)}>Sin comprobante</p>;
   }
   if (payment.receiptDeleted || !(await receiptUrl(client, payment.receiptPath))) {
-    return <p className={cn(box, "m-0", shellSoftText)}>Comprobante eliminado por antigüedad</p>;
+    return (
+      <div className={box}>
+        <ReceiptGone deleted={payment.receiptDeleted} />
+      </div>
+    );
   }
   const href = `/admin/pagos/${payment.id}/recibo`;
   return (

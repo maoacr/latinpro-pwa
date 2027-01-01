@@ -251,6 +251,13 @@ describe("money", () => {
     ]);
   });
 
+  it("a receipt that expired, deleted by the system (ADR-0014)", () => {
+    const details = { athlete_id: SOFIA, from: "confirmed", to: "confirmed" };
+    expect(read("payments", [change("payment.receipt_deleted", "payments", details)], null)).toEqual([
+      "El sistema eliminó un comprobante por antigüedad | Sofía Ramírez",
+    ]);
+  });
+
   it("one without a receipt says why (ADR-0037)", () => {
     const details = { athlete_id: SOFIA, from: "pending", to: "confirmed", note: "Pagó en efectivo" };
     expect(read("payments", [change("payment.manual_confirmed", "payments", details)])).toEqual([

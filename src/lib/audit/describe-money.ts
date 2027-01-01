@@ -11,6 +11,7 @@ const PAYMENT_DID: Record<string, string> = {
   "payment.confirmed": "confirmó un pago",
   "payment.rejected": "rechazó un comprobante",
   "payment.manual_confirmed": "confirmó un pago sin comprobante",
+  "payment.receipt_deleted": "eliminó un comprobante por antigüedad",
 };
 
 const paymentStatus: Format = (value) => PAYMENT_STATUS_LABELS[value as PaymentStatus] ?? null;

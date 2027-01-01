@@ -601,14 +601,14 @@ isOneToOne: false
                   ]
                 },"payment_events": {
                   Row: {
-                    "action": string,"actor_id": string | null,"at": string,"from_status": Database["public"]['Enums']["payment_status"] | null,"id": number,"payment_id": string,"reason": string | null,"receipt_path": string | null,"to_status": Database["public"]['Enums']["payment_status"]
+                    "action": string,"actor_id": string | null,"at": string,"from_status": Database["public"]['Enums']["payment_status"] | null,"id": number,"payment_id": string,"reason": string | null,"receipt_expires_at": string | null,"receipt_path": string | null,"to_status": Database["public"]['Enums']["payment_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"at"?: string,"from_status"?: Database["public"]['Enums']["payment_status"] | null,"id"?: never,"payment_id": string,"reason"?: string | null,"receipt_path"?: string | null,"to_status": Database["public"]['Enums']["payment_status"]
+                    "action": string,"actor_id"?: string | null,"at"?: string,"from_status"?: Database["public"]['Enums']["payment_status"] | null,"id"?: never,"payment_id": string,"reason"?: string | null,"receipt_expires_at"?: string | null,"receipt_path"?: string | null,"to_status": Database["public"]['Enums']["payment_status"]
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"at"?: string,"from_status"?: Database["public"]['Enums']["payment_status"] | null,"id"?: never,"payment_id"?: string,"reason"?: string | null,"receipt_path"?: string | null,"to_status"?: Database["public"]['Enums']["payment_status"]
+                    "action"?: string,"actor_id"?: string | null,"at"?: string,"from_status"?: Database["public"]['Enums']["payment_status"] | null,"id"?: never,"payment_id"?: string,"reason"?: string | null,"receipt_expires_at"?: string | null,"receipt_path"?: string | null,"to_status"?: Database["public"]['Enums']["payment_status"]
                   }
                   Relationships: [
                     {
@@ -1013,6 +1013,9 @@ isOneToOne: false
 "bookable_hours":
 { Args: { "p_athlete_id"?: string,"p_class_id"?: string }; Returns: Json
                            },
+"call_app":
+{ Args: { "p_path": string }; Returns: undefined
+                           },
 "cancel_group_class":
 { Args: { "p_class_date": string,"p_group_id": string,"p_makeup": boolean,"p_reason": string,"p_starts_at": string }; Returns: Json
                            },
@@ -1251,6 +1254,11 @@ isOneToOne: false
                            },
 "enrollment_athlete_id":
 { Args: { "p_enrollment_id": string }; Returns: string
+                           },
+"expired_receipts":
+{ Args: { "p_limit"?: number }; Returns: {
+              "path": string
+            }[]
                            },
 "first_month_attendance":
 { Args: { "p_athlete_id": string,"p_discipline_id": string,"p_level": number,"p_modality": Database["public"]['Enums']["modality"],"p_month": string }; Returns: {
@@ -1547,6 +1555,9 @@ isOneToOne: false
 "run_notices":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"run_receipt_retention":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "save_academy_rules":
 { Args: { "p_coach_days"?: number,"p_due_day"?: number,"p_due_from"?: string,"p_notice_hours"?: number,"p_retention_months"?: number }; Returns: string
                            },
@@ -1614,6 +1625,9 @@ isOneToOne: false
                            },
 "set_requested_document_active":
 { Args: { "p_active": boolean,"p_id": string }; Returns: boolean
+                           },
+"settle_deleted_receipts":
+{ Args: { "p_paths": (string)[] }; Returns: number
                            },
 "settle_misfits":
 { Args: { "p_before": (string)[],"p_confirmed": (string)[],"p_reason": string }; Returns: Json
