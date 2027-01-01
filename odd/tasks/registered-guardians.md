@@ -32,7 +32,8 @@ The sheet of the terms asked again for the guardians the academy had registered,
 - L3 — The trigger `consents_settle_guardian` compared names: with another spelling it deleted the main guardian and her phone. It is gone.
 - L4 — `database.types.ts` was generated from the local database.
 - L5 — Verification: lint, types, unit tests, all the pgTAP tests on a database rebuilt from zero and build pass. The built app was driven against the local Supabase, with the client code of Next.js and no browser: who accepts in every case, going back from each step, two tabs, a lost answer, no connection, and a session ended on the server. `e2e/registered-guardians.spec.ts`, with axe, runs in CI.
-- L6 — A finished step is not in the history, so going back from the first page of the app leaves it. Opening it again shows the step she is in.
+- L6 — CI found a third case: the browser kept the redirect of `/deportista` to a step, and after finishing it the back button went from one to the other until "too many redirects". The redirects of the gate are now `no-store` (`lib/supabase/proxy`).
+- L7 — A finished step is not in the history, so going back from the first page of the app leaves it. Opening it again shows the step she is in.
 
 ## Pending
 

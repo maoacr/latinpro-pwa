@@ -23,6 +23,8 @@ function redirectTo(request: NextRequest, response: NextResponse, pathname: stri
   url.pathname = pathname;
   url.search = "";
   const redirect = NextResponse.redirect(url);
+  // Where she belongs changes with every step, and the back button would follow a kept redirect.
+  redirect.headers.set("Cache-Control", "no-store");
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
   return redirect;
 }
