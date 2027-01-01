@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
 import { type DeviceState, type DeviceSync, INITIAL_STATE, createDeviceSync } from "@/lib/attendance/device-sync";
-import { type KeptPath, keepPage } from "@/lib/attendance/offline-page";
 import { type MarkQueue, createIndexedDbQueue, withMemoryFallback } from "@/lib/attendance/queue";
 import { type SendMarks, sendMarks } from "@/lib/attendance/sync";
+import { keepPages } from "@/lib/offline/copies";
+import { isOnline, subscribeToConnection } from "@/lib/offline/connection";
 
 /*
  * Attendance marks of this device (ADR-0027), for the whole area of the coach and the
@@ -23,22 +24,13 @@ type AttendanceSync = DeviceState & { online: boolean } & Pick<DeviceSync, "save
 
 const Context = createContext<DeviceSync | null>(null);
 
-function subscribeToConnection(onChange: () => void) {
-  window.addEventListener("online", onChange);
-  window.addEventListener("offline", onChange);
-  return () => {
-    window.removeEventListener("online", onChange);
-    window.removeEventListener("offline", onChange);
-  };
-}
-
 export function useAttendanceSync(): AttendanceSync {
   const device = useContext(Context);
   if (!device) throw new Error("useAttendanceSync needs an AttendanceSyncProvider");
   const state = useSyncExternalStore(device.subscribe, device.getState, () => INITIAL_STATE);
   const online = useSyncExternalStore(
     subscribeToConnection,
-    () => navigator.onLine,
+    isOnline,
     () => true,
   );
   return { ...state, online, save: device.save, retry: device.retry, dismiss: device.dismiss };
@@ -50,8 +42,8 @@ export function AttendanceSyncProvider({
   send = sendMarks,
   children,
 }: {
-  /** The page of this area that opens without signal. */
-  keptPath: KeptPath;
+  /** The attendance of this area, which opens without signal. */
+  keptPath: string;
   queue?: MarkQueue;
   send?: SendMarks;
   children: ReactNode;
@@ -62,12 +54,10 @@ export function AttendanceSyncProvider({
   );
 
   useEffect(() => {
-    const keep = () => void keepPage(keptPath);
     return device.start({
-      onConnected: keep,
       onSettled: () => {
         router.refresh();
-        keep();
+        void keepPages([keptPath]);
       },
     });
   }, [device, keptPath, router]);

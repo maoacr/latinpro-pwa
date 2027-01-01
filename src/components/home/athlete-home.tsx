@@ -173,7 +173,8 @@ function planText({ current, scheduled, monthClasses }: AthleteHomeData["plan"],
   };
 }
 
-function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan" | "usage">) {
+/** Also in her "Sin conexión" (ADR-0027): no amounts here. */
+export function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" | "plan" | "usage">) {
   const { label, name, detail } = planText(plan, month);
   const view = usageView(usage);
   return (

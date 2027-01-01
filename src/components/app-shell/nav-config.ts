@@ -8,6 +8,7 @@ import { ADMIN_DOCUMENTS_PATH, OWN_DOCUMENTS_PATH } from "@/lib/documents/paths"
 import { ACADEMY_HOURS_PATH, COACH_HOURS_PATH } from "@/lib/hours/paths";
 import { NOTICES_PATH, REMINDERS_PATH } from "@/lib/notices/paths";
 import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, COACH_PERSONALIZED } from "@/lib/personalized/paths";
+import { isOfflinePath } from "@/lib/offline/paths";
 import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { ROLE_HOME } from "@/lib/auth/roles";
 
@@ -148,10 +149,11 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * "Historial", "Pago de {mes}", "Pagar con Bre-B" and "Subir comprobante", the "Mis documentos" of
  * the athlete and the coach with "Subir documento", the admin's "Grupos y horarios" behind the
  * "Horarios" item, the hours of the academy and of a coach, the "Perfil" of an athlete of the
- * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios", "Cuentas de admin",
+ * coach, a class of a group, the personalized classes, "Sin conexión", "Notificaciones", "Recordatorios", "Cuentas de admin",
  * "Cuentas bloqueadas", "Auditoría", "Mi cuenta" and the coach's "Hoy" behind "Inicio". Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
+  if (isOfflinePath(pathname)) return "Sin conexión";
   if (NOTICES.has(pathname)) return "Notificaciones";
   if (pathname === REMINDERS_PATH) return "Recordatorios";
   if (pathname === ADMINS_PATH || pathname.startsWith(`${ADMINS_PATH}/`)) return "Cuentas de admin";

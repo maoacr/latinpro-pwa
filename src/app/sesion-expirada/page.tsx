@@ -10,6 +10,7 @@ import {
   shellGlass,
   shellSoftText,
 } from "@/components/app-shell/shell-styles";
+import { ForgetCopies } from "@/components/auth/forget-pages";
 import { LOGIN_PATH } from "@/lib/auth/roles";
 
 export const metadata: Metadata = {
@@ -58,6 +59,7 @@ export default function SessionExpiredPage() {
               Ingresar
             </Link>
           </div>
+          <ForgetCopies />
         </section>
       </div>
     </main>

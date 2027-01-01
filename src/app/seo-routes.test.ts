@@ -18,7 +18,7 @@ describe("SEO metadata routes (ADR-0029), browserless", () => {
 
     expect(rules.userAgent).toBe("*");
     expect(rules.allow).toBe("/");
-    expect(rules.disallow).toEqual(["/login", "/admin", "/entrenador", "/deportista", "/sesion-expirada"]);
+    expect(rules.disallow).toEqual(["/login", "/admin", "/entrenador", "/deportista", "/sesion-expirada", "/sin-conexion"]);
     expect(result.sitemap).toBe(`${siteUrl}/sitemap.xml`);
   });
 

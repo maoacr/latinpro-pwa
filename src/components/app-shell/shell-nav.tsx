@@ -147,6 +147,12 @@ export function RailNav({ role }: { role: AppRole }) {
   );
 }
 
+/** Name of a screen of this role: its own title, or the one of its navigation item. */
+export function screenTitle(role: AppRole, pathname: string): string {
+  const item = [...NAV_ITEMS[role], ...BOTTOM_NAV_ITEMS[role]].find((entry) => isCurrent(entry, pathname));
+  return subpageTitle(pathname) ?? item?.label ?? NAV_ITEMS[role][0].label;
+}
+
 /**
  * Page title (h1), from the navigation item of the current route (the side navigation
  * first, then the bottom bar, so the admin "Más" list is titled "Más"). 28 px / 1.1
@@ -155,12 +161,9 @@ export function RailNav({ role }: { role: AppRole }) {
  */
 export function ShellTitle({ role }: { role: AppRole }) {
   const pathname = usePathname();
-  const item = [...NAV_ITEMS[role], ...BOTTOM_NAV_ITEMS[role]].find((entry) =>
-    isCurrent(entry, pathname),
-  );
   return (
     <h1 className="m-0 font-display text-[1.75rem] leading-[1.1] uppercase italic md:text-[2.25rem]">
-      {subpageTitle(pathname) ?? item?.label ?? NAV_ITEMS[role][0].label}
+      {screenTitle(role, pathname)}
     </h1>
   );
 }

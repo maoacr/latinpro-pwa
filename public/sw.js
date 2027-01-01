@@ -1,26 +1,47 @@
 /*
- * Service worker of the app. It has two jobs: the page that opens without signal and, at the
- * end of the file, the notices of the phone (ADR-0039).
+ * Service worker of the app. It has two jobs: what opens without signal and, at the end of the
+ * file, the notices of the phone (ADR-0039).
  *
- * Without signal (ADR-0027): keeps the last "Asistencia" page of the coach or
- * the admin, with the files it needs, so it opens without signal. Everything else goes to
- * the network untouched.
+ * Without signal (ADR-0027) it keeps, for whoever is signed in on this device:
+ * - her "Sin conexión" page, with the classes and the plan she saw last, and
+ * - for the coach and the admin, "Asistencia", which also marks without signal.
+ * Any other screen of her area leads to the first one, which says what needs a connection.
+ * With nothing kept, a page without data of anybody says it.
  *
- * The page asks to be kept ("keep") when it loads and after each sync. It holds names of
- * athletes, so it is deleted as soon as the server answers that there is no session, and
- * the login page deletes it too ("forget").
+ * The app asks for the copies ("keep"). They hold names, so they are deleted when the server
+ * says there is no session, on the login page, when she signs out, when somebody else signs in
+ * and after a week. Everything else goes to the network and is never kept.
  */
 
 const PAGES = "latinpro-pages-v1";
 const ASSETS = "latinpro-assets-v1";
+/** The page without data of anybody, with its files: it stays when the copies are deleted. */
+const BASICS = "latinpro-basics-v1";
+const CACHES = new Set([PAGES, ASSETS, BASICS]);
 
-/** Role home → its attendance page, the one that opens without signal. */
-const KEPT_PAGES = { "/entrenador": "/entrenador/asistencia", "/admin": "/admin/asistencia" };
-const KEPT = new Set(Object.values(KEPT_PAGES));
+/** Home of each role → what it keeps: first its "Sin conexión" (src/lib/offline/paths.ts). */
+const AREAS = {
+  "/deportista": ["/deportista/sin-conexion"],
+  "/entrenador": ["/entrenador/sin-conexion", "/entrenador/asistencia"],
+  "/admin": ["/admin/sin-conexion", "/admin/asistencia"],
+};
+const KEPT = new Set(Object.values(AREAS).flat());
+const NO_SIGNAL = "/sin-conexion";
+const OFFLINE_PAGES = new Set([NO_SIGNAL, ...Object.values(AREAS).map(([page]) => page)]);
 const LOGIN = "/login";
 
-/** With a kept copy at hand, a slow network counts as no network. */
-const NAVIGATION_TIMEOUT_MS = 5000;
+/** When it was kept, and for whom. */
+const KEPT_AT = "x-latinpro-kept-at";
+const OWNER = "x-latinpro-owner";
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** With a copy of the same page at hand, a slow network counts as no network. */
+const OWN_COPY_TIMEOUT_MS = 5000;
+/** The same when what is at hand is another page. */
+const OTHER_PAGE_TIMEOUT_MS = 10000;
+
+const areaOf = (pathname) =>
+  Object.keys(AREAS).find((home) => pathname === home || pathname.startsWith(`${home}/`)) ?? null;
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -28,12 +49,41 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      const old = names.filter((name) => name.startsWith("latinpro-") && name !== PAGES && name !== ASSETS);
+      const old = names.filter((name) => name.startsWith("latinpro-") && !CACHES.has(name));
       await Promise.all(old.map((name) => caches.delete(name)));
+      await dropExpired();
       await self.clients.claim();
     })(),
   );
 });
+
+/* -- Copies ------------------------------------------------------------------------------- */
+
+/** Copies made by an earlier version of this file only say when the server answered. */
+const keptAt = (page) => Number(page.headers.get(KEPT_AT)) || Date.parse(page.headers.get("date"));
+const isCurrent = (page) => Date.now() - keptAt(page) <= MAX_AGE_MS;
+
+/** The copy of a page; one that is too old is deleted and not given. */
+async function kept(path) {
+  const pages = await caches.open(PAGES);
+  const page = await pages.match(path);
+  if (!page || isCurrent(page)) return page;
+  await pages.delete(path);
+  return undefined;
+}
+
+/** Deletes the copies `isWanted` refuses. */
+async function prune(isWanted) {
+  const pages = await caches.open(PAGES);
+  for (const request of await pages.keys()) {
+    if (!isWanted(await pages.match(request))) await pages.delete(request);
+  }
+}
+
+const dropExpired = () => prune(isCurrent);
+
+const copyOf = (html, headers) =>
+  new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", [KEPT_AT]: String(Date.now()), ...headers } });
 
 /** Scripts, styles, fonts and optimized images named in the HTML of a page. */
 function assetsOf(html) {
@@ -41,33 +91,21 @@ function assetsOf(html) {
   return [...new Set(found)];
 }
 
-async function keep(path) {
-  if (!KEPT.has(path)) return;
-  let response;
-  try {
-    response = await fetch(path, { credentials: "same-origin", cache: "no-store", headers: { Accept: "text/html" } });
-  } catch {
-    return; // No signal: the copy it has stays.
-  }
-  const pages = await caches.open(PAGES);
-  if (response.redirected || response.status === 401 || response.status === 403) {
-    await pages.delete(path);
-    return;
-  }
-  if (!response.ok) return;
+/** A part of the page failed on the server once it had begun to answer: React marks where. */
+const isBroken = (html) => html.includes("$RX(") || html.includes("data-dgst=");
+/** The same when that part sent her to another page: she is not who it was for. */
+const isRedirect = (html) => isBroken(html) && html.includes("NEXT_REDIRECT;");
 
-  const copy = response.clone();
-  const urls = assetsOf(await response.text());
-  const assets = await caches.open(ASSETS);
+/** Without one of its scripts or styles a page does not open: then there is no copy. */
+async function keepAssets(html, cache) {
   await Promise.all(
-    urls.map(async (url) => {
-      if (await assets.match(url)) return;
+    assetsOf(html).map(async (url) => {
+      if (await cache.match(url)) return;
       const asset = await fetch(url).catch(() => null);
-      if (asset?.ok) await assets.put(url, asset);
+      if (asset?.ok) await cache.put(url, asset);
+      else if (url.startsWith("/_next/static/")) throw new Error(`not kept: ${url}`);
     }),
   );
-  await pages.put(path, copy);
-  await dropUnusedAssets(pages, assets);
 }
 
 /** Files of earlier versions of the app, no longer named by a kept page. */
@@ -81,49 +119,125 @@ async function dropUnusedAssets(pages, assets) {
   await Promise.all(unused.map((request) => assets.delete(request)));
 }
 
+const read = (path, credentials) =>
+  fetch(path, { credentials, cache: "no-store", headers: { Accept: "text/html" } }).catch(() => null);
+
+/** Grows each time the copies are deleted: a page asked for before is not kept after. */
+let deletions = 0;
+
+async function forgetCopies() {
+  deletions += 1;
+  await Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
+}
+
+async function keep(path, owner) {
+  const before = deletions;
+  const response = await read(path, "same-origin");
+  if (!response) return; // No signal: the copy it has stays.
+  const html = await response.text();
+  if (response.redirected || response.status === 401 || response.status === 403 || isRedirect(html)) {
+    // No session, an account that was deactivated, or a step of the first login to do.
+    await forgetCopies();
+    return;
+  }
+  // "No pudimos cargar esta sección" does not take the place of what she could read.
+  if (!response.ok || isBroken(html)) return;
+
+  const pages = await caches.open(PAGES);
+  const assets = await caches.open(ASSETS);
+  await keepAssets(html, assets);
+  if (before !== deletions) return;
+  await pages.put(path, copyOf(html, { [OWNER]: owner ?? (await pages.match(path))?.headers.get(OWNER) ?? "" }));
+  await dropUnusedAssets(pages, assets);
+}
+
+async function keepBasics() {
+  const basics = await caches.open(BASICS);
+  const page = await basics.match(NO_SIGNAL);
+  if (page && isCurrent(page)) return;
+  const response = await read(NO_SIGNAL, "omit");
+  if (!response?.ok || response.redirected) return;
+  const html = await response.text();
+  await keepAssets(html, basics);
+  await basics.put(NO_SIGNAL, copyOf(html));
+}
+
+/** One after the other: each one deletes the files that no kept page names. */
+let work = Promise.resolve();
+
+function keepAll(paths, owner) {
+  work = work.then(async () => {
+    try {
+      // Somebody else was here before.
+      if (owner) await prune((page) => page.headers.get(OWNER) === owner);
+      for (const path of paths) if (KEPT.has(path)) await keep(path, owner);
+      await keepBasics();
+    } catch {
+      // No space, or a file that did not arrive: the copy it has stays.
+    }
+  });
+  return work;
+}
+
 async function closeNotices() {
   for (const notice of await self.registration.getNotifications()) notice.close();
 }
 
-async function forget() {
-  await Promise.all([caches.delete(PAGES), caches.delete(ASSETS), closeNotices()]);
-}
-
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "keep") event.waitUntil(keep(event.data.path));
-  if (event.data?.type === "forget") event.waitUntil(forget());
+  const { type, paths, path, owner } = event.data ?? {};
+  // `path`: a screen that was open when this version arrived.
+  if (type === "keep") event.waitUntil(keepAll(paths ?? [path], owner));
+  if (type === "forget-copies") event.waitUntil(forgetCopies());
+  if (type === "forget") event.waitUntil(Promise.all([forgetCopies(), closeNotices()]));
 });
 
-/** The network first; without it, or if it takes too long, the kept copy. */
-async function navigate(request, path) {
-  const kept = await (await caches.open(PAGES)).match(path);
-  if (!kept) return fetch(request);
-  const timeout = new Promise((resolve) => setTimeout(resolve, NAVIGATION_TIMEOUT_MS, kept));
-  return Promise.race([fetch(request).catch(() => kept), timeout]);
+/* -- Navigation --------------------------------------------------------------------------- */
+
+/** Where a screen without signal leads; undefined when this device keeps nothing at all. */
+async function offlinePage({ pathname, search }) {
+  const wanted = `?de=${encodeURIComponent(pathname + search)}`;
+  const area = areaOf(pathname);
+  // The icon of the installed app opens the login: whoever is signed in here.
+  for (const home of area ? [area] : Object.keys(AREAS)) {
+    for (const path of AREAS[home]) {
+      if (path === pathname || !(await kept(path))) continue;
+      return Response.redirect(OFFLINE_PAGES.has(path) ? path + wanted : path);
+    }
+  }
+  const basics = await caches.open(BASICS);
+  return (await basics.match(NO_SIGNAL)) ? Response.redirect(NO_SIGNAL + wanted) : undefined;
 }
 
-async function navigateHome(request, keptPath) {
-  try {
-    return await fetch(request);
-  } catch (error) {
-    if (await (await caches.open(PAGES)).match(keptPath)) return Response.redirect(keptPath);
-    throw error;
-  }
+/** She was told there was no signal, there is one again, and the app is taking her back. */
+function comesBack({ referrer }) {
+  return Boolean(referrer) && OFFLINE_PAGES.has(new URL(referrer).pathname);
 }
 
-/** The icon of the installed app opens the login: without signal, the page she keeps. */
-async function navigateLogin(request) {
-  try {
-    return await fetch(request);
-  } catch (error) {
-    const pages = await caches.open(PAGES);
-    for (const path of KEPT) if (await pages.match(path)) return Response.redirect(path);
-    throw error;
+/** The network first; without it, or if it takes too long, what this device keeps. */
+async function navigate(request, url) {
+  const own = await kept(url.pathname);
+  // She is only brought here without signal; the page itself leaves when it comes back.
+  if (own && OFFLINE_PAGES.has(url.pathname)) return own;
+  const fallback = own ?? (await offlinePage(url));
+  if (!fallback) return fetch(request);
+  const answers = [fetch(request).catch(() => fallback)];
+  if (own || !comesBack(request)) {
+    const wait = own ? OWN_COPY_TIMEOUT_MS : OTHER_PAGE_TIMEOUT_MS;
+    answers.push(new Promise((resolve) => setTimeout(resolve, wait, fallback)));
   }
+  return Promise.race(answers);
+}
+
+async function openNoSignal(request) {
+  return (await (await caches.open(BASICS)).match(NO_SIGNAL)) ?? fetch(request);
 }
 
 async function asset(request) {
-  return (await (await caches.open(ASSETS)).match(request)) ?? fetch(request);
+  for (const name of [ASSETS, BASICS]) {
+    const found = await (await caches.open(name)).match(request);
+    if (found) return found;
+  }
+  return fetch(request);
 }
 
 self.addEventListener("fetch", (event) => {
@@ -133,9 +247,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    if (KEPT.has(url.pathname)) event.respondWith(navigate(request, url.pathname));
-    else if (KEPT_PAGES[url.pathname]) event.respondWith(navigateHome(request, KEPT_PAGES[url.pathname]));
-    else if (url.pathname === LOGIN) event.respondWith(navigateLogin(request));
+    if (url.pathname === NO_SIGNAL) event.respondWith(openNoSignal(request));
+    else if (areaOf(url.pathname) || url.pathname === LOGIN) event.respondWith(navigate(request, url));
   } else if (url.pathname.startsWith("/_next/static/") || url.pathname === "/_next/image") {
     event.respondWith(asset(request));
   }
@@ -186,7 +299,11 @@ async function openNotice(url) {
   await self.clients.openWindow(href);
 }
 
-self.addEventListener("push", (event) => event.waitUntil(showNotice(event.data)));
+self.addEventListener("push", (event) => {
+  event.waitUntil(showNotice(event.data));
+  // A phone that gets notices but does not open the app also lets go of its old copies.
+  event.waitUntil(dropExpired().catch(() => {}));
+});
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

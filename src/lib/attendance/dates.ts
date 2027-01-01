@@ -19,6 +19,13 @@ const MOMENT = new Intl.DateTimeFormat("es-CO", {
   hourCycle: "h23",
 });
 
+const TIME = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 const atNoon = (date: string) => new Date(`${date}T12:00:00Z`);
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -26,6 +33,12 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function bogotaDate(now: Date): string {
   return DAY.format(now);
 }
+
+/** "16:05", the time in Bogotá at `now`. */
+export const bogotaTime = (now: Date): string => TIME.format(now);
+
+/** "2026-12-30 16:05" in Bogotá: it sorts like the days and the hours of the classes. */
+export const bogotaMoment = (now: Date): string => `${bogotaDate(now)} ${bogotaTime(now)}`;
 
 export function addDays(date: string, days: number): string {
   const day = atNoon(date);
@@ -64,7 +77,7 @@ export function dayAndMonth(date: string): string {
   return DAY_AND_MONTH.format(atNoon(date));
 }
 
-/** "30 dic, 16:05" */
+/** "30 de dic, 16:05" */
 export function momentLabel(at: string): string {
   return MOMENT.format(new Date(at));
 }

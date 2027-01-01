@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { logout } from "@/app/login/actions";
 import { NoticeBell } from "@/components/notices/notice-bell";
 import { PushSync } from "@/components/notices/push-sync";
+import { ConnectionBanner } from "@/components/offline/connection-banner";
+import { OfflineCopies } from "@/components/offline/offline-copies";
 import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import { getCurrentAccount } from "@/lib/auth/current-account";
 import {
@@ -82,6 +84,17 @@ async function HeaderBell({ role }: { role: AppRole }) {
   );
 }
 
+/** Without signal: what to say on the screens that are open, and what to keep for later (ADR-0027). */
+async function Offline({ role }: { role: AppRole }) {
+  const { id } = await requireAccount(role);
+  return (
+    <>
+      <ConnectionBanner renderedAt={new Date().toISOString()} />
+      <OfflineCopies role={role} userId={id} />
+    </>
+  );
+}
+
 /** Placeholder with the size of the avatar button while the account streams in. */
 function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }) {
   return <span aria-hidden="true" className={shellTriggerAvatar[trigger]} />;
@@ -147,6 +160,9 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
           </div>
           <ShellTitle role={role} />
         </header>
+        <Suspense fallback={null}>
+          <Offline role={role} />
+        </Suspense>
         <main id="contenido" className="flex flex-1 flex-col gap-4">
           {children}
         </main>
