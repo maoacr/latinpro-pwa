@@ -1,4 +1,4 @@
--- Authorization to take and publish photos and videos of an athlete (owner, L94).
+-- Authorization to take and publish photos and videos of an athlete (owner, L95).
 --
 -- ADR-0040  A yes or a no, apart from the terms, that can change at any time. No answer is a no.
 --           For a minor only her legal representative says yes, after hearing her opinion

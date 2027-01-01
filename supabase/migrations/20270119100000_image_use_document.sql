@@ -1,4 +1,4 @@
--- "Autorización de fotos y videos" is a legal document of its own (owner, L94).
+-- "Autorización de fotos y videos" is a legal document of its own (owner, L95).
 --
 -- ADR-0021  Versioned documents: publishing a new version asks everybody again.
 -- ADR-0040  It is never part of the terms: it has a yes and a no, and both let her in.

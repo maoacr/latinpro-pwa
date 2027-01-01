@@ -1,6 +1,6 @@
 # Permission to publish photos and videos (phase 1)
 
-The academy publishes photos and videos of athletes, mostly minors, and nothing in the app authorized it. Docs ADR-0040, with ADR-0021, log L94 and L98. No artboard: it reuses the terms sheet, the options of "elegir plan" and the cards of the record.
+The academy publishes photos and videos of athletes, mostly minors, and nothing in the app authorized it. Docs ADR-0040, with ADR-0021, log L95. No artboard: it reuses the terms sheet, the options of "elegir plan" and the cards of the record.
 
 ## Specs
 
@@ -17,9 +17,9 @@ The academy publishes photos and videos of athletes, mostly minors, and nothing 
 
 | Rule | Where |
 | --- | --- |
-| Who answers, what a yes needs, what counts today | `image_authorizations`, its trigger and `image_use_state()`, migration `20270118210000` |
+| Who answers, what a yes needs, what counts today | `image_authorizations`, its trigger and `image_use_state()`, migration `20270119110000` |
 | It is never accepted with the terms | policy `consents_insert_own` and `current_consents_ok()`, same migration |
-| Text and versions | `legal_documents`, kind `image_use` (`20270118200000` adds the kind, alone) |
+| Text and versions | `legal_documents`, kind `image_use` (`20270119100000` adds the kind, alone) |
 | Form rules and sentences | `lib/image-use/answer`, `components/image-use/words` |
 | When it is asked, "Responder después" | `postpone_image_question()`, `lib/onboarding/state`, `lib/auth/access` |
 | Space to sign, strokes and image | `components/image-use/signature-pad`, `lib/image-use/ink`, `signature-image` |
