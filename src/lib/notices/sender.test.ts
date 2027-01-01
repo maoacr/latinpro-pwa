@@ -55,6 +55,7 @@ describe("sendWaitingNotices", () => {
         { ...reminder(2), kind: "payment_confirmed", data: { paymentId: uuid(3), period: "2027-01-01" } },
         { ...reminder(4), kind: "document_requested", data: { documents: [{ id: uuid(5), name: "Certificado médico" }] } },
         { ...reminder(6), kind: "group_timetable_changed", data: { groupId: uuid(500), groupName: "Nivel 2", slots, was: slots } },
+        { ...reminder(7), kind: "plan_price_changed", data: { from: "2027-02-01", wasCop: 180000, totalCop: 190000 } },
       ],
     ];
     await send();
@@ -63,6 +64,7 @@ describe("sendWaitingNotices", () => {
       { ttl: 86400, urgent: false },
       { ttl: 86400, urgent: false },
       { ttl: 86400, urgent: true },
+      { ttl: 86400, urgent: false },
     ]);
   });
 

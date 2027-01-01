@@ -10,6 +10,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - N4 — The phone: on and off per device, how to install the app on an iPhone, and the optional last step of the first login.
 - N5 — Admin: when the reminders go out, and how far each one got.
 - N6 — A document that is requested, and the new days or hours of a group (docs L91).
+- N7 — A new price that changes the total of her next month: the monthly package, a personalized class or a bundle (docs L98).
 
 ## Where the rules live
 
@@ -17,6 +18,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 | --- | --- |
 | Who is told of what, once each | Triggers of `20270103100000_notices.sql`; `notify_person()` skips who made the change |
 | Who is told of a document or of a timetable, and what joins in one notice | Triggers of `20270112100000_document_timetable_notices.sql`; `notice_settle_time()` is the wait |
+| Who pays another total, from when, and what joins in one notice | `tell_plan_prices()` and the triggers of `20270122100000_price_change_notice.sql`, tests `41_price_change_notice` |
 | Which reminders are due | `queue_class_reminders()`, `queue_payment_reminders()` |
 | When something is sent | Job `run-notices`, every minute: `run_notices()` calls `/api/avisos` only when something waits |
 | Handing over and results | `claim_notices()` and `settle_notices()`; `lib/notices/sender` |
@@ -41,6 +43,9 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 | Several documents, or a timetable saved twice | One notice, 5 minutes after the last change; undone in that time, none |
 | Name of a requested document | Only in the app: it is written by hand |
 | Who left the group before the notice went out | Not told |
+| Amounts of a new price | Only in the app: new total and the one before. The phone says from which day |
+| She changes her plan before the notice of a price goes out | It is taken away: "Mi plan" shows her the total when she saves it |
+| Next month already has its charge, made by hand | The notice says the month after |
 | No answer of the push service | Three tries; after 12 hours it stays only in the app |
 
 ## Design vs ADR
@@ -63,3 +68,4 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - L5 — The first real notice arrived on Dec 30. The owner asked for more in the notice itself (L78 of the docs): `pushText()` now reads as `noticeText()` without what a locked screen must not show.
 - L6 — The owner asked for predefined texts (L79 of the docs): the reasons are a list, `CLASS_REASONS` in `lib/hours/reasons`, in one `ReasonField` for closures, group classes and personalized classes. No migration: it is saved as text, and reasons from before stay as they are.
 - L7 — The owner asked for two more notices (L91 of the docs). Tried on the local stack with the real functions of the admin and a stand-in for the push service. `documents.spec.ts` now runs after the other specs, because asking for a document tells everybody. Neither spec was run here (no browser): CI runs them.
+- L8 — The owner asked for the notice of a new price (L98 of the docs). It tells the total that `create_plan_charge()` will freeze: a test creates the charge and compares them.

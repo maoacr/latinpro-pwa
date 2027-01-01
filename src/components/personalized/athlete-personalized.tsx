@@ -4,6 +4,7 @@ import Link from "next/link";
 import { note, pageSubtitle, primaryButton, secondaryButton } from "@/components/admin/athletes/styles";
 import { type PersonalizedClass, type PersonalizedSummary, splitClasses } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
+import { MY_PLAN_PATH } from "@/lib/plans/paths";
 
 import { ClassSection } from "./class-list";
 import { MonthSummary } from "./month-summary";
@@ -46,7 +47,7 @@ export function AthletePersonalized({
             Agendar clase
           </Link>
         ) : hasAny ? null : (
-          <Link href="/deportista/plan" className={cn(secondaryButton, "w-full md:w-auto")}>
+          <Link href={MY_PLAN_PATH} className={cn(secondaryButton, "w-full md:w-auto")}>
             Ver mi plan
           </Link>
         )}

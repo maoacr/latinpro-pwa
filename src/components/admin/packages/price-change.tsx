@@ -54,7 +54,7 @@ export function PriceEffectsDialog({
           </li>
         ))}
       </ul>
-      <p className={rowMeta}>El valor nuevo aparece en su plan. La app no les envía un aviso.</p>
+      <p className={rowMeta}>El valor nuevo aparece en su plan. La app les avisa 5 minutos después de guardar, y el celular no muestra valores.</p>
     </ConfirmDialog>
   );
 }
