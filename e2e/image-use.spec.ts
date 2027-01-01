@@ -90,7 +90,7 @@ test("she leaves it for later, signs it in 'Documentos', withdraws it, and the r
   await sign.click();
   await page.getByText("Autorizo a la academia a tomar y publicar fotos y videos míos").click();
   await save();
-  await expect(page.getByRole("alert")).toContainText("Firma: Falta la firma.");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Firma: Falta la firma.");
   await drawSignature(page);
   // Turning the phone keeps the signature.
   for (const width of WIDTHS) {
@@ -159,8 +159,13 @@ test("a phone: she signs with the finger from side to side, and turning it loses
   await page.getByRole("button", { name: "Borrar" }).tap();
   expect((await inkOf(page)).share).toBe(0);
   await signWithFinger(page);
+  await expect(page.getByText("La firma está lista")).toBeAttached();
   await page.getByRole("button", { name: "Guardar respuesta" }).tap();
-  await expect(page).toHaveURL(/\/deportista$/);
+  // Says what the screen shows when it does not go on.
+  const refused = page.getByRole("main").getByRole("alert");
+  await expect
+    .poll(async () => (/\/deportista$/.test(page.url()) ? "home" : `still here: ${await refused.allInnerTexts()}`))
+    .toBe("home");
   expect(await imageAnswersOf(serviceClient(), athlete.id)).toMatchObject([{ authorized: true, signature_method: "drawn" }]);
   await context.close();
 });
