@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { pageLead, primaryButton, secondaryButton } from "@/components/onboarding/styles";
 import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
+import { ReceiptGone } from "@/components/payments/receipt-gone";
 import {
   amountLarge,
   rowMeta,
@@ -56,9 +57,15 @@ async function Receipt({
   segment: string;
   client: Awaited<ReturnType<typeof loadMonth>>["supabase"];
 }) {
-  if (!payment.receiptPath || payment.receiptDeleted) return null;
-  // The object can be gone (retention) or unsignable: show nothing rather than a dead link.
-  if (!(await receiptUrl(client, payment.receiptPath))) return null;
+  if (!payment.receiptPath) return null;
+  // The file can be gone (retention) or unsignable: say so rather than show a dead link.
+  if (payment.receiptDeleted || !(await receiptUrl(client, payment.receiptPath))) {
+    return (
+      <section aria-label="Comprobante enviado" className={sectionCard}>
+        <ReceiptGone deleted={payment.receiptDeleted} />
+      </section>
+    );
+  }
   // Signed when opened (./recibo), so the link never points to an expired token.
   const href = `/deportista/pagos/${segment}/recibo`;
   return (

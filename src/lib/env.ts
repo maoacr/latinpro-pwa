@@ -76,11 +76,13 @@ export function getServerEnv(
   return parse(serverSchema, source);
 }
 
+const jobSecret = required.pipe(z.string().min(16));
+
 const senderSchema = z.object({
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: required,
   VAPID_PRIVATE_KEY: required,
   VAPID_SUBJECT: required,
-  CRON_SECRET: required.pipe(z.string().min(16)),
+  CRON_SECRET: jobSecret,
 });
 
 export type SenderEnv = z.infer<typeof senderSchema>;
@@ -98,4 +100,9 @@ export function getSenderEnv(
   },
 ): SenderEnv | null {
   return senderSchema.safeParse(source).data ?? null;
+}
+
+/** Server-only secret of the scheduled jobs (ADR-0028), or null where it is not set, as in the previews. */
+export function getJobSecret(source: EnvSource = { CRON_SECRET: process.env.CRON_SECRET }): string | null {
+  return jobSecret.safeParse(source.CRON_SECRET).data ?? null;
 }

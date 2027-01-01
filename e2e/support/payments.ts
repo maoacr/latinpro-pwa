@@ -94,6 +94,30 @@ export async function submitReceiptAs(athlete: TestAccount, paymentId: string, r
   return path;
 }
 
+/**
+ * A confirmed payment whose receipt expired yesterday. Written by hand because nobody can move the
+ * date of a receipt that was submitted (ADR-0014).
+ */
+export async function giveExpiredReceipt(client: SupabaseClient, athleteId: string, paymentId: string) {
+  const path = `${athleteId}/e2e-expired-${Date.now()}.pdf`;
+  const pdf = new Blob(["%PDF-1.4\n%%EOF\n"], { type: "application/pdf" });
+  const uploaded = await client.storage.from("receipts").upload(path, pdf, { contentType: "application/pdf" });
+  if (uploaded.error) throw new Error(`receipts upload: ${uploaded.error.message}`);
+  const day = 24 * 60 * 60 * 1000;
+  const { error } = await client
+    .from("payments")
+    .update({
+      status: "confirmed",
+      confirmed_at: new Date(Date.now() - 365 * day).toISOString(),
+      submitted_at: new Date(Date.now() - 366 * day).toISOString(),
+      receipt_path: path,
+      receipt_mime_type: "application/pdf",
+      receipt_expires_at: new Date(Date.now() - day).toISOString(),
+    })
+    .eq("id", paymentId);
+  if (error) throw new Error(`payments: ${error.message}`);
+}
+
 /** Bre-B key with an account holder (L60); returns its id for cleanup. */
 export async function createBrebKey(
   client: SupabaseClient,

@@ -5,9 +5,8 @@ import { z } from "zod";
 
 import { anySession } from "@/lib/auth/role-session";
 import { getSenderEnv } from "@/lib/env";
+import { connectJobs } from "@/lib/jobs/connect";
 import { deviceSchema, removeDevice, saveDevice } from "@/lib/notices/devices";
-import { SENDER_PATH } from "@/lib/notices/paths";
-import { siteUrl } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /*
@@ -28,18 +27,13 @@ const failed = (action: string, error: unknown): NoticeActionResult => {
  */
 export async function saveDeviceAction(values: unknown): Promise<NoticeActionResult> {
   const parsed = deviceSchema.safeParse(values);
-  const env = getSenderEnv();
-  if (!parsed.success || !env) return { status: "error" };
+  if (!parsed.success || !getSenderEnv()) return { status: "error" };
   try {
     const session = await anySession();
     if (!session) return { status: "error" };
     const admin = createAdminClient();
     await saveDevice(admin, session.userId, parsed.data);
-    const { error } = await admin.rpc("connect_notice_sender", {
-      p_url: `${siteUrl}${SENDER_PATH}`,
-      p_secret: env.CRON_SECRET,
-    });
-    if (error) throw new Error(`connect_notice_sender: ${error.code}`);
+    await connectJobs(admin);
     return { status: "saved" };
   } catch (error) {
     return failed("saveDevice", error);
