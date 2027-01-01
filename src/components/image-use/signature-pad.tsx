@@ -87,7 +87,12 @@ export function SignaturePad({ id, statement, notice, value, error, onChange, co
     const observer = new ResizeObserver(update);
     observer.observe(canvas);
     window.addEventListener("resize", update);
+    // Without this, the browser takes the end of a quick stroke for the start of a scroll and loses
+    // the next tap, which is the one on the button that saves.
+    const keep = (event: TouchEvent) => event.preventDefault();
+    canvas.addEventListener("touchstart", keep, { passive: false });
     return () => {
+      canvas.removeEventListener("touchstart", keep);
       observer.disconnect();
       window.removeEventListener("resize", update);
     };

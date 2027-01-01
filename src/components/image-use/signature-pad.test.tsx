@@ -43,6 +43,12 @@ it("starts empty, says what the signature means and what is kept", () => {
   expect(canvas()).toHaveClass("touch-none");
 });
 
+it("the browser does not read the strokes as a gesture of the page", () => {
+  render(<Pad />);
+  // fireEvent answers false when the page takes the event for itself.
+  expect(fireEvent.touchStart(canvas())).toBe(false);
+});
+
 it("a drawn signature is saved when the finger leaves, and is cleared to do it again", () => {
   render(<Pad />);
   drawSignature();
