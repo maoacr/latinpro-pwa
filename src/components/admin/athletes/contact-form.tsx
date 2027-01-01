@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 
-import { AccountForm, CHANGED_TEXT, type FormWords } from "@/components/account/account-form";
+import { AccountForm, CHANGED_TEXT, type FormWords, GUARDIAN_CHANGE_TEXT } from "@/components/account/account-form";
 import { SECTION_TITLE } from "@/components/account/words";
 import {
   ContactStepFields,
@@ -31,6 +31,7 @@ const WORDS: FormWords = {
   unsaved: "Tienes cambios sin guardar en los datos de la deportista.",
   changed: CHANGED_TEXT,
   "filling-in": FILLING_IN,
+  "guardian-change": GUARDIAN_CHANGE_TEXT,
   error: "No pudimos guardar los datos. Inténtalo de nuevo.",
 };
 
@@ -38,14 +39,14 @@ export const CONTACT_NOTE = "La deportista verá el cambio en Mi cuenta. La fech
 export const EMERGENCY_NOTE = "La deportista verá el cambio en Mi cuenta, y sus entrenadores también ven este contacto.";
 export const FIRST_LOGIN_NOTE = "La deportista revisará estos datos en su primer ingreso.";
 export const GUARDIAN_NOTE =
-  "Del acudiente que aceptó los términos solo corriges el celular. El segundo lo puedes agregar, cambiar o quitar.";
+  "Del acudiente que aceptó los términos solo corriges el celular. Si ahora es otra persona, usa Cambiar acudiente principal. El segundo lo puedes agregar, cambiar o quitar.";
 export const FIRST_GUARDIAN_NOTE =
   "De este acudiente solo corriges el celular. Quien acepte los términos en el primer ingreso escribe su nombre y queda como acudiente.";
 
 /** Only the data of the section on screen reaches the browser. */
 export type CorrectionData = {
   [S in ContactSection]: { section: S; values: SectionValues[S]; seen: Seen } & (S extends "acudiente"
-    ? { main: SavedGuardian }
+    ? { main: SavedGuardian; isWaiting: boolean }
     : unknown);
 }[ContactSection];
 
@@ -102,8 +103,12 @@ export function ContactCorrectionForm({
       );
     case "acudiente":
       return (
-        <AccountForm {...shared} note={isComplete ? GUARDIAN_NOTE : FIRST_GUARDIAN_NOTE} initial={data.values}>
-          {(form) => <GuardianStepFields {...form} main={data.main} />}
+        <AccountForm
+          {...shared}
+          note={data.isWaiting ? GUARDIAN_CHANGE_TEXT : isComplete ? GUARDIAN_NOTE : FIRST_GUARDIAN_NOTE}
+          initial={data.values}
+        >
+          {(form) => <GuardianStepFields {...form} main={data.main} isWaiting={data.isWaiting} />}
         </AccountForm>
       );
     case "emergencia":

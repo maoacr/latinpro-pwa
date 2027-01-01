@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "./record";
+import { canChangeMainGuardian, loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "./record";
 
 type Client = Parameters<typeof loadAthleteRecord>[0];
 type Answer = { data?: unknown; error?: { code: string; message: string } };
@@ -49,9 +49,10 @@ describe("loadAthleteRecord", () => {
       contact: { phone: null, address: "Calle 7 # 12 - 34", neighborhood: "Balmoral", city: "Fusagasugá" },
       emergency: { name: "Rosa Díaz", phone: "3105550104" },
       guardians: [{ name: "Marta Ruiz", relationship: "Madre", phone: "3105550102", isMain: true }],
+      change: null,
       state: "complete",
     });
-    expect(Object.keys(selected).sort()).toEqual(["consents", "guardians", "personal_data"]);
+    expect(Object.keys(selected).sort()).toEqual(["consents", "guardian_changes", "guardians", "personal_data"]);
     expect(selected.consents).toBe("id");
     expect(selected.guardians).not.toContain("doc_number");
   });
@@ -78,6 +79,31 @@ describe("loadAthleteRecord", () => {
     await expect(loadAthleteHealth(clientWith({ health_data: { error } }).client, "id")).rejects.toThrow(/^health_data: 42501$/);
     await expect(loadAcceptances(clientWith({ legal_documents: { data: [] }, consents: { error } }).client, "id")).rejects.toThrow(/^consents: 42501$/);
   });
+});
+
+describe("canChangeMainGuardian (L102)", () => {
+  const guardian = { name: "Marta Ruiz", relationship: "Madre", phone: "3105550102", isMain: true };
+  const record = { state: "complete", guardians: [guardian], change: null, birthDate: "2014-03-14" } as const;
+  const minor = { isMinor: true, status: "active" } as const;
+  type Args = Parameters<typeof canChangeMainGuardian>;
+  const can = (change: Partial<Args[0]> = {}, athlete: Partial<Args[1]> = {}) =>
+    canChangeMainGuardian({ ...record, guardians: [guardian], ...change }, { ...minor, ...athlete }, "2026-12-31");
+
+  it("an active minor who finished her first login", () => {
+    expect(can()).toBe(true);
+    expect(can({ birthDate: null })).toBe(true);
+  });
+
+  it.each<[string, Partial<Args[0]>, Partial<Args[1]>]>([
+    ["before her first login", { state: "preloaded" }, {}],
+    ["while she fills it in", { state: "in-progress" }, {}],
+    ["with a change that waits", { change: {} as Args[0]["change"] }, {}],
+    ["without a main guardian", { guardians: [{ ...guardian, isMain: false }] }, {}],
+    ["when she turned 18", { birthDate: "2008-12-31" }, {}],
+    ["as an adult", {}, { isMinor: false }],
+    ["inactive", {}, { status: "inactive" }],
+    ["retired", {}, { status: "retired" }],
+  ])("not %s", (_, change, athlete) => expect(can(change, athlete)).toBe(false));
 });
 
 it("loadAthleteHealth: nothing answered is null in every field", async () => {

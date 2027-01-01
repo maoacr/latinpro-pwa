@@ -15,6 +15,7 @@ vi.mock("@/app/mi-cuenta/actions", () => ({
 vi.mock("@/app/notificaciones/actions", () => ({}));
 
 import { CLUB_TAG } from "@/components/forms/words";
+import { CHANGE_TITLE, waitingText } from "@/components/guardians/words";
 import { STATE_TEXT } from "@/components/image-use/words";
 import { LEAVE_TITLE } from "@/components/leave-guard";
 import { HEALTH_NOTE } from "@/components/onboarding/data-fields";
@@ -24,7 +25,7 @@ import { alertsSeen } from "@/lib/actions/test-support";
 import type { DataContext } from "@/lib/onboarding/personal-data";
 import { EMPTY_STEP_VALUES, MESSAGES } from "@/lib/onboarding/schema";
 
-import { CHANGED_TEXT, LOAD_CURRENT, SAVED, SAVE_ERROR } from "./account-form";
+import { CHANGED_TEXT, GUARDIAN_CHANGE_TEXT, LOAD_CURRENT, SAVED, SAVE_ERROR } from "./account-form";
 import { NOTHING_ASKED } from "./documents-link";
 import { AthleteAccountView, AthleteDataCard, MISSING, NO_HEALTH } from "./athlete-account";
 import { PRIVACY_NOTE } from "./header-card";
@@ -76,7 +77,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
   it("shows her, her data by sections, her documents and how she signs in; never an email", () => {
-    const { container } = render(<AthleteAccountView account={account} context={context} image={{ answer: "yes", answeredBy: "guardian" }} documents={[]} today={TODAY} />);
+    const { container } = render(<AthleteAccountView account={account} context={context} nextGuardian={null} image={{ answer: "yes", answeredBy: "guardian" }} documents={[]} today={TODAY} />);
     expect(screen.getByRole("heading", { name: "Sofía Ramírez" })).toBeInTheDocument();
     expect(screen.getByText("Porras")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Agregar foto" })).toBeInTheDocument();
@@ -107,15 +108,23 @@ describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
     expect(container.textContent).not.toMatch(/correo|@/i);
   });
 
+  it("another main guardian who has to accept opens from here (L102)", () => {
+    render(<AthleteDataCard context={context} nextGuardian="Carlos Ramírez" today={TODAY} />);
+    const row = screen.getByRole("link", { name: `Abrir ${CHANGE_TITLE}` });
+    expect(row).toHaveAttribute("href", "/bienvenida/acudiente");
+    expect(screen.getByText(waitingText("Carlos Ramírez"))).toBeInTheDocument();
+    expect(screen.getByText("Marta Gómez Ruiz · Madre · 310 000 0001")).toBeInTheDocument();
+  });
+
   it("an adult has no guardian; what is missing says so", () => {
     const { rerender } = render(
-      <AthleteDataCard context={{ ...context, isMinor: false, values: { ...context.values, salud: EMPTY_STEP_VALUES.salud } }} today={TODAY} />,
+      <AthleteDataCard context={{ ...context, isMinor: false, values: { ...context.values, salud: EMPTY_STEP_VALUES.salud } }} nextGuardian={null} today={TODAY} />,
     );
     expect(screen.queryByText("Acudiente")).toBeNull();
     expect(screen.getByText(NO_HEALTH)).toBeInTheDocument();
     // Born in 2014 and marked as an adult: the academy has to look at it.
     expect(screen.getByText(REVIEW_NOTE)).toBeInTheDocument();
-    rerender(<AthleteDataCard context={{ ...context, guardians: { main: null, second: null } }} today={TODAY} />);
+    rerender(<AthleteDataCard context={{ ...context, guardians: { main: null, second: null } }} nextGuardian={null} today={TODAY} />);
     expect(screen.getByText(MISSING)).toBeInTheDocument();
     expect(screen.queryByText(REVIEW_NOTE)).toBeNull();
   });
@@ -141,6 +150,7 @@ const guardian = {
   section: "acudiente" as const,
   values: { ...EMPTY_STEP_VALUES.acudiente, phone: main.phone },
   main,
+  isWaiting: false,
   seen: { phone: main.phone },
 } satisfies SectionData;
 
@@ -199,6 +209,23 @@ describe("forms of the athlete", () => {
     await submit();
     expect(screen.getByRole("link", { name: /^Primer nombre del segundo acudiente/ })).toBeInTheDocument();
     expect(saveAction).not.toHaveBeenCalled();
+  });
+
+  it("guardian: while another main one has to accept, the second one cannot be added, only the phone changed (L102)", async () => {
+    const { saveAction } = setup({ ...guardian, isWaiting: true });
+    expect(screen.getByText(GUARDIAN_CHANGE_TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Agregar segundo acudiente" })).toBeNull();
+    fill("Celular", "311 111 1111");
+    await submit();
+    expect(saveAction).toHaveBeenCalledWith("acudiente", expect.objectContaining({ phone: "311 111 1111" }), guardian.seen);
+  });
+
+  it("guardian: if the change was asked for with the form open, she keeps what she wrote and reads why", async () => {
+    setup(guardian, { status: "guardian-change" });
+    fill("Celular", "311 111 1111");
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent(GUARDIAN_CHANGE_TEXT);
+    expect(screen.getByLabelText("Celular")).toHaveValue("311 111 1111");
   });
 
   it("guardian: without a main one, asks for all of it", () => {

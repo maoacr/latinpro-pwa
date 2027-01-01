@@ -35,6 +35,7 @@ const guardian: CorrectionData = {
   values: { ...EMPTY_STEP_VALUES.acudiente, phone: main.phone },
   seen: SEEN,
   main,
+  isWaiting: false,
 };
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });

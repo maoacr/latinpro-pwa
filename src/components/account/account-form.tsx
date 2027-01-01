@@ -26,6 +26,8 @@ export const UNSAVED_TEXT = "Tienes cambios sin guardar en tus datos.";
 export const CHANGED_TEXT =
   "Alguien más cambió estos datos mientras los editabas, así que no guardamos tu cambio. Carga los datos actuales y revísalos.";
 export const LOAD_CURRENT = "Cargar los datos actuales";
+export const GUARDIAN_CHANGE_TEXT =
+  "Hay un cambio de acudiente principal pendiente. Mientras tanto solo se pueden cambiar los celulares.";
 
 /** What the form says to whoever fills it in; the rest is the same for everybody. */
 export type FormWords = { unsaved: string } & Record<Exclude<AccountResult["status"], "saved" | "invalid">, string>;
@@ -34,6 +36,7 @@ const OWN_WORDS: FormWords = {
   unsaved: UNSAVED_TEXT,
   changed: CHANGED_TEXT,
   "filling-in": SAVE_ERROR,
+  "guardian-change": GUARDIAN_CHANGE_TEXT,
   error: SAVE_ERROR,
 };
 
@@ -42,6 +45,9 @@ type Parsed = { success: true } | { success: false; fieldErrors: Record<string, 
 type AccountFormProps<V extends object> = {
   title: string;
   note?: string;
+  /** Of the button, and what it says when it is done. */
+  submitLabel?: string;
+  savedText?: string;
   /** What is saved now. */
   initial: V;
   /** Says apart two copies of what is saved that the fields show alike. */
@@ -72,6 +78,8 @@ export function AccountForm<V extends object>(props: AccountFormProps<V>) {
 function Form<V extends object>({
   title,
   note,
+  submitLabel = "Guardar",
+  savedText = SAVED,
   initial,
   words = OWN_WORDS,
   parse,
@@ -114,7 +122,7 @@ function Form<V extends object>({
     if (result.status === "invalid") return showErrors(result.fieldErrors);
     if (result.status !== "saved") return setProblem(result.status);
     setBaseline(values);
-    toast.success(SAVED, { description: afterSaving?.(values) });
+    toast.success(savedText, { description: afterSaving?.(values) });
     router.push(backHref);
   }
 
@@ -146,7 +154,7 @@ function Form<V extends object>({
         {note ? <p className={cn(noteClass, "m-0")}>{note}</p> : null}
       </section>
       <FormActions>
-        <BusyButton pending={pending}>Guardar</BusyButton>
+        <BusyButton pending={pending}>{submitLabel}</BusyButton>
         <Link href={backHref} className={cn(secondaryButton, "w-full md:w-auto")}>
           Cancelar
         </Link>

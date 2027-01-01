@@ -175,6 +175,7 @@ export type ContactContext = Pick<DataContext, "isMinor"> & {
   seen: Record<ContactSection, Seen>;
   values: Pick<StepValues, ContactSection>;
   main: SavedGuardian | null;
+  emergency: { name: string; phone: string } | null;
   /** She finished her first login, so what is required cannot be left empty. */
   isComplete: boolean;
   /** She accepted the terms and is filling in her data: it is hers until she finishes. */
@@ -206,6 +207,9 @@ export async function loadContactContext(client: Client, athleteId: string): Pro
     },
     seen: seenOf(personal.data, primary, second),
     main: savedGuardian(primary),
+    emergency: personal.data?.emergency_phone
+      ? { name: text(personal.data.emergency_name), phone: personal.data.emergency_phone }
+      : null,
     isComplete,
     isFillingIn: !isComplete && consent.data !== null,
   };

@@ -43,4 +43,6 @@ export type AccountResult =
   | { status: "changed" }
   /** She is filling in her first login, so an admin cannot correct it yet. */
   | { status: "filling-in" }
+  /** Another main guardian has to accept, so nobody is added, removed or replaced meanwhile. */
+  | { status: "guardian-change" }
   | { status: "error" };

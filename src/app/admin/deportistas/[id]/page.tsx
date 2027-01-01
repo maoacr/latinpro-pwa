@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { unlockAccountAction } from "@/app/admin/configuracion/cuentas/actions";
 import {
   addEnrollmentAction,
+  cancelGuardianChangeAction,
   cancelScheduledLevelChangeAction,
   updateAthleteDetailsAction,
 } from "@/app/admin/deportistas/actions";
@@ -25,7 +26,7 @@ import { loadAthleteMonth } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { type AthleteProfile, athleteDisplayName } from "@/lib/athletes/profile";
 import { loadAccountLock } from "@/lib/auth/account-locks-data";
-import { loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "@/lib/athletes/record";
+import { canChangeMainGuardian, loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "@/lib/athletes/record";
 import { loadChecklist } from "@/lib/documents/data";
 import type { ImageStatus } from "@/lib/image-use/answer";
 import { loadImageStatus, loadImageUse } from "@/lib/image-use/data";
@@ -49,13 +50,17 @@ export const metadata: Metadata = {
 type Client = Awaited<ReturnType<typeof loadProfile>>["supabase"];
 
 async function Record({ supabase, profile }: { supabase: Client; profile: AthleteProfile }) {
+  const record = await loadAthleteRecord(supabase, profile.id);
+  const today = bogotaDate(new Date());
   return (
     <AthleteRecordCards
-      record={await loadAthleteRecord(supabase, profile.id)}
+      record={record}
       id={profile.id}
       name={athleteDisplayName(profile)}
       isMinor={profile.isMinor}
-      today={bogotaDate(new Date())}
+      canChangeGuardian={canChangeMainGuardian(record, profile, today)}
+      cancelChange={cancelGuardianChangeAction.bind(null, profile.id)}
+      today={today}
     />
   );
 }

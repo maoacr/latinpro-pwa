@@ -5,13 +5,12 @@ import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { MESSAGES } from "@/lib/onboarding/schema";
 import { nameValues } from "@/lib/people/full-name";
 
+import { DECLARATION_LABEL, SENSITIVE_NOTE } from "./acceptance-sheet";
 import { CORRECT, MAIN_HINT, SOMEBODY_ELSE, WHO_ACCEPTS, WHO_STAYS, staysNote } from "./consent-guardian";
 import {
   CONSENT_CHANGED,
   CONSENT_SERVER_ERROR,
-  DECLARATION_LABEL,
   LOAD_CURRENT,
-  SENSITIVE_NOTE,
   TermsForm,
   type TermsFormProps,
 } from "./terms-form";
@@ -134,6 +133,19 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     };
     expect(action).toHaveBeenCalledWith(sent, SEEN);
     expect(screen.getByRole("alert")).toHaveTextContent(CONSENT_SERVER_ERROR);
+  });
+
+  it("correcting a field keeps her in it: only sending the form goes to the summary", async () => {
+    setup({ isMinor: true });
+    await submit();
+    const summary = document.activeElement;
+    expect(summary).toHaveTextContent("Primer nombre del acudiente");
+    const name = screen.getByLabelText("Primer nombre");
+    act(() => name.focus());
+    fireEvent.change(name, { target: { value: "M" } });
+    expect(name).toHaveFocus();
+    await submit();
+    expect(summary).toHaveFocus();
   });
 
   it("new version: the changes title and two checkboxes with the versions", () => {

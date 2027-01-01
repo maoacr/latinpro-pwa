@@ -41,19 +41,22 @@ export function EditRow({
   lines,
   note,
   href,
+  verb = "Editar",
 }: {
   title: string;
   /** What is saved, or that nothing is. */
   lines: readonly string[];
   note?: string | null;
   href: string;
+  /** What the row does, for who does not see the arrow. */
+  verb?: string;
 }) {
   const id = useId();
   return (
     <li className={row}>
       <Link
         href={href}
-        aria-label={`Editar ${title}`}
+        aria-label={`${verb} ${title}`}
         aria-describedby={id}
         className={cn("flex items-center justify-between gap-4 rounded-lg text-foreground no-underline", shellFocus)}
       >

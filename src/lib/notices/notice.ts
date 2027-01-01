@@ -6,6 +6,7 @@ import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 import { AGENDA_PATH } from "@/lib/groups/schema";
 import { isWeekday, timetableLabel } from "@/lib/groups/week";
 import { isPredefinedReason } from "@/lib/hours/reasons";
+import { ONBOARDING_GUARDIAN_PATH } from "@/lib/onboarding/paths";
 import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
 import { MY_PLAN_PATH } from "@/lib/plans/paths";
@@ -83,6 +84,7 @@ const contentSchema = z.discriminatedUnion("kind", [
     kind: z.literal("group_timetable_changed"),
     data: z.object({ groupId: z.uuid(), groupName: z.string(), slots: timetable, was: timetable }),
   }),
+  z.object({ kind: z.literal("main_guardian_requested"), data: z.object({ changeId: z.uuid() }) }),
   z.object({
     kind: z.literal("plan_price_changed"),
     /** `from`: the first month with the new total. */
@@ -236,6 +238,12 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
         detail: joined(groupName, timetableLabel(slots), `Antes: ${lowerFirst(timetableLabel(was))}`),
       };
     }
+    // Who it is, only inside: the notice is the same on the phone.
+    case "main_guardian_requested":
+      return {
+        title: "Cambio de acudiente principal",
+        detail: "La academia lo pidió. Falta que el nuevo acudiente acepte los términos en la app.",
+      };
     case "plan_price_changed": {
       const { from, wasCop, totalCop } = notice.data;
       return {
@@ -325,6 +333,8 @@ export function noticeHref(notice: NoticeContent, role: AppRole): string {
       return role === "admin" ? home : OWN_DOCUMENTS_PATH[role];
     case "group_timetable_changed":
       return role === "coach" ? AGENDA_PATH : MY_CLASSES_PATH;
+    case "main_guardian_requested":
+      return ONBOARDING_GUARDIAN_PATH;
     case "plan_price_changed":
       return MY_PLAN_PATH;
     // "Inicio" has the classes that changed, with their reason and make-up (L75).

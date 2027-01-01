@@ -4,8 +4,8 @@ import { siteName } from "@/lib/site";
 
 import { topBar, topBarLabel } from "./styles";
 
-/** Glass top bar of the "Primer ingreso" artboards: logo icon + "Primer ingreso". */
-export function OnboardingHeader() {
+/** Glass top bar of the "Primer ingreso" artboards: logo icon + "Primer ingreso", or what this screen is. */
+export function OnboardingHeader({ label = "Primer ingreso" }: { label?: string }) {
   return (
     <header className={topBar}>
       <Image
@@ -15,7 +15,7 @@ export function OnboardingHeader() {
         height={192}
         className="block size-10"
       />
-      <p className={topBarLabel}>Primer ingreso</p>
+      <p className={topBarLabel}>{label}</p>
     </header>
   );
 }

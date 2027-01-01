@@ -1,11 +1,13 @@
 import {
   ONBOARDING_DATA_PATH,
+  ONBOARDING_GUARDIAN_PATH,
   ONBOARDING_IMAGE_PATH,
   ONBOARDING_NOTICES_PATH,
   ONBOARDING_PLAN_PATH,
   ONBOARDING_TERMS_PATH,
   isOnboardingPath,
 } from "@/lib/onboarding/paths";
+import type { GuardianChangeState } from "@/lib/onboarding/state";
 
 import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeForRole } from "./roles";
 
@@ -21,6 +23,8 @@ import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeFo
  *   /bienvenida/datos; athlete without a plan (S2, ADR-0013) -> /bienvenida/plan;
  *   /bienvenida once done -> the user's home, but /bienvenida/avisos, which an athlete
  *   may open and leave as she likes (ADR-0039)
+ * - another main guardian has to accept (L102) -> /bienvenida/acudiente, before the terms because
+ *   accepting there accepts them too. Once left for later it is open to her, and holds nobody
  * - a form sent from a /bienvenida page      -> allowed: its action knows what is done and answers
  *   where she goes on (L101). A redirect here would reach the browser as a failure
  * - another role's area                     -> the user's own home
@@ -36,6 +40,8 @@ export type SessionState =
       kind: "user";
       role: AppRole;
       active: boolean;
+      /** Another main guardian has to accept; only athletes have one. */
+      guardianChange?: GuardianChangeState;
       /** Accepted the latest published terms and data policy. */
       consentsOk: boolean;
       /** Nobody has answered about her photos and videos; only athletes are asked. */
@@ -53,14 +59,18 @@ export type AccessDecision =
   | { action: "allow"; signOut?: true }
   | { action: "redirect"; to: string; signOut?: true };
 
-/** Pending onboarding route of an active user, or null when the onboarding is done. */
-export function pendingOnboardingPath(session: {
+type OnboardingSession = {
   role: AppRole;
+  guardianChange?: GuardianChangeState;
   consentsOk: boolean;
   imagePending?: boolean;
   personalDataDone: boolean;
   planPending?: boolean;
-}): string | null {
+};
+
+/** Pending onboarding route of an active user, or null when the onboarding is done. */
+export function pendingOnboardingPath(session: OnboardingSession): string | null {
+  if (session.role === "athlete" && session.guardianChange === "ask") return ONBOARDING_GUARDIAN_PATH;
   if (!session.consentsOk) return ONBOARDING_TERMS_PATH;
   if (session.role !== "athlete") return null;
   if (session.imagePending) return ONBOARDING_IMAGE_PATH;
@@ -70,9 +80,13 @@ export function pendingOnboardingPath(session: {
 }
 
 /** Where a user who opens a /bienvenida page belongs. */
-export function onboardingTarget(pathname: string, role: AppRole, pending: string | null): string {
+export function onboardingTarget(pathname: string, session: OnboardingSession): string {
+  const pending = pendingOnboardingPath(session);
   if (pending) return pending;
-  return role === "athlete" && pathname === ONBOARDING_NOTICES_PATH ? pathname : homeForRole(role);
+  const isOpen =
+    session.role === "athlete" &&
+    (pathname === ONBOARDING_NOTICES_PATH || (pathname === ONBOARDING_GUARDIAN_PATH && Boolean(session.guardianChange)));
+  return isOpen ? pathname : homeForRole(session.role);
 }
 
 export function resolveAccess({
@@ -102,7 +116,7 @@ export function resolveAccess({
     const pending = pendingOnboardingPath(session);
 
     if (onboarding) {
-      const target = onboardingTarget(pathname, session.role, pending);
+      const target = onboardingTarget(pathname, session);
       return pathname === target ? { action: "allow" } : { action: "redirect", to: target };
     }
     if (pending && (area || pathname === LOGIN_PATH)) return { action: "redirect", to: pending };

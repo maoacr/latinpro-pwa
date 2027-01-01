@@ -143,10 +143,17 @@ const GUARDIAN: Record<string, string> = {
   "guardian.main_changed": "ahora es otra persona",
 };
 
+/** Only asked for, or taken back: nothing of hers changed. */
+const GUARDIAN_CHANGE: Record<string, string> = {
+  "guardian.change_requested": "pidió cambiar el acudiente principal",
+  "guardian.change_cancelled": "canceló el cambio de acudiente principal",
+};
+
 export const personalData: Describer = (changes) => ({
-  did: "cambió datos personales",
+  did: GUARDIAN_CHANGE[changes[0].action] ?? "cambió datos personales",
   person: changes[0].entityId,
   lines: changes.flatMap((change) => {
+    if (change.action in GUARDIAN_CHANGE) return [];
     if (change.action === "health_data.updated") return [line("Salud", changedFields(change))];
     if (change.action.startsWith("guardian.")) return [line(change.details.primary === true ? "Acudiente principal" : "Otro acudiente", GUARDIAN[change.action] ?? changedFields(change))];
     return [

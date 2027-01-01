@@ -53,6 +53,7 @@ const EVERY: Record<NoticeKind, object> = {
   document_requested: requested("Permiso de Sofía"),
   group_timetable_changed: timetable,
   plan_price_changed: newPrice,
+  main_guardian_requested: { changeId: ID },
 };
 const KINDS = Object.keys(EVERY) as NoticeKind[];
 
@@ -204,6 +205,12 @@ describe("noticeText", () => {
     });
   });
 
+  it("says that another guardian has to accept, and not who (L102)", () => {
+    const change = text("main_guardian_requested", EVERY.main_guardian_requested);
+    expect(change.title).toBe("Cambio de acudiente principal");
+    expect(change.detail).toMatch(/Falta que el nuevo acudiente acepte los términos/);
+  });
+
   it("joins the payments she owes", () => {
     expect(text("payment_due", { periods: ["2026-12-01", "2027-01-01"] })).toEqual({
       title: "Tienes 2 pagos pendientes",
@@ -227,6 +234,7 @@ describe("noticeHref", () => {
     ["group_timetable_changed", "athlete", "/deportista/clases"],
     ["group_timetable_changed", "coach", "/entrenador/agenda"],
     ["plan_price_changed", "athlete", "/deportista/plan"],
+    ["main_guardian_requested", "athlete", "/bienvenida/acudiente"],
   ] as const)("%s for %s", (kind, role, href) => {
     expect(noticeHref(notice(kind, EVERY[kind]), role)).toBe(href);
   });

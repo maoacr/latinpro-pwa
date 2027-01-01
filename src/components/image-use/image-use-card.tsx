@@ -3,7 +3,15 @@ import { cn } from "cn";
 import { listDivider, rowMeta, rowName, sectionCard, warningNote } from "@/components/admin/athletes/styles";
 import { linkButton } from "@/components/onboarding/styles";
 import { badgeTones } from "@/components/payments/styles";
-import { ANSWER_LABEL, type ImageAnswer, type ImageUse, askAgainReason, entryText } from "@/lib/image-use/answer";
+import {
+  ANSWER_LABEL,
+  GUARDIAN_CHANGED,
+  type ImageAnswer,
+  type ImageUse,
+  askAgainReason,
+  entryText,
+  isOfFormerGuardian,
+} from "@/lib/image-use/answer";
 import { imageRecordPath } from "@/lib/image-use/paths";
 
 import { IMAGE_TITLE, MISMATCH_TEXT, NO_HISTORY, RECORD_LINK, STATE_TEXT } from "./words";
@@ -27,7 +35,8 @@ export function ImageAnswerBadge({ answer }: { answer: ImageAnswer }) {
 }
 
 export function ImageUseCard({ audience, use }: { audience: "admin" | "athlete"; use: ImageUse }) {
-  const reason = audience === "athlete" ? askAgainReason(use) : null;
+  // The other reasons speak to her.
+  const reason = audience === "athlete" ? askAgainReason(use) : isOfFormerGuardian(use) ? GUARDIAN_CHANGED : null;
   return (
     <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby="permiso-fotos">
       <div className="flex flex-col gap-2">

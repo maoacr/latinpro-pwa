@@ -36,26 +36,32 @@ export const staysNote = (name: string) => `${name} sigue como segundo acudiente
 
 export type GuardianContext = Pick<ConsentContext, "guardians" | "lastGuardian" | "becomesMain">;
 
-type GuardianFields = Omit<ConsentValues, "termsAccepted" | "dataPolicyAccepted" | "declarationAccepted">;
+export type GuardianFields = Omit<ConsentValues, "termsAccepted" | "dataPolicyAccepted" | "declarationAccepted">;
 
 const NOBODY: GuardianPrefill = { name: EMPTY_NAME, docType: "", docNumber: "", relationship: "" };
 
-/** The fields of whoever accepts, with what is already known of her. */
-export function guardianFields({ guardians, lastGuardian }: GuardianContext, guardianId: string): GuardianFields {
-  const person = guardians.find(({ id }) => id === guardianId) ?? (guardianId === OTHER_GUARDIAN ? lastGuardian : null);
-  const { name, docType, docNumber, relationship } = person ?? NOBODY;
-  return {
+/** The fields of one person, with what is already known of her. */
+export const fieldsOf = (
+  guardianId: string,
+  { name, docType, docNumber, relationship }: GuardianPrefill = NOBODY,
+): GuardianFields => ({
+  guardianId,
+  keepGuardianId: "",
+  guardianFirstName: name.firstName,
+  guardianSecondName: name.secondName,
+  guardianFirstSurname: name.firstSurname,
+  guardianSecondSurname: name.secondSurname,
+  guardianDocType: docType || "CC",
+  guardianDocNumber: docNumber,
+  guardianRelationship: relationship,
+});
+
+/** The fields of whoever accepts. */
+export const guardianFields = ({ guardians, lastGuardian }: GuardianContext, guardianId: string) =>
+  fieldsOf(
     guardianId,
-    keepGuardianId: "",
-    guardianFirstName: name.firstName,
-    guardianSecondName: name.secondName,
-    guardianFirstSurname: name.firstSurname,
-    guardianSecondSurname: name.secondSurname,
-    guardianDocType: docType || "CC",
-    guardianDocNumber: docNumber,
-    guardianRelationship: relationship,
-  };
-}
+    guardians.find(({ id }) => id === guardianId) ?? (guardianId === OTHER_GUARDIAN ? (lastGuardian ?? undefined) : undefined),
+  );
 
 /** Without registered guardians there is nothing to choose: she writes who she is. */
 export const firstGuardianFields = (context: GuardianContext) =>
@@ -102,7 +108,7 @@ export function ConsentGuardian({ context, values, errors, idOf, onChange, onCho
       ) : null}
       {values.guardianId ? (
         // Each person starts with her own fields closed or open.
-        <PersonFields key={values.guardianId} isOther={isOther} {...{ values, errors, idOf, onChange }} />
+        <GuardianFieldset key={values.guardianId} isOpen={isOther} {...{ values, errors, idOf, onChange }} />
       ) : null}
       {asksWhoStays(context, values.guardianId) ? (
         <fieldset className={fieldGroup}>
@@ -125,17 +131,16 @@ export function ConsentGuardian({ context, values, errors, idOf, onChange, onCho
   );
 }
 
-/** Of a registered guardian only her document is asked; the rest opens to correct it. */
-function PersonFields({
-  isOther,
+/** Of somebody the academy registered only her document is asked; the rest opens to correct it. */
+export function GuardianFieldset({
+  isOpen: startsOpen = false,
   values,
   errors,
   idOf,
   onChange,
-}: Pick<Props, "values" | "errors" | "idOf" | "onChange"> & { isOther: boolean }) {
-  const isKnown =
-    !isOther && Boolean(values.guardianFirstName && values.guardianFirstSurname && values.guardianRelationship);
-  const [isOpen, setIsOpen] = useState(!isKnown);
+}: Pick<Props, "values" | "errors" | "idOf" | "onChange"> & { isOpen?: boolean }) {
+  const isKnown = Boolean(values.guardianFirstName && values.guardianFirstSurname && values.guardianRelationship);
+  const [isOpen, setIsOpen] = useState(startsOpen || !isKnown);
   const hasError =
     Boolean(errors.guardianRelationship) || NAME_PARTS.some((part) => Boolean(errors[CONSENT_NAME[part]]));
   const showsIdentity = isOpen || hasError;

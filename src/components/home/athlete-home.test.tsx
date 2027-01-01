@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { CHANGE_TITLE, waitingText } from "@/components/guardians/words";
 import type { AthleteHomeData } from "@/lib/home/athlete-data";
 import type { AthletePayment } from "@/lib/payments/athlete-data";
 import { everyMonth } from "@/lib/payments/due-days";
@@ -51,6 +52,7 @@ function show(change: Partial<AthleteHomeData> = {}) {
     usage: { paidClasses: 8, takenClasses: 5, missedClasses: 1 },
     toBook: 0,
     documents: { asked: 2, pending: 0 },
+    nextGuardian: null,
     changes: [],
     cancelled: [],
     ...change,
@@ -84,6 +86,13 @@ describe("athlete home", () => {
 
     expect(link("Ver mis clases")).toHaveAttribute("href", "/deportista/clases");
     expect(link(/Subir/)).toBeNull();
+  });
+
+  it("another main guardian accepts the terms from here (L102)", () => {
+    show({ nextGuardian: "Carlos Ramírez" });
+    const card = screen.getByRole("region", { name: CHANGE_TITLE });
+    expect(card).toHaveTextContent(waitingText("Carlos Ramírez"));
+    expect(within(card).getByRole("link", { name: "Aceptar los términos" })).toHaveAttribute("href", "/bienvenida/acudiente");
   });
 
   it("offers to upload the receipt of a payment that is due", () => {

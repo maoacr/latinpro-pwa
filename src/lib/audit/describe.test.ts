@@ -170,6 +170,17 @@ describe("accounts", () => {
       "Otro acudiente: celular",
     ]);
   });
+
+  it("another main guardian: who asked for it, took it back, and when it happened (L102)", () => {
+    const primary = { primary: true };
+    const asked = (action: string) => read("personal_data", [change(action, "profiles", {}, SOFIA)]);
+    expect(asked("guardian.change_requested")).toEqual(["Ada Silva pidió cambiar el acudiente principal | Sofía Ramírez"]);
+    expect(asked("guardian.change_cancelled")).toEqual(["Ada Silva canceló el cambio de acudiente principal | Sofía Ramírez"]);
+    expect(read("personal_data", [change("guardian.main_changed", "profiles", primary, SOFIA)], SOFIA)).toEqual([
+      "Sofía Ramírez cambió datos personales",
+      "Acudiente principal: ahora es otra persona",
+    ]);
+  });
 });
 
 describe("level, group and plan", () => {

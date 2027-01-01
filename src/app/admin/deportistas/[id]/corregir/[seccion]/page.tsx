@@ -7,6 +7,7 @@ import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile"
 import { ContactCorrectionForm, type CorrectionData } from "@/components/admin/athletes/contact-form";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
+import { loadPendingChange } from "@/lib/guardians/data";
 import { type ContactContext, loadContactContext } from "@/lib/onboarding/personal-data";
 import { type ContactSection, isContactSection } from "@/lib/onboarding/schema";
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 type Params = Promise<{ id: string; seccion: string }>;
 
 /** Null when there is nothing to correct: no main guardian yet, or an adult. */
-function correctionData(section: ContactSection, context: ContactContext): CorrectionData | null {
+function correctionData(section: ContactSection, context: ContactContext, isWaiting: boolean): CorrectionData | null {
   const { values, seen, main, isMinor, isComplete } = context;
   switch (section) {
     case "contacto": {
@@ -28,7 +29,7 @@ function correctionData(section: ContactSection, context: ContactContext): Corre
       return { section, values: { ...values.contacto, hasAddress }, seen: seen[section] };
     }
     case "acudiente":
-      return isMinor && main ? { section, values: values[section], seen: seen[section], main } : null;
+      return isMinor && main ? { section, values: values[section], seen: seen[section], main, isWaiting } : null;
     case "emergencia":
       return { section, values: values[section], seen: seen[section] };
   }
@@ -38,8 +39,11 @@ async function CorrectData({ params }: { params: Params }) {
   const { profile, supabase } = await loadProfile(params);
   const { seccion } = await params;
   if (!isContactSection(seccion)) notFound();
-  const context = await loadContactContext(supabase, profile.id);
-  const data = correctionData(seccion, context);
+  const [context, change] = await Promise.all([
+    loadContactContext(supabase, profile.id),
+    loadPendingChange(supabase, profile.id),
+  ]);
+  const data = correctionData(seccion, context, change !== null);
   const backHref = athleteProfilePath(profile.id);
   // Her record says why there is nothing to correct.
   if (!data || context.isFillingIn) redirect(backHref);
