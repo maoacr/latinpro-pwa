@@ -47,8 +47,8 @@ async function countToConfirm(client: Client): Promise<number> {
 }
 
 async function countOverdue(client: Client, now: Date): Promise<number> {
-  const { dueEndDay } = await loadPaymentSettings(client);
-  const rows = await loadAdminPayments(client, { tab: "to_confirm", month: null, overdue: true }, { now, dueEndDay });
+  const { dueDays } = await loadPaymentSettings(client);
+  const rows = await loadAdminPayments(client, { tab: "to_confirm", month: null, overdue: true }, { now, dueDays });
   return rows.length;
 }
 

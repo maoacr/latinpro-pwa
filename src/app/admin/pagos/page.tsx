@@ -92,7 +92,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
   const filters = parseAdminFilters(await searchParams);
   const client = await createClient();
   const settings = await loadPaymentSettings(client);
-  const rows = await loadAdminPayments(client, filters, { now: new Date(), dueEndDay: settings.dueEndDay });
+  const rows = await loadAdminPayments(client, filters, { now: new Date(), dueDays: settings.dueDays });
   const inbox = filters.tab === "to_confirm" && !filters.overdue && !filters.month;
 
   return (

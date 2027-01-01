@@ -25,6 +25,8 @@ export type PersonalizedClass = {
   cancelledByAthlete: boolean;
   /** Whether whoever reads it can still move or cancel it. */
   canChange: boolean;
+  /** Hours before it until when its athlete can: the ones of its booking, or fewer. */
+  noticeHours: number;
 };
 
 /** Counters of the month: purchased + carriedIn = scheduled + available. */

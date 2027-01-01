@@ -9,6 +9,7 @@ import { PaymentBadge } from "@/components/payments/payment-badge";
 import { listCard, rowMeta, rowTitle } from "@/components/payments/styles";
 import { manualPaymentTarget, profilePaymentDetail } from "@/lib/payments/admin";
 import type { AdminPaymentResult, ProfilePayment } from "@/lib/payments/admin-data";
+import type { DueDays } from "@/lib/payments/due-days";
 import { paymentBadge } from "@/lib/payments/athlete";
 import type { ChargeFormValues } from "@/lib/payments/charge-form";
 
@@ -27,13 +28,13 @@ const monthName = (period: string) => MONTH.format(new Date(`${period}T00:00:00Z
 
 export function PaymentsTab({
   payments,
-  dueEndDay,
+  dueDays,
   returnHref,
   manualAction,
   firstMonth,
 }: {
   payments: readonly ProfilePayment[];
-  dueEndDay: number;
+  dueDays: DueDays;
   returnHref: string;
   /** Bound to the payment of the oldest open month. */
   manualAction: ((note: string) => Promise<AdminPaymentResult>) | null;
@@ -72,9 +73,9 @@ export function PaymentsTab({
             >
               <span className="min-w-0">
                 <span className={cn(rowTitle, "block")}>Pago de {monthName(payment.period)}</span>
-                <span className={cn(rowMeta, "block")}>{profilePaymentDetail(payment, dueEndDay)}</span>
+                <span className={cn(rowMeta, "block")}>{profilePaymentDetail(payment, dueDays)}</span>
               </span>
-              <PaymentBadge badge={paymentBadge(payment, now, dueEndDay)} />
+              <PaymentBadge badge={paymentBadge(payment, now, dueDays)} />
             </Link>
           </li>
         ))}

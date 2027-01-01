@@ -9,6 +9,7 @@
  */
 
 import { chargeDetailLabel, shortDate } from "./athlete";
+import type { DueDays } from "./due-days";
 import type { PaymentStatus } from "./status";
 
 export type AdminTab = "to_confirm" | "confirmed" | "rejected";
@@ -99,13 +100,13 @@ export function profilePaymentDetail(
     classesIncluded?: number | null;
     dueOn?: string | null;
   },
-  dueEndDay: number,
+  dueDays: DueDays,
 ): string {
   if (payment.status === "confirmed") {
     return payment.confirmedAt ? `Confirmado el ${LONG_DATE.format(new Date(payment.confirmedAt))}` : "Confirmado";
   }
   if (payment.status === "to_confirm") return "Comprobante recibido · por confirmar";
-  return chargeDetailLabel(payment, dueEndDay);
+  return chargeDetailLabel(payment, dueDays);
 }
 
 /** The oldest month still open (pending or to confirm): where "Registrar pago manual" applies. */

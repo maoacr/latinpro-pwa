@@ -31,12 +31,10 @@ function returnText(item: PersonalizedClass, byAdmin: boolean): string {
 export function CancelClass({
   item,
   byAdmin,
-  noticeHours,
   action,
 }: {
   item: PersonalizedClass;
   byAdmin: boolean;
-  noticeHours: number;
   action: CancelAction;
 }) {
   const id = useId();
@@ -45,7 +43,7 @@ export function CancelClass({
   const [reasonError, setReasonError] = useState<string>();
   const { pending, error, setError, send } = useClassChange({
     success: "Clase cancelada",
-    noticeHours,
+    noticeHours: item.noticeHours,
     onSaved: () => setOpen(false),
   });
 

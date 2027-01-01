@@ -5,6 +5,7 @@ import type { PersonalizedClass } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { type PaymentRef, bogotaToday, dueDay, isOverdue } from "@/lib/payments/athlete";
+import type { DueDays } from "@/lib/payments/due-days";
 
 /*
  * What the athlete's "Inicio" shows (brief 4.1, ADR-0012, ADR-0013), as pure rules: her
@@ -89,12 +90,12 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - D
 const DAY_AND_MONTH = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /** The line under the amount: what happens with this payment, or until when she can pay. */
-export function paymentLine(payment: PaymentRef, now: Date, dueEndDay: number): string {
+export function paymentLine(payment: PaymentRef, now: Date, dueDays: DueDays): string {
   if (payment.status === "to_confirm") return "Tu comprobante está en revisión.";
   if (payment.status === "confirmed") return "La academia confirmó tu pago.";
-  const due = dueDay(payment, dueEndDay);
+  const due = dueDay(payment, dueDays);
   const dueLabel = DAY_AND_MONTH.format(new Date(due));
-  if (isOverdue(payment, now, dueEndDay)) return `Venció el ${dueLabel}.`;
+  if (isOverdue(payment, now, dueDays)) return `Venció el ${dueLabel}.`;
   const left = daysBetween(bogotaToday(now), due);
   if (left === 0) return "Vence hoy.";
   if (left === 1) return "Vence mañana.";

@@ -116,7 +116,7 @@ async function Payment({ params }: { params: MonthParams }) {
   }
 
   const steps: Step[] = [
-    { label: `Pago de ${month} creado`, detail: chargeDetailLabel(payment, settings.dueEndDay), done: true },
+    { label: `Pago de ${month} creado`, detail: chargeDetailLabel(payment, settings.dueDays), done: true },
   ];
   if (payment.submittedAt) steps.push({ label: "Comprobante enviado", detail: dateTime(payment.submittedAt), done: true });
   if (payment.status === "to_confirm") {
@@ -129,7 +129,7 @@ async function Payment({ params }: { params: MonthParams }) {
   return (
     <>
       <section aria-label="Resumen del pago" className={cn(sectionCard, "flex-row items-center justify-between")}>
-        <PaymentBadge badge={paymentBadge(payment, new Date(), settings.dueEndDay)} />
+        <PaymentBadge badge={paymentBadge(payment, new Date(), settings.dueDays)} />
         <p className={amountLarge}>{formatCop(payment.totalCop)}</p>
       </section>
       <section aria-labelledby="estado-pago" className={sectionCard}>

@@ -86,7 +86,7 @@ async function Review({ params }: { params: Params }) {
       <p className={cn(pageLead, "mt-0")}>
         {payment.athleteName} · pago de {month}
       </p>
-      <PaymentBadge badge={paymentBadge(payment, new Date(), settings.dueEndDay)} />
+      <PaymentBadge badge={paymentBadge(payment, new Date(), settings.dueDays)} />
       <Receipt payment={payment} client={client} />
       <section aria-label="Datos del pago" className={listCard}>
         <Row label="Monto esperado" value={formatCop(payment.totalCop)} />

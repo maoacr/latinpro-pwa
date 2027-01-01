@@ -88,6 +88,7 @@ const booked: PersonalizedClass = {
   cancelReason: null,
   cancelledByAthlete: false,
   canChange: true,
+  noticeHours: 24,
 };
 
 describe("CoachAgenda ('Entrenador · … · agenda')", () => {

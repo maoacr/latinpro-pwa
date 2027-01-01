@@ -2,6 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { DueDays } from "@/lib/payments/due-days";
+import { loadDueDays } from "@/lib/payments/due-days-data";
 import type { FirstMonthContext, GroupMembership } from "@/lib/payments/first-month";
 import { bogotaMonth } from "@/lib/payments/month";
 import type { Database } from "@/lib/supabase/database.types";
@@ -24,23 +26,22 @@ export type FirstMonthData = {
   firstPlan: boolean;
   hasChargeThisMonth: boolean;
   hasAnyCharge: boolean;
-  paymentDueEndDay: number | null;
+  dueDays: DueDays;
 };
 
 export async function loadFirstMonth(client: Client, userId: string, now: Date): Promise<FirstMonthData> {
-  const [memberships, selections, charges, dueDay] = await Promise.all([
+  const [memberships, selections, charges, dueDays] = await Promise.all([
     client
       .from("athlete_group_memberships")
       .select("from_date, to_date, groups(discipline_id, levels, recreational, schedules(weekday))")
       .eq("athlete_id", userId),
     client.from("plan_selections").select("id", { count: "exact", head: true }).eq("athlete_id", userId),
     client.from("monthly_charges").select("period").eq("athlete_id", userId),
-    client.from("settings").select("value").eq("key", "payment_due_end_day").maybeSingle(),
+    loadDueDays(client),
   ]);
   if (memberships.error) throw new Error(`athlete_group_memberships: ${memberships.error.code}`);
   if (selections.error) throw new Error(`plan_selections: ${selections.error.code}`);
   if (charges.error) throw new Error(`monthly_charges: ${charges.error.code}`);
-  if (dueDay.error) throw new Error(`settings: ${dueDay.error.code}`);
 
   return {
     memberships: memberships.data.flatMap(({ from_date, to_date, groups }) =>
@@ -52,7 +53,7 @@ export async function loadFirstMonth(client: Client, userId: string, now: Date):
     firstPlan: selections.count === 0,
     hasChargeThisMonth: charges.data.some(({ period }) => period === bogotaMonth(now)),
     hasAnyCharge: charges.data.length > 0,
-    paymentDueEndDay: dueDay.data ? Number(dueDay.data.value) : null,
+    dueDays,
   };
 }
 

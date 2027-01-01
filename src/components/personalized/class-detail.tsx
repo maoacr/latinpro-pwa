@@ -35,8 +35,6 @@ export type ClassDetailProps = {
   reader: Reader;
   /** "YYYY-MM-DD" in Bogotá. */
   today: string;
-  /** Hours of notice of her changes; a coach changes nothing. */
-  noticeHours?: number;
   backHref: string;
   moveHref?: string;
   cancelAction?: CancelAction;
@@ -44,7 +42,7 @@ export type ClassDetailProps = {
   markAction?: MarkAction;
 };
 
-export function ClassDetail({ item, reader, today, noticeHours = 0, backHref, moveHref, cancelAction, markAction }: ClassDetailProps) {
+export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAction, markAction }: ClassDetailProps) {
   const state = classState(item, today);
   const moved = movedLabel(item.movedFrom);
   const isLate = reader === "athlete" && item.status === "scheduled" && item.attendance === null && !item.canChange && item.date >= today;
@@ -83,7 +81,7 @@ export function ClassDetail({ item, reader, today, noticeHours = 0, backHref, mo
       </section>
       {isLate ? (
         <p role="note" className={cn(note, "m-0")}>
-          {lateChangeText(noticeHours)}{" "}
+          {lateChangeText(item.noticeHours)}{" "}
           <a
             href={whatsappUrl}
             target="_blank"
@@ -102,7 +100,7 @@ export function ClassDetail({ item, reader, today, noticeHours = 0, backHref, mo
           </Link>
         ) : null}
         {item.canChange && cancelAction ? (
-          <CancelClass item={item} byAdmin={reader === "admin"} noticeHours={noticeHours} action={cancelAction} />
+          <CancelClass item={item} byAdmin={reader === "admin"} action={cancelAction} />
         ) : null}
         <Link href={backHref} className={cn(secondaryButton, "w-full md:w-auto")}>
           Volver

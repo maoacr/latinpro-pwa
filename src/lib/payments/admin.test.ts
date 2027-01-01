@@ -13,6 +13,7 @@ import {
   rejectReasonError,
   rowDetail,
 } from "./admin";
+import { everyMonth } from "./due-days";
 
 describe("admin Pagos filters (L61: tabs, month and overdue)", () => {
   it("defaults to the to-confirm tab without month or overdue filter", () => {
@@ -94,18 +95,18 @@ describe("rejection reason and manual payment note", () => {
 describe("athlete profile Pagos tab (P4b)", () => {
   it("writes the designed line of each status (Confirmado instead of Pagado)", () => {
     expect(
-      profilePaymentDetail({ status: "confirmed", period: "2030-12-01", confirmedAt: "2030-12-03T15:00:00Z" }, 5),
+      profilePaymentDetail({ status: "confirmed", period: "2030-12-01", confirmedAt: "2030-12-03T15:00:00Z" }, everyMonth(5)),
     ).toBe("Confirmado el 3 de diciembre");
-    expect(profilePaymentDetail({ status: "to_confirm", period: "2031-01-01", confirmedAt: null }, 5)).toBe(
+    expect(profilePaymentDetail({ status: "to_confirm", period: "2031-01-01", confirmedAt: null }, everyMonth(5))).toBe(
       "Comprobante recibido · por confirmar",
     );
-    expect(profilePaymentDetail({ status: "pending", period: "2031-02-01", confirmedAt: null }, 5)).toBe(
+    expect(profilePaymentDetail({ status: "pending", period: "2031-02-01", confirmedAt: null }, everyMonth(5))).toBe(
       "Vence el 5 de febrero",
     );
     expect(
       profilePaymentDetail(
         { status: "pending", period: "2031-02-01", confirmedAt: null, classesIncluded: 5, dueOn: "2031-02-21" },
-        5,
+        everyMonth(5),
       ),
     ).toBe("5 clases de febrero · Vence el 21 de febrero");
   });

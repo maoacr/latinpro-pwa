@@ -39,6 +39,7 @@ export const personalizedClassSchema = z.object({
   cancelReason: z.string().nullable(),
   cancelledByAthlete: z.boolean(),
   canChange: z.boolean(),
+  noticeHours: z.number(),
 });
 
 const summarySchema = z.object({
@@ -104,7 +105,7 @@ export async function loadBookableHours(
 
 const NOTICE_HOURS = 24;
 
-/** Hours of notice of the changes of an athlete (setting personalized_notice_hours). */
+/** Hours of notice to book, and to change what is booked from now on (setting personalized_notice_hours). */
 export async function loadNoticeHours(client: Client): Promise<number> {
   const { data, error } = await client
     .from("settings")

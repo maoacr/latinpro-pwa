@@ -130,6 +130,8 @@ test("the academy registers what it knows, she reviews it, and the admin reads t
   await expect(hers.getByRole("heading", { name: "Tus datos" })).toBeVisible();
   await expect(field(hers, "Fecha de nacimiento")).toHaveValue("2014-03-14");
   await press(hers, "Continuar");
+  // The step is saved on the server; closing before the next one shows would cut it short.
+  await expect(hers.getByText("Paso 2 de 6 · Contacto")).toBeVisible();
   await context.close();
 
   // What the admin reads now.

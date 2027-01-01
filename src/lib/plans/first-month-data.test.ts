@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { everyMonth } from "@/lib/payments/due-days";
+
 import { type FirstMonthData, firstMonthContext } from "./first-month-data";
 
 describe("firstMonthContext", () => {
@@ -13,7 +15,7 @@ describe("firstMonthContext", () => {
     firstPlan: true,
     hasChargeThisMonth: false,
     hasAnyCharge: false,
-    paymentDueEndDay: 5,
+    dueDays: everyMonth(5),
   } satisfies FirstMonthData;
   const joined = (modality: "competitive" | "recreational", level: number | null) =>
     firstMonthContext(data, { discipline_id: "gym", modality, level }).memberships.map(({ fromDate }) => fromDate);

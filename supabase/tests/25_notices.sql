@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(62);
+select plan(66);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000095aa', 'ntc-admin@test.local'),
@@ -172,6 +172,19 @@ select is(pg_temp.remind('2031-03-12 09:00'), 1, 'the reminders go on two days a
 select is(pg_temp.last('athlete1', 'payment_due') is not null and pg_temp.remind('2031-03-13 09:00') = 1, true, 'and then hers');
 update public.payments set status = 'confirmed', confirmed_at = now() where id = '00000000-0000-0000-0000-000000009521';
 select matches(pg_temp.told(), 'athlete1 payment_confirmed', 'confirmed: she is told');
+
+-- The day of each month: a change from April on neither delays March nor brings it forward.
+delete from public.notices where kind in ('payment_due', 'payment_rejected');
+insert into public.payment_due_days (from_month, last_day) values ('2031-04-01', 10);
+insert into public.monthly_charges (id, athlete_id, period, kind, package_id, package_name, package_classes_per_month, package_price_cop, personalized_unit_price_cop, total_cop)
+select '00000000-0000-0000-0000-000000009514', bea, '2031-04-01', 'plan', '00000000-0000-0000-0000-000000009502', 'Paquete N2', 12, 100000, 45000, 100000 from fx;
+insert into public.payments (id, charge_id) values ('00000000-0000-0000-0000-000000009524', '00000000-0000-0000-0000-000000009514');
+select is(pg_temp.remind('2031-03-06 09:00'), 1, 'a month before the change: from day 6, as before');
+select is(pg_temp.remind('2031-04-10 09:00'), 1, 'day 10 of a month due on day 10: only who still owes March');
+select is(pg_temp.last('athlete1', 'payment_due'), null, 'not who can still pay in time');
+select is(pg_temp.remind('2031-04-11 09:00'), 1, 'day 11: her too');
+delete from public.payment_due_days;
+select pg_temp.told();
 
 -- ---------------------------------------------------------------------------
 -- Class reminders

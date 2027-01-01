@@ -7,6 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { AdminFilters, RowKind } from "./admin";
 import { isOverdue } from "./athlete";
 import type { ChargeAdjustment, ChargeInput } from "./charge-form";
+import type { DueDays } from "./due-days";
 import type { PackagePrice } from "./first-month";
 import type { PaymentStatus } from "./status";
 
@@ -42,7 +43,7 @@ export type AdminPaymentRow = {
 export async function loadAdminPayments(
   client: Client,
   filters: AdminFilters,
-  { now, dueEndDay }: { now: Date; dueEndDay: number },
+  { now, dueDays }: { now: Date; dueDays: DueDays },
 ): Promise<AdminPaymentRow[]> {
   if (filters.tab === "rejected" && !filters.overdue) return loadRejections(client, filters.month);
 
@@ -71,7 +72,7 @@ export async function loadAdminPayments(
         dueOn: row.monthly_charges.due_on,
       };
     })
-    .filter((row) => !filters.overdue || isOverdue({ ...row, status: "pending" }, now, dueEndDay));
+    .filter((row) => !filters.overdue || isOverdue({ ...row, status: "pending" }, now, dueDays));
 
   // Oldest receipt first (a queue); newest confirmation first; oldest overdue first.
   return rows.sort((a, b) => {

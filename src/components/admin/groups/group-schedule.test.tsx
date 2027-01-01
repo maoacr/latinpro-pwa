@@ -144,6 +144,7 @@ describe("everything of the week in one calendar (ADR-0038)", () => {
     cancelReason: null,
     cancelledByAthlete: false,
     canChange: true,
+    noticeHours: 24,
   };
   const source = {
     groups: [group({ slots: [{ weekday: 5, startsAt: "15:30", endsAt: "17:30" }] })],

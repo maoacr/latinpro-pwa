@@ -56,6 +56,7 @@ const item = (over: Partial<PersonalizedClass> = {}): PersonalizedClass => ({
   cancelReason: null,
   cancelledByAthlete: false,
   canChange: true,
+  noticeHours: 24,
   ...over,
 });
 
@@ -176,7 +177,7 @@ describe("HourPicker ('Admin · … · agendar')", () => {
 
 describe("ClassDetail ('Deportista · … · detalle')", () => {
   const show = (props: Partial<ClassDetailProps>) =>
-    render(<ClassDetail item={item()} reader="athlete" today={TODAY} noticeHours={24} backHref="/lista" {...props} />);
+    render(<ClassDetail item={item()} reader="athlete" today={TODAY} backHref="/lista" {...props} />);
 
   it("lets the athlete move it, or cancel it knowing she gets it back", async () => {
     const cancelAction = vi.fn(async () => ({ status: "saved" as const }));
@@ -224,6 +225,11 @@ describe("ClassDetail ('Deportista · … · detalle')", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Los cambios se hacen mínimo 24 horas antes.");
     expect(screen.queryByRole("link", { name: "Mover clase" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancelar clase" })).toBeNull();
+  });
+
+  it("uses the notice of that class, not the one of today", () => {
+    show({ item: item({ date: TODAY, canChange: false, noticeHours: 48 }) });
+    expect(screen.getByRole("note")).toHaveTextContent("Los cambios se hacen mínimo 48 horas antes.");
   });
 
   it("says why it was cancelled and where it was before", () => {

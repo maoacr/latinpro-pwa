@@ -4,6 +4,8 @@
  * public.bogota_month() and the period checks of the payments migration.
  */
 
+import { type DueDays, lastDayToPay } from "./due-days";
+
 export const PAYMENTS_TIME_ZONE = "America/Bogota";
 
 /** First day of the Bogotá month containing `now`, as YYYY-MM-01. */
@@ -44,13 +46,6 @@ export function bogotaDay(now: Date = new Date()): number {
   return Number(day);
 }
 
-/**
- * Default last day of the month on which a first plan still applies to the current month
- * (ADR-0037 L58). The real cutoff is the admin setting payment_due_end_day (ADR-0036);
- * this is only its fallback when the setting is missing, as in public.choose_plan_at.
- */
-export const FIRST_PLAN_LAST_DAY = 5;
-
 export type PlanChoiceTiming = {
   /** First month (YYYY-MM-01) the choice applies to. */
   effectiveMonth: string;
@@ -60,7 +55,7 @@ export type PlanChoiceTiming = {
 
 /**
  * When an athlete's plan choice applies (same rule as public.choose_plan_at, ADR-0037 L58):
- * her first plan chosen on days 1 to payment_due_end_day (Bogotá; default 5) of a month
+ * her first plan chosen by the last day to pay (Bogotá; default 5) of a month
  * for which she has no charge applies to that month and is charged right away, and so
  * does one chosen later when she joined her group on those days of this month; any other
  * choice applies from next month (first charge on day 1 of the next month). The classes
@@ -71,19 +66,19 @@ export function planChoiceTiming(
   {
     firstPlan,
     hasChargeThisMonth,
-    paymentDueEndDay,
+    dueDays = [],
     joinDate,
   }: {
     firstPlan: boolean;
     hasChargeThisMonth: boolean;
-    /** The setting payment_due_end_day; null/undefined falls back to FIRST_PLAN_LAST_DAY. */
-    paymentDueEndDay?: number | null;
+    /** Without them, the default day. */
+    dueDays?: DueDays;
     /** First day (YYYY-MM-DD) in her group; null/undefined without a group. */
     joinDate?: string | null;
   },
 ): PlanChoiceTiming {
   const current = bogotaMonth(now);
-  const lastDay = paymentDueEndDay ?? FIRST_PLAN_LAST_DAY;
+  const lastDay = lastDayToPay(dueDays, current);
   const joinedOnTime =
     !!joinDate && toMonth(joinDate) === current && Number(joinDate.slice(8, 10)) <= lastDay;
   if (firstPlan && !hasChargeThisMonth && (bogotaDay(now) <= lastDay || joinedOnTime)) {

@@ -61,7 +61,7 @@ async function BrebPay({ params }: { params: MonthParams }) {
         <div className={keyRow}>
           <div>
             <p className={keyLabel}>Valor</p>
-            <p className={cn(keyLabel, "mt-1")}>{chargeDetailLabel(payment, settings.dueEndDay)}</p>
+            <p className={cn(keyLabel, "mt-1")}>{chargeDetailLabel(payment, settings.dueDays)}</p>
           </div>
           <p className={cn(rowTitle, "text-right")}>{formatCop(payment.totalCop)}</p>
         </div>

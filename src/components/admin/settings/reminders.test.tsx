@@ -18,7 +18,7 @@ afterEach(cleanup);
 
 describe("ReminderSettingsForm", () => {
   const show = (saveAction = vi.fn(async () => ({ status: "saved" as "saved" | "forbidden" | "error" }))) => {
-    render(<ReminderSettingsForm settings={REMINDER_DEFAULTS} dueEndDay={5} saveAction={saveAction} />);
+    render(<ReminderSettingsForm settings={REMINDER_DEFAULTS} startsOn="el día 6 de cada mes" saveAction={saveAction} />);
     return saveAction;
   };
   const submit = () =>
@@ -43,7 +43,7 @@ describe("ReminderSettingsForm", () => {
   });
 
   it("keeps a value set by hand", () => {
-    render(<ReminderSettingsForm settings={{ ...REMINDER_DEFAULTS, leadMinutes: 45 }} dueEndDay={5} saveAction={vi.fn()} />);
+    render(<ReminderSettingsForm settings={{ ...REMINDER_DEFAULTS, leadMinutes: 45 }} startsOn="el día 6 de cada mes" saveAction={vi.fn()} />);
     expect(screen.getByLabelText("Clase")).toHaveDisplayValue("45");
   });
 });

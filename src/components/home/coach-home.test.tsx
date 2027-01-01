@@ -87,6 +87,7 @@ describe("coach home", () => {
       cancelReason: null,
       cancelledByAthlete: true,
       canChange: false,
+      noticeHours: 24,
     };
     await renderWithSync(<CoachHome firstName="Laura" classes={[]} cancelled={[cancelled]} today={TODAY} />);
     const changes = within(screen.getByRole("region", { name: CHANGES_TITLE }));

@@ -8,6 +8,7 @@ import { listAthleteGroups } from "@/lib/groups/groups";
 import { loadGroupChanges } from "@/lib/hours/data";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
 import { type AthletePayment, loadAthletePayments, loadPaymentSettings } from "@/lib/payments/athlete-data";
+import type { DueDays } from "@/lib/payments/due-days";
 import { bogotaMonth } from "@/lib/payments/month";
 import { type PersonalizedClass, academyCancellations, listRange } from "@/lib/personalized/classes";
 import { loadPersonalizedClasses, loadPersonalizedSummary } from "@/lib/personalized/data";
@@ -32,7 +33,7 @@ export type AthleteHomeData = {
   month: string;
   nextClass: NextClass | null;
   payments: AthletePayment[];
-  dueEndDay: number;
+  dueDays: DueDays;
   plan: Pick<MyPlan, "current" | "scheduled" | "monthClasses">;
   usage: ClassUsage;
   /** Personalized classes she can book, this month and the next. */
@@ -106,7 +107,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     month,
     nextClass: nextClass({ groups, groupClasses, personalized }, now),
     payments: homePayments(payments, month),
-    dueEndDay: settings.dueEndDay,
+    dueDays: settings.dueDays,
     plan,
     usage,
     toBook: summary.bookable,

@@ -55,7 +55,7 @@ async function Payments() {
                 <span className={cn(rowTitle, "block")}>Pago de {monthName(payment.period)}</span>
                 <span className={cn(rowMeta, "block")}>{formatCop(payment.totalCop)}</span>
               </span>
-              <PaymentBadge badge={paymentBadge(payment, now, settings.dueEndDay)} />
+              <PaymentBadge badge={paymentBadge(payment, now, settings.dueDays)} />
             </Link>
           </li>
         ))}
