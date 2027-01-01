@@ -15,13 +15,13 @@ import {
   reactivateCoachPath,
   retireCoachPath,
 } from "@/lib/coaches/leave";
+import { type AccountLock, lockText } from "@/lib/auth/account-lock";
 import type { Coach } from "@/lib/coaches/manage-coach";
 import { COACHES_PATH, coachDocumentPath } from "@/lib/coaches/schema";
 
 /*
- * "Acceso", under "Editar entrenador" (L80, L86): corregir documento, dar de baja or
- * reactivar, and eliminar. The
- * artboard of "entrenador dar de baja" has no button that opens it; these are the action
+ * "Acceso", under "Editar entrenador" (L80, L86, L97): whether failed attempts keep
+ * her out, corregir documento, dar de baja or reactivar, and eliminar. The artboard of "entrenador dar de baja" has no button that opens it; these are the action
  * rows of the athlete's profile. What cannot be deleted says why, instead of a button.
  */
 
@@ -44,10 +44,13 @@ const DELETE_ERRORS: Record<Exclude<DeleteCoachResult["status"], "deleted">, str
 
 export function CoachAccess({
   coach,
+  lock,
   block,
   deleteAction,
 }: {
   coach: Coach;
+  /** What keeps her from signing in; null when her account is not active. */
+  lock: AccountLock | null;
   /** Why the account cannot be deleted. */
   block: DeletionBlock | null;
   deleteAction: DeleteCoachAction;
@@ -66,6 +69,7 @@ export function CoachAccess({
   return (
     <section className={sectionCard} aria-label="Acceso">
       <ul className="m-0 list-none p-0">
+        {lock ? <InfoRow label="Ingreso" tag="Intentos fallidos" value={lockText(lock)} /> : null}
         <ActionRow
           title="Corregir documento"
           meta={DOCUMENT_ROW_TEXT}

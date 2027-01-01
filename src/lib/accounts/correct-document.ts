@@ -10,7 +10,8 @@ import { type CorrectDocumentResult, type DocumentField, type DocumentRole, pars
 import { firstErrors } from "./identity-schema";
 
 /*
- * Corrects the document of an athlete or a coach with the admin's own session (L86). It is one
+ * Corrects the document of an athlete, a coach or another admin with the admin's own session (L86,
+ * L97). It is one
  * database function: it checks the active admin and changes the document, the password, the
  * open sessions and the audit together, or nothing (ADR-0007).
  *

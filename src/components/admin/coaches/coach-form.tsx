@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { IdentityFields } from "@/components/admin/accounts/identity-fields";
+import { type IdentityFormProblem, useIdentityForm } from "@/components/admin/accounts/use-identity-form";
 import { CredentialsCard, type CredentialsCopy } from "@/components/admin/athletes/credentials-card";
 import { BusyButton, ErrorSummary, FieldGrid, FormActions, ServerAlert } from "@/components/admin/athletes/form-parts";
 import {
@@ -28,7 +29,6 @@ import {
 import { initialsOf, photoFormData } from "@/lib/photos/photo";
 
 import { PhotoHeading } from "./photo-heading";
-import { type CoachFormProblem, useCoachForm } from "./use-coach-form";
 
 /*
  * "Admin · movil|tablet|escritorio · entrenador alta" with the ADR-0006 override (second
@@ -91,7 +91,7 @@ function CoachFields({ action }: { action: CreateCoachAction }) {
   const [created, setCreated] = useState<{ username: string; photoFailed?: true } | null>(null);
   const photo = useDraftPhoto();
 
-  async function send(values: CoachFormValues): Promise<CoachFormProblem | null> {
+  async function send(values: CoachFormValues): Promise<IdentityFormProblem | null> {
     const result = await action(values, photo.draft ? photoFormData(photo.draft.file) : undefined);
     switch (result.status) {
       case "created":
@@ -108,7 +108,7 @@ function CoachFields({ action }: { action: CreateCoachAction }) {
     }
   }
 
-  const form = useCoachForm({ initial: INITIAL, parse: parseCoachForm, send, failure: SERVER_ERROR });
+  const form = useIdentityForm({ initial: INITIAL, parse: parseCoachForm, send, failure: SERVER_ERROR });
 
   if (created) {
     return (

@@ -13,6 +13,9 @@ import { type LockoutConfig, lockoutConfig } from "./lockout-config";
  * more such failures. The lock lasts until the limit-th most recent failure leaves the
  * window. Attempts made while locked are recorded as failures too, so retrying keeps
  * the lock.
+ *
+ * The admin sees the same rule through `locked_usernames()` and `locked_networks()` of the
+ * database (L97): a change here goes there too.
  */
 
 export type LoginAttempt = {

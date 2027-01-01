@@ -38,7 +38,7 @@ import { IDENTITY_MESSAGES, firstErrors } from "@/lib/accounts/identity-schema";
 import { IDENTITY_FIELD_LABEL, IdentityFields } from "./identity-fields";
 
 /*
- * "Corregir documento" of an athlete or a coach (owner, L86; no artboard: the fields of the
+ * "Corregir documento" of an athlete, a coach or another admin (owner, L86, L97; no artboard: the fields of the
  * registration and the confirmation of the admin). The number is also the password, so a new
  * one is confirmed first and handed over with the credentials card of the registration.
  */

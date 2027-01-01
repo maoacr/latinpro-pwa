@@ -32,8 +32,9 @@ describe("parseDocument (L83, L86)", () => {
     });
   });
 
-  it("gives a coach no RC", () => {
-    expect(parseDocument("coach", { docType: "RC", docNumber: NUMBER }).success).toBe(false);
+  it.each(["coach", "admin"] as const)("gives %s no RC", (role) => {
+    expect(parseDocument(role, { docType: "RC", docNumber: NUMBER }).success).toBe(false);
+    expect(parseDocument(role, { docType: "CC", docNumber: NUMBER }).success).toBe(true);
   });
 
   it("reads like the document of the profile", () => {

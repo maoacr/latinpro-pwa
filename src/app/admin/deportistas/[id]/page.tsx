@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { unlockAccountAction } from "@/app/admin/configuracion/cuentas/actions";
 import {
   addEnrollmentAction,
   cancelScheduledLevelChangeAction,
@@ -23,6 +24,7 @@ import { type AthleteStatus, athleteProfilePath, parseProfileTab } from "@/lib/a
 import { loadAthleteMonth } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { type AthleteProfile, athleteDisplayName } from "@/lib/athletes/profile";
+import { loadAccountLock } from "@/lib/auth/account-locks-data";
 import { loadAcceptances, loadAthleteHealth, loadAthleteRecord } from "@/lib/athletes/record";
 import { loadChecklist } from "@/lib/documents/data";
 import type { ImageStatus } from "@/lib/image-use/answer";
@@ -122,9 +124,10 @@ async function Profile({
 }) {
   const { profile, supabase } = await loadProfile(params);
   const tab = parseProfileTab(firstParam((await searchParams).tab));
-  const [photoUrl, permission, disciplines, groups, plan] = await Promise.all([
+  const [photoUrl, permission, lock, disciplines, groups, plan] = await Promise.all([
     signPhotoUrl(supabase, profile.photoPath),
     loadImageStatus(supabase, profile.id),
+    profile.status === "active" ? loadAccountLock(supabase, profile.id) : null,
     tab === "plan" ? listActiveDisciplines(supabase) : [],
     tab === "datos" || tab === "plan" ? listAthleteGroups(supabase, profile.id) : [],
     tab === "plan" ? loadAthletePlan(supabase, profile.id) : null,
@@ -160,6 +163,8 @@ async function Profile({
       name={athleteDisplayName(profile)}
       photoUrl={photoUrl}
       canPublish={permission?.answer === "yes"}
+      lock={lock}
+      unlockAction={unlockAccountAction.bind(null, profile.id)}
       record={tab === "datos" ? <Record supabase={supabase} profile={profile} /> : null}
       tab={tab}
       groups={groups}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { IdentityFields } from "@/components/admin/accounts/identity-fields";
+import { type IdentityFormProblem, useIdentityForm } from "@/components/admin/accounts/use-identity-form";
 import {
   BusyButton,
   ErrorSummary,
@@ -31,7 +32,6 @@ import {
 import { type RemovePhotoAction, type SavePhotoAction, initialsOf } from "@/lib/photos/photo";
 
 import { PhotoHeading } from "./photo-heading";
-import { type CoachFormProblem, useCoachForm } from "./use-coach-form";
 
 /*
  * "Editar entrenador" (owner request; no artboard): the fields of "entrenador alta" with
@@ -66,16 +66,19 @@ export function CoachEdit({
   updateAction,
   savePhotoAction,
   removePhotoAction,
+  notice,
 }: {
   coach: Coach;
   photoUrl: string | null;
   updateAction: UpdateCoachAction;
   savePhotoAction: SavePhotoAction;
   removePhotoAction: RemovePhotoAction;
+  /** Under the title: what has to be seen first. */
+  notice?: React.ReactNode;
 }) {
   const router = useRouter();
 
-  async function send(values: CoachFormValues): Promise<CoachFormProblem | null> {
+  async function send(values: CoachFormValues): Promise<IdentityFormProblem | null> {
     const { firstName, secondName, firstSurname, secondSurname } = values;
     const result = await updateAction({ firstName, secondName, firstSurname, secondSurname });
     switch (result.status) {
@@ -94,13 +97,14 @@ export function CoachEdit({
     }
   }
 
-  const form = useCoachForm({ initial: formValues(coach), parse: parseCoachNames, send, failure: EDIT_ERROR });
+  const form = useIdentityForm({ initial: formValues(coach), parse: parseCoachNames, send, failure: EDIT_ERROR });
   const usernameId = `${form.summary.id}-username`;
   const phoneId = `${form.summary.id}-phone`;
 
   return (
     <div className="flex flex-col gap-6">
       <h2 className={pageTitle}>{EDIT_TITLE}</h2>
+      {notice}
 
       <section className={sectionCard} aria-label="Foto de perfil">
         <ProfilePhoto

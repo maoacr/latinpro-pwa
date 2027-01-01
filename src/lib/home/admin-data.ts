@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { loadBoard } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
+import type { LockedAccounts } from "@/lib/auth/account-lock";
+import { loadLockedAccounts } from "@/lib/auth/account-locks-data";
 import { loadAdminPayments } from "@/lib/payments/admin-data";
 import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import type { Database } from "@/lib/supabase/database.types";
@@ -25,6 +27,7 @@ export type AdminHomeData = {
   overdue: number;
   today: TodaySummary;
   alerts: AthleteAlerts;
+  locked: LockedAccounts;
 };
 
 async function countActiveAthletes(client: Client): Promise<number> {
@@ -67,12 +70,13 @@ async function loadAlerts(client: Client): Promise<AthleteAlerts> {
 
 export async function loadAdminHome(client: Client, now: Date): Promise<AdminHomeData> {
   const today = bogotaDate(now);
-  const [activeAthletes, toConfirm, overdue, classes, alerts] = await Promise.all([
+  const [activeAthletes, toConfirm, overdue, classes, alerts, locked] = await Promise.all([
     countActiveAthletes(client),
     countToConfirm(client),
     countOverdue(client, now),
     loadBoard(client, { from: today, to: today }),
     loadAlerts(client),
+    loadLockedAccounts(client),
   ]);
-  return { activeAthletes, toConfirm, overdue, today: todaySummary(classes), alerts };
+  return { activeAthletes, toConfirm, overdue, today: todaySummary(classes), alerts, locked };
 }

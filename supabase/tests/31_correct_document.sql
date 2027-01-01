@@ -60,8 +60,8 @@ select pg_temp.login('b1');
 select throws_ok($$select pg_temp.fix('b1', 'TI', '310104')$$, '42501', null, 'an athlete cannot correct her own');
 
 select pg_temp.login('aa');
-select is(pg_temp.fix('ab', 'CC', '310102'), 'not_found', 'the document of an admin is not corrected here');
-select is(pg_temp.fix('aa', 'CC', '310102'), 'not_found', 'nor her own');
+select is(pg_temp.fix('ab', 'CC', '310001'), 'duplicate', 'the one of another admin follows the same rules (L97)');
+select is(pg_temp.fix('aa', 'CC', '310102'), 'not_found', 'an admin does not correct her own (L97)');
 select is(pg_temp.fix('ff', 'CC', '310102'), 'not_found', 'an unknown id');
 select is(pg_temp.document('ab'), 'CC 310002', 'the other admin keeps her document');
 

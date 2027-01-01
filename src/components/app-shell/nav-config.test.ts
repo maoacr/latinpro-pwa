@@ -76,6 +76,9 @@ describe("side navigation per role (tablet compact and desktop expanded)", () =>
 describe("page titles of the hours and the personalized classes (ADR-0038)", () => {
   it.each([
     ["/admin/horarios/academia", "Horario de la academia"],
+    ["/admin/configuracion/cuentas", "Cuentas de admin"],
+    ["/admin/configuracion/cuentas/6f1c2a4e/baja", "Cuentas de admin"],
+    ["/admin/configuracion/bloqueadas", "Cuentas bloqueadas"],
     ["/admin/entrenadores/6f1c2a4e/horario", "Horario del entrenador"],
     ["/admin/personalizados", "Clases personalizadas"],
     ["/admin/personalizados/agendar", "Agendar clase"],

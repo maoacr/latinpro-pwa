@@ -4,8 +4,10 @@ import Link from "next/link";
 import { pageSubtitle, primaryButton, secondaryButton, warningNote } from "@/components/admin/athletes/styles";
 import { shellCyanText, shellDangerText, shellFocus } from "@/components/app-shell/shell-styles";
 import { TurnOnNote } from "@/components/notices/turn-on-note";
+import { LOCKED_ACCOUNTS_PATH } from "@/lib/admins/paths";
 import { ATHLETES_PATH, NEW_ATHLETE_PATH, athleteProfilePath } from "@/lib/athletes/filters";
 import { ADMIN_ATTENDANCE_PATH } from "@/lib/attendance/classes";
+import { type LockedAccounts, lockedCountText, networksText } from "@/lib/auth/account-lock";
 import {
   ALERT_KINDS,
   type AlertAthlete,
@@ -26,7 +28,8 @@ import { awardText, buttonGrid, cardLabel, indicator, indicatorValue } from "./s
  * its section, the notes that ask for something and the two shortcuts. The notes of
  * documents about to expire and of a clash in a room are not shown: documents do not
  * expire, and there are no rooms or clashes (ADR-0036, L65). The alerts of the brief about
- * athletes use the same note and open to say who they are.
+ * athletes use the same note and open to say who they are; the one of the locked accounts (L97)
+ * goes to their screen, because they open there.
  */
 
 export const ADMIN_HOME_SUBTITLE = "Resumen de la academia hoy.";
@@ -76,9 +79,29 @@ function AthleteAlert({ kind, athletes }: { kind: AlertKind; athletes: readonly 
   );
 }
 
+/** What failed attempts lock now; null when nothing is. */
+function LockedNote({ locked }: { locked: LockedAccounts }) {
+  const count = locked.accounts.length;
+  const networks = networksText(locked.networks);
+  if (!count && !networks) return null;
+  return (
+    <div className={cn(warningNote, "flex items-center justify-between gap-4")}>
+      <p className="m-0">{[count ? lockedCountText(count) : null, networks ? `${networks}.` : null].filter(Boolean).join(" ")}</p>
+      <Link
+        href={LOCKED_ACCOUNTS_PATH}
+        aria-label="Ver las cuentas bloqueadas"
+        className={cn("shrink-0 rounded-lg text-foreground underline underline-offset-4", shellFocus)}
+      >
+        Ver
+      </Link>
+    </div>
+  );
+}
+
 export function AdminHome({ data }: { data: AdminHomeData }) {
-  const { activeAthletes, toConfirm, overdue, today, alerts } = data;
+  const { activeAthletes, toConfirm, overdue, today, alerts, locked } = data;
   const alertKinds = ALERT_KINDS.filter((kind) => alerts[kind].length > 0);
+  const isLocked = locked.accounts.length > 0 || locked.networks.count > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,9 +129,10 @@ export function AdminHome({ data }: { data: AdminHomeData }) {
           tone={today.share === null ? undefined : shellCyanText}
         />
       </ul>
-      {toConfirm > 0 || alertKinds.length > 0 ? (
+      {toConfirm > 0 || isLocked || alertKinds.length > 0 ? (
         <section aria-label="Avisos" className="flex flex-col gap-4">
           {toConfirm > 0 ? <p className={cn("m-0", warningNote)}>{toConfirmText(toConfirm)}</p> : null}
+          <LockedNote locked={locked} />
           {alertKinds.map((kind) => (
             <AthleteAlert key={kind} kind={kind} athletes={alerts[kind]} />
           ))}

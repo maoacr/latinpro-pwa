@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { AcademyRulesForm } from "@/components/admin/settings/academy-rules";
+import { AccountLinks } from "@/components/admin/settings/account-links";
 import { BrebKeysManager } from "@/components/admin/settings/breb-keys-manager";
 import { ReminderSettingsForm } from "@/components/admin/settings/reminder-settings";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
@@ -39,14 +40,15 @@ async function Settings() {
         />
       </FreshOnVisit>
       <BrebKeysManager keys={keys} saveAction={saveBrebKeyAction} deleteAction={deleteBrebKeysAction} />
+      <AccountLinks />
     </div>
   );
 }
 
 /**
  * "Admin · movil|tablet|escritorio · configuracion" (P4c / S4; ADR-0034, ADR-0036, ADR-0039,
- * L61): the rules of the academy, the reminders and the Bre-B keys. The terms of the artboard
- * belong to a later task.
+ * L61): the rules of the academy, the reminders, the Bre-B keys and the way to the accounts (L97).
+ * The terms of the artboard belong to a later task.
  */
 export default function SettingsPage() {
   return (

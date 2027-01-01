@@ -18,10 +18,12 @@ import {
 import { type GroupOption, groupAdmits } from "@/lib/groups/options";
 import { scheduleLabel } from "@/lib/groups/week";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
+import { type AccountLock, type UnlockAction, lockText } from "@/lib/auth/account-lock";
 import type { PlanSummary } from "@/lib/plans/plan-summary";
 import { type DisciplineOption, MODALITY_LABEL, levelLabel, scopeLabel } from "@/lib/training/scope";
 
 import { shellCyanText } from "@/components/app-shell/shell-styles";
+import { AccountLockNote } from "@/components/admin/accounts/account-lock";
 import { Avatar } from "@/components/photos/avatar";
 import { initialsOf } from "@/lib/photos/photo";
 
@@ -59,6 +61,8 @@ import {
  * group of each enrollment (ADR-0037 L59).
  *
  * "Corregir documento" opens its own screen: the number is also her password (L86).
+ *
+ * When failed attempts keep her out, every tab says so, with "Desbloquear" (L97).
  *
  * "Plan y nivel" also shows the package she chose, read-only (ADR-0013).
  */
@@ -218,11 +222,13 @@ export function ActionRow({
 
 function DatosTab({
   profile,
+  lock,
   record,
   groups,
   updateDetails,
 }: {
   profile: AthleteProfile;
+  lock: AccountLock | null;
   record: React.ReactNode;
   groups: readonly GroupOption[];
   updateDetails: (values: DetailsFormValues) => Promise<ProfileActionResult>;
@@ -239,6 +245,7 @@ function DatosTab({
             value={documentText(profile)}
           />
           <InfoRow label="Usuario" tag="Generado automáticamente" value={profile.username} />
+          {lock ? <InfoRow label="Ingreso" tag="Intentos fallidos" value={lockText(lock)} /> : null}
           {groups.map((group) => (
             <InfoRow key={group.id} label="Grupo" tag="Cargado por el club" value={groupText(group)} />
           ))}
@@ -441,6 +448,8 @@ export function AthleteProfileView({
   name,
   photoUrl,
   canPublish,
+  lock,
+  unlockAction,
   record,
   tab,
   groups,
@@ -459,6 +468,9 @@ export function AthleteProfileView({
   photoUrl: string | null;
   /** The academy has permission to publish her photos and videos. */
   canPublish: boolean;
+  /** What keeps her from signing in; null when her account is not active. */
+  lock: AccountLock | null;
+  unlockAction: UnlockAction;
   /** Her contact data and the people to call, first in "Datos". */
   record?: React.ReactNode;
   tab: ProfileTab;
@@ -475,6 +487,7 @@ export function AthleteProfileView({
     <div className="flex flex-col gap-6">
       <h2 className={pageTitle}>Perfil</h2>
       <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} canPublish={canPublish} />
+      <AccountLockNote name={name} lock={lock} action={unlockAction} />
       <ProfileTabs id={profile.id} current={tab} />
       {tab === "plan" ? (
         <PlanTab
@@ -486,7 +499,7 @@ export function AthleteProfileView({
           cancelScheduledChange={cancelScheduledChange}
         />
       ) : tab === "datos" ? (
-        <DatosTab profile={profile} record={record} groups={groups} updateDetails={updateDetails} />
+        <DatosTab profile={profile} lock={lock} record={record} groups={groups} updateDetails={updateDetails} />
       ) : (
         children
       )}
