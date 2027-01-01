@@ -1,6 +1,7 @@
 import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import { ADMINS_PATH, LOCKED_ACCOUNTS_PATH } from "@/lib/admins/paths";
 import type { AppRole } from "@/lib/auth/roles";
+import { AUDIT_PATH } from "@/lib/audit/filters";
 import { ADMIN_ATTENDANCE_PATH, COACH_ATTENDANCE_PATH } from "@/lib/attendance/classes";
 import { COACH_ATHLETES_PATH } from "@/lib/coach-athletes/paths";
 import { ADMIN_DOCUMENTS_PATH, OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
@@ -148,13 +149,14 @@ const PAYMENT_MONTH = /^\/deportista\/pagos\/(\d{4})-(0[1-9]|1[0-2])(\/bre-b|\/c
  * the athlete and the coach with "Subir documento", the admin's "Grupos y horarios" behind the
  * "Horarios" item, the hours of the academy and of a coach, the "Perfil" of an athlete of the
  * coach, a class of a group, the personalized classes, "Notificaciones", "Recordatorios", "Cuentas de admin",
- * "Cuentas bloqueadas", "Mi cuenta" and the coach's "Hoy" behind "Inicio". Null keeps the navigation item's label.
+ * "Cuentas bloqueadas", "Auditoría", "Mi cuenta" and the coach's "Hoy" behind "Inicio". Null keeps the navigation item's label.
  */
 export function subpageTitle(pathname: string): string | null {
   if (NOTICES.has(pathname)) return "Notificaciones";
   if (pathname === REMINDERS_PATH) return "Recordatorios";
   if (pathname === ADMINS_PATH || pathname.startsWith(`${ADMINS_PATH}/`)) return "Cuentas de admin";
   if (pathname === LOCKED_ACCOUNTS_PATH) return "Cuentas bloqueadas";
+  if (pathname === AUDIT_PATH) return "Auditoría";
   if (ADMIN_PAYMENT.test(pathname)) return "Revisar comprobante";
   if (pathname === "/admin/horarios") return "Grupos y horarios";
   if (pathname === ACADEMY_HOURS_PATH) return "Horario de la academia";

@@ -995,6 +995,9 @@ isOneToOne: false
 "audit_documents":
 { Args: { "p_action": string,"p_details": Json,"p_entity": string,"p_entity_id": string }; Returns: undefined
                            },
+"audit_entries":
+{ Args: { "p_area"?: string,"p_from"?: string,"p_limit"?: number,"p_offset"?: number,"p_people"?: (string)[],"p_to"?: string }; Returns: Json
+                           },
 "bogota_date":
 { Args: { "p_at": string }; Returns: string
                            },
