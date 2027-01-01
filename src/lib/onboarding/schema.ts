@@ -269,6 +269,10 @@ export type StepValues = {
 
 export type DataStep = keyof StepValues;
 
+/** Sections that an admin also corrects (ADR-0036); identity and health are only hers. */
+export const CONTACT_SECTIONS = ["contacto", "acudiente", "emergencia"] as const satisfies readonly DataStep[];
+export type ContactSection = (typeof CONTACT_SECTIONS)[number];
+
 export const GUARDIAN_NAME = {
   firstName: "firstName",
   secondName: "secondName",
@@ -386,8 +390,8 @@ const guardianSchema = z.discriminatedUnion("hasSecond", [
 ]);
 
 /**
- * "Acudiente" of "Mi cuenta": the main guardian accepted the terms (ADR-0021), so of her only the
- * phone changes; the second one is hers to add, change and remove (ADR-0022).
+ * "Acudiente" of "Mi cuenta", and of the admin who corrects it: the main guardian accepted the terms
+ * (ADR-0021), so of her only the phone changes; the second one is added, changed and removed (ADR-0022).
  */
 const guardianContactSchema = z.discriminatedUnion("hasSecond", [
   z
@@ -480,6 +484,10 @@ export function parseStep<S extends DataStep>(
   return parsed.success
     ? { success: true, data: parsed.data as ParsedStep[S] }
     : { success: false, fieldErrors: firstErrors(parsed.error) };
+}
+
+export function isContactSection(value: unknown): value is ContactSection {
+  return (CONTACT_SECTIONS as readonly unknown[]).includes(value);
 }
 
 export function isDataStep(value: unknown): value is DataStep {

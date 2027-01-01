@@ -35,8 +35,12 @@ export function parseStaff(
     : { success: false, fieldErrors: firstErrors(parsed.error) };
 }
 
-/** Outcome of saving any form of "Mi cuenta". */
+/** Outcome of saving any form of "Mi cuenta", or of an admin who corrects the data of an athlete. */
 export type AccountResult =
   | { status: "saved" }
   | { status: "invalid"; fieldErrors: Record<string, string | undefined> }
+  /** Somebody saved the same data while the form was open: nothing was written. */
+  | { status: "changed" }
+  /** She is filling in her first login, so an admin cannot correct it yet. */
+  | { status: "filling-in" }
   | { status: "error" };

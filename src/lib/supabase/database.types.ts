@@ -1522,6 +1522,9 @@ isOneToOne: false
 "save_academy_rules":
 { Args: { "p_coach_days"?: number,"p_due_day"?: number,"p_due_from"?: string,"p_notice_hours"?: number,"p_retention_months"?: number }; Returns: string
                            },
+"save_athlete_contact":
+{ Args: { "p_athlete_id": string,"p_section": string,"p_seen": Json,"p_values": Json }; Returns: string
+                           },
 "save_attendance":
 { Args: { "p_class_date": string,"p_group_id": string,"p_marks": Json,"p_sent_at": string,"p_starts_at": string }; Returns: Json
                            },

@@ -15,8 +15,8 @@ export { CheckField, DateControl, Field, FieldGrid, SelectControl, controlA11y }
 
 export const SUMMARY_TITLE = "Revisa los campos marcados:";
 
-/** Server failure alert; takes focus when it appears. */
-export function ServerAlert({ message }: { message: string | null }) {
+/** Server failure alert, with what to do about it; takes focus when it appears. */
+export function ServerAlert({ message, children }: { message: string | null; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (message) ref.current?.focus();
@@ -25,6 +25,7 @@ export function ServerAlert({ message }: { message: string | null }) {
   return (
     <div ref={ref} role="alert" tabIndex={-1} className={cn(loadErrorCard, "outline-none")}>
       <p className={loadErrorTitle}>{message}</p>
+      {children}
     </div>
   );
 }

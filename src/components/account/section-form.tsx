@@ -11,6 +11,7 @@ import {
 } from "@/components/onboarding/data-fields";
 import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import type { AccountResult } from "@/lib/accounts/account-schema";
+import type { Seen } from "@/lib/onboarding/contact-data";
 import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
 import { type DataStep, type StepValues, bogotaToday, parseGuardianContact, parseStep } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
@@ -32,9 +33,9 @@ export const GUARDIAN_NOTE =
 /** What each section needs besides its values. */
 type SectionExtras = {
   identidad: { profile: ProfileIdentity; isMinor: boolean };
-  contacto: unknown;
-  acudiente: { main: SavedGuardian | null };
-  emergencia: unknown;
+  contacto: { seen: Seen };
+  acudiente: { main: SavedGuardian | null; seen: Seen };
+  emergencia: { seen: Seen };
   salud: unknown;
 };
 
@@ -45,13 +46,15 @@ export type SectionData = {
 
 export type SectionFormProps = {
   data: SectionData;
-  saveAction: (section: DataStep, values: unknown) => Promise<AccountResult>;
+  saveAction: (section: DataStep, values: unknown, seen: Seen) => Promise<AccountResult>;
 };
 
 export function SectionForm({ data, saveAction }: SectionFormProps) {
+  const seen = "seen" in data ? data.seen : null;
   const shared = {
     title: SECTION_TITLE[data.section],
-    saveAction: (values: unknown) => saveAction(data.section, values),
+    version: seen,
+    saveAction: (values: unknown) => saveAction(data.section, values, seen),
     backHref: ACCOUNT_PATH.athlete,
   };
   switch (data.section) {

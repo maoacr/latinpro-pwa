@@ -13,8 +13,13 @@ type Table = "profiles" | "personal_data" | "health_data" | "guardians" | "conse
 type Row = Record<string, unknown>;
 
 /** Rows of one person; every write is recorded as [table, operation, values]. */
-function clientWith(rows: Partial<Record<Table, Row[]>>, error: { code: string; message: string } | null = null) {
+function clientWith(
+  rows: Partial<Record<Table, Row[]>>,
+  error: { code: string; message: string } | null = null,
+  answer = "saved",
+) {
   const writes: unknown[][] = [];
+  const rpc = vi.fn(async () => ({ data: error ? null : answer, error }));
   const from = (table: Table) => {
     let found = rows[table] ?? [];
     let isWrite = false;
@@ -25,8 +30,8 @@ function clientWith(rows: Partial<Record<Table, Row[]>>, error: { code: string; 
         writes.push([table, operation, values]);
         return query;
       };
-    const answer = () => ({ data: isWrite && error ? null : found, error: isWrite ? error : null });
-    const one = async () => ({ ...answer(), data: found[0] ?? null });
+    const reply = () => ({ data: isWrite && error ? null : found, error: isWrite ? error : null });
+    const one = async () => ({ ...reply(), data: found[0] ?? null });
     const query = {
       select: () => query,
       eq: (column: string, value: unknown) => {
@@ -44,16 +49,15 @@ function clientWith(rows: Partial<Record<Table, Row[]>>, error: { code: string; 
       update: write("update"),
       upsert: write("upsert"),
       delete: write("delete"),
-      then: (resolve: (value: unknown) => void) => resolve(answer()),
+      then: (resolve: (value: unknown) => void) => resolve(reply()),
     };
     return query;
   };
-  return { client: { from } as unknown as Parameters<typeof saveSection>[0], writes };
+  return { rpc, client: { from, rpc } as unknown as Parameters<typeof saveSection>[0], writes };
 }
 
 const MINOR = { profiles: [{ is_minor: true, second_name: null, second_surname: "Gómez" }] };
 const MAIN = { id: "main", is_primary: true };
-const SECOND = { id: "second", is_primary: false };
 const guardian = { ...EMPTY_STEP_VALUES.acudiente, phone: "310 000 0001" };
 const secondValues = {
   hasSecond: true,
@@ -63,45 +67,74 @@ const secondValues = {
   secondPhone: "3120000002",
 };
 
-describe("saveSection: guardian (ADR-0021, ADR-0022)", () => {
-  it("changes only the phone of the main guardian, whatever name the request brings", async () => {
-    const { client, writes } = clientWith({ ...MINOR, guardians: [MAIN] });
+const SEEN = { phone: "3000000000" };
+
+describe("saveSection: what an admin also corrects (ADR-0035, L96)", () => {
+  const sent = (section: string, values: unknown) => [
+    "save_athlete_contact",
+    { p_athlete_id: ID, p_section: section, p_seen: SEEN, p_values: values },
+  ];
+
+  it("guardian: only the phone of the main one, whatever name the request brings", async () => {
+    const { client, rpc, writes } = clientWith({ ...MINOR, guardians: [MAIN] });
     const values = { ...guardian, firstName: "Otra", firstSurname: "Persona", relationship: "Otro" };
-    expect(await saveSection(client, ID, "acudiente", values)).toEqual({ status: "saved" });
-    expect(writes).toEqual([["guardians", "update", { phone: "3100000001" }]]);
+    expect(await saveSection(client, ID, "acudiente", values, SEEN)).toEqual({ status: "saved" });
+    expect(rpc).toHaveBeenCalledWith(...sent("acudiente", { phone: "3100000001", second: null }));
+    expect(writes).toEqual([]);
   });
 
-  it("adds, changes and removes the second one", async () => {
-    const added = clientWith({ ...MINOR, guardians: [MAIN] });
-    await saveSection(added.client, ID, "acudiente", { ...guardian, ...secondValues });
-    expect(added.writes[1]).toEqual([
-      "guardians",
-      "insert",
-      expect.objectContaining({ athlete_id: ID, full_name: "Luis Ramírez", phone: "3120000002", is_primary: false }),
-    ]);
-
-    const changed = clientWith({ ...MINOR, guardians: [MAIN, SECOND] });
-    await saveSection(changed.client, ID, "acudiente", { ...guardian, ...secondValues });
-    expect(changed.writes[1]).toEqual(["guardians", "update", expect.objectContaining({ full_name: "Luis Ramírez" })]);
-
-    const removed = clientWith({ ...MINOR, guardians: [MAIN, SECOND] });
-    await saveSection(removed.client, ID, "acudiente", guardian);
-    expect(removed.writes[1]).toEqual(["guardians", "delete", undefined]);
+  it("guardian: the whole second one", async () => {
+    const { client, rpc } = clientWith({ ...MINOR, guardians: [MAIN] });
+    await saveSection(client, ID, "acudiente", { ...guardian, ...secondValues }, SEEN);
+    const second = expect.objectContaining({ full_name: "Luis Ramírez", relationship: "Padre", phone: "3120000002" });
+    expect(rpc).toHaveBeenCalledWith(...sent("acudiente", { phone: "3100000001", second }));
   });
 
   it("requires the phone and the data of the second one", async () => {
-    const { client, writes } = clientWith({ ...MINOR, guardians: [MAIN] });
+    const { client, rpc } = clientWith({ ...MINOR, guardians: [MAIN] });
     const values = { ...guardian, ...secondValues, phone: "", secondFirstName: "" };
-    expect(await saveSection(client, ID, "acudiente", values)).toEqual({
+    expect(await saveSection(client, ID, "acudiente", values, SEEN)).toEqual({
       status: "invalid",
       fieldErrors: { phone: MESSAGES.guardianPhoneRequired, secondFirstName: MESSAGES.firstNameRequired },
     });
-    expect(writes).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("contact: the phone and the address, which she cannot leave out", async () => {
+    const { client, rpc } = clientWith({});
+    const contact = {
+      ...EMPTY_STEP_VALUES.contacto,
+      phone: "300 123 4567",
+      roadType: "other",
+      addressOther: "Vereda La Aguadita",
+      neighborhood: "Centro",
+      city: "Fusagasugá",
+    };
+    expect(await saveSection(client, ID, "contacto", contact, SEEN)).toEqual({ status: "saved" });
+    const values = expect.objectContaining({ phone: "3001234567", address: "Vereda La Aguadita", city: "Fusagasugá" });
+    expect(rpc).toHaveBeenCalledWith(...sent("contacto", values));
+    const without = { ...EMPTY_STEP_VALUES.contacto, hasAddress: false };
+    expect(await saveSection(client, ID, "contacto", without, SEEN)).toMatchObject({ status: "invalid" });
+  });
+
+  it.each([
+    ["changed", { status: "changed" }],
+    ["in_progress", { status: "filling-in" }],
+    ["not_found", { status: "error" }],
+  ])("the database answers %s", async (answer, result) => {
+    const { client } = clientWith({}, null, answer);
+    const emergency = {
+      ...EMPTY_STEP_VALUES.emergencia,
+      emergencyFirstName: "Rosa",
+      emergencyFirstSurname: "Díaz",
+      emergencyPhone: "3105550104",
+    };
+    expect(await saveSection(client, ID, "emergencia", emergency, SEEN)).toEqual(result);
   });
 
   it("asks for the whole guardian when the account became a minor without one", async () => {
     const { client } = clientWith({ ...MINOR, guardians: [] });
-    expect(await saveSection(client, ID, "acudiente", guardian)).toMatchObject({
+    expect(await saveSection(client, ID, "acudiente", guardian, null)).toMatchObject({
       status: "invalid",
       fieldErrors: { firstName: MESSAGES.firstNameRequired, relationship: MESSAGES.relationshipRequired },
     });
@@ -109,16 +142,16 @@ describe("saveSection: guardian (ADR-0021, ADR-0022)", () => {
 
   it("an adult has no guardian", async () => {
     const { client, writes } = clientWith({ profiles: [{ is_minor: false }], guardians: [] });
-    expect(await saveSection(client, ID, "acudiente", guardian)).toEqual({ status: "error" });
+    expect(await saveSection(client, ID, "acudiente", guardian, null)).toEqual({ status: "error" });
     expect(writes).toEqual([]);
   });
 });
 
-describe("saveSection: the rest", () => {
+describe("saveSection: what is only hers", () => {
   it("birth date: fills in the missing second name and never replaces a registered one", async () => {
     const { client, writes } = clientWith(MINOR);
     const values = { secondName: "Lucía", secondSurname: "Otro", birthDate: "2014-03-14" };
-    expect(await saveSection(client, ID, "identidad", values)).toEqual({ status: "saved" });
+    expect(await saveSection(client, ID, "identidad", values, null)).toEqual({ status: "saved" });
     expect(writes).toEqual([
       ["profiles", "update", { second_name: "Lucía" }],
       ["personal_data", "upsert", { birth_date: "2014-03-14", preloaded_at: null, profile_id: ID }],
@@ -127,7 +160,7 @@ describe("saveSection: the rest", () => {
 
   it("health data can be emptied", async () => {
     const { client, writes } = clientWith({});
-    expect(await saveSection(client, ID, "salud", EMPTY_STEP_VALUES.salud)).toEqual({ status: "saved" });
+    expect(await saveSection(client, ID, "salud", EMPTY_STEP_VALUES.salud, null)).toEqual({ status: "saved" });
     expect(writes).toEqual([
       [
         "health_data",
@@ -140,7 +173,7 @@ describe("saveSection: the rest", () => {
   it("fails with the table and the code, never with what she wrote", async () => {
     const { client } = clientWith({}, { code: "42501", message: "Failing row contains (Penicilina)" });
     await expect(
-      saveSection(client, ID, "salud", { ...EMPTY_STEP_VALUES.salud, allergies: "Penicilina" }),
+      saveSection(client, ID, "salud", { ...EMPTY_STEP_VALUES.salud, allergies: "Penicilina" }, null),
     ).rejects.toThrow(/^health_data: 42501$/);
   });
 });

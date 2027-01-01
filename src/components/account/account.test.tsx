@@ -3,8 +3,8 @@ import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { push, success } = vi.hoisted(() => ({ push: vi.fn(), success: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }), redirect: vi.fn() }));
+const { push, refresh, success } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), success: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }), redirect: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success, error: vi.fn() } }));
 vi.mock("@/app/mi-cuenta/actions", () => ({
   saveOwnPhotoAction: vi.fn(),
@@ -24,7 +24,7 @@ import { alertsSeen } from "@/lib/actions/test-support";
 import type { DataContext } from "@/lib/onboarding/personal-data";
 import { EMPTY_STEP_VALUES, MESSAGES } from "@/lib/onboarding/schema";
 
-import { SAVED, SAVE_ERROR } from "./account-form";
+import { CHANGED_TEXT, LOAD_CURRENT, SAVED, SAVE_ERROR } from "./account-form";
 import { NOTHING_ASKED } from "./documents-link";
 import { AthleteAccountView, AthleteDataCard, MISSING, NO_HEALTH } from "./athlete-account";
 import { PRIVACY_NOTE } from "./header-card";
@@ -68,6 +68,7 @@ const context: DataContext = {
   healthAnswered: true,
   guardians: { main, second: null },
   emergencyName: "Pedro Ramírez",
+  seen: { contacto: null, acudiente: null, emergencia: null },
 };
 const TODAY = "2026-12-31";
 
@@ -136,11 +137,12 @@ function setup(data: SectionData, result: AccountResult = { status: "saved" }) {
 
 const identity: SectionData = { section: "identidad", values: context.values.identidad, profile, isMinor: true };
 const health: SectionData = { section: "salud", values: context.values.salud };
-const guardian: SectionData = {
-  section: "acudiente",
+const guardian = {
+  section: "acudiente" as const,
   values: { ...EMPTY_STEP_VALUES.acudiente, phone: main.phone },
   main,
-};
+  seen: { phone: main.phone },
+} satisfies SectionData;
 
 describe("forms of the athlete", () => {
   it("identity: the registered names are read-only, the missing one can be filled in", async () => {
@@ -154,7 +156,7 @@ describe("forms of the athlete", () => {
       secondName: "Lucía",
       secondSurname: "Gómez",
       birthDate: "2014-03-14",
-    });
+    }, null);
     expect(success).toHaveBeenCalledWith(SAVED, { description: undefined });
     expect(push).toHaveBeenCalledWith("/deportista/mi-cuenta");
   });
@@ -188,7 +190,7 @@ describe("forms of the athlete", () => {
     await submit();
     // The guardian wrote her own name when she accepted the terms: it is not "Cargado por el club".
     expect(screen.queryByText(CLUB_TAG)).toBeNull();
-    expect(saveAction).toHaveBeenCalledWith("acudiente", expect.objectContaining({ phone: "311 111 1111" }));
+    expect(saveAction).toHaveBeenCalledWith("acudiente", expect.objectContaining({ phone: "311 111 1111" }), guardian.seen);
   });
 
   it("guardian: adds a second one, with its errors", async () => {
@@ -211,7 +213,7 @@ describe("forms of the athlete", () => {
     fill("Alergias", "");
     fill("Tipo de sangre", "");
     await submit();
-    expect(saveAction).toHaveBeenCalledWith("salud", EMPTY_STEP_VALUES.salud);
+    expect(saveAction).toHaveBeenCalledWith("salud", EMPTY_STEP_VALUES.salud, null);
   });
 
   it("a failure keeps what she wrote and says so; a success never shows an alert", async () => {
@@ -228,6 +230,21 @@ describe("forms of the athlete", () => {
     await act(async () => {});
     expect(push).toHaveBeenCalled();
     expect(alerts()).toEqual([]);
+  });
+
+  it("somebody saved the same data in the meantime: she keeps what she wrote until she loads it", async () => {
+    const { show } = setup(guardian, { status: "changed" });
+    fill("Celular", "311 111 1111");
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent(CHANGED_TEXT);
+    expect(screen.getByLabelText("Celular")).toHaveValue("311 111 1111");
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: LOAD_CURRENT }));
+    expect(refresh).toHaveBeenCalled();
+    const phone = "3200000000";
+    show({ ...guardian, values: { ...guardian.values, phone }, seen: { phone } } as SectionData);
+    expect(screen.getByLabelText("Celular")).toHaveValue(phone);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("asks before leaving with changes, and not after saving", async () => {

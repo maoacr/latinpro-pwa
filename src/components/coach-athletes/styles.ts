@@ -17,5 +17,8 @@ export const callAction = cn(primaryButton, "w-full md:w-fit");
 
 export const cardTitle = "m-0 text-[0.9375rem] leading-[normal] font-semibold";
 
+/** Title of a card and, at its right, what can be done with it. */
+export const cardHeader = "flex items-center justify-between gap-4";
+
 /** What she reported, in full, over the muted text of what she did not. */
 export const reportedText = "m-0 text-[0.9375rem] leading-[1.5] font-medium break-words whitespace-pre-line";

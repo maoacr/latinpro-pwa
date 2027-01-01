@@ -1,35 +1,81 @@
 import { cn } from "cn";
 import { PhoneIcon } from "lucide-react";
+import Link from "next/link";
 
 import { NO_PHONE } from "@/components/account/words";
+import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { EmergencyCard } from "@/components/coach-athletes/emergency-card";
-import { callButton, cardTitle } from "@/components/coach-athletes/styles";
+import { callButton, cardHeader, cardTitle } from "@/components/coach-athletes/styles";
 import { detailValue } from "@/components/personalized/detail-row";
+import { athleteCorrectionPath } from "@/lib/athletes/filters";
 import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import type { AthleteRecord, RecordGuardian } from "@/lib/athletes/record";
 import { phoneText, telHref } from "@/lib/coach-athletes/athletes";
+import type { ContactSection } from "@/lib/onboarding/schema";
 import { ageOn, contradictsMinorMark } from "@/lib/people/age";
 
-import { listDivider, note, rowMeta, sectionCard, warningNote } from "./styles";
+import { adminFocus, listDivider, note, rowMeta, sectionCard, warningNote } from "./styles";
 
 /*
  * Who to call and where she lives, first in "Datos" of her profile. The emergency contact is the
  * same card her coach sees. The artboard draws one "Acudiente" row with name and phone: the rest of
  * the data of ADR-0022 uses the same row, with the round call button of the coach's list.
  *
- * Only to read: after her first login she changes it in "Mi cuenta" (ADR-0035).
+ * Each card opens the form that corrects it (owner, L96). Her birth date is only to read: she
+ * changes it in "Mi cuenta" (ADR-0035).
  */
 
 export const NO_EMERGENCY = "Todavía no tiene contacto de emergencia. La app se lo pide en su primer ingreso.";
 export const RECORD_TITLE = "Contacto y acudientes";
+export const GUARDIANS_TITLE = "Acudientes";
+export const CONTACT_TITLE = "Contacto";
 export const EMPTY_RECORD = "Todavía no ha llenado sus datos. La app se los pide en su primer ingreso.";
 export const STATE_NOTE: Partial<Record<AthleteRecord["state"], string>> = {
   preloaded: "Estos datos los registró la academia. La deportista los revisa y completa en su primer ingreso.",
-  "in-progress": "Todavía no termina su primer ingreso, así que puede faltar información.",
+  "in-progress": "Todavía no termina su primer ingreso, así que puede faltar información. Podrás corregirla cuando lo termine.",
 };
 export const MISSING = "Falta completar";
 export const minorMismatch = (isMinor: boolean) =>
   `No coincide con su registro como ${isMinor ? "menor" : "mayor"} de edad. Si es un error, cambia "Es adulta" más abajo.`;
+
+const CORRECTION: Record<ContactSection, string> = {
+  contacto: "contacto",
+  acudiente: "acudientes",
+  emergencia: "contacto de emergencia",
+};
+
+/** Opens the form of one section: "Corregir" what is there, or "Agregar" what is not. */
+function Correct({ id, section, isMissing = false }: { id: string; section: ContactSection; isMissing?: boolean }) {
+  const label = isMissing ? "Agregar" : "Corregir";
+  return (
+    <Link
+      href={athleteCorrectionPath(id, section)}
+      aria-label={`${label} ${CORRECTION[section]}`}
+      className={cn("-my-2 shrink-0 rounded-sm py-2 text-[0.9375rem] font-semibold no-underline", shellCyanText, adminFocus)}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function RecordCard({ id, title, action, children }: {
+  id: string;
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={sectionCard} aria-labelledby={id}>
+      <div className={cn(cardHeader, "mb-6")}>
+        <h3 id={id} className={cardTitle}>
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 function Row({
   label,
@@ -84,11 +130,13 @@ function PersonRow({
 
 export function AthleteRecordCards({
   record,
+  id,
   name,
   isMinor,
   today,
 }: {
   record: AthleteRecord;
+  id: string;
   name: string;
   isMinor: boolean;
   /** "YYYY-MM-DD" in Bogotá. */
@@ -99,17 +147,27 @@ export function AthleteRecordCards({
   const second = guardians.find((guardian) => !guardian.isMain);
   const place = [contact.neighborhood, contact.city].filter(Boolean).join(", ");
   const stateNote = STATE_NOTE[state];
-  const title = (
-    <h3 id="contacto-y-acudientes" className={cn(cardTitle, "mb-6")}>
-      {RECORD_TITLE}
-    </h3>
+  // While she fills in her first login, her data is hers.
+  const canCorrect = state !== "in-progress";
+  const emergencyCard = (
+    <EmergencyCard
+      emergency={emergency}
+      emptyText={NO_EMERGENCY}
+      action={canCorrect ? <Correct id={id} section="emergencia" isMissing={!emergency} /> : null}
+    />
   );
   if (state === "empty") {
     return (
-      <section className={sectionCard} aria-labelledby="contacto-y-acudientes">
-        {title}
-        <p className={rowMeta}>{EMPTY_RECORD}</p>
-      </section>
+      <>
+        {emergencyCard}
+        <RecordCard
+          id="contacto-y-acudientes"
+          title={RECORD_TITLE}
+          action={<Correct id={id} section="contacto" isMissing />}
+        >
+          <p className={rowMeta}>{EMPTY_RECORD}</p>
+        </RecordCard>
+      </>
     );
   }
   return (
@@ -119,12 +177,26 @@ export function AthleteRecordCards({
           {stateNote}
         </div>
       ) : null}
-      <EmergencyCard emergency={emergency} emptyText={NO_EMERGENCY} />
-      <section className={sectionCard} aria-labelledby="contacto-y-acudientes">
-        {title}
+      {emergencyCard}
+      {isMinor || main ? (
+        <RecordCard
+          id="acudientes"
+          title={GUARDIANS_TITLE}
+          // Who accepts the terms is the main guardian: without one there is nothing to correct.
+          action={canCorrect && isMinor && main ? <Correct id={id} section="acudiente" /> : null}
+        >
+          <ul className="m-0 list-none p-0">
+            <PersonRow label="Acudiente" person={main} />
+            {second ? <PersonRow label="Segundo acudiente" person={second} /> : null}
+          </ul>
+        </RecordCard>
+      ) : null}
+      <RecordCard
+        id="contacto"
+        title={CONTACT_TITLE}
+        action={canCorrect ? <Correct id={id} section="contacto" /> : null}
+      >
         <ul className="m-0 list-none p-0">
-          {isMinor || main ? <PersonRow label="Acudiente" person={main} /> : null}
-          {second ? <PersonRow label="Segundo acudiente" person={second} /> : null}
           <Row
             label="Celular de la deportista"
             value={contact.phone ? phoneText(contact.phone) : NO_PHONE}
@@ -137,7 +209,7 @@ export function AthleteRecordCards({
             warning={birthDate && contradictsMinorMark(birthDate, isMinor, today) ? minorMismatch(isMinor) : null}
           />
         </ul>
-      </section>
+      </RecordCard>
     </>
   );
 }

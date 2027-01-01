@@ -2,8 +2,10 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { fillMissingNames, saveGuardianContact, saveStep, upsertPersonal } from "@/lib/onboarding/personal-data";
-import { type DataStep, parseGuardianContact, parseStep } from "@/lib/onboarding/schema";
+import { parseContactChange } from "@/lib/onboarding/contact-change";
+import { type ContactAnswer, type Seen, saveContact } from "@/lib/onboarding/contact-data";
+import { fillMissingNames, saveStep, upsertPersonal } from "@/lib/onboarding/personal-data";
+import { type ContactSection, type DataStep, isContactSection, parseStep } from "@/lib/onboarding/schema";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AccountResult, type StaffRole, parseStaff } from "./account-schema";
@@ -18,6 +20,30 @@ type Client = SupabaseClient<Database>;
 
 const SAVED: AccountResult = { status: "saved" };
 
+const RESULT: Record<ContactAnswer, AccountResult> = {
+  saved: SAVED,
+  changed: { status: "changed" },
+  in_progress: { status: "filling-in" },
+  not_found: { status: "error" },
+};
+
+/**
+ * Saves a section that the athlete and an admin both change, with the session of whoever does it.
+ * `seen` is the section as the form showed it: if somebody saved it since, nothing is written.
+ */
+export async function saveSharedSection(
+  client: Client,
+  athleteId: string,
+  section: ContactSection,
+  values: unknown,
+  seen: Seen,
+  rules: { addressRequired: boolean },
+): Promise<AccountResult> {
+  const parsed = parseContactChange(section, values, rules);
+  if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
+  return RESULT[await saveContact(client, athleteId, seen, parsed.data)];
+}
+
 /** The main guardian exists since the first login, or is missing in an account that became a minor. */
 async function guardianState(client: Client, userId: string) {
   const [profile, guardian] = await Promise.all([
@@ -29,22 +55,22 @@ async function guardianState(client: Client, userId: string) {
   return { isMinor: profile.data.is_minor, hasMain: guardian.data !== null };
 }
 
-/** One section of the data of the signed-in athlete, with the rules of the first login. */
+/**
+ * One section of the data of the signed-in athlete, with the rules of the first login. `seen` is the
+ * section as the form showed it, for the ones that an admin also corrects.
+ */
 export async function saveSection(
   client: Client,
   userId: string,
   section: DataStep,
   values: unknown,
+  seen: Seen,
 ): Promise<AccountResult> {
-  if (section === "acudiente") {
-    const { isMinor, hasMain } = await guardianState(client, userId);
-    if (!isMinor) return { status: "error" };
-    if (hasMain) {
-      const contact = parseGuardianContact(values);
-      if (!contact.success) return { status: "invalid", fieldErrors: contact.fieldErrors };
-      await saveGuardianContact(client, userId, contact.data);
-      return SAVED;
-    }
+  const guardian = section === "acudiente" ? await guardianState(client, userId) : null;
+  if (guardian && !guardian.isMinor) return { status: "error" };
+  // Without a main guardian she writes the whole of it, which an admin never does.
+  if (isContactSection(section) && guardian?.hasMain !== false) {
+    return saveSharedSection(client, userId, section, values, seen, { addressRequired: true });
   }
   const parsed = parseStep(section, values);
   if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };

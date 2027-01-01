@@ -19,6 +19,7 @@ function clientWith(answers: Record<string, Answer>) {
         not: () => query,
         lte: () => query,
         order: () => query,
+        limit: () => query,
         maybeSingle: async () => answer,
       });
       return query;
@@ -36,7 +37,6 @@ const personal = {
   emergency_name: "Rosa Díaz",
   emergency_phone: "3105550104",
   completed_at: "2026-12-31T00:00:00Z",
-  preloaded_at: null,
 };
 const blank = Object.fromEntries(Object.keys(personal).map((key) => [key, null]));
 const marta = { full_name: "Marta Ruiz", relationship: "Madre", phone: "3105550102", is_primary: true };
@@ -51,17 +51,24 @@ describe("loadAthleteRecord", () => {
       guardians: [{ name: "Marta Ruiz", relationship: "Madre", phone: "3105550102", isMain: true }],
       state: "complete",
     });
-    expect(Object.keys(selected).sort()).toEqual(["guardians", "personal_data"]);
+    expect(Object.keys(selected).sort()).toEqual(["consents", "guardians", "personal_data"]);
+    expect(selected.consents).toBe("id");
     expect(selected.guardians).not.toContain("doc_number");
   });
 
   it.each([
-    ["empty", null, []],
-    ["empty", blank, []],
-    ["preloaded", { ...blank, preloaded_at: "2026-12-31" }, [marta]],
-    ["in-progress", { ...blank, birth_date: "2014-03-14" }, []],
-  ])("%s", async (state, data, guardians) => {
-    const { client } = clientWith({ personal_data: { data }, guardians: { data: guardians } });
+    ["empty", null, [], null],
+    ["empty", blank, [], null],
+    ["preloaded", blank, [marta], null],
+    ["preloaded", { ...blank, birth_date: "2014-03-14" }, [], null],
+    ["in-progress", { ...blank, birth_date: "2014-03-14" }, [], { id: 1 }],
+    ["in-progress", null, [], { id: 1 }],
+  ])("%s", async (state, data, guardians, consent) => {
+    const { client } = clientWith({
+      personal_data: { data },
+      guardians: { data: guardians },
+      consents: { data: consent },
+    });
     expect((await loadAthleteRecord(client, "id")).state).toBe(state);
   });
 
