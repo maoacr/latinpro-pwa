@@ -29,7 +29,8 @@ export type RecentAttempts = {
 
 /**
  * Attempts after `since` for the username (failures and successes) and the IP (failures).
- * Without the failures cleared when her document was corrected (L86).
+ * The failures cleared by correcting the document (L86) or unlocking the account (L97) no longer
+ * count for the username. They still count for the IP: that lock protects everyone else.
  */
 export async function fetchRecentAttempts(
   client: ServiceClient,
@@ -54,7 +55,6 @@ export async function fetchRecentAttempts(
         .select("at, success")
         .eq("ip", ip)
         .eq("success", false)
-        .is("cleared_at", null)
         .gt("at", sinceIso)
         .order("at", { ascending: false })
         .limit(limit)

@@ -14,6 +14,7 @@ const data = (change: Partial<AdminHomeData> = {}): AdminHomeData => ({
   overdue: 9,
   today: { classes: 3, pending: 1, share: 82 },
   alerts: { minorMismatch: [], withoutPlan: [], withoutTerms: [] },
+  locked: { accounts: [], networks: { count: 0, until: null } },
   ...change,
 });
 
@@ -53,6 +54,18 @@ describe("admin home", () => {
       "/admin/deportistas/a2?tab=plan",
     );
     expect(alert("1 deportista no ha aceptado los términos vigentes.").getByText("Sofía Ramírez")).toBeInTheDocument();
+  });
+
+  it("says how many accounts and networks are locked, and leads to them (L97)", () => {
+    const ana = { id: "c1", role: "coach" as const, name: "Ana Moreno", failures: 5, until: "2027-01-10T21:32:00Z" };
+    const { rerender } = render(
+      <AdminHome data={data({ toConfirm: 0, locked: { accounts: [ana], networks: { count: 1, until: "2027-01-10T21:40:00Z" } } })} />,
+    );
+    const notes = within(screen.getByRole("region", { name: "Avisos" }));
+    expect(notes.getByText("1 cuenta bloqueada por intentos fallidos. 1 red bloqueada hasta las 16:40.")).toBeInTheDocument();
+    expect(notes.getByRole("link", { name: "Ver las cuentas bloqueadas" })).toHaveAttribute("href", "/admin/configuracion/bloqueadas");
+    rerender(<AdminHome data={data({ toConfirm: 0, locked: { accounts: [ana, { ...ana, id: "c2" }], networks: { count: 0, until: null } } })} />);
+    expect(screen.getByText("2 cuentas bloqueadas por intentos fallidos.")).toBeInTheDocument();
   });
 
   it("has no notes when nothing needs attention", () => {

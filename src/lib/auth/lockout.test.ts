@@ -258,11 +258,13 @@ describe("fetchRecentAttempts limit (S6)", () => {
     expect(limits(queries)).toEqual([IP_MAX_ATTEMPTS, IP_MAX_ATTEMPTS]);
   });
 
-  it("leaves out the failures cleared with a corrected document (L86)", async () => {
+  it("leaves out the cleared failures for the account, and counts them for the network (L86, L97)", async () => {
     const { client, queries } = fakeClient();
     await fetchRecentAttempts(client as never, query);
-    expect(queries).toHaveLength(2);
-    for (const calls of queries) expect(calls).toContainEqual({ method: "is", args: ["cleared_at", null] });
+    const notCleared = { method: "is", args: ["cleared_at", null] };
+    const by = (column: string) => queries.find((calls) => calls.some(({ args }) => args[0] === column));
+    expect(by("username")).toContainEqual(notCleared);
+    expect(by("ip")).not.toContainEqual(notCleared);
   });
 
   it("follows the passed-in config (max of the two limits)", async () => {

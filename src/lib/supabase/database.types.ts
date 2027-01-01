@@ -913,6 +913,9 @@ isOneToOne: false
 "academy_closed_during":
 { Args: { "p_date": string,"p_ends_at": string,"p_starts_at": string }; Returns: boolean
                            },
+"account_lock":
+{ Args: { "p_profile_id": string }; Returns: Json
+                           },
 "adjust_first_month_charge":
 { Args: { "p_amount_cop": number,"p_charge_id": string,"p_classes": number,"p_reason": string }; Returns: {
               "athlete_id": string,
@@ -1306,8 +1309,24 @@ isOneToOne: false
               "active": boolean,"delivered": number,"files": number,"id": string,"name": string,"people": number
             }[]
                            },
+"lock_admins":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "lock_agenda":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"locked_accounts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"locked_networks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ip": unknown,"locked_until": string
+            }[]
+                           },
+"locked_usernames":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "failures": number,"locked_until": string,"username": string
+            }[]
                            },
 "makeup_state":
 { Args: { "p_row": Omit<Database["public"]['Tables']["cancelled_group_classes"]['Row'], Database["public"]['Tables']["cancelled_group_classes"]['ComputedFields']> }; Returns: string
@@ -1469,6 +1488,9 @@ isOneToOne: false
 "queue_payment_reminders":
 { Args: { "p_at"?: string }; Returns: number
                            },
+"reactivate_admin":
+{ Args: { "p_admin_id": string }; Returns: Json
+                           },
 "reactivate_coach":
 { Args: { "p_coach_id": string }; Returns: Json
                            },
@@ -1509,6 +1531,9 @@ isOneToOne: false
                            },
 "reminder_setting":
 { Args: { "p_default": number,"p_key": string }; Returns: number
+                           },
+"retire_admin":
+{ Args: { "p_admin_id": string,"p_reason"?: string,"p_reason_kind": Database["public"]['Enums']["status_reason_kind"] }; Returns: Json
                            },
 "retire_coach":
 { Args: { "p_coach_id": string,"p_confirmed"?: (string)[],"p_groups"?: Json,"p_reason"?: string,"p_reason_kind": Database["public"]['Enums']["status_reason_kind"] }; Returns: Json
@@ -1658,6 +1683,9 @@ isOneToOne: false
                            },
 "text_sha256":
 { Args: { "p_text": string }; Returns: string
+                           },
+"unlock_account":
+{ Args: { "p_profile_id": string }; Returns: Json
                            },
 "untell_requested_document":
 { Args: { "p_profile_id"?: string,"p_request_id": string }; Returns: undefined

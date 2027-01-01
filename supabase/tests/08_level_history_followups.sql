@@ -281,12 +281,13 @@ select lives_ok(
     where id = '00000000-0000-0000-0000-0000000000c2'$$,
   'A: deactivates a coach with a listed reason'
 );
+reset role;
+-- An admin is only let go with retire_admin() (L97), so the server writes this one.
 select lives_ok(
   $$update public.profiles set status = 'inactive', status_reason = 'Licencia'
     where id = '00000000-0000-0000-0000-00000000000b'$$,
-  'A: deactivates an admin with free text only'
+  'an admin with free text only'
 );
-reset role;
 
 select results_eq(
   $$select status_reason_kind::text, status_reason from public.profiles where id = '00000000-0000-0000-0000-00000000000b'$$,

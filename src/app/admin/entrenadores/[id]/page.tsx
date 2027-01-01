@@ -3,11 +3,14 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { unlockAccountAction } from "@/app/admin/configuracion/cuentas/actions";
 import { deleteDocumentsOfAction, deletePersonDocumentAction } from "@/app/admin/documentos/actions";
+import { AccountLockNote } from "@/components/admin/accounts/account-lock";
 import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachAccess } from "@/components/admin/coaches/coach-access";
 import { CoachEdit } from "@/components/admin/coaches/coach-edit";
 import { PersonDocuments } from "@/components/documents/person-documents";
+import { loadAccountLock } from "@/lib/auth/account-locks-data";
 import { coachDeletionBlock } from "@/lib/coaches/leave-coach";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { loadChecklist } from "@/lib/documents/data";
@@ -30,10 +33,11 @@ async function EditCoachSection({ params }: { params: Params }) {
   const coach = await getCoach(supabase, id);
   if (!coach) notFound();
 
-  const [photoUrl, block, items] = await Promise.all([
+  const [photoUrl, block, items, lock] = await Promise.all([
     signPhotoUrl(supabase, coach.photoPath),
     coachDeletionBlock(supabase, coach.id),
     loadChecklist(supabase, "coach", coach.id),
+    coach.status === "active" ? loadAccountLock(supabase, coach.id) : null,
   ]);
 
   const out = coach.status === "retired";
@@ -47,6 +51,13 @@ async function EditCoachSection({ params }: { params: Params }) {
         updateAction={updateCoachAction.bind(null, coach.id)}
         savePhotoAction={saveCoachPhotoAction.bind(null, coach.id)}
         removePhotoAction={removeCoachPhotoAction.bind(null, coach.id)}
+        notice={
+          <AccountLockNote
+            name={`${coach.firstName} ${coach.firstSurname}`}
+            lock={lock}
+            action={unlockAccountAction.bind(null, coach.id)}
+          />
+        }
       />
       {documents ? (
         <div className="flex flex-col gap-4">
@@ -61,7 +72,7 @@ async function EditCoachSection({ params }: { params: Params }) {
           />
         </div>
       ) : null}
-      <CoachAccess coach={coach} block={block} deleteAction={deleteCoachAction.bind(null, coach.id)} />
+      <CoachAccess coach={coach} lock={lock} block={block} deleteAction={deleteCoachAction.bind(null, coach.id)} />
     </div>
   );
 }

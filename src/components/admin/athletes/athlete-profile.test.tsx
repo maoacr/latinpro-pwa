@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 const success = vi.fn();
 vi.mock("sonner", () => ({ toast: { success: (message: string) => success(message) } }));
 
+import type { AccountLock } from "@/lib/auth/account-lock";
 import type { AthleteProfile } from "@/lib/athletes/profile";
 import { PROFILE_MESSAGES, type ProfileActionResult } from "@/lib/athletes/profile-schema";
 
@@ -129,6 +130,7 @@ function renderProfile(
   groups: GroupOption[] = [],
   photoUrl: string | null = null,
   canPublish = false,
+  lock: AccountLock | null = { account: null, network: null },
 ) {
   return render(
     <AthleteProfileView
@@ -136,6 +138,8 @@ function renderProfile(
       name="Sofía Ramírez"
       photoUrl={photoUrl}
       canPublish={canPublish}
+      lock={lock}
+      unlockAction={async () => ({ status: "saved" })}
       tab={tab}
       groups={groups}
       plan={tab === "plan" ? NO_PLAN : null}
@@ -148,6 +152,15 @@ function renderProfile(
 }
 
 describe("AthleteProfileView (S8, 'deportista perfil')", () => {
+  it("says in every tab that failed attempts keep her out, and in Datos that nothing does (L97)", () => {
+    const { unmount } = renderProfile();
+    expect(screen.getByText("Sin bloqueos")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Bloqueo de ingreso" })).toBeNull();
+    unmount();
+    renderProfile({}, "plan", [], null, false, { account: { failures: 5, until: "2027-01-10T21:32:00Z" }, network: null });
+    expect(screen.getByRole("region", { name: "Bloqueo de ingreso" })).toHaveTextContent("Cuenta bloqueada hasta las 16:32");
+  });
+
   it("shows her photo, or her initials; the admin sees it and does not change it (ADR-0035)", () => {
     const { container, unmount } = renderProfile({}, "datos", [], "https://storage.test/sofia");
     expect(container.querySelector("img")).toHaveAttribute("src", "https://storage.test/sofia");

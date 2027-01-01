@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+import type { AccountLock } from "@/lib/auth/account-lock";
 import { type DeleteCoachAction, type DeletionBlock, REPLACEMENT_REQUIRED, type RetireCoachValues } from "@/lib/coaches/leave";
 import type { Coach } from "@/lib/coaches/manage-coach";
 import type { Group } from "@/lib/groups/groups";
@@ -131,6 +132,7 @@ describe("ReactivateCoachForm", () => {
 });
 
 describe("CoachAccess", () => {
+  const OPEN: AccountLock = { account: null, network: null };
   const coach: Coach = {
     id: "1",
     username: "anamoreno",
@@ -145,15 +147,26 @@ describe("CoachAccess", () => {
     status: "active",
     reason: null,
   };
-  function setup({ block = null, override = {}, status = "deleted" }: { block?: DeletionBlock | null; override?: Partial<Coach>; status?: Awaited<ReturnType<DeleteCoachAction>>["status"] } = {}) {
+  function setup({ block = null, lock = OPEN, override = {}, status = "deleted" }: { block?: DeletionBlock | null; lock?: AccountLock | null; override?: Partial<Coach>; status?: Awaited<ReturnType<DeleteCoachAction>>["status"] } = {}) {
     const deleteAction = vi.fn<DeleteCoachAction>(async () => ({ status }));
-    render(<CoachAccess coach={{ ...coach, ...override }} block={block} deleteAction={deleteAction} />);
+    render(<CoachAccess coach={{ ...coach, ...override }} lock={lock} block={block} deleteAction={deleteAction} />);
     return deleteAction;
   }
 
   it("opens the correction of the document, also of one who left (L86)", () => {
     setup({ override: { status: "retired", reason: "Lesión" } });
     expect(screen.getByRole("link", { name: "Corregir documento de Ana Moreno" })).toHaveAttribute("href", "/admin/entrenadores/1/documento");
+  });
+
+  it("says whether failed attempts keep her out, and nothing when she has no access (L97)", () => {
+    setup();
+    expect(screen.getByText("Sin bloqueos")).toBeInTheDocument();
+    cleanup();
+    setup({ lock: { account: { failures: 5, until: "2027-01-10T21:32:00Z" }, network: null } });
+    expect(screen.getByText("Cuenta bloqueada hasta las 16:32")).toBeInTheDocument();
+    cleanup();
+    setup({ lock: null, override: { status: "retired", reason: "Lesión" } });
+    expect(screen.queryByText("Ingreso")).toBeNull();
   });
 
   it("offers to let an active coach go", () => {
