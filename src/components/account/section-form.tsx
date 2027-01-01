@@ -5,10 +5,9 @@ import {
   ContactStepFields,
   EmergencyStepFields,
   GuardianStepFields,
-  HEALTH_NOTE,
-  HealthStepFields,
   IdentityStepFields,
 } from "@/components/onboarding/data-fields";
+import { HEALTH_NOTE, HealthStepFields } from "@/components/onboarding/health-fields";
 import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import type { AccountResult } from "@/lib/accounts/account-schema";
 import type { Seen } from "@/lib/onboarding/contact-data";
@@ -36,7 +35,7 @@ type SectionExtras = {
   contacto: unknown;
   acudiente: { main: SavedGuardian | null; isWaiting: boolean };
   emergencia: unknown;
-  salud: unknown;
+  salud: { birthDate: string | null };
 };
 
 /** Only the data of the section on screen reaches the browser. */
@@ -104,16 +103,18 @@ export function SectionForm({ data, saveAction }: SectionFormProps) {
           {(form) => <EmergencyStepFields {...form} />}
         </AccountForm>
       );
-    case "salud":
+    case "salud": {
+      const { birthDate } = data;
       return (
         <AccountForm
           {...shared}
           note={HEALTH_NOTE}
           initial={data.values}
-          parse={(values) => parseStep("salud", values)}
+          parse={(values) => parseStep("salud", values, bogotaToday(), birthDate)}
         >
-          {(form) => <HealthStepFields {...form} />}
+          {(form) => <HealthStepFields {...form} birthDate={birthDate} />}
         </AccountForm>
       );
+    }
   }
 }

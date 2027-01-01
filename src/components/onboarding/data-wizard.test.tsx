@@ -5,7 +5,6 @@ import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { ADDRESS_MESSAGES } from "@/lib/address/address";
 import { EMPTY_STEP_VALUES, MESSAGES, type StepValues } from "@/lib/onboarding/schema";
 
-import { HEALTH_NOTE } from "./data-fields";
 import {
   DATA_CHANGED,
   DATA_SERVER_ERROR,
@@ -15,6 +14,7 @@ import {
   LOAD_CURRENT,
 } from "./data-wizard";
 import { RELOAD } from "./fields";
+import { CONDITIONS_QUESTION, HEALTH_NOTE } from "./health-fields";
 
 const EMPTY: StepValues = {
   ...EMPTY_STEP_VALUES,
@@ -95,6 +95,18 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     );
     expect(screen.getByLabelText("Fecha de nacimiento")).toHaveAccessibleDescription(MESSAGES.birthDateRequired);
     expect(saveAction).not.toHaveBeenCalled();
+  });
+
+  it("the summary takes the focus when she sends the form, not while she corrects it (L104)", async () => {
+    setup({ initialStep: "emergencia" });
+    await click("Siguiente");
+    expect(screen.getByRole("alert")).toHaveFocus();
+    const name = screen.getByLabelText("Primer nombre");
+    name.focus();
+    fill("Primer nombre", "R");
+    expect(name).toHaveFocus();
+    await click("Siguiente");
+    expect(screen.getByRole("alert")).toHaveFocus();
   });
 
   it("saves each step and moves on; contact requires address, neighborhood and city", async () => {
@@ -218,9 +230,22 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     setup({ initialStep: "salud" });
     expect(screen.getByRole("heading", { level: 1, name: "Salud (opcional)" })).toBeInTheDocument();
     expect(screen.getByText(HEALTH_NOTE)).toBeInTheDocument();
-    for (const label of ["EPS", "Tipo de sangre", "Alergias", "Condiciones o lesiones", "Medicamentos"]) {
+    for (const label of ["EPS", "Tipo de sangre", "Alergias", "Medicamentos"]) {
       expect(screen.getByLabelText(label)).not.toHaveAttribute("aria-required");
     }
+    for (const control of screen.getAllByRole("switch")) expect(control).not.toBeChecked();
+  });
+
+  it("health step: goes on without touching it, and the summary says when something was reported", async () => {
+    const { saveAction } = setup({ initialStep: "salud", initialComplete: ALL_DONE });
+    await click("Siguiente");
+    expect(saveAction).toHaveBeenCalledWith("salud", EMPTY_STEP_VALUES.salud, null);
+    expect(screen.getByText("Opcional · sin completar")).toBeInTheDocument();
+    await click("Editar Salud (opcional)");
+    fireEvent.click(screen.getByRole("switch", { name: CONDITIONS_QUESTION }));
+    fill("¿Cuál o cuáles?", "Asma");
+    await click("Siguiente");
+    expect(screen.queryByText("Opcional · sin completar")).toBeNull();
   });
 
   it("summary: pending sections block the confirmation; complete data calls the action", async () => {

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AthleteMonth } from "@/lib/attendance/classes";
 import type { CoachAthlete, CoachAthleteProfile } from "@/lib/coach-athletes/athletes";
 import type { DeliveredDocument } from "@/lib/documents/document";
+import { toHealthData } from "@/lib/health/health-data";
 
 import { CoachAthleteList, EMPTY_TITLE, HEALTH_ALERT, NO_EMERGENCY, NO_MATCHES } from "./athlete-list";
 import {
@@ -17,7 +18,7 @@ import {
   NO_EMERGENCY_TEXT,
   NO_MARKS,
 } from "./athlete-profile";
-import { NO_HEALTH_TEXT } from "./health-card";
+import { EARLIER_LABEL, NONE_REPORTED, NO_HEALTH_TEXT } from "./health-card";
 
 const gym = { discipline: "Gimnasia artística", hasLevels: true, modality: "competitive" } as const;
 const sofia: CoachAthlete = {
@@ -91,7 +92,7 @@ const profile: CoachAthleteProfile = {
     },
   ],
   contact: { phone: "3109876543", address: "Carrera 12 # 3-45", neighborhood: "Centro", city: "Fusagasugá" },
-  health: { allergies: "Penicilina", conditions: null, medications: "Ninguna", eps: "Sanitas", bloodType: null },
+  health: { ...toHealthData(null), allergies: "Penicilina", medications: "Ninguna", eps: "Sanitas" },
 };
 
 const DOCUMENT: DeliveredDocument = {
@@ -107,7 +108,7 @@ const show = (change: Partial<CoachAthleteProfile> = {}, documents: DeliveredDoc
   const athlete = { ...profile, ...change };
   return render(
     <CoachAthleteProfileView athlete={athlete} tab="resumen">
-      <CoachAthleteSummary athlete={athlete} attendance={<p>mes</p>} documents={<DocumentsCard documents={documents} />} />
+      <CoachAthleteSummary athlete={athlete} today="2027-01-01" attendance={<p>mes</p>} documents={<DocumentsCard documents={documents} />} />
     </CoachAthleteProfileView>,
   );
 };
@@ -151,15 +152,42 @@ describe("profile ('Entrenador · … · deportista perfil')", () => {
     expect(health.getByText("Sensible")).toBeInTheDocument();
     expect(health.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
       "AlergiasPenicilina",
-      "Condiciones médicasSin condiciones reportadas",
+      `Lesiones${NONE_REPORTED}`,
+      `Condiciones médicas${NONE_REPORTED}`,
       "MedicaciónNinguna",
       "Tipo de sangreSin registrar",
       "EPSSanitas",
     ]);
   });
 
+  const row = (label: string) =>
+    within(screen.getByRole("region", { name: "Información de salud" })).getByText(label).closest("li")!;
+
+  it("says how long ago each injury was, and as she remembers it (L104)", () => {
+    const injuries = [
+      { name: "Esguince de tobillo", date: "2026-10-01" },
+      { name: "Fractura de muñeca", date: "2024-03" },
+      { name: "Golpe en la rodilla", date: "2023" },
+    ];
+    show({ health: { ...profile.health, injuries, medicalConditions: "Asma" } });
+    expect(within(row("Lesiones")).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Esguince de tobillo1 de octubre de 2026 · hace 3 meses",
+      "Fractura de muñecamarzo de 2024 · hace 2 años y 10 meses",
+      "Golpe en la rodilla2023 · hace unos 4 años",
+    ]);
+    expect(row("Condiciones médicas")).toHaveTextContent("Asma");
+    expect(screen.queryByText(EARLIER_LABEL)).toBeNull();
+  });
+
+  it("a switch nobody turned on never reads as a no, and what she wrote before stays", () => {
+    show({ health: { ...profile.health, earlierText: "Asma leve" } });
+    expect(row("Lesiones")).toHaveTextContent(`Lesiones${NONE_REPORTED}`);
+    expect(row("Condiciones médicas")).toHaveTextContent(`Condiciones médicas${NONE_REPORTED}`);
+    expect(row(EARLIER_LABEL)).toHaveTextContent("Asma leve");
+  });
+
   it("does not take silence for health", () => {
-    show({ health: { allergies: null, conditions: null, medications: null, eps: null, bloodType: null } });
+    show({ health: toHealthData(null) });
     expect(screen.getByText(NO_HEALTH_TEXT)).toBeInTheDocument();
     expect(screen.queryByText("Ninguna reportada")).not.toBeInTheDocument();
   });

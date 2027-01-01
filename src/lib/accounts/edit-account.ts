@@ -4,8 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { parseContactChange } from "@/lib/onboarding/contact-change";
 import { type ContactAnswer, type Seen, saveContact } from "@/lib/onboarding/contact-data";
-import { fillMissingNames, saveStep, upsertPersonal } from "@/lib/onboarding/personal-data";
-import { type ContactSection, type DataStep, parseStep } from "@/lib/onboarding/schema";
+import { fillMissingNames, loadBirthDate, saveStep, upsertPersonal } from "@/lib/onboarding/personal-data";
+import { type ContactSection, type DataStep, bogotaToday, parseStep } from "@/lib/onboarding/schema";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AccountResult, type StaffRole, parseStaff } from "./account-schema";
@@ -84,7 +84,8 @@ export async function saveSection(
     return saveSharedSection(client, userId, section as ContactSection, values, seen, { addressRequired: true });
   }
   // Without a main guardian she writes the whole of it, which an admin never does.
-  const parsed = parseStep(section, values);
+  const birthDate = section === "salud" ? await loadBirthDate(client, userId) : null;
+  const parsed = parseStep(section, values, bogotaToday(), birthDate);
   if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
   return { status: await saveStep(client, userId, section, parsed.data, seen) };
 }

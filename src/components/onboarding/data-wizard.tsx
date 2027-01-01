@@ -5,6 +5,7 @@ import { Loader2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useActionCall } from "@/lib/actions/use-action-call";
+import { type HealthData, hasHealthData } from "@/lib/health/health-data";
 import type { Seen } from "@/lib/onboarding/contact-data";
 import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
 import {
@@ -14,6 +15,7 @@ import {
   type StepId,
   type StepResult,
   type StepValues,
+  bogotaToday,
   parseGuardianContact,
   parseStep,
   stepsFor,
@@ -24,12 +26,12 @@ import {
   EmergencyStepFields,
   type FieldsProps,
   GuardianStepFields,
-  HEALTH_NOTE,
-  HealthStepFields,
   IdentityStepFields,
   errorItems,
+  withoutErrors,
 } from "./data-fields";
 import { ErrorSummary, ServerAlert } from "./fields";
+import { HEALTH_NOTE, HealthStepFields } from "./health-fields";
 import { card, linkButton, note, pageLead, pageTitle, primaryButton, secondaryButton, stepLabel } from "./styles";
 
 /*
@@ -103,7 +105,8 @@ export function DataWizard({
   const [complete, setComplete] = useState(initialComplete);
   const [healthAnswered, setHealthAnswered] = useState(initialHealthAnswered);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const [showSummary, setShowSummary] = useState(false);
+  /** How many times the step was sent with errors: 0 shows no summary. */
+  const [failedSends, setFailedSends] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const { pending, run } = useActionCall();
 
@@ -122,19 +125,21 @@ export function DataWizard({
     headingRef.current?.focus();
   }, [step]);
 
+  // When she sends it, never while she corrects it: on a phone that closes the keyboard.
   useEffect(() => {
-    if (showSummary) summaryRef.current?.focus();
-  }, [showSummary, errors]);
+    if (failedSends) summaryRef.current?.focus();
+  }, [failedSends]);
 
   useEffect(() => {
     if (serverError) alertRef.current?.focus();
   }, [serverError]);
 
   const index = steps.indexOf(step);
+  const birthDate = values.identidad.birthDate || null;
 
   function goTo(next: StepId) {
     setErrors({});
-    setShowSummary(false);
+    setFailedSends(0);
     setServerError(null);
     setStep(next);
   }
@@ -143,15 +148,15 @@ export function DataWizard({
     stepId: S,
     field: K,
     value: StepValues[S][K],
+    errorAt = String(field),
   ) {
     setValues((current) => ({ ...current, [stepId]: { ...current[stepId], [field]: value } }));
-    const key = String(field);
-    if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined }));
+    setErrors((current) => withoutErrors(current, errorAt));
   }
 
   function showErrors(fieldErrors: Record<string, string | undefined>) {
     setErrors(fieldErrors);
-    setShowSummary(true);
+    setFailedSends((count) => count + 1);
   }
 
   async function saveCurrent(dataStep: DataStep) {
@@ -159,7 +164,7 @@ export function DataWizard({
     const parsed =
       dataStep === "acudiente" && mainGuardian
         ? parseGuardianContact(values.acudiente)
-        : parseStep(dataStep, values[dataStep]);
+        : parseStep(dataStep, values[dataStep], bogotaToday(), birthDate);
     if (!parsed.success) {
       showErrors(parsed.fieldErrors as Record<string, string>);
       return;
@@ -177,8 +182,7 @@ export function DataWizard({
     setSeen((current) => ({ ...current, [dataStep]: result.seen }));
     setComplete((current) => ({ ...current, [dataStep]: true }));
     if (dataStep === "salud") {
-      const health = values.salud;
-      setHealthAnswered(Object.values(health).some((value) => value.trim() !== ""));
+      setHealthAnswered(hasHealthData(parsed.data as HealthData));
     }
     goTo(steps[index + 1]);
   }
@@ -209,7 +213,7 @@ export function DataWizard({
     values: values[stepId],
     errors,
     idOf,
-    onChange: (field, value) => update(stepId, field, value),
+    onChange: (field, value, at) => update(stepId, field, value, at),
   });
 
   const heading = STEP_HEADING[step];
@@ -244,7 +248,7 @@ export function DataWizard({
           reload={serverError === DATA_CHANGED ? LOAD_CURRENT : undefined}
         />
       ) : null}
-      {showSummary && summary.length ? (
+      {failedSends && summary.length ? (
         <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} />
       ) : null}
 
@@ -272,7 +276,7 @@ export function DataWizard({
 
         {step === "salud" ? (
           <>
-            <HealthStepFields {...form("salud")} />
+            <HealthStepFields {...form("salud")} birthDate={birthDate} />
             <p className={note}>{HEALTH_NOTE}</p>
           </>
         ) : null}

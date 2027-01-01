@@ -397,14 +397,14 @@ isOneToOne: false
                   ]
                 },"health_data": {
                   Row: {
-                    "allergies": string | null,"blood_type": string | null,"conditions": string | null,"created_at": string,"eps": string | null,"medications": string | null,"profile_id": string,"updated_at": string
+                    "allergies": string | null,"blood_type": string | null,"conditions": string | null,"created_at": string,"eps": string | null,"injuries": Json | null,"medical_conditions": string | null,"medications": string | null,"profile_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"medications"?: string | null,"profile_id": string,"updated_at"?: string
+                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"injuries"?: Json | null,"medical_conditions"?: string | null,"medications"?: string | null,"profile_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"medications"?: string | null,"profile_id"?: string,"updated_at"?: string
+                    "allergies"?: string | null,"blood_type"?: string | null,"conditions"?: string | null,"created_at"?: string,"eps"?: string | null,"injuries"?: Json | null,"medical_conditions"?: string | null,"medications"?: string | null,"profile_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

@@ -142,10 +142,12 @@ function ContactCard({ contact }: { contact: ContactData }) {
 
 export function CoachAthleteSummary({
   athlete,
+  today,
   attendance,
   documents,
 }: {
   athlete: CoachAthleteProfile;
+  today: string;
   /** Both load on their own: the emergency contact never waits for them. */
   attendance: React.ReactNode;
   documents: React.ReactNode;
@@ -153,7 +155,7 @@ export function CoachAthleteSummary({
   return (
     <>
       <EmergencyCard emergency={athlete.emergency} emptyText={NO_EMERGENCY_TEXT} />
-      <HealthCard health={athlete.health} />
+      <HealthCard health={athlete.health} today={today} />
       <GroupCard groups={athlete.groups} attendance={attendance} />
       {documents}
       <ContactCard contact={athlete.contact} />

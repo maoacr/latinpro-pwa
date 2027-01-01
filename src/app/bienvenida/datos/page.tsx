@@ -6,6 +6,7 @@ import { completeDataAction, saveDataStepAction } from "@/app/bienvenida/actions
 import { shellBackground } from "@/components/app-shell/shell-styles";
 import { DataWizard } from "@/components/onboarding/data-wizard";
 import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
+import { hasHealthData } from "@/lib/health/health-data";
 import { ONBOARDING_DATA_PATH } from "@/lib/onboarding/paths";
 import { loadDataContext } from "@/lib/onboarding/personal-data";
 import { type StepId, stepsFor } from "@/lib/onboarding/schema";
@@ -35,7 +36,7 @@ async function Data() {
       initialValues={context.values}
       initialSeen={context.seen}
       initialComplete={context.complete}
-      initialHealthAnswered={context.healthAnswered}
+      initialHealthAnswered={hasHealthData(context.health)}
       initialStep={initialStep}
       saveAction={saveDataStepAction}
       completeAction={completeDataAction}

@@ -66,7 +66,7 @@ async function Record({ supabase, profile }: { supabase: Client; profile: Athlet
 }
 
 async function HealthTab({ supabase, id }: { supabase: Client; id: string }) {
-  return <HealthCard health={await loadAthleteHealth(supabase, id)} />;
+  return <HealthCard health={await loadAthleteHealth(supabase, id)} today={bogotaDate(new Date())} />;
 }
 
 async function TermsTab({ supabase, id }: { supabase: Client; id: string }) {

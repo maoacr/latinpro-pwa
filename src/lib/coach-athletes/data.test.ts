@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { toHealthColumns, toHealthData } from "@/lib/health/health-data";
+
 import { scopeShortLabel } from "@/lib/training/scope";
 
 import { getCoachAthlete, listCoachAthletes } from "./data";
@@ -35,15 +37,17 @@ const LEVEL_4 = { ...LEVEL_2, id: "e3", level: 4 };
 const RECREATIONAL = { ...LEVEL_2, id: "e4", modality: "recreational", level: null };
 const CHEER = { ...RECREATIONAL, id: "e5", discipline_id: "cheer", disciplines: cheer };
 const sofia = { id: SOFIA, first_name: "Sofía", first_surname: "Ramírez", enrollments: [LEVEL_2, CHEER] };
+const NO_HEALTH = toHealthColumns(toHealthData(null));
+const SPRAIN = [{ name: "Esguince", date: "2026-10" }];
 const emergency = { emergency_name: "Marta Ruiz", emergency_phone: "3001234567" };
 
 describe("listCoachAthletes", () => {
   it("lists each athlete once, by name, with the alert and never what it is", async () => {
     const { client } = clientWith({
       data: [
-        { groups: porras, profiles: { ...sofia, personal_data: emergency, health_data: { allergies: "Penicilina", conditions: null, medications: null } } },
+        { groups: porras, profiles: { ...sofia, personal_data: emergency, health_data: { ...NO_HEALTH, allergies: "Penicilina" } } },
         { groups: group, profiles: { id: "2", first_name: "Ángela", first_surname: "Gómez", enrollments: [LEVEL_3], personal_data: null, health_data: null } },
-        { groups: group, profiles: { ...sofia, personal_data: emergency, health_data: { allergies: "Penicilina", conditions: null, medications: null } } },
+        { groups: group, profiles: { ...sofia, personal_data: emergency, health_data: { ...NO_HEALTH, allergies: "Penicilina" } } },
       ],
     });
     const athletes = await listCoachAthletes(client, COACH, TODAY);
@@ -92,7 +96,7 @@ describe("getCoachAthlete", () => {
     const profiles = {
       ...sofia,
       personal_data: { ...emergency, phone: null, address: "Carrera 12 # 3-45", neighborhood: "Centro", city: "Fusagasugá" },
-      health_data: { allergies: "Penicilina", conditions: null, medications: null, eps: "Sanitas", blood_type: "O+" },
+      health_data: { ...NO_HEALTH, allergies: "Penicilina", eps: "Sanitas", blood_type: "O+", injuries: SPRAIN },
     };
     const { client, calls } = clientWith({
       data: [
@@ -107,7 +111,7 @@ describe("getCoachAthlete", () => {
       emergency: { name: "Marta Ruiz", phone: "3001234567" },
       hasHealthAlert: true,
       contact: { phone: null, address: "Carrera 12 # 3-45", neighborhood: "Centro", city: "Fusagasugá" },
-      health: { allergies: "Penicilina", eps: "Sanitas", bloodType: "O+", conditions: null, medications: null },
+      health: { ...toHealthData(null), allergies: "Penicilina", eps: "Sanitas", bloodType: "O+", injuries: SPRAIN },
     });
     expect(athlete?.groups.map(({ name, slots }) => [name, slots.map(({ weekday }) => weekday)])).toEqual([
       ["Porras", []],

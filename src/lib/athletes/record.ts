@@ -2,9 +2,10 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { ContactData, EmergencyContact, HealthData } from "@/lib/coach-athletes/athletes";
+import type { ContactData, EmergencyContact } from "@/lib/coach-athletes/athletes";
 import type { PendingChange } from "@/lib/guardians/change";
 import { loadPendingChange } from "@/lib/guardians/data";
+import { HEALTH_SELECT, type HealthData, toHealthData } from "@/lib/health/health-data";
 import { currentConsentDocuments } from "@/lib/onboarding/consent";
 import { contradictsMinorMark } from "@/lib/people/age";
 import type { Database } from "@/lib/supabase/database.types";
@@ -114,17 +115,11 @@ export function canChangeMainGuardian(
 export async function loadAthleteHealth(client: Client, athleteId: string): Promise<HealthData> {
   const { data, error } = await client
     .from("health_data")
-    .select("allergies, conditions, medications, eps, blood_type")
+    .select(HEALTH_SELECT)
     .eq("profile_id", athleteId)
     .maybeSingle();
   if (error) throw new Error(`health_data: ${error.code}`);
-  return {
-    allergies: data?.allergies ?? null,
-    conditions: data?.conditions ?? null,
-    medications: data?.medications ?? null,
-    eps: data?.eps ?? null,
-    bloodType: data?.blood_type ?? null,
-  };
+  return toHealthData(data);
 }
 
 export async function loadAcceptances(client: Client, athleteId: string): Promise<AcceptanceRow[]> {

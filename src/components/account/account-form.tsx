@@ -10,7 +10,7 @@ import { BusyButton, ErrorSummary, FormActions, ServerAlert } from "@/components
 import { note as noteClass, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { useLeaveGuard } from "@/components/leave-guard";
-import { type FieldsProps, errorItems } from "@/components/onboarding/data-fields";
+import { type FieldsProps, errorItems, withoutErrors } from "@/components/onboarding/data-fields";
 import type { AccountResult } from "@/lib/accounts/account-schema";
 import { useActionCall } from "@/lib/actions/use-action-call";
 
@@ -130,9 +130,9 @@ function Form<V extends object>({
     values,
     errors,
     idOf,
-    onChange: (field, value) => {
+    onChange: (field, value, at = field) => {
       setValues((current) => ({ ...current, [field]: value }));
-      setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+      setErrors((current) => withoutErrors(current, at));
     },
   };
 

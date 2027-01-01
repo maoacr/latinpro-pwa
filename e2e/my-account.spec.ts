@@ -179,6 +179,60 @@ test("the athlete changes her data, and opens each form again with what is saved
   await expect(page).toHaveURL(ATHLETE);
 });
 
+test("health: what she wrote before stays until she says what it is, and a new injury is added later (L104)", async ({ page }) => {
+  const client = serviceClient();
+  const { athlete } = accounts;
+  const before = "Asma y esguince de rodilla";
+  const old = await client.from("health_data").upsert({ profile_id: athlete.id, conditions: before });
+  if (old.error) throw new Error(old.error.message);
+  const health = async () => (await personalDataOf(client, athlete.id)).health;
+  const open = () => page.goto(`${ATHLETE}/salud`);
+
+  await login(page, athlete, /\/deportista$/);
+  await page.goto(ATHLETE);
+  await expect(row(page, "Salud (opcional)")).toContainText(`Condiciones o lesiones: ${before}`);
+  for (const width of [390, 834, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open();
+    await expect(page.getByRole("region", { name: "Lo que escribiste antes" })).toContainText(before);
+    await expectAlignedFields(page);
+    await check(page, `deportista-salud-antes-${width}`);
+  }
+  await field(page, "EPS").fill("EPS de ejemplo");
+  await save(page, ATHLETE);
+  expect(await health()).toMatchObject({ conditions: before, injuries: null, medical_conditions: null });
+
+  await open();
+  await page.getByRole("button", { name: "Es una condición médica" }).click();
+  await expect(field(page, "¿Cuál o cuáles?")).toBeFocused();
+  await field(page, "¿Cuál o cuáles?").fill("Asma");
+  await page.getByRole("switch", { name: "¿Tienes o tuviste alguna lesión?" }).click();
+  await field(page, "Nombre de la lesión").fill("Esguince de rodilla");
+  await field(page, "Mes").selectOption("Marzo");
+  await field(page, "Año").selectOption("2024");
+  await field(page, "Día").selectOption("12");
+  await save(page, ATHLETE);
+  await expect(row(page, "Salud (opcional)")).toContainText("Lesiones: Esguince de rodilla (12 de marzo de 2024)");
+
+  await open();
+  await page.getByRole("button", { name: "Agregar otra lesión" }).click();
+  const second = page.getByRole("group", { name: "Lesión 2" });
+  await second.getByLabel("Nombre de la lesión").fill("Golpe en el codo");
+  await second.getByLabel("Mes", { exact: true }).selectOption("Octubre");
+  await second.getByLabel("Año", { exact: true }).selectOption("2025");
+  await expectAlignedFields(page);
+  await check(page, "deportista-salud-lesiones");
+  await save(page, ATHLETE);
+  expect(await health()).toMatchObject({
+    conditions: null,
+    medical_conditions: "Asma",
+    injuries: [
+      { name: "Golpe en el codo", date: "2025-10" },
+      { name: "Esguince de rodilla", date: "2024-03-12" },
+    ],
+  });
+});
+
 test("the coach changes her phone, not her registered name", async ({ page }) => {
   await login(page, accounts.coach, /\/entrenador$/);
   await page.getByRole("button", { name: "Menú de usuario" }).click();

@@ -1,4 +1,6 @@
 import type { Slot } from "@/lib/groups/week";
+import type { HealthData } from "@/lib/health/health-data";
+import { fold } from "@/lib/text/fold";
 import { type TrainingLabelSource, compareLevels, scopeShortLabel } from "@/lib/training/scope";
 
 /*
@@ -20,14 +22,6 @@ export type CoachAthlete = {
   hasHealthAlert: boolean;
 };
 
-export type HealthData = {
-  allergies: string | null;
-  conditions: string | null;
-  medications: string | null;
-  eps: string | null;
-  bloodType: string | null;
-};
-
 export type ContactData = {
   phone: string | null;
   address: string | null;
@@ -42,40 +36,6 @@ export type CoachAthleteProfile = CoachAthlete & {
   contact: ContactData;
   health: HealthData;
 };
-
-/* -- Health ------------------------------------------------------------------------- */
-
-/**
- * Whole answers that mean "nothing to report". Anything longer counts as a report: it is
- * better to open a profile for nothing than to miss an allergy.
- */
-const NOTHING = new Set(["no", "ninguna", "ninguno", "ningun", "nada", "no aplica", "no tiene", "no tengo", "na", "n a"]);
-
-/** Lowercase, without accents or punctuation. */
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
-export function isReported(answer: string | null): answer is string {
-  if (!answer?.trim()) return false;
-  const folded = fold(answer);
-  return folded !== "" && !NOTHING.has(folded);
-}
-
-/** An allergy, a condition or a medication. The insurer and the blood type are not alerts. */
-export function hasHealthAlert({ allergies, conditions, medications }: Omit<HealthData, "eps" | "bloodType">): boolean {
-  return [allergies, conditions, medications].some(isReported);
-}
-
-/** Whether she answered anything: the step is optional, and silence is not "she has nothing". */
-export function hasHealthData(health: HealthData): boolean {
-  return Object.values(health).some((answer) => Boolean(answer?.trim()));
-}
 
 /* -- Phones ------------------------------------------------------------------------- */
 

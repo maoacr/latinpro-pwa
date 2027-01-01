@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EMPTY_INJURY, INJURY_MESSAGES, UNKNOWN_MONTH } from "@/lib/health/injuries";
+
 import { ADDRESS_MESSAGES } from "@/lib/address/address";
 
 import { EMPTY_STEP_VALUES, MESSAGES, OTHER_GUARDIAN, bogotaToday, parseConsent, parseStep, stepsFor } from "./schema";
@@ -219,17 +221,85 @@ describe("personal data steps (ADR-0022)", () => {
     });
   });
 
+  const noHealth = EMPTY_STEP_VALUES.salud;
+  const HEALTH = {
+    eps: null,
+    bloodType: null,
+    allergies: null,
+    medications: null,
+    injuries: [],
+    medicalConditions: null,
+    earlierText: null,
+  };
+  const ankle = { name: " Esguince de tobillo ", month: "10", year: "2026", day: "" };
+  const wrist = { name: "Fractura de muñeca", month: UNKNOWN_MONTH, year: "2024", day: "" };
+  const parseHealth = (values: object, birthDate: string | null = "2014-03-14") =>
+    parseStep("salud", { ...noHealth, ...values }, "2027-01-01", birthDate);
+
   it("keeps every health field optional and checks the blood type", () => {
-    const empty = { eps: "", bloodType: "", allergies: "", conditions: "", medications: "" };
-    expect(parseStep("salud", empty)).toEqual({
-      success: true,
-      data: { eps: null, bloodType: null, allergies: null, conditions: null, medications: null },
-    });
-    expect(parseStep("salud", { ...empty, bloodType: "Z+" })).toEqual({
+    expect(parseStep("salud", noHealth)).toEqual({ success: true, data: HEALTH });
+    expect(parseStep("salud", { ...noHealth, bloodType: "Z+" })).toEqual({
       success: false,
       fieldErrors: { bloodType: MESSAGES.bloodTypeInvalid },
     });
   });
+
+  it("health: what stayed written under a switch that is off does not count, not even to complain about it (L104)", () => {
+    expect(parseHealth({ injuries: [EMPTY_INJURY], medicalConditions: "Asma" })).toEqual({ success: true, data: HEALTH });
+  });
+
+  it("health: a switch that is on keeps each injury, the most recent first, and the conditions", () => {
+    expect(
+      parseHealth({ hasInjuries: true, injuries: [wrist, ankle], hasConditions: true, medicalConditions: " Asma " }),
+    ).toEqual({
+      success: true,
+      data: {
+        ...HEALTH,
+        injuries: [
+          { name: "Esguince de tobillo", date: "2026-10" },
+          { name: "Fractura de muñeca", date: "2024" },
+        ],
+        medicalConditions: "Asma",
+      },
+    });
+  });
+
+  it("health: a switch that is on asks for its details, each error in its field and together with the others", () => {
+    expect(
+      parseHealth({
+        allergies: "x".repeat(501),
+        hasInjuries: true,
+        injuries: [ankle, { ...EMPTY_INJURY, name: "Golpe" }, { ...ankle, year: "2010" }],
+        hasConditions: true,
+      }),
+    ).toEqual({
+      success: false,
+      fieldErrors: {
+        allergies: MESSAGES.tooLong(500),
+        "injuries.1.month": INJURY_MESSAGES.monthRequired,
+        "injuries.1.year": INJURY_MESSAGES.yearRequired,
+        "injuries.2.year": INJURY_MESSAGES.beforeBirth,
+        medicalConditions: MESSAGES.medicalConditionsRequired,
+      },
+    });
+    expect(parseHealth({ hasInjuries: true })).toEqual({
+      success: false,
+      fieldErrors: { hasInjuries: MESSAGES.injuriesRequired },
+    });
+  });
+
+  it("health: what she wrote before stays as it is, whatever she switches on", () => {
+    const earlierText = "Asma y un esguince";
+    expect(parseHealth({ earlierText })).toEqual({
+      success: true,
+      data: { ...HEALTH, earlierText },
+    });
+  });
+
+  it.each([null, "x", { ...noHealth, injuries: "x" }, { ...noHealth, hasInjuries: "maybe" }, { ...noHealth, injuries: Array(21).fill(ankle) }])(
+    "health: refuses what the form never sends (%#)",
+    (values) => expect(parseStep("salud", values).success).toBe(false),
+  );
 
   it("computes today in America/Bogota", () => {
     // 2026-12-29 03:00 UTC is still 2026-12-28 in Bogotá (UTC-5).

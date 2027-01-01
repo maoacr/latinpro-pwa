@@ -106,12 +106,14 @@ describe("canChangeMainGuardian (L102)", () => {
   ])("not %s", (_, change, athlete) => expect(can(change, athlete)).toBe(false));
 });
 
-it("loadAthleteHealth: nothing answered is null in every field", async () => {
+it("loadAthleteHealth: nothing reported", async () => {
   expect(await loadAthleteHealth(clientWith({}).client, "id")).toEqual({
     allergies: null,
-    conditions: null,
     medications: null,
     eps: null,
     bloodType: null,
+    injuries: [],
+    medicalConditions: null,
+    earlierText: null,
   });
 });
