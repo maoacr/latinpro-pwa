@@ -78,7 +78,8 @@ async function login(page: Page, account: TestAccount) {
 }
 
 const main = (page: Page) => page.getByRole("main");
-const field = (page: Page, label: string) => main(page).getByLabel(label, { exact: true });
+// Her record stays in the page, hidden, with a form that has the same labels.
+const field = (page: Page, label: string) => page.locator("form:visible").getByLabel(label, { exact: true });
 const press = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true }).click();
 const choose = (page: Page, group: string, name: string) =>
   page.getByRole("radiogroup", { name: group }).getByText(name, { exact: true }).click();
