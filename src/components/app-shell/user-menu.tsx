@@ -4,7 +4,9 @@ import { cn } from "cn";
 import Link from "next/link";
 import { AlertDialog, Dialog } from "radix-ui";
 import { useState } from "react";
-import { useFormStatus } from "react-dom";
+
+import { useActionCall } from "@/lib/actions/use-action-call";
+import { forgetCopies } from "@/lib/offline/copies";
 
 import { Icon } from "./icons";
 import {
@@ -39,8 +41,11 @@ const pillClass = cn(
   shellFocus,
 );
 
-function ConfirmLogoutButton() {
-  const { pending } = useFormStatus();
+/** Without signal the server cannot end the session, so what it says is what was done. */
+export const LOGOUT_ERROR =
+  "No pudimos cerrar la sesión. Borramos lo que este dispositivo guardaba para ver sin señal. Inténtalo de nuevo cuando tengas conexión.";
+
+function ConfirmLogoutButton({ pending }: { pending: boolean }) {
   return (
     <button
       type="submit"
@@ -69,8 +74,27 @@ export function LogoutConfirm({
   onOpenChange: (open: boolean) => void;
   logoutAction: () => Promise<void>;
 }) {
+  const { pending, run } = useActionCall();
+  const [failed, setFailed] = useState(false);
+
+  async function logout() {
+    setFailed(false);
+    // Before asking the server: without signal this is all that can be done (ADR-0027).
+    await forgetCopies();
+    const result = await run(async () => {
+      await logoutAction();
+      return "done" as const;
+    }, "failed" as const);
+    setFailed(result === "failed");
+  }
+
+  function change(next: boolean) {
+    setFailed(false);
+    onOpenChange(next);
+  }
+
   return (
-    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+    <AlertDialog.Root open={open} onOpenChange={change}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
         <AlertDialog.Content
@@ -87,8 +111,16 @@ export function LogoutConfirm({
           >
             Tendrás que volver a ingresar con tu usuario para ver tu información.
           </AlertDialog.Description>
+          {failed ? (
+            <p role="alert" className={cn("m-0 mt-4 text-sm leading-[1.5] font-semibold", shellDangerText)}>
+              {LOGOUT_ERROR}
+            </p>
+          ) : null}
           <form
-            action={logoutAction}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void logout();
+            }}
             className="mt-6.5 flex flex-col-reverse gap-2.5 md:flex-row md:justify-end md:gap-3"
           >
             <AlertDialog.Cancel
@@ -99,7 +131,7 @@ export function LogoutConfirm({
             >
               Cancelar
             </AlertDialog.Cancel>
-            <ConfirmLogoutButton />
+            <ConfirmLogoutButton pending={pending} />
           </form>
         </AlertDialog.Content>
       </AlertDialog.Portal>

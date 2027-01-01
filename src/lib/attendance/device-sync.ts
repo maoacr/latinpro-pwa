@@ -41,8 +41,6 @@ export const INITIAL_STATE: DeviceState = {
 };
 
 export type DeviceEvents = {
-  /** The area opened with signal, or the signal came back. */
-  onConnected: () => void;
   /** The server took marks: what is on the screen is no longer the last value. */
   onSettled: () => void;
 };
@@ -134,10 +132,7 @@ export function createDeviceSync({ queue, send }: { queue: MarkQueue; send: Send
 
   function start(given: DeviceEvents) {
     events = given;
-    const connect = () => {
-      if (navigator.onLine) given.onConnected();
-      void syncIfWaiting();
-    };
+    const connect = () => void syncIfWaiting();
     // The browser can say there is a connection when nothing answers: keep trying.
     const again = () => {
       if (state.pending.size > 0 && document.visibilityState === "visible") void syncIfWaiting();

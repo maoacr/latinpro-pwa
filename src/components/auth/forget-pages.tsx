@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 
-import { forgetPages } from "@/lib/attendance/offline-page";
 import { silenceDevice } from "@/lib/notices/device";
+import { forgetCopies, forgetPages } from "@/lib/offline/copies";
 
 /**
  * On the login screen nobody is signed in: the pages kept for later are deleted (ADR-0027)
@@ -14,5 +14,11 @@ export function ForgetPages() {
     void forgetPages();
     void silenceDevice();
   }, []);
+  return null;
+}
+
+/** Her session ended and she has to sign in again: only the pages kept for later are deleted. */
+export function ForgetCopies() {
+  useEffect(() => void forgetCopies(), []);
   return null;
 }

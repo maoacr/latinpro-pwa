@@ -32,7 +32,7 @@ The safer option, or the one that is easiest to change. "Owner" marks the ones w
 | Deleted group | Its attendance stays with the name of the group; it can no longer be corrected | `attendance.group_id` |
 | "Clases tomadas" | Classes she came to, of the classes of the plan she pays that month | `athlete_attendance` |
 | Sync through a route, not a server action | A page kept for days must work after a deployment | `/api/asistencia` |
-| Names in the kept page | Deleted when the server says there is no session and on the login page | `public/sw.js` |
+| Names in the kept page | Deleted when the session ends, on the login page and after 7 days | `public/sw.js` |
 
 ## Design vs ADR
 
@@ -52,5 +52,4 @@ The safer option, or the one that is easiest to change. "Owner" marks the ones w
 ## Pending
 
 - A field for `attendance_coach_days` in "Configuración".
-- Offline reading of the other pages (ADR-0027).
 - Browser Back does not ask about unsaved marks; they stay on the screen while the app is open.

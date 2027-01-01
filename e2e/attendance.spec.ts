@@ -151,7 +151,8 @@ test("a coach marks without signal and it syncs when it comes back", async ({ pa
 
   await context.setOffline(true);
   await page.goto(`${COACH}?clase=${item.key}`);
-  await expect(page.getByText(/^Sin conexión\./)).toBeVisible();
+  await expect(page.getByText(/^Sin conexión desde las/)).toBeVisible();
+  await expect(page.getByText(/^Puedes seguir marcando\./)).toBeVisible();
   await page.getByRole("button", { name: "Marcar todas presentes" }).click();
   await page.getByRole("button", { name: "Guardar asistencia" }).click();
   await expect(page.getByText("2 registros pendientes de sincronizar")).toBeVisible();

@@ -20,7 +20,7 @@ import { type Notice, useAttendanceSync } from "./sync-provider";
  */
 
 export const OFFLINE_TEXT =
-  "Sin conexión. Los registros se guardan en este dispositivo y se sincronizarán al recuperar la señal.";
+  "Puedes seguir marcando. Los registros se guardan en este dispositivo y se sincronizarán al recuperar la señal.";
 export const SYNCING_TEXT = "Sincronizando…";
 export const ERROR_TITLE = "No pudimos guardar la asistencia";
 export const ERROR_TEXT = "Tus marcas siguen aquí. Revisa tu conexión y reintenta.";

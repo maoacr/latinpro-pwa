@@ -1,4 +1,4 @@
-import { addDays, bogotaDate, longDay, TIME_ZONE } from "@/lib/attendance/dates";
+import { addDays, bogotaDate, bogotaMoment, longDay } from "@/lib/attendance/dates";
 import { classKey, percent } from "@/lib/attendance/classes";
 import type { Group } from "@/lib/groups/groups";
 import type { PersonalizedClass } from "@/lib/personalized/classes";
@@ -27,13 +27,6 @@ export type NextClass = {
   href: string;
 };
 
-const TIME = new Intl.DateTimeFormat("en-GB", {
-  timeZone: TIME_ZONE,
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
 type NextClassSource = {
   groups: ReadonlyArray<Pick<Group, "id" | "name" | "discipline">>;
   groupClasses: readonly GroupClass[];
@@ -42,7 +35,7 @@ type NextClassSource = {
 
 /** The first class, of her groups or personalized, that has not ended. */
 export function nextClass({ groups, groupClasses, personalized }: NextClassSource, now: Date): NextClass | null {
-  const nowAt = `${bogotaDate(now)} ${TIME.format(now)}`;
+  const nowAt = bogotaMoment(now);
   const names = new Map(groups.map(({ id, name, discipline }) => [id, [...new Set([name, discipline])].join(" · ")]));
   const classes: NextClass[] = [
     ...groupClasses.map(({ groupId, date, startsAt, endsAt }) => ({
