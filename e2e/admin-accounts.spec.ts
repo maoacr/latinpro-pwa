@@ -92,6 +92,10 @@ async function expectGoodScreen(page: Page) {
   if (size) await page.setViewportSize(size);
 }
 
+/** Next.js keeps the visited pages hidden: only the field on screen counts. */
+const field = (page: Page, label: string, options?: { exact: boolean }) =>
+  page.getByLabel(label, options).filter({ visible: true });
+
 const signInError = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/ });
 
 async function fail(username: string, count: number, ip: string | null = null) {
@@ -116,12 +120,12 @@ test("an admin creates another one, lets her go, brings her back and corrects he
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Revisa los campos marcados:" })).toBeFocused();
   await expectGoodScreen(page);
-  await page.getByLabel("Primer nombre").fill("Prueba");
-  await page.getByLabel("Primer apellido").fill(created.surname);
-  await page.getByLabel("Número de documento").fill(admin.password);
+  await field(page, "Primer nombre").fill("Prueba");
+  await field(page, "Primer apellido").fill(created.surname);
+  await field(page, "Número de documento").fill(admin.password);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await expect(page.getByText("Ya existe una cuenta con este tipo y número de documento.").first()).toBeVisible();
-  await page.getByLabel("Número de documento").fill(created.document);
+  await field(page, "Número de documento").fill(created.document);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await expect(page.getByRole("heading", { name: "Cuenta de admin creada" })).toBeFocused();
   await expectGoodScreen(page);
@@ -142,7 +146,7 @@ test("an admin creates another one, lets her go, brings her back and corrects he
   // The form does not keep what was written for the one before.
   await page.getByRole("link", { name: "Volver a las cuentas" }).click();
   await page.getByRole("link", { name: "Nueva cuenta de admin" }).click();
-  await expect(page.getByLabel("Primer nombre")).toHaveValue("");
+  await expect(field(page, "Primer nombre")).toHaveValue("");
   await page.getByRole("link", { name: "Cancelar" }).click();
 
   await active.getByRole("link", { name: `Ver a ${createdName}` }).click();
@@ -153,7 +157,7 @@ test("an admin creates another one, lets her go, brings her back and corrects he
   await page.getByRole("button", { name: "Dar de baja" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Motivo: Selecciona un motivo." })).toBeFocused();
   await expectGoodScreen(page);
-  await page.getByLabel("Motivo", { exact: true }).selectOption("academy_change");
+  await field(page, "Motivo", { exact: true }).selectOption("academy_change");
   await page.getByRole("button", { name: "Dar de baja" }).click();
   await expect(page).toHaveURL(new RegExp(`${ACCOUNTS}$`));
   const left = page.getByRole("region", { name: "Dadas de baja" }).getByRole("listitem").filter({ hasText: createdName });
@@ -175,7 +179,7 @@ test("an admin creates another one, lets her go, brings her back and corrects he
   await expect(page.getByRole("link", { name: `Dar de baja a ${createdName}` })).toBeVisible();
 
   await page.getByRole("link", { name: `Corregir documento de ${createdName}` }).click();
-  await page.getByLabel("Número de documento").fill(created.corrected);
+  await field(page, "Número de documento").fill(created.corrected);
   await page.getByRole("button", { name: "Corregir documento" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("heading", { name: "Documento corregido" })).toBeFocused();
