@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { ADDRESS_MESSAGES } from "@/lib/address/address";
 
-import { EMPTY_STEP_VALUES, MESSAGES, bogotaToday, parseConsent, parseStep, stepsFor } from "./schema";
+import { EMPTY_STEP_VALUES, MESSAGES, OTHER_GUARDIAN, bogotaToday, parseConsent, parseStep, stepsFor } from "./schema";
 
 const ADULT_OK = { termsAccepted: true, dataPolicyAccepted: true };
 const MINOR_OK = {
   ...ADULT_OK,
+  guardianId: OTHER_GUARDIAN,
   guardianFirstName: " Marta ",
   guardianSecondName: "",
   guardianFirstSurname: "Gómez",
@@ -33,6 +34,7 @@ describe("parseConsent (ADR-0021)", () => {
     expect(parseConsent(ADULT_OK, true)).toEqual({
       success: false,
       fieldErrors: {
+        guardianId: MESSAGES.guardianRequired,
         guardianFirstName: MESSAGES.firstNameRequired,
         guardianFirstSurname: MESSAGES.firstSurnameRequired,
         guardianDocType: MESSAGES.docTypeRequired,
@@ -45,12 +47,31 @@ describe("parseConsent (ADR-0021)", () => {
       success: true,
       data: {
         guardian: {
+          id: null,
+          keepId: null,
           name: { firstName: "Marta", secondName: null, firstSurname: "Gómez", secondSurname: "Ruiz" },
           docType: "CC",
           docNumber: "52123456",
           relationship: "Madre",
         },
       },
+    });
+  });
+
+  it("says which registered guardian accepts, and who stays when it is somebody else (L101)", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(parseConsent({ ...MINOR_OK, guardianId: id }, true)).toMatchObject({
+      success: true,
+      data: { guardian: { id, keepId: null } },
+    });
+    const other = { ...MINOR_OK, keepGuardianId: "" };
+    expect(parseConsent(other, true, { asksWhoStays: true })).toEqual({
+      success: false,
+      fieldErrors: { keepGuardianId: MESSAGES.keepGuardianRequired },
+    });
+    expect(parseConsent({ ...other, keepGuardianId: id }, true, { asksWhoStays: true })).toMatchObject({
+      success: true,
+      data: { guardian: { id: null, keepId: id } },
     });
   });
 

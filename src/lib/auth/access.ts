@@ -21,6 +21,8 @@ import { type AppRole, LOGIN_PATH, SESSION_EXPIRED_PATH, areaRoleForPath, homeFo
  *   /bienvenida/datos; athlete without a plan (S2, ADR-0013) -> /bienvenida/plan;
  *   /bienvenida once done -> the user's home, but /bienvenida/avisos, which an athlete
  *   may open and leave as she likes (ADR-0039)
+ * - a form sent from a /bienvenida page      -> allowed: its action knows what is done and answers
+ *   where she goes on (L101). A redirect here would reach the browser as a failure
  * - another role's area                     -> the user's own home
  * - /login while signed in                  -> the user's home
  *
@@ -76,13 +78,18 @@ export function onboardingTarget(pathname: string, role: AppRole, pending: strin
 export function resolveAccess({
   pathname,
   session,
+  isAction = false,
 }: {
   pathname: string;
   session: SessionState;
+  /** The request sends a form (server action) and does not open the page. */
+  isAction?: boolean;
 }): AccessDecision {
   const area = areaRoleForPath(pathname);
   const onboarding = isOnboardingPath(pathname);
   const isPrivate = area !== null || onboarding;
+
+  if (onboarding && isAction) return { action: "allow" };
 
   if (session.kind === "user" && !session.active) {
     return isPrivate

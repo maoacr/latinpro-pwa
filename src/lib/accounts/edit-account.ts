@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseContactChange } from "@/lib/onboarding/contact-change";
 import { type ContactAnswer, type Seen, saveContact } from "@/lib/onboarding/contact-data";
 import { fillMissingNames, saveStep, upsertPersonal } from "@/lib/onboarding/personal-data";
-import { type ContactSection, type DataStep, isContactSection, parseStep } from "@/lib/onboarding/schema";
+import { type ContactSection, type DataStep, parseStep } from "@/lib/onboarding/schema";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AccountResult, type StaffRole, parseStaff } from "./account-schema";
@@ -44,20 +44,31 @@ export async function saveSharedSection(
   return RESULT[await saveContact(client, athleteId, seen, parsed.data)];
 }
 
-/** The main guardian exists since the first login, or is missing in an account that became a minor. */
+/**
+ * Whether somebody is the main guardian: who is registered as such, or who accepted the terms and
+ * still has to write her phone. Nobody is, in an account that became a minor.
+ */
 async function guardianState(client: Client, userId: string) {
-  const [profile, guardian] = await Promise.all([
+  const [profile, guardian, consent] = await Promise.all([
     client.from("profiles").select("is_minor").eq("id", userId).single(),
     client.from("guardians").select("id").eq("athlete_id", userId).eq("is_primary", true).maybeSingle(),
+    client
+      .from("consents")
+      .select("id")
+      .eq("profile_id", userId)
+      .not("guardian_full_name", "is", null)
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (profile.error) throw new Error(`profiles: ${profile.error.code}`);
   if (guardian.error) throw new Error(`guardians: ${guardian.error.code}`);
-  return { isMinor: profile.data.is_minor, hasMain: guardian.data !== null };
+  if (consent.error) throw new Error(`consents: ${consent.error.code}`);
+  return { isMinor: profile.data.is_minor, hasMain: guardian.data !== null || consent.data !== null };
 }
 
 /**
- * One section of the data of the signed-in athlete, with the rules of the first login. `seen` is the
- * section as the form showed it, for the ones that an admin also corrects.
+ * One section of the data of the signed-in athlete, in her first login and in "Mi cuenta". `seen` is
+ * the section as the form showed it: if it was saved since, nothing is written.
  */
 export async function saveSection(
   client: Client,
@@ -68,14 +79,13 @@ export async function saveSection(
 ): Promise<AccountResult> {
   const guardian = section === "acudiente" ? await guardianState(client, userId) : null;
   if (guardian && !guardian.isMinor) return { status: "error" };
-  // Without a main guardian she writes the whole of it, which an admin never does.
-  if (isContactSection(section) && guardian?.hasMain !== false) {
-    return saveSharedSection(client, userId, section, values, seen, { addressRequired: true });
+  if (section === "contacto" || section === "emergencia" || guardian?.hasMain) {
+    return saveSharedSection(client, userId, section as ContactSection, values, seen, { addressRequired: true });
   }
+  // Without a main guardian she writes the whole of it, which an admin never does.
   const parsed = parseStep(section, values);
   if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
-  await saveStep(client, userId, section, parsed.data);
-  return SAVED;
+  return { status: await saveStep(client, userId, section, parsed.data, seen) };
 }
 
 /** Names and phone of the signed-in coach or admin. */

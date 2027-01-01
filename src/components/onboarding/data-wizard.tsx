@@ -5,7 +5,8 @@ import { Loader2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useActionCall } from "@/lib/actions/use-action-call";
-import type { ProfileIdentity } from "@/lib/onboarding/personal-data";
+import type { Seen } from "@/lib/onboarding/contact-data";
+import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
 import {
   type CompleteResult,
   type DataStep,
@@ -13,6 +14,7 @@ import {
   type StepId,
   type StepResult,
   type StepValues,
+  parseGuardianContact,
   parseStep,
   stepsFor,
 } from "@/lib/onboarding/schema";
@@ -41,18 +43,29 @@ import { card, linkButton, note, pageLead, pageTitle, primaryButton, secondaryBu
  */
 
 export const DATA_SERVER_ERROR = "No pudimos guardar tus datos. Inténtalo de nuevo.";
+export const DATA_CHANGED =
+  "Estos datos ya se guardaron desde otra pantalla, así que no los cambiamos. Carga los datos actuales y revísalos.";
+export const LOAD_CURRENT = "Cargar los datos actuales";
 export const INCOMPLETE_ERROR = "Completa las secciones pendientes antes de confirmar.";
 
 export type DataWizardProps = {
   isMinor: boolean;
   profile: ProfileIdentity;
+  /** Who accepted the terms: only her phone is asked. Null when nobody did for her. */
+  mainGuardian: SavedGuardian | null;
   initialValues: StepValues;
+  /** Each step as it is saved, so an older copy of this form never overwrites it. */
+  initialSeen: Record<DataStep, Seen>;
   initialComplete: Record<DataStep, boolean>;
   initialHealthAnswered: boolean;
   initialStep: StepId;
-  saveAction: (step: DataStep, values: StepValues[DataStep]) => Promise<StepResult>;
+  saveAction: (step: DataStep, values: StepValues[DataStep], seen: Seen) => Promise<StepResult>;
   completeAction: () => Promise<CompleteResult>;
 };
+
+const GUARDIAN_NOTE = "Como es menor de edad, el acudiente debe aceptar los términos y completar estos datos.";
+export const MAIN_GUARDIAN_NOTE =
+  "El acudiente principal es quien aceptó los términos. Revisa su celular y, si hay otro acudiente, sus datos.";
 
 const STEP_HEADING: Record<StepId, { title: string; lead?: string }> = {
   identidad: { title: "Tus datos", lead: "Empecemos por la identidad de la deportista." },
@@ -74,7 +87,9 @@ const NEXT_LABEL: Record<DataStep, string> = {
 export function DataWizard({
   isMinor,
   profile,
+  mainGuardian,
   initialValues,
+  initialSeen,
   initialComplete,
   initialHealthAnswered,
   initialStep,
@@ -84,6 +99,7 @@ export function DataWizard({
   const steps = stepsFor(isMinor);
   const [step, setStep] = useState<StepId>(steps.includes(initialStep) ? initialStep : steps[0]);
   const [values, setValues] = useState<StepValues>(initialValues);
+  const [seen, setSeen] = useState(initialSeen);
   const [complete, setComplete] = useState(initialComplete);
   const [healthAnswered, setHealthAnswered] = useState(initialHealthAnswered);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
@@ -140,21 +156,25 @@ export function DataWizard({
 
   async function saveCurrent(dataStep: DataStep) {
     setServerError(null);
-    const parsed = parseStep(dataStep, values[dataStep]);
+    const parsed =
+      dataStep === "acudiente" && mainGuardian
+        ? parseGuardianContact(values.acudiente)
+        : parseStep(dataStep, values[dataStep]);
     if (!parsed.success) {
       showErrors(parsed.fieldErrors as Record<string, string>);
       return;
     }
-    const result = await run(() => saveAction(dataStep, values[dataStep]), { status: "error" });
+    const result = await run(() => saveAction(dataStep, values[dataStep], seen[dataStep]), { status: "error" });
     if (!result) return;
     if (result.status === "invalid") {
       showErrors(result.fieldErrors);
       return;
     }
-    if (result.status === "error") {
-      setServerError(DATA_SERVER_ERROR);
+    if (result.status !== "saved") {
+      setServerError(result.status === "changed" ? DATA_CHANGED : DATA_SERVER_ERROR);
       return;
     }
+    setSeen((current) => ({ ...current, [dataStep]: result.seen }));
     setComplete((current) => ({ ...current, [dataStep]: true }));
     if (dataStep === "salud") {
       const health = values.salud;
@@ -217,7 +237,13 @@ export function DataWizard({
         {heading.lead ? <p className={pageLead}>{heading.lead}</p> : null}
       </div>
 
-      {serverError ? <ServerAlert ref={alertRef} message={serverError} /> : null}
+      {serverError ? (
+        <ServerAlert
+          ref={alertRef}
+          message={serverError}
+          reload={serverError === DATA_CHANGED ? LOAD_CURRENT : undefined}
+        />
+      ) : null}
       {showSummary && summary.length ? (
         <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} />
       ) : null}
@@ -237,10 +263,8 @@ export function DataWizard({
 
         {step === "acudiente" ? (
           <>
-            <GuardianStepFields {...form("acudiente")} />
-            <p className={note}>
-              Como es menor de edad, el acudiente debe aceptar los términos y completar estos datos.
-            </p>
+            <GuardianStepFields {...form("acudiente")} main={mainGuardian} />
+            <p className={note}>{mainGuardian ? MAIN_GUARDIAN_NOTE : GUARDIAN_NOTE}</p>
           </>
         ) : null}
 

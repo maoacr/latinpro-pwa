@@ -140,6 +140,13 @@ describe("saveSection: what an admin also corrects (ADR-0035, L96)", () => {
     });
   });
 
+  it("who accepted the terms is known, so only her phone is asked (L101)", async () => {
+    const { client, rpc, writes } = clientWith({ ...MINOR, guardians: [], consents: [{ id: 1 }] });
+    expect(await saveSection(client, ID, "acudiente", guardian, SEEN)).toEqual({ status: "saved" });
+    expect(rpc).toHaveBeenCalledWith(...sent("acudiente", { phone: "3100000001", second: null }));
+    expect(writes).toEqual([]);
+  });
+
   it("an adult has no guardian", async () => {
     const { client, writes } = clientWith({ profiles: [{ is_minor: false }], guardians: [] });
     expect(await saveSection(client, ID, "acudiente", guardian, null)).toEqual({ status: "error" });
@@ -168,6 +175,23 @@ describe("saveSection: what is only hers", () => {
         { profile_id: ID, eps: null, blood_type: null, allergies: null, conditions: null, medications: null },
       ],
     ]);
+  });
+
+  const EMPTY_HEALTH = { eps: null, blood_type: null, allergies: null, conditions: null, medications: null };
+
+  it("health: an older copy of the form never empties what was saved since (L101)", async () => {
+    const { client, writes } = clientWith({ health_data: [{ ...EMPTY_HEALTH, allergies: "Penicilina" }] });
+    expect(await saveSection(client, ID, "salud", EMPTY_STEP_VALUES.salud, EMPTY_HEALTH)).toEqual({ status: "changed" });
+    expect(writes).toEqual([]);
+  });
+
+  it("birth date: the same, and sending it twice is not a conflict", async () => {
+    const values = { secondName: "", secondSurname: "", birthDate: "2014-03-14" };
+    const other = clientWith({ ...MINOR, personal_data: [{ birth_date: "2013-01-01" }] });
+    expect(await saveSection(other.client, ID, "identidad", values, { birth_date: null })).toEqual({ status: "changed" });
+    expect(other.writes).toEqual([]);
+    const again = clientWith({ ...MINOR, personal_data: [{ birth_date: "2014-03-14" }] });
+    expect(await saveSection(again.client, ID, "identidad", values, { birth_date: null })).toEqual({ status: "saved" });
   });
 
   it("fails with the table and the code, never with what she wrote", async () => {

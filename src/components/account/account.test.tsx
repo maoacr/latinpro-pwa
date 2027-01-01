@@ -68,7 +68,7 @@ const context: DataContext = {
   healthAnswered: true,
   guardians: { main, second: null },
   emergencyName: "Pedro Ramírez",
-  seen: { contacto: null, acudiente: null, emergencia: null },
+  seen: { identidad: null, contacto: null, acudiente: null, emergencia: null, salud: null },
 };
 const TODAY = "2026-12-31";
 
@@ -135,8 +135,8 @@ function setup(data: SectionData, result: AccountResult = { status: "saved" }) {
   return { saveAction, show: (now: SectionData, mode?: "visible" | "hidden") => rerender(screenOf(now, mode)) };
 }
 
-const identity: SectionData = { section: "identidad", values: context.values.identidad, profile, isMinor: true };
-const health: SectionData = { section: "salud", values: context.values.salud };
+const identity: SectionData = { section: "identidad", seen: null, values: context.values.identidad, profile, isMinor: true };
+const health: SectionData = { section: "salud", seen: null, values: context.values.salud };
 const guardian = {
   section: "acudiente" as const,
   values: { ...EMPTY_STEP_VALUES.acudiente, phone: main.phone },

@@ -98,7 +98,8 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
   }
 
-  const decision = resolveAccess({ pathname, session });
+  const isAction = request.method === "POST" && request.headers.has("next-action");
+  const decision = resolveAccess({ pathname, session, isAction });
   if (decision.signOut && signOut) {
     try {
       await signOut();

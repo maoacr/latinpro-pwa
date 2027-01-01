@@ -45,6 +45,28 @@ describe("resolveAccess (S4 route protection)", () => {
     });
   });
 
+  it("lets a form of the first login reach its action, whatever is already done (L101)", () => {
+    const sessions: SessionState[] = [
+      user("athlete"),
+      user("athlete", { consentsOk: true, personalDataDone: false }),
+      { ...user("athlete"), active: false },
+      { kind: "expired" },
+      { kind: "none" },
+    ];
+    for (const session of sessions) {
+      expect(resolveAccess({ pathname: "/bienvenida/datos", session, isAction: true })).toEqual({ action: "allow" });
+    }
+    // Only there: the areas of each role stay closed to a form too.
+    expect(resolveAccess({ pathname: "/admin", session: user("athlete"), isAction: true })).toEqual({
+      action: "redirect",
+      to: "/deportista",
+    });
+    expect(resolveAccess({ pathname: "/bienvenida/datos", session: user("athlete") })).toEqual({
+      action: "redirect",
+      to: "/deportista",
+    });
+  });
+
   it("signs out inactive accounts and sends them to /login", () => {
     expect(
       resolveAccess({

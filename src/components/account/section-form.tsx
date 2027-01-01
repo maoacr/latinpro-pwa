@@ -33,15 +33,15 @@ export const GUARDIAN_NOTE =
 /** What each section needs besides its values. */
 type SectionExtras = {
   identidad: { profile: ProfileIdentity; isMinor: boolean };
-  contacto: { seen: Seen };
-  acudiente: { main: SavedGuardian | null; seen: Seen };
-  emergencia: { seen: Seen };
+  contacto: unknown;
+  acudiente: { main: SavedGuardian | null };
+  emergencia: unknown;
   salud: unknown;
 };
 
 /** Only the data of the section on screen reaches the browser. */
 export type SectionData = {
-  [S in DataStep]: { section: S; values: StepValues[S] } & SectionExtras[S];
+  [S in DataStep]: { section: S; values: StepValues[S]; seen: Seen } & SectionExtras[S];
 }[DataStep];
 
 export type SectionFormProps = {
@@ -50,7 +50,7 @@ export type SectionFormProps = {
 };
 
 export function SectionForm({ data, saveAction }: SectionFormProps) {
-  const seen = "seen" in data ? data.seen : null;
+  const { seen } = data;
   const shared = {
     title: SECTION_TITLE[data.section],
     version: seen,

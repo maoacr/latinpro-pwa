@@ -913,6 +913,9 @@ isOneToOne: false
 "academy_closed_during":
 { Args: { "p_date": string,"p_ends_at": string,"p_starts_at": string }; Returns: boolean
                            },
+"accept_terms":
+{ Args: { "p_guardian"?: Json,"p_ip"?: unknown,"p_seen": Json,"p_user_agent"?: string }; Returns: string
+                           },
 "account_lock":
 { Args: { "p_profile_id": string }; Returns: Json
                            },

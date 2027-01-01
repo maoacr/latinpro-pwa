@@ -52,6 +52,25 @@ select lives_ok(
 -- Guardians, written by the athlete through the Data API
 -- ---------------------------------------------------------------------------
 
+-- Accepts what is on the screen now, as the app does (accept_terms, L101).
+create function pg_temp.accept(p_guardian jsonb default null) returns text language sql as $$
+  select public.accept_terms(
+    (select jsonb_build_object(
+      'is_minor', p.is_minor,
+      'documents', (
+        select jsonb_agg(distinct d.id) from public.legal_documents d
+        where d.kind in ('terms', 'data_policy') and d.published_at is not null
+          and d.version = (select max(l.version) from public.legal_documents l where l.kind = d.kind and l.published_at is not null)
+      ),
+      'guardians', (
+        select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'updated_at', g.updated_at)), '[]')
+        from public.guardians g where g.athlete_id = p.id
+      )
+    ) from public.profiles p where p.id = auth.uid()),
+    p_guardian, '198.51.100.7', 'Vitest UA'
+  );
+$$;
+
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000098b1", "role": "authenticated"}', true);
 
@@ -65,18 +84,12 @@ select throws_ok(
   'the athlete does not change it'
 );
 select throws_ok(
-  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_doc_type,
-      guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000098b1', id, 'Marta Uno', 'RC', '52123456', 'Madre', true
-    from public.legal_documents where kind = 'terms' limit 1$$,
+  $$select pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'::jsonb || '{"doc_type":"RC"}')$$,
   '23514', null,
   'the guardian who accepts the terms has no civil registry'
 );
-select lives_ok(
-  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_doc_type,
-      guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000098b1', id, 'Marta Uno', 'CC', '52123456', 'Madre', true
-    from public.legal_documents where kind = 'terms' limit 1$$,
+select is(
+  pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'), 'accepted',
   'the guardian of an athlete with a civil registry accepts the terms'
 );
 select throws_ok(

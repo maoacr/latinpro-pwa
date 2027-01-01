@@ -27,9 +27,13 @@ async function Data() {
     : (steps.find((step) => step !== "resumen" && step !== "salud" && !context.complete[step]) ?? "resumen");
   return (
     <DataWizard
+      // The academy corrected her mark of minor meanwhile: her steps are others.
+      key={String(context.isMinor)}
       isMinor={context.isMinor}
       profile={context.profile}
+      mainGuardian={context.guardians.main}
       initialValues={context.values}
+      initialSeen={context.seen}
       initialComplete={context.complete}
       initialHealthAnswered={context.healthAnswered}
       initialStep={initialStep}

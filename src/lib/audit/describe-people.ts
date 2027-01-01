@@ -140,6 +140,7 @@ const isEmergency = (field: string) => field.startsWith("emergency_");
 const GUARDIAN: Record<string, string> = {
   "guardian.added": "se agregó",
   "guardian.removed": "se quitó",
+  "guardian.main_changed": "ahora es otra persona",
 };
 
 export const personalData: Describer = (changes) => ({

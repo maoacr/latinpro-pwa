@@ -8,7 +8,7 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 - F2 — Each block says when it is missing: she has not completed her data, the academy registered it and she has not reviewed it, or the terms are pending.
 - F3 — "Nueva deportista" has "Datos adicionales": date of birth, phone, address, one or two guardians and emergency contact. All optional; a group that is started must be complete. Never health.
 - F4 — On her first login she reviews what the academy registered from the first step.
-- F5 — Whoever accepts the terms becomes the main guardian. A guardian registered before is only a contact and is never written for whoever accepts.
+- F5 — Whoever accepts the terms becomes the main guardian. Since docs L101 she says which of the registered ones she is: `registered-guardians.md`.
 - F6 — The admin never accepts for anyone. Correcting the contact afterwards is in `correct-contact.md`.
 - F7 — "Editar entrenador" shows the mobile phone the coach wrote, read-only.
 - F8 — A bar of tabs or filters that does not fit opens with the current one in sight, on every screen that uses it (`components/admin/segment-track`).
@@ -18,7 +18,7 @@ The admin saw only names, document, plan and payments of an athlete, and could n
 | Rule | Where |
 | --- | --- |
 | Who registers, once and only before she starts; no health | `register_athlete_data()`, migration `20270113100000` |
-| Who accepts is the main guardian | trigger `consents_settle_guardian`, same migration |
+| Who accepts is the main guardian | `accept_terms()`, migration `20270125100000` (`registered-guardians.md`) |
 | Reading the record and the acceptances, with the session of the admin | `lib/athletes/record`, `lib/athletes/acceptances` |
 | Fields and validation of "Datos adicionales", shared with the first login | `lib/athletes/additional-data`, `components/onboarding/data-fields` |
 | Account and data together, or neither | `lib/athletes/create-athlete` |

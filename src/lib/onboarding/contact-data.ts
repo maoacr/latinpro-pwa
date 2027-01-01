@@ -125,14 +125,18 @@ const GUARDIAN_COLUMNS = [
 
 type SeenGuardian = Pick<GuardianRow, (typeof GUARDIAN_COLUMNS)[number]>;
 
-const pick = <K extends string>(columns: readonly K[], row: Record<K, string | null> | null): Seen =>
+export const pick = <K extends string>(columns: readonly K[], row: Record<K, string | null> | null): Seen =>
   Object.fromEntries(columns.map((column) => [column, row?.[column] ?? null]));
 
 export const seenContact = (row: PersonalRow | null): Seen => pick(CONTACT_COLUMNS, row);
 
 export const seenEmergency = (row: PersonalRow | null): Seen => pick(EMERGENCY_COLUMNS, row);
 
-export const seenGuardians = (main: SeenGuardian | undefined, second: SeenGuardian | undefined): Seen => ({
+export const seenGuardians = (
+  /** Without a phone when she accepted the terms and was not registered before. */
+  main: { full_name: string; phone: string | null } | undefined,
+  second: SeenGuardian | undefined,
+): Seen => ({
   full_name: main?.full_name ?? null,
   phone: main?.phone ?? null,
   second: second ? pick(GUARDIAN_COLUMNS, second) : null,

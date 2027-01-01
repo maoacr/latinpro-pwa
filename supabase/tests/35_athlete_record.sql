@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(35);
 
 --   aa = active admin   ac = inactive admin   c1 = coach
 --   b1 = minor without data   b2 = minor who accepted   b3 = adult   b4, b5 = minors without data
@@ -47,6 +47,17 @@ returns void language sql as $$
     guardian_doc_number, guardian_relationship, declaration_accepted)
   select pg_temp.id(p), d.id, p_guardian, 'CC', '99887766', p_relationship, true
   from public.legal_documents d where d.kind = p_kind::public.legal_document_kind and d.version = 1;
+$$;
+create function pg_temp.guardian(p text, p_main boolean) returns jsonb language sql security definer as $$
+  select to_jsonb(g) || jsonb_build_object('guardian_id', g.id, 'doc_type', 'CC', 'doc_number', '99887766', 'declaration_accepted', true)
+  from public.guardians g where g.athlete_id = pg_temp.id(p) and g.is_primary = p_main;
+$$;
+create function pg_temp.accept_terms(p text, p_guardian jsonb) returns text language sql as $$
+  select public.accept_terms(jsonb_build_object(
+    'is_minor', true,
+    'documents', (select jsonb_agg(d.id) from public.legal_documents d where d.kind in ('terms', 'data_policy') and d.version = 1),
+    'guardians', (select jsonb_agg(jsonb_build_object('id', g.id, 'updated_at', g.updated_at)) from public.guardians g where g.athlete_id = pg_temp.id(p))
+  ), p_guardian);
 $$;
 -- The main guardian, as the owner of the tables.
 create function pg_temp.main(p text) returns text language sql security definer as $$
@@ -141,30 +152,15 @@ select throws_ok($$select pg_temp.accept('b1', 'Marta Uno', 'Madre')$$, '42501',
 -- Who accepts is the main guardian
 -- ---------------------------------------------------------------------------
 
+-- Who says which registered guardian she is, and what becomes of them, is in 44_registered_guardians.
 select pg_temp.login('b1');
-select lives_ok($$select pg_temp.accept('b1', ' marta uno', 'Otro')$$, 'the same guardian accepts');
-select is(pg_temp.main('b1'), 'Marta Uno|Otro|3105550102',
-  'she keeps her phone, with the relationship that she declared');
-
+select is(pg_temp.accept_terms('b1', pg_temp.guardian('b1', true)), 'accepted', 'a registered guardian accepts');
 select pg_temp.login('aa');
-select public.register_athlete_data(pg_temp.id('b2'), '{}', pg_temp.guardians());
-select pg_temp.login('b2');
-select lives_ok($$select pg_temp.accept('b2', 'Sara Dos', 'Madre')$$, 'another person accepts');
-select is(pg_temp.main('b2'), null, 'the one the academy wrote is not the main guardian any more');
-select is((select string_agg(full_name, ',') from public.guardians where athlete_id = pg_temp.id('b2')), 'Julio Uno',
-  'the second guardian stays');
-select lives_ok($$select pg_temp.accept('b2', 'Sara Dos', 'Madre', 'data_policy')$$, 'the second document changes nothing');
-select throws_ok($$select public.register_athlete_data(pg_temp.id('b2'), '{}')$$, '42501', null,
-  'she cannot register data as an admin');
-select pg_temp.login('aa');
-select throws_ok($$select public.register_athlete_data(pg_temp.id('b2'), '{}')$$, '55000', null,
-  'and nobody can after she accepted');
-
--- After the first login, a new version accepted by somebody else does not move the main guardian.
+select throws_ok($$select public.register_athlete_data(pg_temp.id('b1'), '{}')$$, '55000', null,
+  'and nobody registers her data after that');
 select pg_temp.login('b1');
-update public.personal_data set preloaded_at = null, completed_at = now() where profile_id = pg_temp.id('b1');
-select pg_temp.accept('b1', 'Otra Persona', 'Otro', 'data_policy');
-select is(pg_temp.main('b1'), 'Marta Uno|Otro|3105550102', 'after the first login, accepting again changes no guardian');
+select throws_ok($$select public.register_athlete_data(pg_temp.id('b1'), '{}')$$, '42501', null,
+  'nor she, as an admin would');
 
 -- ---------------------------------------------------------------------------
 -- Who reads

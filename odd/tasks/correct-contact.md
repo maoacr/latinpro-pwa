@@ -6,7 +6,7 @@ The admin read the contact, the guardians and the emergency contact of an athlet
 
 - F1 — In "Datos", the cards of the emergency contact, the guardians and the contact have "Corregir" in their title ("Agregar" when there is nothing yet).
 - F2 — The admin corrects the phone and the address, the emergency contact, the phone of the main guardian and the whole second guardian. Never who accepted the terms, the date of birth, health or the acceptances.
-- F3 — A form is saved only if that data is still as it was when it opened. Otherwise nothing is written, it says so, keeps what was written and offers to load the current data. The same in "Mi cuenta".
+- F3 — A form is saved only if that data is still as it was when it opened. Otherwise nothing is written, it says so, keeps what was written and offers to load the current data. The same in "Mi cuenta", and since docs L101 in every step of the first login, with the date of birth and health.
 - F4 — Before her first login the address can be missing, and she reviews it all. While she fills in her first login, the admin only reads.
 - F5 — Inactive and retired athletes can be corrected.
 - F6 — Every change is audited with its author and the fields, without the values.
@@ -15,7 +15,7 @@ The admin read the contact, the guardians and the emergency contact of an athlet
 
 | Rule | Where |
 | --- | --- |
-| Who, when, which columns, and the comparison with what the form showed | `save_athlete_contact()`, migration `20270120100000` |
+| Who, when, which columns, and the comparison with what the form showed | `save_athlete_contact()`, migration `20270120100000`, replaced in `20270125100000` |
 | Columns of each section, and the call | `lib/onboarding/contact-data` |
 | Validation shared by both forms and the server | `lib/onboarding/contact-change`, over the steps of the first login |
 | Saving from "Mi cuenta" and from the admin | `lib/accounts/edit-account`, `lib/athletes/correct-contact` |

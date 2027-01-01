@@ -6,18 +6,30 @@ import { ADDRESS_MESSAGES } from "@/lib/address/address";
 import { EMPTY_STEP_VALUES, MESSAGES, type StepValues } from "@/lib/onboarding/schema";
 
 import { HEALTH_NOTE } from "./data-fields";
-import { DATA_SERVER_ERROR, DataWizard, type DataWizardProps, INCOMPLETE_ERROR } from "./data-wizard";
+import {
+  DATA_CHANGED,
+  DATA_SERVER_ERROR,
+  DataWizard,
+  type DataWizardProps,
+  INCOMPLETE_ERROR,
+  LOAD_CURRENT,
+} from "./data-wizard";
+import { RELOAD } from "./fields";
 
 const EMPTY: StepValues = {
   ...EMPTY_STEP_VALUES,
   acudiente: { ...EMPTY_STEP_VALUES.acudiente, relationship: "Madre", firstName: "Marta", firstSurname: "Gómez" },
 };
 
+const SEEN = { identidad: { at: 1 }, contacto: null, acudiente: { at: 3 }, emergencia: null, salud: null };
+const SAVED = { at: "saved" };
+const MARTA = { name: "Marta Gómez", relationship: "Madre", phone: "" };
+
 const NOTHING_DONE = { identidad: false, contacto: false, acudiente: false, emergencia: false, salud: true };
 const ALL_DONE = { identidad: true, contacto: true, acudiente: true, emergencia: true, salud: true };
 
 function setup(props: Partial<DataWizardProps> = {}) {
-  const saveAction = vi.fn<DataWizardProps["saveAction"]>().mockResolvedValue({ status: "saved" });
+  const saveAction = vi.fn<DataWizardProps["saveAction"]>().mockResolvedValue({ status: "saved", seen: SAVED });
   const completeAction = vi.fn<DataWizardProps["completeAction"]>().mockResolvedValue({ status: "error" });
   render(
     <DataWizard
@@ -30,7 +42,9 @@ function setup(props: Partial<DataWizardProps> = {}) {
         docType: "TI",
         docNumber: "1072345678",
       }}
+      mainGuardian={MARTA}
       initialValues={EMPTY}
+      initialSeen={SEEN}
       initialComplete={NOTHING_DONE}
       initialHealthAnswered={false}
       initialStep="identidad"
@@ -87,7 +101,7 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     const { saveAction } = setup();
     fill("Fecha de nacimiento", "2014-03-14");
     await click("Continuar");
-    expect(saveAction).toHaveBeenCalledWith("identidad", { secondName: "", secondSurname: "", birthDate: "2014-03-14" });
+    expect(saveAction).toHaveBeenCalledWith("identidad", { secondName: "", secondSurname: "", birthDate: "2014-03-14" }, SEEN.identidad);
     expect(screen.getByText("Paso 2 de 6 · Contacto")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Cómo contactarte" })).toHaveFocus();
 
@@ -127,6 +141,7 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     expect(saveAction).toHaveBeenCalledWith(
       "contacto",
       expect.objectContaining({ roadType: "carrera", roadNumber: "7", plate: "30", placeName: "Altos del Bosque" }),
+      null,
     );
     expect(screen.getByText("Paso 3 de 6 · Acudiente")).toBeInTheDocument();
   });
@@ -146,14 +161,18 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     fill("Fecha de nacimiento", "2014-03-14");
     await click("Continuar");
     expect(screen.getByRole("alert")).toHaveTextContent(DATA_SERVER_ERROR);
+    // The installed app has no other way to load the page again.
+    expect(screen.getByRole("button", { name: RELOAD })).toBeInTheDocument();
     expect(screen.getByText("Paso 1 de 6 · Identidad")).toBeInTheDocument();
   });
 
-  it("guardian step: prefilled from the consent, phone required, optional second guardian", async () => {
+  it("guardian step: who accepted is only to read, phone required, optional second guardian", async () => {
     setup({ initialStep: "acudiente" });
     expect(screen.getByText("Paso 3 de 6 · Acudiente")).toBeInTheDocument();
-    expect(screen.getByLabelText("Primer nombre")).toHaveValue("Marta");
-    expect(screen.getByLabelText("Primer apellido")).toHaveValue("Gómez");
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Marta Gómez");
+    expect(screen.getByLabelText("Nombre")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Parentesco")).toHaveValue("Madre");
+    expect(screen.queryByLabelText("Primer nombre")).toBeNull();
     await click("Siguiente");
     expect(screen.getAllByText(MESSAGES.guardianPhoneRequired, { exact: false }).length).toBeGreaterThan(0);
     await click("Agregar segundo acudiente");
@@ -161,6 +180,38 @@ describe("DataWizard (S9, 'Primer ingreso · … · datos')", () => {
     for (const label of ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido", "Celular"]) {
       expect(second.getByLabelText(label)).toHaveValue("");
     }
+  });
+
+  it("guardian step: without anybody who accepted for her, the whole guardian is asked", async () => {
+    const { saveAction } = setup({
+      initialStep: "acudiente",
+      mainGuardian: null,
+      initialValues: { ...EMPTY, acudiente: EMPTY_STEP_VALUES.acudiente },
+    });
+    fill("Celular", "3101234567");
+    await click("Siguiente");
+    expect(screen.getByLabelText("Primer nombre")).toHaveAccessibleDescription(MESSAGES.firstNameRequired);
+    expect(saveAction).not.toHaveBeenCalled();
+  });
+
+  it("sends each step with how it was, and compares the next time with what was saved", async () => {
+    const { saveAction } = setup({ initialStep: "acudiente" });
+    fill("Celular", "3101234567");
+    await click("Siguiente");
+    expect(saveAction).toHaveBeenLastCalledWith("acudiente", expect.anything(), SEEN.acudiente);
+    await click("Atrás");
+    await click("Siguiente");
+    expect(saveAction).toHaveBeenLastCalledWith("acudiente", expect.anything(), SAVED);
+  });
+
+  it("saved from another screen meanwhile: says so, stays, and offers the current data", async () => {
+    const { saveAction } = setup({ initialStep: "acudiente" });
+    saveAction.mockResolvedValueOnce({ status: "changed" });
+    fill("Celular", "3101234567");
+    await click("Siguiente");
+    expect(screen.getByRole("alert")).toHaveTextContent(DATA_CHANGED);
+    expect(screen.getByRole("button", { name: LOAD_CURRENT })).toBeInTheDocument();
+    expect(screen.getByText("Paso 3 de 6 · Acudiente")).toBeInTheDocument();
   });
 
   it("health step: every field optional with the sensitive-data note", () => {

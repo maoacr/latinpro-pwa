@@ -4,15 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DocType } from "@/lib/accounts/doc-types";
 import { type AddressValues, EMPTY_ADDRESS } from "@/lib/address/address";
-import { type PersonName, type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
+import { type PersonName, type PersonNameValues, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
 import {
   type Seen,
-  contactColumns,
-  emergencyColumns,
   guardianColumns,
-  nameColumns,
+  pick,
   seenContact,
   seenEmergency,
   seenGuardians,
@@ -46,14 +44,17 @@ export type DataContext = {
   complete: Record<DataStep, boolean>;
   /** Any health field answered. */
   healthAnswered: boolean;
-  /** The guardians as they are saved, also the names that could not be split in parts. */
+  /**
+   * The guardians as they are saved, also the names that could not be split in parts. The main one
+   * has no phone yet when she accepted the terms and was not registered before.
+   */
   guardians: { main: SavedGuardian | null; second: SavedGuardian | null };
   /** The academy wrote some of it at registration, and she has not reviewed it yet (ADR-0036). */
   isPreloaded: boolean;
   /** Same for the emergency contact. */
   emergencyName: string | null;
-  /** The sections an admin also corrects, as they are saved (contact-data). */
-  seen: Record<ContactSection, Seen>;
+  /** Each section as it is saved, so an older copy of its form never overwrites it. */
+  seen: Record<DataStep, Seen>;
 };
 
 type PersonalRow = Database["public"]["Tables"]["personal_data"]["Row"];
@@ -162,15 +163,16 @@ function emergencyValues(row: PersonalRow | null): StepValues["emergencia"] {
 
 const seenOf = (
   personal: PersonalRow | null,
-  primary: GuardianRow | undefined,
+  primary: { full_name: string; phone: string | null } | undefined,
   second: GuardianRow | undefined,
-): DataContext["seen"] => ({
+): ContactContext["seen"] => ({
   contacto: seenContact(personal),
   acudiente: seenGuardians(primary, second),
   emergencia: seenEmergency(personal),
 });
 
-export type ContactContext = Pick<DataContext, "isMinor" | "seen"> & {
+export type ContactContext = Pick<DataContext, "isMinor"> & {
+  seen: Record<ContactSection, Seen>;
   values: Pick<StepValues, ContactSection>;
   main: SavedGuardian | null;
   /** She finished her first login, so what is required cannot be left empty. */
@@ -283,12 +285,26 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
       emergencia: Boolean(p?.emergency_name && p.emergency_phone),
       salud: true,
     },
-    guardians: { main: savedGuardian(primary), second: savedGuardian(second) },
+    guardians: {
+      main:
+        savedGuardian(primary) ??
+        (accepted ? { name: accepted.full_name, relationship: text(accepted.relationship), phone: "" } : null),
+      second: savedGuardian(second),
+    },
     isPreloaded: Boolean(p?.preloaded_at),
     emergencyName: p?.emergency_name ?? null,
-    seen: seenOf(p, primary, second),
+    seen: {
+      ...seenOf(p, primary ?? (accepted && { full_name: accepted.full_name, phone: null }), second),
+      identidad: pick(IDENTITY_COLUMNS, p),
+      salud: pick(HEALTH_COLUMNS, h),
+    },
     healthAnswered: Boolean(h && (h.eps || h.blood_type || h.allergies || h.conditions || h.medications)),
   };
+}
+
+/** One section as it is saved now. */
+export async function loadSeen(client: Client, userId: string, step: DataStep): Promise<Seen> {
+  return (await loadDataContext(client, userId)).seen[step];
 }
 
 export async function upsertPersonal(
@@ -302,63 +318,17 @@ export async function upsertPersonal(
   if (error) fail("personal_data", error);
 }
 
-const sameName = (a: string | null | undefined, b: string) =>
-  (a ?? "").trim().toLocaleLowerCase("es-CO") === b.trim().toLocaleLowerCase("es-CO");
-
-async function saveGuardians(client: Client, userId: string, data: ParsedStep["acudiente"]) {
-  const [existing, consent] = await Promise.all([
-    client.from("guardians").select("id, is_primary").eq("athlete_id", userId),
-    client
-      .from("consents")
-      .select("guardian_full_name, guardian_doc_type, guardian_doc_number")
-      .eq("profile_id", userId)
-      .not("guardian_full_name", "is", null)
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-  if (existing.error) fail("guardians", existing.error);
-  if (consent.error) fail("consents", consent.error);
-
-  // The document comes from the consent, when the primary guardian is the person who
-  // accepted it (ADR-0021).
-  const fromConsent = consent.data && sameName(consent.data.guardian_full_name, fullName(data.primary.name));
-  const primaryRow = {
-    athlete_id: userId,
-    ...nameColumns(data.primary.name),
-    relationship: data.primary.relationship,
-    phone: data.primary.phone,
-    doc_type: fromConsent ? consent.data!.guardian_doc_type : null,
-    doc_number: fromConsent ? consent.data!.guardian_doc_number : null,
-    is_primary: true,
-  };
-  const primaryId = existing.data?.find((g) => g.is_primary)?.id;
-  const secondId = existing.data?.find((g) => !g.is_primary)?.id;
-
-  const primaryWrite = primaryId
-    ? await client.from("guardians").update(primaryRow).eq("id", primaryId)
-    : await client.from("guardians").insert(primaryRow);
-  if (primaryWrite.error) fail("guardians", primaryWrite.error);
-
-  await saveSecondGuardian(client, userId, secondId, data.second);
-}
-
-async function saveSecondGuardian(
-  client: Client,
-  userId: string,
-  currentId: string | undefined,
-  second: ParsedStep["acudiente"]["second"],
-) {
-  if (second) {
-    const row = { athlete_id: userId, ...guardianColumns(second), is_primary: false };
-    const write = currentId
-      ? await client.from("guardians").update(row).eq("id", currentId)
-      : await client.from("guardians").insert(row);
-    if (write.error) fail("guardians", write.error);
-  } else if (currentId) {
-    const removed = await client.from("guardians").delete().eq("id", currentId);
-    if (removed.error) fail("guardians", removed.error);
-  }
+/**
+ * The whole guardian of an account that became a minor after accepting as an adult. When somebody
+ * accepted the terms as the guardian, save_athlete_contact() writes her.
+ */
+async function addGuardians(client: Client, userId: string, { primary, second }: ParsedStep["acudiente"]) {
+  const rows = [
+    { athlete_id: userId, ...guardianColumns(primary), is_primary: true },
+    ...(second ? [{ athlete_id: userId, ...guardianColumns(second), is_primary: false }] : []),
+  ];
+  const { error } = await client.from("guardians").insert(rows);
+  if (error) fail("guardians", error);
 }
 
 /** Fills in the second name and surname that are missing; the ones the academy registered stay. */
@@ -381,46 +351,70 @@ export async function fillMissingNames(
   if (updated.error) fail("profiles", updated.error);
 }
 
-/** Saves one step (progress is kept between visits). */
-export async function saveStep<S extends DataStep>(
+/** Sections that only she writes, and the whole guardian when there is none. */
+export type OwnStep = Exclude<DataStep, "contacto" | "emergencia">;
+
+const HEALTH_COLUMNS = ["eps", "blood_type", "allergies", "conditions", "medications"] as const;
+const healthColumns = (health: ParsedStep["salud"]) => ({
+  eps: health.eps,
+  blood_type: health.bloodType,
+  allergies: health.allergies,
+  conditions: health.conditions,
+  medications: health.medications,
+});
+
+const IDENTITY_COLUMNS = ["birth_date"] as const;
+
+const same = (a: Seen, b: Seen) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Whether the form was opened with something older than what is saved now. Sending again what was
+ * already saved is not: the answer may have been lost on the way.
+ */
+const isOutdated = (seen: Seen, now: Seen, next: Seen) => seen !== null && !same(seen, now) && !same(next, now);
+
+/**
+ * Saves one of her own sections. `seen` is the section as the form showed it: if it was saved from
+ * another screen since, nothing is written.
+ */
+export async function saveStep<S extends OwnStep>(
   client: Client,
   userId: string,
   step: S,
   data: ParsedStep[S],
-): Promise<void> {
+  seen: Seen,
+): Promise<"saved" | "changed"> {
   switch (step) {
     case "identidad": {
       const identity = data as ParsedStep["identidad"];
+      const birthDate = { birth_date: identity.birthDate };
+      const saved = await client.from("personal_data").select("birth_date").eq("profile_id", userId).maybeSingle();
+      if (saved.error) fail("personal_data", saved.error);
+      if (isOutdated(seen, pick(IDENTITY_COLUMNS, saved.data), birthDate)) return "changed";
       await fillMissingNames(client, userId, identity);
-      await upsertPersonal(client, userId, { birth_date: identity.birthDate, preloaded_at: null });
-      return;
-    }
-    case "contacto": {
-      await upsertPersonal(client, userId, contactColumns(data as ParsedStep["contacto"]));
-      return;
+      await upsertPersonal(client, userId, { ...birthDate, preloaded_at: null });
+      return "saved";
     }
     case "acudiente":
-      await saveGuardians(client, userId, data as ParsedStep["acudiente"]);
-      return;
-    case "emergencia":
-      await upsertPersonal(client, userId, emergencyColumns(data as ParsedStep["emergencia"]));
-      return;
+      await addGuardians(client, userId, data as ParsedStep["acudiente"]);
+      return "saved";
     case "salud": {
-      const health = data as ParsedStep["salud"];
-      const { error } = await client.from("health_data").upsert(
-        {
-          profile_id: userId,
-          eps: health.eps,
-          blood_type: health.bloodType,
-          allergies: health.allergies,
-          conditions: health.conditions,
-          medications: health.medications,
-        },
-        { onConflict: "profile_id" },
-      );
+      const health = healthColumns(data as ParsedStep["salud"]);
+      const saved = await client
+        .from("health_data")
+        .select("eps, blood_type, allergies, conditions, medications")
+        .eq("profile_id", userId)
+        .maybeSingle();
+      if (saved.error) fail("health_data", saved.error);
+      if (isOutdated(seen, pick(HEALTH_COLUMNS, saved.data), health)) return "changed";
+      const { error } = await client
+        .from("health_data")
+        .upsert({ profile_id: userId, ...health }, { onConflict: "profile_id" });
       if (error) fail("health_data", error);
+      return "saved";
     }
   }
+  throw new Error("saveStep: unknown step");
 }
 
 /**

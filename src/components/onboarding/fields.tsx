@@ -2,7 +2,9 @@
 
 import { forwardRef } from "react";
 
-import { errorCard, errorTitle } from "./styles";
+import { cn } from "cn";
+
+import { errorCard, errorTitle, secondaryButton } from "./styles";
 
 /*
  * Alerts of the "Primer ingreso" forms: the error summary that links to every field and the
@@ -36,13 +38,19 @@ export const ErrorSummary = forwardRef<
   );
 });
 
-export const ServerAlert = forwardRef<HTMLDivElement, { message: string }>(function ServerAlert(
-  { message },
+/** The installed app has no button of the browser to load the page again. */
+export const RELOAD = "Volver a cargar";
+
+export const ServerAlert = forwardRef<HTMLDivElement, { message: string; reload?: string }>(function ServerAlert(
+  { message, reload = RELOAD },
   ref,
 ) {
   return (
     <div ref={ref} role="alert" tabIndex={-1} className={errorCard}>
       <p className={errorTitle}>{message}</p>
+      <button type="button" onClick={() => window.location.reload()} className={cn(secondaryButton, "w-full md:w-fit")}>
+        {reload}
+      </button>
     </div>
   );
 });
