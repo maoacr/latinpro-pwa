@@ -142,8 +142,9 @@ test.describe("rules of the academy", () => {
           return [title.top - card.top, next.top - title.bottom].map(Math.round);
         }),
       );
-      expect(headers).toHaveLength(2);
-      expect(headers[1]).toEqual(headers[0]);
+      // The rules, the reminders and the way to the audit log.
+      expect(headers).toHaveLength(3);
+      expect(headers).toEqual([headers[0], headers[0], headers[0]]);
       await expectNoAxeViolations(page, `config-reglas-${width}`);
     }
 

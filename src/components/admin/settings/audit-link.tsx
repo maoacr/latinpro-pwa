@@ -23,7 +23,7 @@ export function AuditLink() {
         </Link>
       }
     >
-      <p className={rowMeta}>{AUDIT_SUBTITLE}</p>
+      <p className={cn(rowMeta, "mt-0")}>{AUDIT_SUBTITLE}</p>
     </SettingsCard>
   );
 }
