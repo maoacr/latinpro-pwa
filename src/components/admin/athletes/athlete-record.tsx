@@ -7,13 +7,17 @@ import { shellCyanText } from "@/components/app-shell/shell-styles";
 import { EmergencyCard } from "@/components/coach-athletes/emergency-card";
 import { callButton, cardHeader, cardTitle } from "@/components/coach-athletes/styles";
 import { detailValue } from "@/components/personalized/detail-row";
-import { athleteCorrectionPath } from "@/lib/athletes/filters";
+import { ASK_CHANGE } from "@/components/guardians/words";
+import { athleteActionPath, athleteCorrectionPath } from "@/lib/athletes/filters";
 import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import type { AthleteRecord, RecordGuardian } from "@/lib/athletes/record";
 import { phoneText, telHref } from "@/lib/coach-athletes/athletes";
+import type { CancelResult } from "@/lib/guardians/change";
 import type { ContactSection } from "@/lib/onboarding/schema";
 import { ageOn, contradictsMinorMark } from "@/lib/people/age";
 
+import { ActionRow } from "./athlete-profile";
+import { PendingGuardianChange } from "./pending-guardian-change";
 import { adminFocus, listDivider, note, rowMeta, sectionCard, warningNote } from "./styles";
 
 /*
@@ -21,7 +25,8 @@ import { adminFocus, listDivider, note, rowMeta, sectionCard, warningNote } from
  * same card her coach sees. The artboard draws one "Acudiente" row with name and phone: the rest of
  * the data of ADR-0022 uses the same row, with the round call button of the coach's list.
  *
- * Each card opens the form that corrects it (owner, L96). Her birth date is only to read: she
+ * Each card opens the form that corrects it (owner, L96), and "Acudientes" also the one that asks for
+ * another main guardian (L102). Her birth date is only to read: she
  * changes it in "Mi cuenta" (ADR-0035).
  */
 
@@ -35,6 +40,7 @@ export const STATE_NOTE: Partial<Record<AthleteRecord["state"], string>> = {
   "in-progress": "Todavía no termina su primer ingreso, así que puede faltar información. Podrás corregirla cuando lo termine.",
 };
 export const MISSING = "Falta completar";
+export const CHANGE_ROW_TEXT = "El nuevo acudiente acepta los términos en la app de la deportista";
 export const minorMismatch = (isMinor: boolean) =>
   `No coincide con su registro como ${isMinor ? "menor" : "mayor"} de edad. Si es un error, cambia "Es adulta" más abajo.`;
 
@@ -133,16 +139,20 @@ export function AthleteRecordCards({
   id,
   name,
   isMinor,
+  canChangeGuardian,
+  cancelChange,
   today,
 }: {
   record: AthleteRecord;
   id: string;
   name: string;
   isMinor: boolean;
+  canChangeGuardian: boolean;
+  cancelChange: (changeId: string) => Promise<CancelResult>;
   /** "YYYY-MM-DD" in Bogotá. */
   today: string;
 }) {
-  const { birthDate, contact, emergency, guardians, state } = record;
+  const { birthDate, contact, emergency, guardians, change, state } = record;
   const main = guardians.find((guardian) => guardian.isMain);
   const second = guardians.find((guardian) => !guardian.isMain);
   const place = [contact.neighborhood, contact.city].filter(Boolean).join(", ");
@@ -188,7 +198,17 @@ export function AthleteRecordCards({
           <ul className="m-0 list-none p-0">
             <PersonRow label="Acudiente" person={main} />
             {second ? <PersonRow label="Segundo acudiente" person={second} /> : null}
+            {canChangeGuardian ? (
+              <ActionRow
+                title={ASK_CHANGE}
+                meta={CHANGE_ROW_TEXT}
+                action={{ href: athleteActionPath(id, "acudiente"), label: "Cambiar", hint: "acudiente principal" }}
+              />
+            ) : null}
           </ul>
+          {change && main ? (
+            <PendingGuardianChange change={change} mainName={main.name} cancelAction={cancelChange} />
+          ) : null}
         </RecordCard>
       ) : null}
       <RecordCard

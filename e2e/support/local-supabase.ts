@@ -110,7 +110,15 @@ export async function answerImageUse(client: SupabaseClient, athleteId: string, 
     profile_id: athleteId,
     legal_document_id: await currentImageDocumentId(client, athleteId),
     authorized,
-    ...(authorized ? { signature_path: await seedSignature(client, athleteId), signature_method: "drawn" } : {}),
+    // The database drops what a guardian declares when the athlete is an adult.
+    ...(authorized
+      ? {
+          signature_path: await seedSignature(client, athleteId),
+          signature_method: "drawn",
+          declaration_accepted: true,
+          opinion_heard: true,
+        }
+      : {}),
   });
   if (error) throw new Error(`image_authorizations: ${error.message}`);
 }

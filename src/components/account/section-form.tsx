@@ -16,7 +16,7 @@ import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-d
 import { type DataStep, type StepValues, bogotaToday, parseGuardianContact, parseStep } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
 
-import { AccountForm } from "./account-form";
+import { AccountForm, GUARDIAN_CHANGE_TEXT } from "./account-form";
 import { REVIEW_NOTE, SECTION_TITLE } from "./words";
 
 /*
@@ -28,13 +28,13 @@ import { REVIEW_NOTE, SECTION_TITLE } from "./words";
 export const mismatchNote = (isMinor: boolean) =>
   `Esta fecha no coincide con tu registro como ${isMinor ? "menor" : "mayor"} de edad. ${REVIEW_NOTE}`;
 export const GUARDIAN_NOTE =
-  "El acudiente que aceptó los términos no se cambia desde aquí. Si ya no es la misma persona, avísale a la academia.";
+  "El acudiente que aceptó los términos no se cambia desde aquí. Si ya no es la misma persona, pídele el cambio a la academia.";
 
 /** What each section needs besides its values. */
 type SectionExtras = {
   identidad: { profile: ProfileIdentity; isMinor: boolean };
   contacto: unknown;
-  acudiente: { main: SavedGuardian | null };
+  acudiente: { main: SavedGuardian | null; isWaiting: boolean };
   emergencia: unknown;
   salud: unknown;
 };
@@ -86,15 +86,15 @@ export function SectionForm({ data, saveAction }: SectionFormProps) {
         </AccountForm>
       );
     case "acudiente": {
-      const { main } = data;
+      const { main, isWaiting } = data;
       return (
         <AccountForm
           {...shared}
-          note={main ? GUARDIAN_NOTE : undefined}
+          note={isWaiting ? GUARDIAN_CHANGE_TEXT : main ? GUARDIAN_NOTE : undefined}
           initial={data.values}
           parse={(values) => (main ? parseGuardianContact(values) : parseStep("acudiente", values))}
         >
-          {(form) => <GuardianStepFields {...form} main={main} />}
+          {(form) => <GuardianStepFields {...form} main={main} isWaiting={isWaiting} />}
         </AccountForm>
       );
     }

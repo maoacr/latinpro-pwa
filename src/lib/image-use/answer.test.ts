@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  GUARDIAN_CHANGED,
   IMAGE_MESSAGES,
   type ImageUse,
   answerOf,
   askAgainReason,
   emptyAnswer,
   entryText,
+  isOfFormerGuardian,
   isPendingAnswer,
   parseImageAnswer,
   permissionPending,
@@ -92,6 +94,16 @@ describe("askAgainReason", () => {
     expect(askAgainReason({ ...use, history: [{ ...last, version: 1, isForMinor: false }] })).toBe("El texto cambió desde la última respuesta.");
     expect(askAgainReason(use)).toMatch(/mayor de edad/);
     expect(askAgainReason({ ...use, history: [{ ...last, isForMinor: false }], answeredBy: "guardian" })).toMatch(/menor de edad/);
+  });
+
+  it("another main guardian answers again, though the text is the same (L102)", () => {
+    const changed: ImageUse = { ...use, answeredBy: "guardian" };
+    expect(askAgainReason(changed)).toBe(GUARDIAN_CHANGED);
+    expect(isOfFormerGuardian(changed)).toBe(true);
+    expect(isOfFormerGuardian({ ...changed, answer: "yes" })).toBe(false);
+    expect(isOfFormerGuardian({ ...changed, history: [{ ...last, version: 1 }] })).toBe(false);
+    expect(isOfFormerGuardian({ ...changed, history: [] })).toBe(false);
+    expect(isOfFormerGuardian(use)).toBe(false);
   });
 
   it("nothing to say the first time, with an answer that counts, or while the academy has to correct her mark", () => {

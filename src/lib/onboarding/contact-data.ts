@@ -143,7 +143,11 @@ export const seenGuardians = (
 });
 
 const ANSWERS = ["saved", "changed", "in_progress", "not_found"] as const;
-export type ContactAnswer = (typeof ANSWERS)[number];
+/** "guardian_change": another main guardian has to accept, so who the guardians are waits (L102). */
+export type ContactAnswer = (typeof ANSWERS)[number] | "guardian_change";
+
+/** Of the trigger guardians_wait_for_change. */
+const GUARDIAN_CHANGE_WAITS = "55006";
 
 const isAnswer = (value: string): value is ContactAnswer => (ANSWERS as readonly string[]).includes(value);
 
@@ -163,6 +167,7 @@ export async function saveContact(
     p_seen: seen,
     p_values: valuesOf(change),
   });
+  if (error?.code === GUARDIAN_CHANGE_WAITS) return "guardian_change";
   if (error) throw new Error(`save_athlete_contact: ${error.code}`);
   if (!isAnswer(data)) throw new Error("save_athlete_contact: unexpected answer");
   return data;

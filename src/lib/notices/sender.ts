@@ -56,7 +56,7 @@ const DAY_SECONDS = 24 * 60 * 60;
 /** The ones that do not change a class wait for a phone that is saving battery. */
 const CAN_WAIT: ReadonlySet<NoticeKind> = new Set([
   "payment_due", "payment_confirmed", "payment_rejected", "receipt_received", "document_requested",
-  "plan_price_changed",
+  "plan_price_changed", "main_guardian_requested",
 ]);
 
 /** A reminder is of no use once the class starts; the others are news for a day. */

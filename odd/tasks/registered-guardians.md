@@ -37,6 +37,6 @@ The sheet of the terms asked again for the guardians the academy had registered,
 
 ## Pending
 
-- How another person becomes the main guardian after the first login, and more than two guardians (Owner; docs, Open topics).
+- More than two guardians (Owner; docs, Open topics). Another main guardian after the first login is in `change-guardian.md`.
 - Athletes who accepted before this in production: their guardians are checked by hand in "Datos" and "Auditoría".
 - A form left open for one athlete and sent after another athlete signs in on the same browser is compared with the data of the second one, and is only stopped when they differ.

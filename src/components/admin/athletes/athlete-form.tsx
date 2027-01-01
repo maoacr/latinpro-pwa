@@ -161,8 +161,9 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
   }, [firstName, firstSurname, secondSurname]);
 
   useEffect(() => {
-    if (showSummary) summaryRef.current?.focus();
-  }, [showSummary, errors, submits]);
+    // Only when the form is sent: correcting a field must not take her out of it.
+    if (submits) summaryRef.current?.focus();
+  }, [submits]);
 
   useEffect(() => {
     if (serverError) alertRef.current?.focus();

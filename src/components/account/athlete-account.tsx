@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { removeOwnPhotoAction, saveOwnPhotoAction, saveSectionAction } from "@/app/mi-cuenta/actions";
 import { IMAGE_TITLE, STATE_TEXT } from "@/components/image-use/words";
+import { CHANGE_TITLE, waitingText } from "@/components/guardians/words";
 import { DeviceCard } from "@/components/notices/device-card";
 import { ACCOUNT_PATH, athleteSectionPath } from "@/lib/accounts/account-paths";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
@@ -14,6 +15,8 @@ import { loadChecklist } from "@/lib/documents/data";
 import { ANSWER_LABEL, type ImageAnswer, type ImageStatus, permissionPending } from "@/lib/image-use/answer";
 import { loadImageStatus } from "@/lib/image-use/data";
 import { ATHLETE_IMAGE_PATH } from "@/lib/image-use/paths";
+import { loadPendingChange } from "@/lib/guardians/data";
+import { ONBOARDING_GUARDIAN_PATH } from "@/lib/onboarding/paths";
 import { type DataContext, type SavedGuardian, loadDataContext } from "@/lib/onboarding/personal-data";
 import { type DataStep, bogotaToday, isDataStep, stepsFor } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
@@ -51,7 +54,16 @@ function healthLines({ eps, bloodType, allergies, conditions, medications }: Dat
 }
 
 /** Everything she keeps up to date, with what is saved now. */
-export function AthleteDataCard({ context, today }: { context: DataContext; today: string }) {
+export function AthleteDataCard({
+  context,
+  nextGuardian,
+  today,
+}: {
+  context: DataContext;
+  /** Who has to accept to be her main guardian, when the academy asked for it (L102). */
+  nextGuardian: string | null;
+  today: string;
+}) {
   const { isMinor, profile, values, guardians, emergencyName } = context;
   const { birthDate } = values.identidad;
   const { phone, neighborhood, city } = values.contacto;
@@ -83,6 +95,15 @@ export function AthleteDataCard({ context, today }: { context: DataContext; toda
             guardians.second && guardianLine(guardians.second),
           ])}
           href={athleteSectionPath("acudiente")}
+        />
+      ) : null}
+      {nextGuardian ? (
+        <EditRow
+          title={CHANGE_TITLE}
+          lines={[]}
+          note={waitingText(nextGuardian)}
+          verb="Abrir"
+          href={ONBOARDING_GUARDIAN_PATH}
         />
       ) : null}
       <EditRow
@@ -117,11 +138,13 @@ function PermissionsCard({ image }: { image: ImageAnswer }) {
 export function AthleteAccountView({
   account,
   context,
+  nextGuardian,
   image,
   documents,
   today,
 }: {
   account: Account;
+  nextGuardian: string | null;
   context: DataContext;
   image: ImageStatus | null;
   documents: readonly ChecklistItem[];
@@ -137,7 +160,7 @@ export function AthleteAccountView({
         savePhotoAction={saveOwnPhotoAction}
         removePhotoAction={removeOwnPhotoAction}
       />
-      <AthleteDataCard context={context} today={today} />
+      <AthleteDataCard context={context} nextGuardian={nextGuardian} today={today} />
       {image ? <PermissionsCard image={image.answer} /> : null}
       <DocumentsLink audience="athlete" progress={progressOf(documents, permissionPending(image))} />
       <SignInCard username={account.username} />
@@ -149,9 +172,10 @@ export async function AthleteAccount() {
   const session = await athleteSession({ redirectAway: true });
   if (!session) return null;
   const { supabase, userId } = session;
-  const [account, context, image, documents] = await Promise.all([
+  const [account, context, change, image, documents] = await Promise.all([
     loadAccount(supabase, userId),
     loadDataContext(supabase, userId),
+    loadPendingChange(supabase, userId),
     loadImageStatus(supabase, userId),
     loadChecklist(supabase, "athlete", userId),
   ]);
@@ -160,6 +184,7 @@ export async function AthleteAccount() {
       <AthleteAccountView
         account={account}
         context={context}
+        nextGuardian={change && change.next.name}
         image={image}
         documents={documents}
         today={bogotaToday()}
@@ -169,14 +194,18 @@ export async function AthleteAccount() {
   );
 }
 
-function sectionData(section: DataStep, { values, profile, isMinor, guardians, seen }: DataContext): SectionData {
+function sectionData(
+  section: DataStep,
+  { values, profile, isMinor, guardians, seen }: DataContext,
+  isWaiting: boolean,
+): SectionData {
   switch (section) {
     case "identidad":
       return { section, values: values[section], seen: seen[section], profile, isMinor };
     case "contacto":
       return { section, values: values[section], seen: seen[section] };
     case "acudiente":
-      return { section, values: values[section], seen: seen[section], main: guardians.main };
+      return { section, values: values[section], seen: seen[section], main: guardians.main, isWaiting };
     case "emergencia":
       return { section, values: values[section], seen: seen[section] };
     case "salud":
@@ -189,7 +218,10 @@ export async function AthleteSection({ params }: { params: Promise<{ seccion: st
   const { seccion } = await params;
   const session = await athleteSession({ redirectAway: true });
   if (!session) return null;
-  const context = await loadDataContext(session.supabase, session.userId);
+  const [context, change] = await Promise.all([
+    loadDataContext(session.supabase, session.userId),
+    loadPendingChange(session.supabase, session.userId),
+  ]);
   if (!isDataStep(seccion) || !stepsFor(context.isMinor).includes(seccion)) redirect(ACCOUNT_PATH.athlete);
-  return <SectionForm data={sectionData(seccion, context)} saveAction={saveSectionAction} />;
+  return <SectionForm data={sectionData(seccion, context, change !== null)} saveAction={saveSectionAction} />;
 }

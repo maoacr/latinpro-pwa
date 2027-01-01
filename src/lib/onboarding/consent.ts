@@ -140,7 +140,7 @@ type GuardianRow = {
   relationship: string | null;
 };
 
-const prefill = (row: GuardianRow): GuardianPrefill => ({
+export const prefill = (row: GuardianRow): GuardianPrefill => ({
   name: nameValues(
     {
       firstName: row.first_name,
@@ -162,33 +162,33 @@ export type Acceptance = {
   consent: ParsedConsent;
 };
 
+/** The arguments that accept_terms() and accept_guardian_change() share. */
+export const acceptanceArgs = ({ seen, ip, userAgent, consent: { guardian } }: Acceptance) => ({
+  p_seen: { is_minor: seen.isMinor, documents: seen.documents, guardians: seen.guardians },
+  p_guardian: guardian && {
+    guardian_id: guardian.id,
+    keep_id: guardian.keepId,
+    first_name: guardian.name.firstName,
+    second_name: guardian.name.secondName,
+    first_surname: guardian.name.firstSurname,
+    second_surname: guardian.name.secondSurname,
+    relationship: guardian.relationship,
+    doc_type: guardian.docType,
+    doc_number: guardian.docNumber,
+    // The form does not go on without it.
+    declaration_accepted: true,
+  },
+  p_ip: ip ?? undefined,
+  p_user_agent: userAgent ?? undefined,
+});
+
 /**
  * Accepts the documents on the screen with the evidence of ADR-0021, and settles who the guardians
  * are. The database does both together, sets the time, and answers "changed" when what the screen
  * showed is not what is saved now.
  */
-export async function acceptTerms(
-  client: Client,
-  { seen, ip, userAgent, consent: { guardian } }: Acceptance,
-): Promise<"accepted" | "changed"> {
-  const { data, error } = await client.rpc("accept_terms", {
-    p_seen: { is_minor: seen.isMinor, documents: seen.documents, guardians: seen.guardians },
-    p_guardian: guardian && {
-      guardian_id: guardian.id,
-      keep_id: guardian.keepId,
-      first_name: guardian.name.firstName,
-      second_name: guardian.name.secondName,
-      first_surname: guardian.name.firstSurname,
-      second_surname: guardian.name.secondSurname,
-      relationship: guardian.relationship,
-      doc_type: guardian.docType,
-      doc_number: guardian.docNumber,
-      // The form does not go on without it.
-      declaration_accepted: true,
-    },
-    p_ip: ip ?? undefined,
-    p_user_agent: userAgent ?? undefined,
-  });
+export async function acceptTerms(client: Client, acceptance: Acceptance): Promise<"accepted" | "changed"> {
+  const { data, error } = await client.rpc("accept_terms", acceptanceArgs(acceptance));
   if (error) throw new Error(`accept_terms: ${error.code}`);
   if (data !== "accepted" && data !== "changed") throw new Error("accept_terms: unexpected answer");
   return data;

@@ -1,10 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import type { AthleteRecord } from "@/lib/athletes/record";
 
 import { AthleteRecordCards, EMPTY_RECORD, MISSING, NO_EMERGENCY, STATE_NOTE, minorMismatch } from "./athlete-record";
 import { AthleteTerms, PENDING_TEXT, TERMS_NOTE } from "./athlete-terms";
+import { CANCEL } from "./pending-guardian-change";
 
 const record: AthleteRecord = {
   birthDate: "2014-03-14",
@@ -14,6 +17,7 @@ const record: AthleteRecord = {
     { name: "Marta Ruiz", relationship: "Madre", phone: "3105550102", isMain: true },
     { name: "Julio Ríos", relationship: "Padre", phone: "3105550103", isMain: false },
   ],
+  change: null,
   state: "complete",
 };
 const EMPTY: AthleteRecord = {
@@ -21,11 +25,22 @@ const EMPTY: AthleteRecord = {
   contact: { phone: null, address: null, neighborhood: null, city: null },
   emergency: null,
   guardians: [],
+  change: null,
   state: "empty",
 };
 
-function show(change: Partial<AthleteRecord> = {}, isMinor = true) {
-  render(<AthleteRecordCards record={{ ...record, ...change }} name="Sofía Ramírez" isMinor={isMinor} today="2026-12-31" id="a1" />);
+function show(change: Partial<AthleteRecord> = {}, isMinor = true, canChangeGuardian = false) {
+  render(
+    <AthleteRecordCards
+      record={{ ...record, ...change }}
+      name="Sofía Ramírez"
+      isMinor={isMinor}
+      canChangeGuardian={canChangeGuardian}
+      cancelChange={async () => ({ status: "cancelled" })}
+      today="2026-12-31"
+      id="a1"
+    />,
+  );
   return screen.queryAllByRole("listitem").map((item) => item.textContent);
 }
 
@@ -68,6 +83,30 @@ describe("AthleteRecordCards (ADR-0022, ADR-0036)", () => {
     expect(links().map(([name]) => name)).toEqual(
       state === "preloaded" ? ["Agregar contacto de emergencia", "Corregir contacto"] : [],
     );
+  });
+
+  it("another main guardian is asked for from here, and while it waits there is nothing else to ask (L102)", () => {
+    show({}, true, true);
+    expect(screen.getByRole("link", { name: /acudiente principal/ })).toHaveAttribute("href", "/admin/deportistas/a1/acudiente");
+  });
+
+  it("the change that waits stays next to the guardians of now, who go on", () => {
+    const [marta, julio] = record.guardians.map((guardian, index) => ({ ...guardian, id: `g${index}` }));
+    const rows = show({
+      change: {
+        id: "c1",
+        next: { name: julio.name, relationship: julio.relationship, phone: julio.phone },
+        stays: marta,
+        leaves: [],
+        requestedAt: "2027-01-03T15:32:00Z",
+        requestedBy: "Ada Silva",
+      },
+    });
+    expect(rows).toContain("AcudienteMarta RuizMadre · 310 555 0102");
+    const card = screen.getByRole("region", { name: "Acudientes" });
+    expect(card).toHaveTextContent("Cambio pendiente");
+    expect(card).toHaveTextContent("Marta Ruiz queda como segundo acudiente.");
+    expect(within(card).getByRole("button", { name: CANCEL })).toBeInTheDocument();
   });
 
   it("an adult has no guardian row", () => {

@@ -1,17 +1,21 @@
 "use server";
 
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { RedirectType, redirect } from "next/navigation";
+import { z } from "zod";
 
 import { saveSection } from "@/lib/accounts/edit-account";
 import { pendingOnboardingPath } from "@/lib/auth/access";
 import { clientIpFrom } from "@/lib/auth/client-ip";
 import { LOGIN_PATH, SESSION_EXPIRED_PATH, homeForRole } from "@/lib/auth/roles";
 import { getSenderEnv } from "@/lib/env";
+import type { AcceptAnswer } from "@/lib/guardians/change";
+import { acceptChange, postponeChange } from "@/lib/guardians/data";
 import { loadImageStatus } from "@/lib/image-use/data";
 import { type SaveImageResult, postponeImageQuestion, saveImageAnswer } from "@/lib/image-use/save";
-import { acceptTerms } from "@/lib/onboarding/consent";
+import { type Acceptance, acceptTerms } from "@/lib/onboarding/consent";
 import type { Seen } from "@/lib/onboarding/contact-data";
 import { ONBOARDING_DATA_PATH, ONBOARDING_NOTICES_PATH } from "@/lib/onboarding/paths";
 import { completeData, loadSeen } from "@/lib/onboarding/personal-data";
@@ -116,22 +120,63 @@ function nextStep(session: Session, state: OnboardingState): GoTo {
   return next.goTo === homeForRole(session.role) && getSenderEnv() ? { goTo: ONBOARDING_NOTICES_PATH } : next;
 }
 
+/** What was accepted and the evidence of ADR-0021, or why it is not complete. */
+async function readAcceptance(
+  values: unknown,
+  shown: unknown,
+): Promise<Acceptance | Extract<ConsentResult, { status: "invalid" | "error" }>> {
+  const seen = parseConsentSeen(shown);
+  if (!seen) return { status: "error" };
+  const parsed = parseConsent(values, seen.isMinor);
+  if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
+  const requestHeaders = await headers();
+  return {
+    seen,
+    ip: clientIpFrom(requestHeaders),
+    userAgent: requestHeaders.get("user-agent"),
+    consent: parsed.data,
+  };
+}
+
 /** "Aceptar y continuar": records the acceptance of the terms and the data policy on the screen. */
 export async function acceptConsentsAction(values: unknown, shown: unknown): Promise<ConsentResult> {
   return step<ConsentResult>("acceptConsents", async (session) => {
-    const seen = parseConsentSeen(shown);
-    if (!seen) return { status: "error" };
-    const parsed = parseConsent(values, seen.isMinor);
-    if (!parsed.success) return { status: "invalid", fieldErrors: parsed.fieldErrors };
+    const read = await readAcceptance(values, shown);
+    if ("status" in read) return read;
+    if ((await acceptTerms(session.supabase, read)) === "changed") return { status: "changed" };
+    return currentStep(session, await stateOf(session));
+  });
+}
 
-    const requestHeaders = await headers();
-    const answer = await acceptTerms(session.supabase, {
-      seen,
-      ip: clientIpFrom(requestHeaders),
-      userAgent: requestHeaders.get("user-agent"),
-      consent: parsed.data,
-    });
-    if (answer === "changed") return { status: "changed" };
+type GuardianChangeResult = ConsentResult | { status: Exclude<AcceptAnswer, "accepted"> };
+
+const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
+
+/**
+ * "Aceptar y continuar" of the new main guardian (L102). She is past her first login, so the screens
+ * that she visited before have the guardians of then.
+ */
+export async function acceptGuardianChangeAction(
+  changeId: unknown,
+  values: unknown,
+  shown: unknown,
+): Promise<GuardianChangeResult> {
+  return athleteStep<GuardianChangeResult>("acceptGuardianChange", async (session) => {
+    const read = await readAcceptance(values, shown);
+    if ("status" in read) return read;
+    if (!isId(changeId) || !read.seen.isMinor) return { status: "error" };
+    const answer = await acceptChange(session.supabase, changeId, read);
+    if (answer !== "accepted") return { status: answer };
+    revalidatePath("/", "layout");
+    return currentStep(session, await stateOf(session));
+  });
+}
+
+/** "Hacerlo después": nothing changes, and the change waits in "Inicio" and in "Mi cuenta". */
+export async function postponeGuardianChangeAction(changeId: unknown): Promise<{ status: "error" }> {
+  return athleteStep<{ status: "error" }>("postponeGuardianChange", async (session) => {
+    if (!isId(changeId)) return { status: "error" };
+    await postponeChange(session.supabase, changeId);
     return currentStep(session, await stateOf(session));
   });
 }
@@ -179,7 +224,8 @@ export async function saveDataStepAction(dataStep: unknown, values: unknown, see
     const { supabase, userId } = session;
     const result = await saveSection(supabase, userId, dataStep, values, seen ?? null);
     if (result.status === "saved") return { status: "saved", seen: await loadSeen(supabase, userId, dataStep) };
-    return result.status === "filling-in" ? { status: "error" } : result;
+    // Of an admin, and of after the first login.
+    return result.status === "filling-in" || result.status === "guardian-change" ? { status: "error" } : result;
   });
 }
 

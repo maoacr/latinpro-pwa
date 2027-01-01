@@ -24,6 +24,7 @@ const RESULT: Record<ContactAnswer, AccountResult> = {
   saved: SAVED,
   changed: { status: "changed" },
   in_progress: { status: "filling-in" },
+  guardian_change: { status: "guardian-change" },
   not_found: { status: "error" },
 };
 

@@ -131,6 +131,18 @@ describe("AthleteForm (S7, 'Admin · … · deportista crear')", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it("correcting a field keeps her in it: only sending the form goes to the summary", async () => {
+    setup();
+    await submit();
+    const summary = document.activeElement;
+    expect(summary).toHaveTextContent("Primer nombre");
+    act(() => field("Primer nombre").focus());
+    fill("Primer nombre", "S");
+    expect(field("Primer nombre")).toHaveFocus();
+    await submit();
+    expect(summary).toHaveFocus();
+  });
+
   it("requires the level for competitive", async () => {
     const action = setup();
     fillRequired();

@@ -29,6 +29,8 @@ import type {
   RetireFormValues,
 } from "@/lib/athletes/profile-schema";
 import type { AthleteFormValues, CreateAthleteResult } from "@/lib/athletes/schema";
+import type { CancelResult, RequestResult } from "@/lib/guardians/change";
+import { type GuardiansSeen, cancelChange, requestChange } from "@/lib/guardians/data";
 import type { Seen } from "@/lib/onboarding/contact-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -94,6 +96,34 @@ export async function correctAthleteContactAction(
   } catch (error) {
     // Only the table or the function, and the code: never the data of a minor.
     console.error(`correctAthleteContact: ${error instanceof Error ? error.message : "unknown error"}`);
+    return { status: "error" };
+  }
+}
+
+/** "Cambiar acudiente principal": the change waits until the new guardian accepts the terms (L102). */
+export async function requestGuardianChangeAction(
+  athleteId: string,
+  values: unknown,
+  seen: GuardiansSeen,
+): Promise<RequestResult> {
+  try {
+    const result = await requestChange(await createClient(), athleteId, values, seen);
+    if (result.status === "saved") revalidatePath(athleteProfilePath(athleteId));
+    return result;
+  } catch (error) {
+    console.error(`requestGuardianChange: ${error instanceof Error ? error.message : "unknown error"}`);
+    return { status: "error" };
+  }
+}
+
+/** "Cancelar cambio" of the main guardian, while nobody has accepted it (L102). */
+export async function cancelGuardianChangeAction(athleteId: string, changeId: string): Promise<CancelResult> {
+  try {
+    const result = await cancelChange(await createClient(), changeId);
+    revalidatePath(athleteProfilePath(athleteId));
+    return result;
+  } catch (error) {
+    console.error(`cancelGuardianChange: ${error instanceof Error ? error.message : "unknown error"}`);
     return { status: "error" };
   }
 }

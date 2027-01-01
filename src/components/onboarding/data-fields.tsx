@@ -8,6 +8,7 @@ import { NAME_FIELDS, NameFields, nameFieldLabels } from "@/components/forms/nam
 import { CLUB_TAG, READ_ONLY_TAG } from "@/components/forms/words";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
+import { fullName } from "@/lib/people/full-name";
 import {
   BLOOD_TYPES,
   EMERGENCY_NAME,
@@ -107,7 +108,7 @@ function TextField<V extends Record<K, string>, K extends keyof V & string>({
   );
 }
 
-function SelectField<V extends Record<K, string>, K extends keyof V & string>({
+export function SelectField<V extends Record<K, string>, K extends keyof V & string>({
   name,
   form: { values, errors, idOf, onChange },
   label,
@@ -262,13 +263,18 @@ export function ContactStepFields(form: FieldsProps<StepValues["contacto"]>) {
 
 export function GuardianStepFields({
   main,
+  isWaiting = false,
   ...form
 }: FieldsProps<StepValues["acudiente"]> & {
   /** The main guardian once she accepted the terms: only her phone changes (ADR-0021). */
   main?: SavedGuardian | null;
+  /** Another main guardian has to accept: who the guardians are waits, and only the phones change (L102). */
+  isWaiting?: boolean;
 }) {
   const { values, errors, idOf, onChange } = form;
   const names = { values: values as Omit<StepValues["acudiente"], "hasSecond">, errors, idOf };
+  // A name that was saved before it had parts still needs them, to save anything.
+  const isSecondFixed = isWaiting && Boolean(values.secondFirstName && values.secondFirstSurname);
   return (
     <>
       <FieldGrid>
@@ -289,19 +295,45 @@ export function GuardianStepFields({
         <fieldset className={fieldGroup}>
           <legend className={fieldGroupTitle}>Segundo acudiente</legend>
           <FieldGrid>
-            <NameFields {...names} keys={SECOND_GUARDIAN_NAME} onChange={onChange} />
-            <SelectField name="secondRelationship" form={form} label="Parentesco" required options={RELATIONSHIPS} />
+            {isSecondFixed ? (
+              <>
+                <ClubField
+                  id={idOf("secondName")}
+                  label="Nombre"
+                  value={fullName({
+                    firstName: values.secondFirstName,
+                    secondName: values.secondSecondName,
+                    firstSurname: values.secondFirstSurname,
+                    secondSurname: values.secondSecondSurname,
+                  })}
+                  tag={READ_ONLY_TAG}
+                />
+                <ClubField
+                  id={idOf("secondRelationship")}
+                  label="Parentesco"
+                  value={values.secondRelationship}
+                  tag={READ_ONLY_TAG}
+                />
+              </>
+            ) : (
+              <>
+                <NameFields {...names} keys={SECOND_GUARDIAN_NAME} onChange={onChange} />
+                <SelectField name="secondRelationship" form={form} label="Parentesco" required options={RELATIONSHIPS} />
+              </>
+            )}
             <PhoneField name="secondPhone" form={form} required />
           </FieldGrid>
-          <button
-            type="button"
-            onClick={() => onChange("hasSecond", false)}
-            className={cn(secondaryButton, "mt-4 w-full")}
-          >
-            Quitar segundo acudiente
-          </button>
+          {isWaiting ? null : (
+            <button
+              type="button"
+              onClick={() => onChange("hasSecond", false)}
+              className={cn(secondaryButton, "mt-4 w-full")}
+            >
+              Quitar segundo acudiente
+            </button>
+          )}
         </fieldset>
-      ) : (
+      ) : isWaiting ? null : (
         <button type="button" onClick={() => onChange("hasSecond", true)} className={cn(secondaryButton, "w-full")}>
           Agregar segundo acudiente
         </button>

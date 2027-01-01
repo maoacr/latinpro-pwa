@@ -5,7 +5,7 @@ import { type SessionState, resolveAccess } from "./access";
 /** Active user who finished the onboarding (consents current, personal data done, plan chosen). */
 function user(
   role: "admin" | "coach" | "athlete",
-  onboarding: { consentsOk: boolean; imagePending?: boolean; personalDataDone: boolean; planPending?: boolean } = {
+  onboarding: { guardianChange?: "ask" | "later"; consentsOk: boolean; imagePending?: boolean; personalDataDone: boolean; planPending?: boolean } = {
     consentsOk: true,
     personalDataDone: true,
   },
@@ -167,6 +167,22 @@ describe("resolveAccess (S9 first-login gate)", () => {
     expect(to({ consentsOk: true, personalDataDone: true, imagePending: true })).toEqual({ action: "redirect", to: image });
     expect(to({ ...consentsOnly, imagePending: true }, image)).toEqual({ action: "allow" });
     expect(to({ consentsOk: true, personalDataDone: true }, image)).toEqual({ action: "redirect", to: "/deportista" });
+  });
+
+  it("another main guardian accepts before anything else, and once left for later holds nobody (L102)", () => {
+    const guardian = "/bienvenida/acudiente";
+    const done = { consentsOk: true, personalDataDone: true };
+    const to = (onboarding: Parameters<typeof user>[1], pathname = "/deportista") =>
+      resolveAccess({ pathname, session: user("athlete", onboarding) });
+    // Accepting there accepts the current terms too, so they are not asked for twice.
+    for (const consentsOk of [true, false]) {
+      expect(to({ ...done, consentsOk, guardianChange: "ask" })).toEqual({ action: "redirect", to: guardian });
+      expect(to({ ...done, consentsOk, guardianChange: "ask" }, guardian)).toEqual({ action: "allow" });
+    }
+    expect(to({ ...done, guardianChange: "later" })).toEqual({ action: "allow" });
+    expect(to({ ...done, guardianChange: "later" }, guardian)).toEqual({ action: "allow" });
+    // Nobody is waiting: it was accepted or taken back.
+    expect(to(done, guardian)).toEqual({ action: "redirect", to: "/deportista" });
   });
 
   it("does not ask coaches and admins for the athlete personal data", () => {

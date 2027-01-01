@@ -7,6 +7,7 @@ import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
 import { textButton } from "@/components/attendance/styles";
 import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
 import { amountLarge, reasonBox, sectionTitle } from "@/components/payments/styles";
+import { CHANGE_TITLE, waitingText } from "@/components/guardians/words";
 import { TurnOnNote } from "@/components/notices/turn-on-note";
 import { ProgressBar } from "@/components/progress-bar";
 import { ClassChanges } from "@/components/schedule/class-changes";
@@ -16,6 +17,7 @@ import { progressText } from "@/lib/documents/document";
 import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 import { nextClassLabel, paymentLine, usageView } from "@/lib/home/athlete";
 import type { AthleteHomeData } from "@/lib/home/athlete-data";
+import { ONBOARDING_GUARDIAN_PATH } from "@/lib/onboarding/paths";
 import { classCount } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { paymentBadge } from "@/lib/payments/athlete";
@@ -32,7 +34,8 @@ import { buttonGrid, cardLabel, cardText, cardValue, greeting, greetingMeta } fr
  * her next class, the payments that need her and the classes of her month, with the usage
  * bar of the "mi plan" artboard. No rooms (ADR-0036). The classes that changed go first and
  * the personalized ones still to book have their card (ADR-0038). The missing
- * documents have theirs, with the permission of her photos among them (ADR-0033, ADR-0040).
+ * documents have theirs, with the permission of her photos among them (ADR-0033, ADR-0040), and so
+ * does another main guardian who has to accept the terms (L102).
  */
 
 export const NO_PLAN_TITLE = "Aún no tienes un plan";
@@ -115,6 +118,20 @@ function ToBookCard({ count }: { count: number }) {
       <p className={cardText}>Elige el entrenador y la hora.</p>
       <Link href={ATHLETE_PERSONALIZED.book} className={cn(textButton, "self-start")}>
         Agendar clase
+      </Link>
+    </section>
+  );
+}
+
+function GuardianChangeCard({ name }: { name: string }) {
+  return (
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="cambio-acudiente">
+      <h2 id="cambio-acudiente" className={cardLabel}>
+        {CHANGE_TITLE}
+      </h2>
+      <p className={cardText}>{waitingText(name)}</p>
+      <Link href={ONBOARDING_GUARDIAN_PATH} className={cn(textButton, "self-start")}>
+        Aceptar los términos
       </Link>
     </section>
   );
@@ -204,6 +221,7 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
       )}
       <ClassChanges changes={changes} cancelled={cancelled} today={bogotaDate(now)} />
       <TurnOnNote role="athlete" />
+      {data.nextGuardian ? <GuardianChangeCard name={data.nextGuardian} /> : null}
       {hasPlan || data.nextClass ? <NextClassCard next={data.nextClass} now={now} /> : null}
       {data.documents.pending > 0 ? <DocumentsCard documents={data.documents} /> : null}
       {toBook > 0 ? <ToBookCard count={toBook} /> : null}

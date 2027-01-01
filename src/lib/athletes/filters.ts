@@ -34,10 +34,10 @@ export function athleteProfilePath(id: string, tab: ProfileTab = "datos"): strin
   return tab === "datos" ? base : `${base}?tab=${tab}`;
 }
 
-/** Profile sub-screens: correct the ID document, change level, set the group, pass to Inactiva, retire, reactivate. */
+/** Profile sub-screens: correct the ID document, ask for another main guardian, change level, set the group, pass to Inactiva, retire, reactivate. */
 export function athleteActionPath(
   id: string,
-  action: "documento" | "nivel" | "grupo" | "inactivar" | "retirar" | "reactivar",
+  action: "documento" | "acudiente" | "nivel" | "grupo" | "inactivar" | "retirar" | "reactivar",
   enrollmentId?: string,
 ): string {
   const base = `${ATHLETES_PATH}/${id}/${action}`;

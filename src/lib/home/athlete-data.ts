@@ -6,6 +6,7 @@ import { z } from "zod";
 import { addDays, bogotaDate } from "@/lib/attendance/dates";
 import { loadChecklist } from "@/lib/documents/data";
 import { type Progress, progressOf } from "@/lib/documents/document";
+import { loadPendingChange } from "@/lib/guardians/data";
 import { listAthleteGroups } from "@/lib/groups/groups";
 import { loadGroupChanges } from "@/lib/hours/data";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
@@ -44,6 +45,8 @@ export type AthleteHomeData = {
   toBook: number;
   /** What the academy asks of her and is still missing, with the permission of her photos. */
   documents: Progress;
+  /** Who has to accept to be her main guardian, when the academy asked for it (L102). */
+  nextGuardian: string | null;
   /** Cancelled classes of her groups and their make-ups. */
   changes: GroupClassChange[];
   /** Personalized classes the academy cancelled. */
@@ -96,6 +99,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
   const today = bogotaDate(now);
   const [
     greeting, groups, payments, settings, plan, usage, groupClasses, personalized, summary, changes, documents, image,
+    guardianChange,
   ] = await Promise.all([
     loadGreeting(client, userId),
     listAthleteGroups(client, userId),
@@ -109,6 +113,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     loadGroupChanges(client, today),
     loadChecklist(client, "athlete", userId),
     loadImageStatus(client, userId),
+    loadPendingChange(client, userId),
   ]);
   return {
     ...greeting,
@@ -119,6 +124,7 @@ export async function loadAthleteHome(client: Client, userId: string, now: Date)
     plan,
     usage,
     toBook: summary.bookable,
+    nextGuardian: guardianChange && guardianChange.next.name,
     documents: progressOf(documents, permissionPending(image)),
     changes: comingChanges(changes, today),
     cancelled: academyCancellations(personalized, today),

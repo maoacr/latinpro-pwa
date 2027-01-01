@@ -7,6 +7,8 @@
 
 export const ONBOARDING_PATH = "/bienvenida";
 export const ONBOARDING_TERMS_PATH = "/bienvenida/terminos";
+/** After her first login: the new main guardian that the academy asked for accepts (L102). */
+export const ONBOARDING_GUARDIAN_PATH = "/bienvenida/acudiente";
 export const ONBOARDING_IMAGE_PATH = "/bienvenida/fotos-y-videos";
 export const ONBOARDING_DATA_PATH = "/bienvenida/datos";
 export const ONBOARDING_PLAN_PATH = "/bienvenida/plan";

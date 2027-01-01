@@ -10,7 +10,7 @@ import { formatMoment } from "@/lib/athletes/acceptances";
 
 /**
  * What counts today. "withdrawn" is a no after a yes: there may be something to take down. "none":
- * she never answered, the text changed, or somebody else has to give the yes now.
+ * she never answered, the text or the main guardian changed, or somebody else has to give the yes now.
  */
 export type ImageAnswer = "yes" | "no" | "withdrawn" | "none";
 
@@ -82,11 +82,19 @@ export function entryText({ authorized, answeredAt, guardian }: ImageEntry): str
   return `${guardian ? guardianText(guardian) : "La deportista"} firmó el permiso el ${when}`;
 }
 
+export const GUARDIAN_CHANGED = "Cambió el acudiente principal, así que ahora responde el nuevo acudiente.";
+
+/** What the guardian of before answered does not count: the text is the same, and nobody else answers now. */
+export const isOfFormerGuardian = ({ answer, document, history: [last], answeredBy }: ImageUse) =>
+  answer === "none" && answeredBy === "guardian" && Boolean(last?.isForMinor) && last.version === document?.version;
+
 /** Why she is asked again, when she had answered. */
-export function askAgainReason({ answer, document, history, answeredBy }: ImageUse): string | null {
+export function askAgainReason(use: ImageUse): string | null {
+  const { answer, document, history, answeredBy } = use;
   const [last] = history;
   if (answer !== "none" || !last || !document) return null;
   if (answeredBy === "academy") return null;
+  if (isOfFormerGuardian(use)) return GUARDIAN_CHANGED;
   if (last.isForMinor === (answeredBy === "guardian")) return "El texto cambió desde la última respuesta.";
   return answeredBy === "guardian"
     ? "Ahora está registrada como menor de edad, así que responde su acudiente."

@@ -3,10 +3,14 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ContactData, EmergencyContact, HealthData } from "@/lib/coach-athletes/athletes";
+import type { PendingChange } from "@/lib/guardians/change";
+import { loadPendingChange } from "@/lib/guardians/data";
 import { currentConsentDocuments } from "@/lib/onboarding/consent";
+import { contradictsMinorMark } from "@/lib/people/age";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AcceptanceRow, acceptanceRows } from "./acceptances";
+import type { AthleteStatus } from "./filters";
 
 /*
  * The record of an athlete that the admin reads (ADR-0022, ADR-0036), with the client of the
@@ -26,6 +30,8 @@ export type AthleteRecord = {
   emergency: EmergencyContact | null;
   /** The main one first. */
   guardians: RecordGuardian[];
+  /** Another main guardian that an admin asked for and who has not accepted yet (L102). */
+  change: PendingChange | null;
   /**
    * "empty": nothing yet. "preloaded": what the academy wrote, which she has not reviewed.
    * "in-progress": she accepted the terms and is filling it in, so an admin only reads it.
@@ -35,7 +41,7 @@ export type AthleteRecord = {
 };
 
 export async function loadAthleteRecord(client: Client, athleteId: string): Promise<AthleteRecord> {
-  const [personal, guardians, consent] = await Promise.all([
+  const [personal, guardians, consent, change] = await Promise.all([
     client
       .from("personal_data")
       .select(
@@ -49,6 +55,7 @@ export async function loadAthleteRecord(client: Client, athleteId: string): Prom
       .eq("athlete_id", athleteId)
       .order("is_primary", { ascending: false }),
     client.from("consents").select("id").eq("profile_id", athleteId).limit(1).maybeSingle(),
+    loadPendingChange(client, athleteId),
   ]);
   if (personal.error) throw new Error(`personal_data: ${personal.error.code}`);
   if (guardians.error) throw new Error(`guardians: ${guardians.error.code}`);
@@ -79,8 +86,29 @@ export async function loadAthleteRecord(client: Client, athleteId: string): Prom
     Object.values(record.contact).every((value) => !value);
   return {
     ...record,
+    change,
     state: data?.completed_at ? "complete" : consent.data ? "in-progress" : isEmpty ? "empty" : "preloaded",
   };
+}
+
+/**
+ * Whether an admin can ask for another main guardian. Before she finishes her first login, whoever
+ * accepts is already the main one; an inactive account could not accept; an adult has none.
+ * request_guardian_change() checks the same.
+ */
+export function canChangeMainGuardian(
+  { state, guardians, change, birthDate }: Pick<AthleteRecord, "state" | "guardians" | "change" | "birthDate">,
+  { isMinor, status }: { isMinor: boolean; status: AthleteStatus },
+  today: string,
+): boolean {
+  return (
+    isMinor &&
+    status === "active" &&
+    state === "complete" &&
+    change === null &&
+    guardians.some(({ isMain }) => isMain) &&
+    !contradictsMinorMark(birthDate ?? "", isMinor, today)
+  );
 }
 
 export async function loadAthleteHealth(client: Client, athleteId: string): Promise<HealthData> {
