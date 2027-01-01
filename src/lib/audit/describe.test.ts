@@ -155,7 +155,7 @@ describe("accounts", () => {
         "personal_data",
         [
           change("personal_data.updated", "profiles", { fields: ["address", "emergency_phone", "phone"] }, SOFIA),
-          change("health_data.updated", "profiles", { fields: ["allergies", "eps"] }, SOFIA),
+          change("health_data.updated", "profiles", { fields: ["allergies", "injuries", "medical_conditions"] }, SOFIA),
           change("guardian.added", "profiles", { fields: ["full_name"], primary: true }, SOFIA),
           change("guardian.updated", "profiles", { fields: ["phone"], primary: false }, SOFIA),
         ],
@@ -165,7 +165,7 @@ describe("accounts", () => {
       "Sofía Ramírez cambió datos personales",
       "Contacto: dirección y celular",
       "Contacto de emergencia: celular",
-      "Salud: alergias y EPS",
+      "Salud: alergias, lesiones y condiciones médicas",
       "Acudiente principal: se agregó",
       "Otro acudiente: celular",
     ]);

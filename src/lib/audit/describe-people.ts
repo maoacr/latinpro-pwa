@@ -123,6 +123,9 @@ const FIELD_NAME: Record<string, string> = {
   eps: "EPS",
   blood_type: "tipo de sangre",
   allergies: "alergias",
+  injuries: "lesiones",
+  medical_conditions: "condiciones médicas",
+  // The open text of before L104.
   conditions: "condiciones o lesiones",
   medications: "medicamentos",
 };
@@ -131,7 +134,7 @@ const LIST = new Intl.ListFormat("es", { type: "conjunction" });
 
 function changedFields({ details }: AuditChange, only: (field: string) => boolean = () => true): string | null {
   const fields = Array.isArray(details.fields) ? details.fields.filter((field) => typeof field === "string") : [];
-  const known = fields.filter(only).flatMap((field) => FIELD_NAME[field] ?? []);
+  const known = [...new Set(fields.filter(only).flatMap((field) => FIELD_NAME[field] ?? []))];
   return known.length ? LIST.format(known) : null;
 }
 

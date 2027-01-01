@@ -60,6 +60,7 @@ async function Profile({ params, searchParams }: Props) {
       ) : (
         <CoachAthleteSummary
           athlete={athlete}
+          today={today}
           attendance={
             <Suspense fallback={<div className="h-7" />}>
               <Month month={orNull(loadAthleteMonth(session.supabase, athlete.id, today))} />

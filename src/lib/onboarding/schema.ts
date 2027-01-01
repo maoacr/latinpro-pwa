@@ -15,6 +15,15 @@ import {
   addressShape,
   toAddress,
 } from "@/lib/address/address";
+import type { HealthData } from "@/lib/health/health-data";
+import {
+  type InjuryField,
+  type InjuryValues,
+  MAX_INJURIES,
+  byMostRecent,
+  injuryProblems,
+  toInjury,
+} from "@/lib/health/injuries";
 import type { PersonName } from "@/lib/people/full-name";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -26,7 +35,7 @@ import type { Json } from "@/lib/supabase/database.types";
  * name, document, relationship and the legal-representative declaration.
  * Personal data steps: identity (date of birth), contact (phone optional; address by
  * parts, neighborhood and city required; no email), guardian (minors), emergency, health
- * (optional, sensitive) and a summary.
+ * (optional, sensitive; the switches of injuries and conditions ask for the details) and a summary.
  */
 
 /** Guardian relationship options. "Madre" is the designed example. */
@@ -57,6 +66,8 @@ export const MESSAGES = {
   secondGuardianPhoneRequired: "Escribe el celular del segundo acudiente.",
   emergencyPhoneRequired: "Escribe el celular de emergencia.",
   bloodTypeInvalid: "Elige una opción de la lista.",
+  injuriesRequired: "Agrega la lesión, o elige «No».",
+  medicalConditionsRequired: "Escribe cuál es la condición.",
   tooLong: (max: number) => `Escribe máximo ${max} caracteres.`,
 } as const;
 
@@ -288,8 +299,14 @@ export type HealthValues = {
   eps: string;
   bloodType: string;
   allergies: string;
-  conditions: string;
   medications: string;
+  hasInjuries: boolean;
+  /** Stays written while the switch is off, and counts only when it is on. */
+  injuries: InjuryValues[];
+  hasConditions: boolean;
+  medicalConditions: string;
+  /** What she wrote when both were one open text (L104). */
+  earlierText: string;
 };
 
 export type StepValues = {
@@ -352,7 +369,17 @@ export const EMPTY_STEP_VALUES: StepValues = {
     emergencySecondSurname: "",
     emergencyPhone: "",
   },
-  salud: { eps: "", bloodType: "", allergies: "", conditions: "", medications: "" },
+  salud: {
+    eps: "",
+    bloodType: "",
+    allergies: "",
+    medications: "",
+    hasInjuries: false,
+    injuries: [],
+    hasConditions: false,
+    medicalConditions: "",
+    earlierText: "",
+  },
 };
 
 function identitySchema(today: string) {
@@ -459,27 +486,63 @@ const emergencySchema = z
   })
   .transform((value) => ({ name: nameOf(EMERGENCY_NAME, value), phone: value.emergencyPhone ?? "" }));
 
-const healthSchema = z.object({
-  eps: optionalText(120),
-  bloodType: z
-    .string()
-    .optional()
-    .transform((value) => value ?? "")
-    .refine((value) => value === "" || (BLOOD_TYPES as readonly string[]).includes(value), {
-      error: MESSAGES.bloodTypeInvalid,
+type HealthLimits = { today: string; birthDate: string | null };
+
+const healthSchema = (limits: HealthLimits) =>
+  z
+    .object({
+      eps: optionalText(120),
+      bloodType: z
+        .string()
+        .optional()
+        .transform((value) => value ?? "")
+        .refine((value) => value === "" || (BLOOD_TYPES as readonly string[]).includes(value), {
+          error: MESSAGES.bloodTypeInvalid,
+        })
+        .transform((value) => (value ? value : null)),
+      allergies: optionalText(),
+      medications: optionalText(),
+      hasInjuries: z.boolean().default(false),
+      injuries: z
+        .array(z.object({ name: z.string(), month: z.string(), year: z.string(), day: z.string() }))
+        .max(MAX_INJURIES)
+        .default([]),
+      hasConditions: z.boolean().default(false),
+      medicalConditions: optionalText(),
+      earlierText: optionalText(),
     })
-    .transform((value) => (value ? value : null)),
-  allergies: optionalText(),
-  conditions: optionalText(),
-  medications: optionalText(),
-});
+    // `when`: the details of what is on show together with the errors of the other fields.
+    .superRefine(
+      (value, ctx) => {
+        const issue = (path: PropertyKey[], message: string) => ctx.addIssue({ code: "custom", path, message });
+        if (value.hasInjuries) {
+          if (!value.injuries.length) issue(["hasInjuries"], MESSAGES.injuriesRequired);
+          value.injuries.forEach((injury, index) => {
+            for (const [field, message] of Object.entries(injuryProblems(injury, limits))) {
+              issue(["injuries", index, field], message);
+            }
+          });
+        }
+        if (value.hasConditions && !value.medicalConditions?.trim()) {
+          issue(["medicalConditions"], MESSAGES.medicalConditionsRequired);
+        }
+      },
+      { when: ({ value }) => typeof value === "object" && value !== null && Array.isArray((value as HealthValues).injuries) },
+    )
+    .transform(
+      ({ hasInjuries, injuries, hasConditions, medicalConditions, ...health }): HealthData => ({
+        ...health,
+        injuries: hasInjuries ? byMostRecent(injuries.map(toInjury)) : [],
+        medicalConditions: hasConditions ? medicalConditions : null,
+      }),
+    );
 
 export type ParsedStep = {
   identidad: z.output<ReturnType<typeof identitySchema>>;
   contacto: z.output<typeof contactSchema>;
   acudiente: z.output<typeof guardianSchema>;
   emergencia: z.output<typeof emergencySchema>;
-  salud: z.output<typeof healthSchema>;
+  salud: HealthData;
 };
 
 /** Today as yyyy-mm-dd in America/Bogota (ADR-0011). */
@@ -501,22 +564,36 @@ export function parseGuardianContact(values: unknown): Parsed<ParsedGuardianCont
     : { success: false, fieldErrors: firstErrors(parsed.error) };
 }
 
+/** Where an error shows: a field, or one of an injury of the list ("injuries.0.name"). */
+type StepField<S extends DataStep> =
+  | (keyof StepValues[S] & string)
+  | (S extends "salud" ? `injuries.${number}.${InjuryField}` : never);
+
+/** The first error of each field, by its whole path. */
+function errorsByPath<Field extends string>(error: z.ZodError): FieldErrors<Field> {
+  const errors: FieldErrors<Field> = {};
+  for (const { path, message } of error.issues) errors[path.join(".") as Field] ??= message;
+  return errors;
+}
+
+/** `birthDate`: the saved one, for the dates of the other sections that cannot be earlier. */
 export function parseStep<S extends DataStep>(
   step: S,
   values: unknown,
   today = bogotaToday(),
-): Parsed<ParsedStep[S], keyof StepValues[S] & string> {
+  birthDate: string | null = null,
+): Parsed<ParsedStep[S], StepField<S>> {
   const schema = {
     identidad: identitySchema(today),
     contacto: contactSchema,
     acudiente: guardianSchema,
     emergencia: emergencySchema,
-    salud: healthSchema,
+    salud: healthSchema({ today, birthDate }),
   }[step];
   const parsed = schema.safeParse(values);
   return parsed.success
     ? { success: true, data: parsed.data as ParsedStep[S] }
-    : { success: false, fieldErrors: firstErrors(parsed.error) };
+    : { success: false, fieldErrors: errorsByPath(parsed.error) };
 }
 
 export function isContactSection(value: unknown): value is ContactSection {

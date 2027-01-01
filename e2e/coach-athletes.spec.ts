@@ -21,6 +21,7 @@ import {
 const WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const LIST = "/entrenador/deportistas";
 const ALLERGY = "Penicilina, con reacción en la piel";
+const INJURY = "Esguince de tobillo derecho";
 
 const skipReason = localSupabaseSkipReason();
 test.skip(skipReason !== null, skipReason ?? "");
@@ -52,7 +53,12 @@ test.beforeAll(async () => {
   if (personal.error) throw new Error(`personal_data: ${personal.error.message}`);
   const health = await client
     .from("health_data")
-    .upsert([accounts.sofia, accounts.luna].map(({ id }) => ({ profile_id: id, allergies: ALLERGY, eps: "Sanitas" })));
+    .upsert([accounts.sofia, accounts.luna].map(({ id }) => ({
+      profile_id: id,
+      allergies: ALLERGY,
+      eps: "Sanitas",
+      injuries: [{ name: INJURY, date: "2024-03" }, { name: "Fractura de muñeca", date: "2020" }],
+    })));
   if (health.error) throw new Error(`health_data: ${health.error.message}`);
 
   groupName = `Mías ${suffix}`;
@@ -137,6 +143,10 @@ for (const [device, viewport] of [
     // In an accident nobody scrolls: the call is on the first screen.
     await expect(page.getByRole("link", { name: "Llamar al contacto de emergencia" })).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(ALLERGY)).toBeVisible();
+    // When each injury was and how long ago, as she remembers it (L104).
+    const health = page.getByRole("region", { name: "Información de salud" });
+    await expect(health.getByText(/^marzo de 2024 · hace \d+ años?/)).toBeVisible();
+    await expect(health.getByText(/^2020 · hace unos \d+ años$/)).toBeVisible();
     // By role: Next.js keeps "Inicio", with the same group, hidden in the page.
     const group = page.getByRole("region", { name: "Grupo y asistencia" });
     await expect(group).toContainText(groupName);
@@ -172,6 +182,7 @@ test("the health data stays in no cache, and signing out leaves nothing behind",
     .poll(() => page.evaluate(async () => Boolean(await caches.match("/entrenador/asistencia"))), { timeout: 15_000 })
     .toBe(true);
   expect(await cached(page, "Penicilina")).toBe(false);
+  expect(await cached(page, INJURY)).toBe(false);
 
   await page.getByRole("button", { name: "Menú de usuario" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cerrar sesión" }).click();

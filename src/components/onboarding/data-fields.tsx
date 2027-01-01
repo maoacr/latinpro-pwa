@@ -7,10 +7,10 @@ import { DateControl, Field, FieldGrid, SelectControl, controlA11y } from "@/com
 import { NAME_FIELDS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
 import { CLUB_TAG, READ_ONLY_TAG } from "@/components/forms/words";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
+import { MAX_INJURIES } from "@/lib/health/injuries";
 import type { ProfileIdentity, SavedGuardian } from "@/lib/onboarding/personal-data";
 import { fullName } from "@/lib/people/full-name";
 import {
-  BLOOD_TYPES,
   EMERGENCY_NAME,
   GUARDIAN_NAME,
   type HomeValues,
@@ -27,8 +27,15 @@ import { fieldControl, fieldGroup, fieldGroupTitle, readOnlyControl, secondaryBu
  * its notes and its buttons belong to each screen.
  */
 
-export const HEALTH_NOTE =
-  "Son datos sensibles. Es opcional. Solo lo ven la administración y tus entrenadoras.";
+/** "Lesión 2: año" for each field of the list of injuries. */
+const INJURY_LABEL = Object.fromEntries(
+  Array.from({ length: MAX_INJURIES }, (_, index) =>
+    Object.entries({ name: "nombre", month: "mes", year: "año", day: "día" }).map(([field, label]) => [
+      `injuries.${index}.${field}`,
+      `Lesión ${index + 1}, ${label}`,
+    ]),
+  ).flat(),
+);
 
 /** Names of the fields in the error summary, in the order they are shown. */
 const FIELD_LABEL: Record<string, string> = {
@@ -47,8 +54,11 @@ const FIELD_LABEL: Record<string, string> = {
   eps: "EPS",
   bloodType: "Tipo de sangre",
   allergies: "Alergias",
-  conditions: "Condiciones o lesiones",
   medications: "Medicamentos",
+  hasInjuries: "Lesiones",
+  ...INJURY_LABEL,
+  hasConditions: "Condiciones médicas",
+  medicalConditions: "Condición médica",
 };
 
 /** Lines of the error summary, each one linked to its field. */
@@ -66,8 +76,13 @@ export type FieldsProps<V> = {
   values: V;
   errors: Record<string, string | undefined>;
   idOf: (field: string) => string;
-  onChange: <K extends keyof V & string>(field: K, value: V[K]) => void;
+  /** `at` is where the error was, when the value is a list: only that one goes away. */
+  onChange: <K extends keyof V & string>(field: K, value: V[K], at?: string) => void;
 };
+
+/** The errors without the ones of a field, or of a whole list. */
+export const withoutErrors = (errors: Record<string, string | undefined>, field: string) =>
+  Object.fromEntries(Object.entries(errors).filter(([key]) => key !== field && !key.startsWith(`${field}.`)));
 
 type TextOptions = {
   label: string;
@@ -80,7 +95,7 @@ type TextOptions = {
 };
 
 /** Text input of one of the values, with its label, tag and inline error. */
-function TextField<V extends Record<K, string>, K extends keyof V & string>({
+export function TextField<V extends Record<K, string>, K extends keyof V & string>({
   name,
   form: { values, errors, idOf, onChange },
   label,
@@ -348,23 +363,6 @@ export function EmergencyStepFields(form: FieldsProps<StepValues["emergencia"]>)
     <FieldGrid>
       <NameFields keys={EMERGENCY_NAME} values={values} errors={errors} idOf={idOf} onChange={onChange} />
       <PhoneField name="emergencyPhone" form={form} required />
-    </FieldGrid>
-  );
-}
-
-export function HealthStepFields(form: FieldsProps<StepValues["salud"]>) {
-  return (
-    <FieldGrid>
-      <TextField name="eps" form={form} label="EPS" placeholder="Escribe la EPS" />
-      <SelectField name="bloodType" form={form} label="Tipo de sangre" options={BLOOD_TYPES} />
-      <TextField name="allergies" form={form} label="Alergias" placeholder="Escribe alergias si las hay" />
-      <TextField
-        name="conditions"
-        form={form}
-        label="Condiciones o lesiones"
-        placeholder="Escribe condiciones o lesiones"
-      />
-      <TextField name="medications" form={form} label="Medicamentos" placeholder="Escribe medicamentos actuales" />
     </FieldGrid>
   );
 }

@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DocType } from "@/lib/accounts/doc-types";
 import { type AddressValues, EMPTY_ADDRESS } from "@/lib/address/address";
+import { HEALTH_SELECT, type HealthData, type HealthRow, toHealthColumns, toHealthData } from "@/lib/health/health-data";
+import { toInjuryValues } from "@/lib/health/injuries";
 import { type PersonName, type PersonNameValues, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -42,8 +44,7 @@ export type DataContext = {
   values: StepValues;
   /** Required data of each step is saved (health is always optional). */
   complete: Record<DataStep, boolean>;
-  /** Any health field answered. */
-  healthAnswered: boolean;
+  health: HealthData;
   /**
    * The guardians as they are saved, also the names that could not be split in parts. The main one
    * has no phone yet when she accepted the terms and was not registered before.
@@ -161,6 +162,21 @@ function emergencyValues(row: PersonalRow | null): StepValues["emergencia"] {
   };
 }
 
+const healthValues = (health: HealthData): StepValues["salud"] => ({
+  eps: text(health.eps),
+  bloodType: text(health.bloodType),
+  allergies: text(health.allergies),
+  medications: text(health.medications),
+  hasInjuries: health.injuries.length > 0,
+  injuries: health.injuries.map(toInjuryValues),
+  hasConditions: health.medicalConditions !== null,
+  medicalConditions: text(health.medicalConditions),
+  earlierText: text(health.earlierText),
+});
+
+/** Her health as it is saved, always with the same order of keys, so two copies can be compared. */
+const seenHealth = (row: HealthRow | null): Seen => toHealthColumns(toHealthData(row));
+
 const seenOf = (
   personal: PersonalRow | null,
   primary: { full_name: string; phone: string | null } | undefined,
@@ -223,7 +239,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
       .eq("id", userId)
       .single(),
     client.from("personal_data").select("*").eq("profile_id", userId).maybeSingle(),
-    client.from("health_data").select("*").eq("profile_id", userId).maybeSingle(),
+    client.from("health_data").select(HEALTH_SELECT).eq("profile_id", userId).maybeSingle(),
     client
       .from("guardians")
       .select(GUARDIAN_COLUMNS)
@@ -247,7 +263,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
   if (consent.error) fail("consents", consent.error);
 
   const p = personal.data;
-  const h = health.data;
+  const healthData = toHealthData(health.data);
   const primary = guardians.data?.find((g) => g.is_primary);
   const second = guardians.data?.find((g) => !g.is_primary);
   const accepted = consent.data ? { ...consent.data, full_name: text(consent.data.full_name) } : undefined;
@@ -262,13 +278,7 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     // Prefilled from the consent the guardian gave (ADR-0021).
     acudiente: guardianValues(primary, second, accepted),
     emergencia: emergencyValues(p),
-    salud: {
-      eps: text(h?.eps),
-      bloodType: text(h?.blood_type),
-      allergies: text(h?.allergies),
-      conditions: text(h?.conditions),
-      medications: text(h?.medications),
-    },
+    salud: healthValues(healthData),
   };
 
   return {
@@ -300,9 +310,9 @@ export async function loadDataContext(client: Client, userId: string): Promise<D
     seen: {
       ...seenOf(p, primary ?? (accepted && { full_name: accepted.full_name, phone: null }), second),
       identidad: pick(IDENTITY_COLUMNS, p),
-      salud: pick(HEALTH_COLUMNS, h),
+      salud: seenHealth(health.data),
     },
-    healthAnswered: Boolean(h && (h.eps || h.blood_type || h.allergies || h.conditions || h.medications)),
+    health: healthData,
   };
 }
 
@@ -355,17 +365,15 @@ export async function fillMissingNames(
   if (updated.error) fail("profiles", updated.error);
 }
 
+/** Her birth date as it is saved: no injury can be earlier. */
+export async function loadBirthDate(client: Client, userId: string): Promise<string | null> {
+  const { data, error } = await client.from("personal_data").select("birth_date").eq("profile_id", userId).maybeSingle();
+  if (error) fail("personal_data", error);
+  return data?.birth_date ?? null;
+}
+
 /** Sections that only she writes, and the whole guardian when there is none. */
 export type OwnStep = Exclude<DataStep, "contacto" | "emergencia">;
-
-const HEALTH_COLUMNS = ["eps", "blood_type", "allergies", "conditions", "medications"] as const;
-const healthColumns = (health: ParsedStep["salud"]) => ({
-  eps: health.eps,
-  blood_type: health.bloodType,
-  allergies: health.allergies,
-  conditions: health.conditions,
-  medications: health.medications,
-});
 
 const IDENTITY_COLUMNS = ["birth_date"] as const;
 
@@ -392,9 +400,8 @@ export async function saveStep<S extends OwnStep>(
     case "identidad": {
       const identity = data as ParsedStep["identidad"];
       const birthDate = { birth_date: identity.birthDate };
-      const saved = await client.from("personal_data").select("birth_date").eq("profile_id", userId).maybeSingle();
-      if (saved.error) fail("personal_data", saved.error);
-      if (isOutdated(seen, pick(IDENTITY_COLUMNS, saved.data), birthDate)) return "changed";
+      const saved = { birth_date: await loadBirthDate(client, userId) };
+      if (isOutdated(seen, pick(IDENTITY_COLUMNS, saved), birthDate)) return "changed";
       await fillMissingNames(client, userId, identity);
       await upsertPersonal(client, userId, { ...birthDate, preloaded_at: null });
       return "saved";
@@ -403,14 +410,10 @@ export async function saveStep<S extends OwnStep>(
       await addGuardians(client, userId, data as ParsedStep["acudiente"]);
       return "saved";
     case "salud": {
-      const health = healthColumns(data as ParsedStep["salud"]);
-      const saved = await client
-        .from("health_data")
-        .select("eps, blood_type, allergies, conditions, medications")
-        .eq("profile_id", userId)
-        .maybeSingle();
+      const health = toHealthColumns(data as ParsedStep["salud"]);
+      const saved = await client.from("health_data").select(HEALTH_SELECT).eq("profile_id", userId).maybeSingle();
       if (saved.error) fail("health_data", saved.error);
-      if (isOutdated(seen, pick(HEALTH_COLUMNS, saved.data), health)) return "changed";
+      if (isOutdated(seen, seenHealth(saved.data), health)) return "changed";
       const { error } = await client
         .from("health_data")
         .upsert({ profile_id: userId, ...health }, { onConflict: "profile_id" });

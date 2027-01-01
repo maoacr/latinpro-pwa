@@ -244,11 +244,39 @@ test.describe("minor athlete", () => {
         // Paso 5: salud (optional, sensitive).
         await expect(page.getByText("Paso 5 de 6 · Salud")).toBeVisible();
         await expect(page.getByText("Son datos sensibles. Es opcional.", { exact: false })).toBeVisible();
+        // Each switch starts off, and turned on asks for the injury and its date (L104).
+        await expect(page.getByRole("switch", { checked: false })).toHaveCount(2);
+        await expectNoAxeViolations(page, `datos-salud-${width}`);
+        await page.getByRole("switch", { name: "¿Tienes o tuviste alguna lesión?" }).click();
+        await page.getByRole("switch", { name: "¿Tienes alguna condición médica?" }).click();
         await field(page, "Alergias").fill("x".repeat(501));
         await page.getByRole("button", { name: "Siguiente" }).click();
         await expect(field(page, "Alergias")).toHaveAccessibleDescription("Escribe máximo 500 caracteres.");
+        await expect(field(page, "Nombre de la lesión")).toHaveAccessibleDescription("Escribe el nombre de la lesión.");
+        await expectAlignedFields(page);
         await expectNoAxeViolations(page, `datos-salud-errores-${width}`);
+        // Correcting a field does not take her out of it.
+        await field(page, "Nombre de la lesión").pressSequentially("Esguince");
+        await expect(field(page, "Nombre de la lesión")).toHaveValue("Esguince");
+        await field(page, "Mes").selectOption("Octubre");
+        await field(page, "Año").selectOption("2025");
+        await page.getByRole("button", { name: "Agregar otra lesión" }).click();
+        const second = page.getByRole("group", { name: "Lesión 2" });
+        await expect(second.getByLabel("Nombre de la lesión")).toBeFocused();
+        await second.getByLabel("Nombre de la lesión").fill("Fractura de muñeca");
+        await second.getByLabel("Mes", { exact: true }).selectOption("No lo recuerdo");
+        await second.getByLabel("Año", { exact: true }).selectOption("2024");
+        await expect(second.getByLabel("Día", { exact: true })).toBeDisabled();
+        await field(page, "¿Cuál o cuáles?").fill("Asma");
         await field(page, "Alergias").fill("Polen");
+        await expectAlignedFields(page);
+        if (width < 700) {
+          const viewport = page.viewportSize()!;
+          await page.setViewportSize({ width: 360, height: viewport.height });
+          await expectAlignedFields(page);
+          await page.setViewportSize(viewport);
+        }
+        await expectNoAxeViolations(page, `datos-salud-lleno-${width}`);
         await field(page, "Tipo de sangre").selectOption("O+");
         await page.getByRole("button", { name: "Siguiente" }).click();
 

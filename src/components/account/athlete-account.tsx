@@ -12,6 +12,8 @@ import { formatEffectiveDate } from "@/lib/athletes/level-history";
 import { phoneText } from "@/lib/coach-athletes/athletes";
 import { type ChecklistItem, progressOf } from "@/lib/documents/document";
 import { loadChecklist } from "@/lib/documents/data";
+import type { HealthData } from "@/lib/health/health-data";
+import { type Injury, injuryDateText } from "@/lib/health/injuries";
 import { ANSWER_LABEL, type ImageAnswer, type ImageStatus, permissionPending } from "@/lib/image-use/answer";
 import { loadImageStatus } from "@/lib/image-use/data";
 import { ATHLETE_IMAGE_PATH } from "@/lib/image-use/paths";
@@ -37,19 +39,25 @@ import { NO_PHONE, REVIEW_NOTE, SECTION_TITLE } from "./words";
 
 export const NO_HEALTH = "Sin completar";
 export const MISSING = "Falta completar";
+export const SORT_EARLIER = "Dinos si lo que escribiste es una lesión o una condición médica.";
 
 const guardianLine = ({ name, relationship, phone }: SavedGuardian) =>
   [name, relationship, phoneText(phone)].filter(Boolean).join(" · ");
 
-function healthLines({ eps, bloodType, allergies, conditions, medications }: DataContext["values"]["salud"]): string[] {
+const injuryLine = ({ name, date }: Injury) => `${name} (${injuryDateText(date)})`;
+
+/** Only what she reported. */
+function healthLines(health: HealthData): string[] {
   const answers = [
-    ["EPS", eps],
-    ["Tipo de sangre", bloodType],
-    ["Alergias", allergies],
-    ["Condiciones o lesiones", conditions],
-    ["Medicamentos", medications],
+    ["EPS", health.eps],
+    ["Tipo de sangre", health.bloodType],
+    ["Alergias", health.allergies],
+    ["Medicamentos", health.medications],
+    ["Lesiones", health.injuries.map(injuryLine).join(", ")],
+    ["Condiciones médicas", health.medicalConditions],
+    ["Condiciones o lesiones", health.earlierText],
   ];
-  const lines = answers.filter(([, answer]) => answer.trim()).map(([label, answer]) => `${label}: ${answer}`);
+  const lines = answers.filter(([, answer]) => answer?.trim()).map(([label, answer]) => `${label}: ${answer}`);
   return lines.length ? lines : [NO_HEALTH];
 }
 
@@ -64,7 +72,7 @@ export function AthleteDataCard({
   nextGuardian: string | null;
   today: string;
 }) {
-  const { isMinor, profile, values, guardians, emergencyName } = context;
+  const { isMinor, profile, values, guardians, emergencyName, health } = context;
   const { birthDate } = values.identidad;
   const { phone, neighborhood, city } = values.contacto;
   const filled = (lines: ReadonlyArray<string | null>) => lines.filter((line): line is string => Boolean(line));
@@ -115,7 +123,12 @@ export function AthleteDataCard({
         ]}
         href={athleteSectionPath("emergencia")}
       />
-      <EditRow title={SECTION_TITLE.salud} lines={healthLines(values.salud)} href={athleteSectionPath("salud")} />
+      <EditRow
+        title={SECTION_TITLE.salud}
+        lines={healthLines(health)}
+        note={health.earlierText ? SORT_EARLIER : null}
+        href={athleteSectionPath("salud")}
+      />
     </RowsCard>
   );
 }
@@ -209,7 +222,7 @@ function sectionData(
     case "emergencia":
       return { section, values: values[section], seen: seen[section] };
     case "salud":
-      return { section, values: values[section], seen: seen[section] };
+      return { section, values: values[section], seen: seen[section], birthDate: values.identidad.birthDate || null };
   }
 }
 

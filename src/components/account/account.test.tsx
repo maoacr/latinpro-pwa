@@ -18,16 +18,17 @@ import { CLUB_TAG } from "@/components/forms/words";
 import { CHANGE_TITLE, waitingText } from "@/components/guardians/words";
 import { STATE_TEXT } from "@/components/image-use/words";
 import { LEAVE_TITLE } from "@/components/leave-guard";
-import { HEALTH_NOTE } from "@/components/onboarding/data-fields";
+import { HEALTH_NOTE } from "@/components/onboarding/health-fields";
 import type { AccountResult } from "@/lib/accounts/account-schema";
 import type { Account } from "@/lib/accounts/my-account";
 import { alertsSeen } from "@/lib/actions/test-support";
+import { toHealthData } from "@/lib/health/health-data";
 import type { DataContext } from "@/lib/onboarding/personal-data";
 import { EMPTY_STEP_VALUES, MESSAGES } from "@/lib/onboarding/schema";
 
 import { CHANGED_TEXT, GUARDIAN_CHANGE_TEXT, LOAD_CURRENT, SAVED, SAVE_ERROR } from "./account-form";
 import { NOTHING_ASKED } from "./documents-link";
-import { AthleteAccountView, AthleteDataCard, MISSING, NO_HEALTH } from "./athlete-account";
+import { AthleteAccountView, AthleteDataCard, MISSING, NO_HEALTH, SORT_EARLIER } from "./athlete-account";
 import { PRIVACY_NOTE } from "./header-card";
 import { GUARDIAN_NOTE, SectionForm, type SectionData, mismatchNote } from "./section-form";
 import { SIGN_IN_NOTE } from "./sign-in-card";
@@ -66,7 +67,7 @@ const context: DataContext = {
   },
   complete: { identidad: true, contacto: true, acudiente: true, emergencia: true, salud: true },
   isPreloaded: false,
-  healthAnswered: true,
+  health: { ...toHealthData(null), bloodType: "O+", allergies: "Penicilina" },
   guardians: { main, second: null },
   emergencyName: "Pedro Ramírez",
   seen: { identidad: null, contacto: null, acudiente: null, emergencia: null, salud: null },
@@ -118,7 +119,7 @@ describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
 
   it("an adult has no guardian; what is missing says so", () => {
     const { rerender } = render(
-      <AthleteDataCard context={{ ...context, isMinor: false, values: { ...context.values, salud: EMPTY_STEP_VALUES.salud } }} nextGuardian={null} today={TODAY} />,
+      <AthleteDataCard context={{ ...context, isMinor: false, health: toHealthData(null) }} nextGuardian={null} today={TODAY} />,
     );
     expect(screen.queryByText("Acudiente")).toBeNull();
     expect(screen.getByText(NO_HEALTH)).toBeInTheDocument();
@@ -127,6 +128,26 @@ describe("'Mi cuenta' of the athlete (ADR-0035)", () => {
     rerender(<AthleteDataCard context={{ ...context, guardians: { main: null, second: null } }} nextGuardian={null} today={TODAY} />);
     expect(screen.getByText(MISSING)).toBeInTheDocument();
     expect(screen.queryByText(REVIEW_NOTE)).toBeNull();
+  });
+});
+
+describe("her health in 'Mi cuenta' (L104)", () => {
+  const healthRow = (health: Partial<DataContext["health"]>) => {
+    render(<AthleteDataCard context={{ ...context, health: { ...toHealthData(null), ...health } }} nextGuardian={null} today={TODAY} />);
+    return screen.getByRole("link", { name: "Editar Salud (opcional)" });
+  };
+
+  it("has each injury with its date", () => {
+    const injuries = [{ name: "Esguince de tobillo", date: "2026-10" }, { name: "Fractura de muñeca", date: "2024" }];
+    expect(healthRow({ injuries, medicalConditions: "Asma" })).toHaveTextContent(
+      "Salud (opcional)Lesiones: Esguince de tobillo (octubre de 2026), Fractura de muñeca (2024)Condiciones médicas: Asma",
+    );
+  });
+
+  it("keeps what she wrote before, and asks her to sort it", () => {
+    const row = healthRow({ earlierText: "Asma" });
+    expect(row).toHaveTextContent("Condiciones o lesiones: Asma");
+    expect(row).toHaveTextContent(SORT_EARLIER);
   });
 });
 
@@ -145,7 +166,7 @@ function setup(data: SectionData, result: AccountResult = { status: "saved" }) {
 }
 
 const identity: SectionData = { section: "identidad", seen: null, values: context.values.identidad, profile, isMinor: true };
-const health: SectionData = { section: "salud", seen: null, values: context.values.salud };
+const health: SectionData = { section: "salud", seen: null, values: context.values.salud, birthDate: "2014-03-14" };
 const guardian = {
   section: "acudiente" as const,
   values: { ...EMPTY_STEP_VALUES.acudiente, phone: main.phone },

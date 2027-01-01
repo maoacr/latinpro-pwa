@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { INJURY_MESSAGES } from "@/lib/health/injuries";
 import { EMPTY_STEP_VALUES, MESSAGES } from "@/lib/onboarding/schema";
 
 import { saveSection, saveStaff } from "./edit-account";
@@ -165,6 +166,18 @@ describe("saveSection: what is only hers", () => {
     ]);
   });
 
+  const EMPTY_HEALTH = {
+    eps: null,
+    blood_type: null,
+    allergies: null,
+    medications: null,
+    conditions: null,
+    injuries: null,
+    medical_conditions: null,
+  };
+  const SPRAIN = { name: "Esguince", month: "10", year: "2026", day: "" };
+  const withSprain = { ...EMPTY_STEP_VALUES.salud, hasInjuries: true, injuries: [SPRAIN] };
+
   it("health data can be emptied", async () => {
     const { client, writes } = clientWith({});
     expect(await saveSection(client, ID, "salud", EMPTY_STEP_VALUES.salud, null)).toEqual({ status: "saved" });
@@ -172,16 +185,32 @@ describe("saveSection: what is only hers", () => {
       [
         "health_data",
         "upsert",
-        { profile_id: ID, eps: null, blood_type: null, allergies: null, conditions: null, medications: null },
+        { profile_id: ID, ...EMPTY_HEALTH },
       ],
     ]);
   });
 
-  const EMPTY_HEALTH = { eps: null, blood_type: null, allergies: null, conditions: null, medications: null };
-
   it("health: an older copy of the form never empties what was saved since (L101)", async () => {
     const { client, writes } = clientWith({ health_data: [{ ...EMPTY_HEALTH, allergies: "Penicilina" }] });
     expect(await saveSection(client, ID, "salud", EMPTY_STEP_VALUES.salud, EMPTY_HEALTH)).toEqual({ status: "changed" });
+    expect(writes).toEqual([]);
+  });
+
+  it("health: an injury saved meanwhile is a change, and sending the same one twice is not (L104)", async () => {
+    // The database gives the keys of each injury in its own order.
+    const row = { ...EMPTY_HEALTH, injuries: [{ date: "2026-10", name: "Esguince" }] };
+    const other = clientWith({ health_data: [row] });
+    expect(await saveSection(other.client, ID, "salud", EMPTY_STEP_VALUES.salud, EMPTY_HEALTH)).toEqual({ status: "changed" });
+    const again = clientWith({ health_data: [row] });
+    expect(await saveSection(again.client, ID, "salud", withSprain, EMPTY_HEALTH)).toEqual({ status: "saved" });
+  });
+
+  it("health: no injury is earlier than the birth date that is saved", async () => {
+    const { client, writes } = clientWith({ personal_data: [{ birth_date: "2026-11-01" }] });
+    expect(await saveSection(client, ID, "salud", withSprain, null)).toEqual({
+      status: "invalid",
+      fieldErrors: { "injuries.0.month": INJURY_MESSAGES.beforeBirth },
+    });
     expect(writes).toEqual([]);
   });
 

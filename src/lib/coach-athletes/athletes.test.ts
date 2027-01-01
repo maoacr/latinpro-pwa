@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TrainingLabelSource } from "@/lib/training/scope";
 
-import { filterAthletes, hasHealthAlert, hasHealthData, isReported, phoneText, telHref, trainingFilters } from "./athletes";
+import { filterAthletes, phoneText, telHref, trainingFilters } from "./athletes";
 import { coachAthletePath, parseCoachAthleteTab } from "./paths";
 
 const level = (value: number | null): TrainingLabelSource => ({
@@ -12,31 +12,6 @@ const level = (value: number | null): TrainingLabelSource => ({
   level: value,
 });
 const porras: TrainingLabelSource = { discipline: "Porras", hasLevels: false, modality: "recreational", level: null };
-const NOTHING = { allergies: null, conditions: null, medications: null };
-
-describe("health alerts", () => {
-  it.each([null, "", "   ", "-", "No", "NINGUNA", "Ninguno.", "n/a", "No aplica", "nada"])("%j reports nothing", (answer) =>
-    expect(isReported(answer)).toBe(false),
-  );
-
-  it.each(["Penicilina", "Asma", "No puede comer maní", "Ninguna, solo al polvo", "no sé", "¿?a"])(
-    "%j is a report: when in doubt, it alerts",
-    (answer) => expect(isReported(answer)).toBe(true),
-  );
-
-  it("alerts for an allergy, a condition or a medication", () => {
-    expect(hasHealthAlert(NOTHING)).toBe(false);
-    expect(hasHealthAlert({ ...NOTHING, allergies: "Ninguna", medications: "Salbutamol" })).toBe(true);
-    expect(hasHealthAlert({ ...NOTHING, conditions: "Asma" })).toBe(true);
-  });
-
-  it("tells who answered nothing from who has nothing", () => {
-    const empty = { ...NOTHING, eps: null, bloodType: null };
-    expect(hasHealthData(empty)).toBe(false);
-    expect(hasHealthData({ ...empty, allergies: "Ninguna" })).toBe(true);
-    expect(hasHealthData({ ...empty, bloodType: "O+" })).toBe(true);
-  });
-});
 
 describe("phones", () => {
   it("calls a Colombian mobile with its country code and any other as it is", () => {

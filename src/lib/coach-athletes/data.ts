@@ -5,11 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UUID } from "@/lib/athletes/schema";
 import { groupAdmits } from "@/lib/groups/options";
 import { compareSlots, type Weekday } from "@/lib/groups/week";
+import { HEALTH_SELECT, hasHealthAlert, toHealthData } from "@/lib/health/health-data";
 import { initialsOf } from "@/lib/photos/photo";
 import type { Database } from "@/lib/supabase/database.types";
 import type { GroupLevels, Modality, TrainingLabelSource } from "@/lib/training/scope";
 
-import { type CoachAthlete, type CoachAthleteProfile, type EmergencyContact, hasHealthAlert } from "./athletes";
+import type { CoachAthlete, CoachAthleteProfile, EmergencyContact } from "./athletes";
 
 /*
  * The athletes of the signed-in coach, read with her client. The database gives a coach only
@@ -69,7 +70,7 @@ export async function listCoachAthletes(client: Client, coachId: string, today: 
   const { data, error } = await client
     .from("athlete_group_memberships")
     .select(
-      `groups!inner(discipline_id, levels, recreational), profiles!athlete_group_memberships_athlete_id_fkey!inner(id, first_name, first_surname, ${ENROLLMENTS}, personal_data(emergency_name, emergency_phone), health_data(allergies, conditions, medications))`,
+      `groups!inner(discipline_id, levels, recreational), profiles!athlete_group_memberships_athlete_id_fkey!inner(id, first_name, first_surname, ${ENROLLMENTS}, personal_data(emergency_name, emergency_phone), health_data(${HEALTH_SELECT}))`,
     )
     .eq("groups.coach_id", coachId)
     .eq("profiles.status", "active")
@@ -88,7 +89,7 @@ export async function listCoachAthletes(client: Client, coachId: string, today: 
         profile.enrollments,
       ),
       emergency: toEmergency(profile.personal_data),
-      hasHealthAlert: profile.health_data !== null && hasHealthAlert(profile.health_data),
+      hasHealthAlert: hasHealthAlert(toHealthData(profile.health_data)),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
@@ -102,7 +103,7 @@ export async function getCoachAthlete(
   const { data, error } = await client
     .from("athlete_group_memberships")
     .select(
-      `groups!inner(id, name, discipline_id, levels, recreational, schedules(weekday, starts_at, ends_at)), profiles!athlete_group_memberships_athlete_id_fkey!inner(id, first_name, first_surname, ${ENROLLMENTS}, personal_data(phone, address, neighborhood, city, emergency_name, emergency_phone), health_data(allergies, conditions, medications, eps, blood_type))`,
+      `groups!inner(id, name, discipline_id, levels, recreational, schedules(weekday, starts_at, ends_at)), profiles!athlete_group_memberships_athlete_id_fkey!inner(id, first_name, first_surname, ${ENROLLMENTS}, personal_data(phone, address, neighborhood, city, emergency_name, emergency_phone), health_data(${HEALTH_SELECT}))`,
     )
     .eq("athlete_id", athleteId)
     .eq("groups.coach_id", coachId)
@@ -113,13 +114,14 @@ export async function getCoachAthlete(
   if (!data?.length) return null;
 
   const { profiles: profile } = data[0];
-  const { personal_data: personal, health_data: health } = profile;
+  const personal = profile.personal_data;
+  const health = toHealthData(profile.health_data);
   return {
     id: profile.id,
     name: fullName(profile),
     initials: initialsOf(profile.first_name, profile.first_surname),
     emergency: toEmergency(personal),
-    hasHealthAlert: health !== null && hasHealthAlert(health),
+    hasHealthAlert: hasHealthAlert(health),
     training: trainingIn(data.map(({ groups }) => groups), profile.enrollments),
     groups: data
       .map(({ groups: group }) => ({
@@ -140,12 +142,6 @@ export async function getCoachAthlete(
       neighborhood: personal?.neighborhood ?? null,
       city: personal?.city ?? null,
     },
-    health: {
-      allergies: health?.allergies ?? null,
-      conditions: health?.conditions ?? null,
-      medications: health?.medications ?? null,
-      eps: health?.eps ?? null,
-      bloodType: health?.blood_type ?? null,
-    },
+    health,
   };
 }
