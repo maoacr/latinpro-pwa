@@ -108,6 +108,8 @@ test("the admin corrects her record, and nobody overwrites what somebody else ju
   await page.goto(profile);
 
   await page.getByRole("link", { name: "Corregir contacto de emergencia" }).click();
+  // Her record also has a form, with the same names.
+  await expect(page).toHaveURL(`${profile}/corregir/emergencia`);
   await field(page, "Primer nombre").fill("Rosa");
   await field(page, "Primer apellido").fill("Díaz");
   await field(page, "Segundo apellido").fill("");
@@ -117,6 +119,7 @@ test("the admin corrects her record, and nobody overwrites what somebody else ju
   await expect(page.getByRole("region", { name: "Contacto de emergencia" })).toContainText("Rosa Díaz311 222 3344");
 
   await page.getByRole("link", { name: "Corregir acudientes" }).click();
+  await expect(page).toHaveURL(`${profile}/corregir/acudiente`);
   await expect(field(page, "Nombre")).toHaveAttribute("readonly");
   await field(page, "Celular").fill("320 000 0000");
 
