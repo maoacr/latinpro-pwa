@@ -174,7 +174,7 @@ export function nextChargeDay(now: Date = new Date()): string {
   return `1 de ${LONG_MONTH.format(new Date(`${addMonths(bogotaMonth(now), 1)}T00:00:00Z`))}`;
 }
 
-/** From when a price counts, for monthly packages and personalized classes alike. */
+/** From when a price counts and who is told, for monthly packages and personalized classes alike. */
 export function priceNote(chargeDay: string): string {
-  return `Los cobros ya creados no cambian. Un precio nuevo cuenta para los que se creen después de guardarlo. Los del próximo mes se crean el ${chargeDay}.`;
+  return `Los cobros ya creados no cambian. Un precio nuevo cuenta para los que se creen después de guardarlo. Los del próximo mes se crean el ${chargeDay}. A la deportista que pague otro valor, la app le avisa.`;
 }

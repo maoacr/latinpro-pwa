@@ -63,7 +63,9 @@ describe("UnitPriceForm", () => {
   it("says from when it counts, saves and goes back to the list", async () => {
     const action = setup();
     expect(screen.getByRole("note")).toHaveTextContent("Los cobros ya creados no cambian.");
-    expect(screen.getByRole("note")).toHaveTextContent("Los del próximo mes se crean el 1 de febrero");
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Los del próximo mes se crean el 1 de febrero. A la deportista que pague otro valor, la app le avisa.",
+    );
     change("Precio por clase en COP", "50000");
     await save();
     expect(action).toHaveBeenCalledWith("50000", null);
@@ -107,6 +109,7 @@ describe("BundleForm", () => {
     expect(within(dialog).getByRole("listitem")).toHaveTextContent(
       "4 clases personalizadas · 2 deportistasDe $160.000 a $180.000 al mes",
     );
+    expect(dialog).toHaveTextContent("La app les avisa 5 minutos después de guardar, y el celular no muestra valores.");
     expect(mocks.push).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Guardar cambio" })));
     expect(action).toHaveBeenLastCalledWith({ quantity: "4", priceCop: "160000", active: false }, [effect]);

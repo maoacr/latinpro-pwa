@@ -7,14 +7,16 @@ import { AGENDA_PATH } from "@/lib/groups/schema";
 import { isWeekday, timetableLabel } from "@/lib/groups/week";
 import { isPredefinedReason } from "@/lib/hours/reasons";
 import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
-import { monthName } from "@/lib/plans/plan-choice";
+import { formatCop, monthName } from "@/lib/plans/plan-choice";
+import { MY_PLAN_PATH } from "@/lib/plans/paths";
 import { MY_CLASSES_PATH } from "@/lib/schedule/paths";
 
 /*
  * What a notice says (ADR-0039). The database stores the facts and this file puts them into
  * words: whole for the notification center, which only she opens, and almost whole for the
- * phone, whose locked screen anyone can read: there an athlete is never named, and what was
- * written by hand (a reason out of the list, the name of a document) is only said to be in the app.
+ * phone, whose locked screen anyone can read: there an athlete is never named, no amount is
+ * shown, and what was written by hand (a reason out of the list, the name of a document) is only
+ * said to be in the app.
  */
 
 const date = z.iso.date();
@@ -81,6 +83,11 @@ const contentSchema = z.discriminatedUnion("kind", [
     kind: z.literal("group_timetable_changed"),
     data: z.object({ groupId: z.uuid(), groupName: z.string(), slots: timetable, was: timetable }),
   }),
+  z.object({
+    kind: z.literal("plan_price_changed"),
+    /** `from`: the first month with the new total. */
+    data: z.object({ from: date, wasCop: z.number().int(), totalCop: z.number().int() }),
+  }),
 ]);
 
 export type NoticeContent = z.infer<typeof contentSchema>;
@@ -126,6 +133,9 @@ const classesOf = (classes: readonly (Slot & { groupName: string })[]) =>
 /** The other person of a personalized class. */
 const withWhom = (role: AppRole, { coachName, athleteName }: { coachName: string; athleteName: string }) =>
   role === "coach" ? athleteName : `Con ${coachName}`;
+
+/** "Desde el 1 de febrero" */
+const sinceMonth = (month: string) => `Desde el 1 de ${monthName(month)}`;
 
 const PERSONALIZED = "Clase personalizada";
 
@@ -226,6 +236,13 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
         detail: joined(groupName, timetableLabel(slots), `Antes: ${lowerFirst(timetableLabel(was))}`),
       };
     }
+    case "plan_price_changed": {
+      const { from, wasCop, totalCop } = notice.data;
+      return {
+        title: "Cambia el valor de tu plan",
+        detail: joined(`${sinceMonth(from)}: ${formatCop(totalCop)} al mes`, `Antes: ${formatCop(wasCop)}`),
+      };
+    }
   }
 }
 
@@ -273,6 +290,12 @@ export function pushText(notice: NoticeContent, role: AppRole, today: string): P
       body: `Mira ${one ? "cuál es y súbelo" : "cuáles son y súbelos"} en Mis documentos.`,
     };
   }
+  if (notice.kind === "plan_price_changed") {
+    return {
+      title: noticeText(notice, role).title,
+      body: `${sinceMonth(notice.data.from)}. Mira cuánto pagas en Mi plan.`,
+    };
+  }
   const { title, detail } = noticeText(discreet(notice), role);
   return { title, body: detail };
 }
@@ -302,6 +325,8 @@ export function noticeHref(notice: NoticeContent, role: AppRole): string {
       return role === "admin" ? home : OWN_DOCUMENTS_PATH[role];
     case "group_timetable_changed":
       return role === "coach" ? AGENDA_PATH : MY_CLASSES_PATH;
+    case "plan_price_changed":
+      return MY_PLAN_PATH;
     // "Inicio" has the classes that changed, with their reason and make-up (L75).
     case "class_cancelled":
     case "class_restored":

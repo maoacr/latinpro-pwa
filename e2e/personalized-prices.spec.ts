@@ -33,7 +33,7 @@ const WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 const LIST = "/admin/paquetes";
 const LEVEL = 4;
 /** A quantity for each test, so what one leaves chosen does not reach the next. */
-const SIZES = { phone: 97, tablet: 96, desktop: 95, athlete: 94 } as const;
+const SIZES = { phone: 97, tablet: 96, desktop: 95, athlete: 94, notice: 93 } as const;
 const bundleName = (size: number) => `${size} clases personalizadas`;
 
 const skipReason = localSupabaseSkipReason();
@@ -162,4 +162,24 @@ test("an athlete sees the bundle with its saving and picks it", async ({ page })
   await expect(page.getByTestId("plan-quantity")).toHaveText(String(size));
   await expect(page.getByTestId("plan-total")).toHaveText(cop(180000 + price));
   await expectNoAxeViolations(page);
+});
+
+test("an athlete reads that a new price changes what she pays, and opens her plan", async ({ page }) => {
+  test.setTimeout(90_000);
+  const client = serviceClient();
+  const size = SIZES.notice;
+  const price = unit * size - size * 1000;
+  const athlete = await createAthleteWithoutPlan(client, { username: `e2epricenotice${runSuffix()}`, level: LEVEL });
+  accounts.push(athlete);
+  await setPlan(client, athlete.id, { packageId: pkg.id, personalizedQty: size, effectiveMonth: bogotaMonth() });
+  const { error } = await client.from("personalized_tiers").insert({ quantity: size, price_cop: price });
+  if (error) throw new Error(`personalized_tiers: ${error.message}`);
+
+  await login(page, athlete);
+  await page.goto("/deportista/notificaciones");
+  const notice = page.getByRole("listitem").filter({ hasText: "Cambia el valor de tu plan" });
+  await expect(notice).toContainText(`: ${cop(180000 + price)} al mes · Antes: ${cop(180000 + unit * size)}`);
+  await expectNoAxeViolations(page);
+  await notice.getByRole("link").click();
+  await expect(page).toHaveURL(/\/deportista\/plan$/);
 });

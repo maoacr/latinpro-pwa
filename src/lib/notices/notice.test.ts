@@ -29,6 +29,7 @@ const timetable = {
   slots: [2, 4].map((weekday) => ({ weekday, startsAt: "15:30", endsAt: "17:30" })),
   was: [1, 3].map((weekday) => ({ weekday, startsAt: "16:00", endsAt: "18:00" })),
 };
+const newPrice = { from: "2027-02-01", wasCop: 180000, totalCop: 280000 };
 
 const notice = (kind: NoticeKind, data: object): NoticeContent => {
   const parsed = parseNotice({ kind, data });
@@ -51,6 +52,7 @@ const EVERY: Record<NoticeKind, object> = {
   receipt_received: { ...payment, athleteName: "Sofía Ramírez" },
   document_requested: requested("Permiso de Sofía"),
   group_timetable_changed: timetable,
+  plan_price_changed: newPrice,
 };
 const KINDS = Object.keys(EVERY) as NoticeKind[];
 
@@ -127,6 +129,13 @@ describe("pushText", () => {
     });
   });
 
+  it("says from when her plan has another price, and the amounts only in the app", () => {
+    expect(push("plan_price_changed", newPrice)).toEqual({
+      title: "Cambia el valor de tu plan",
+      body: "Desde el 1 de febrero. Mira cuánto pagas en Mi plan.",
+    });
+  });
+
   it("tells the month of a payment", () => {
     expect(push("payment_due", EVERY.payment_due)).toEqual({
       title: "Tienes un pago pendiente",
@@ -188,6 +197,13 @@ describe("noticeText", () => {
     });
   });
 
+  it("has what her plan will cost and what it cost", () => {
+    expect(text("plan_price_changed", newPrice)).toEqual({
+      title: "Cambia el valor de tu plan",
+      detail: "Desde el 1 de febrero: $280.000 COP al mes · Antes: $180.000 COP",
+    });
+  });
+
   it("joins the payments she owes", () => {
     expect(text("payment_due", { periods: ["2026-12-01", "2027-01-01"] })).toEqual({
       title: "Tienes 2 pagos pendientes",
@@ -210,6 +226,7 @@ describe("noticeHref", () => {
     ["document_requested", "coach", "/entrenador/documentos"],
     ["group_timetable_changed", "athlete", "/deportista/clases"],
     ["group_timetable_changed", "coach", "/entrenador/agenda"],
+    ["plan_price_changed", "athlete", "/deportista/plan"],
   ] as const)("%s for %s", (kind, role, href) => {
     expect(noticeHref(notice(kind, EVERY[kind]), role)).toBe(href);
   });
@@ -225,6 +242,7 @@ describe("parseNotice", () => {
     ["facts of another kind", { kind: "class_reminder", data: payment }],
     ["no facts", { kind: "payment_due", data: null }],
     ["a day that is not one", { kind: "group_timetable_changed", data: { ...timetable, slots: [{ ...timetable.slots[0], weekday: 8 }] } }],
+    ["a price without the one before", { kind: "plan_price_changed", data: { ...newPrice, wasCop: null } }],
   ])("answers null to %s", (_, row) => {
     expect(parseNotice(row)).toBeNull();
   });

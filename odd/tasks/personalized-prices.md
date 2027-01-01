@@ -26,3 +26,4 @@ The app charged the initial 45,000 and nobody could change it or create a bundle
 - L2 — `choose_plan()` accepted any quantity: one request by hand with a huge number made the total overflow and stopped `create_monthly_charges()` for everybody. Now a plan has at most 99.
 - L3 — The unit price and a bundle can be saved at the same time by two admins: the trigger of the bundle takes the row of the setting `for share`, so the second one is checked against the first.
 - L4 — The next screen, the settings of ADR-0036, does not repeat the price of a class: it is here.
+- L5 — Who pays another total is now told (push-notices N7, docs L98). The dialog and the note of "Paquetes" say so.
