@@ -79,6 +79,7 @@ describe("page titles of the hours and the personalized classes (ADR-0038)", () 
     ["/admin/configuracion/cuentas", "Cuentas de admin"],
     ["/admin/configuracion/cuentas/6f1c2a4e/baja", "Cuentas de admin"],
     ["/admin/configuracion/bloqueadas", "Cuentas bloqueadas"],
+    ["/admin/configuracion/auditoria", "Auditoría"],
     ["/admin/entrenadores/6f1c2a4e/horario", "Horario del entrenador"],
     ["/admin/personalizados", "Clases personalizadas"],
     ["/admin/personalizados/agendar", "Agendar clase"],

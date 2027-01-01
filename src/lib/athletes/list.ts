@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ImageAnswer } from "@/lib/image-use/answer";
 import { loadImageAnswers } from "@/lib/image-use/data";
+import { personMatches } from "@/lib/people/search";
 import { initialsOf } from "@/lib/photos/photo";
 import { signPhotoUrls } from "@/lib/photos/store";
 import type { Database } from "@/lib/supabase/database.types";
@@ -32,15 +33,6 @@ export type AthleteListItem = {
   imageAnswer: ImageAnswer | null;
 };
 
-/** Lowercase without accents, keeping digits: how usernames are stored (ADR-0006). */
-function fold(term: string) {
-  return term
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ñ/g, "n");
-}
-
 export async function listAthletes(
   client: Client,
   filters: AthleteFilters,
@@ -56,16 +48,7 @@ export async function listAthletes(
     .eq("status", filters.status);
 
   for (const term of searchTerms(filters.q)) {
-    const like = `%${term}%`;
-    query = query.or(
-      [
-        `first_name.ilike.${like}`,
-        `second_name.ilike.${like}`,
-        `first_surname.ilike.${like}`,
-        `second_surname.ilike.${like}`,
-        `username.ilike.%${fold(term)}%`,
-      ].join(","),
-    );
+    query = query.or(personMatches(term));
   }
 
   if (filters.modality || filters.level !== null) {
