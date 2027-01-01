@@ -94,6 +94,7 @@ const NO_PLAN: PlanSummary = {
   month: "2026-12-01",
   current: null,
   monthTotalCop: null,
+  nextTotalCop: null,
   charged: false,
   monthClasses: null,
   scheduled: null,

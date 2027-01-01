@@ -21,6 +21,7 @@ async function Plan() {
       month={plan.month}
       current={plan.current}
       monthTotalCop={plan.monthTotalCop}
+      nextTotalCop={plan.nextTotalCop}
       monthClasses={plan.monthClasses}
       scheduled={plan.scheduled}
       packages={plan.options.packages}

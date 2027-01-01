@@ -26,6 +26,9 @@ export const optionRow = cn(
   "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring has-[:focus-visible]:outline-solid",
 );
 
+/** A package row that is a button instead of the label of a radio. */
+export const optionButton = cn("w-full bg-transparent text-left text-foreground", shellFocus);
+
 export const optionIdle = "border-primary-foreground/12 bg-primary-foreground/4";
 
 export const optionChosen = "border-accent bg-accent/10";

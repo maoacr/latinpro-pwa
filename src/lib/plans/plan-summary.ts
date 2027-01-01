@@ -29,6 +29,8 @@ export type PlanSummary = {
   current: PlanView | null;
   /** Total of this month: her charge when it exists (frozen prices), else the plan's. */
   monthTotalCop: number | null;
+  /** Total from the next charge on, when the prices changed after the one of this month; else null. */
+  nextTotalCop: number | null;
   /** Whether this month already has a charge, so monthTotalCop is what she owes. */
   charged: boolean;
   /** Classes of her first-month charge this month; null without one (ADR-0037 L59). */
@@ -91,11 +93,13 @@ export function summarizePlan({
   const inForce = planInForce(selections, month);
   const next = nextSelection(selections, month);
   const current = inForce && toView(inForce, prices);
+  const isNextTotal = charge !== null && charge.classesIncluded === null && !next;
   if (current && current.name === null) current.name = charge?.packageName ?? null;
   return {
     month,
     current,
     monthTotalCop: charge?.totalCop ?? current?.totalCop ?? null,
+    nextTotalCop: isNextTotal && current?.totalCop !== charge.totalCop ? (current?.totalCop ?? null) : null,
     charged: charge !== null,
     monthClasses: charge?.classesIncluded ?? null,
     scheduled: next && toView(next, prices),

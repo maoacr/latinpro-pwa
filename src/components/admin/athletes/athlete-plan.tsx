@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { INACTIVE_TAG } from "@/components/admin/packages/package-list";
 import { awardBadge } from "@/components/plans/styles";
 import { monthClassesLabel } from "@/lib/payments/first-month";
-import { NO_AMOUNT, appliesFromLabel, formatCop, personalizedLabel } from "@/lib/plans/plan-choice";
+import { NO_AMOUNT, appliesFromLabel, formatCop, nextTotalLabel, personalizedLabel } from "@/lib/plans/plan-choice";
 import type { PlanSummary, PlanView } from "@/lib/plans/plan-summary";
 import { scopeLabel } from "@/lib/training/scope";
 
@@ -100,6 +100,9 @@ export function AthletePlan({ plan }: { plan: PlanSummary }) {
         {plan.monthTotalCop === null ? null : (
           <PlanRow label={plan.charged ? "Total del mes" : "Valor mensual"}>
             <p className={rowName}>{formatCop(plan.monthTotalCop)}</p>
+            {plan.nextTotalCop === null ? null : (
+              <p className={rowMeta}>{nextTotalLabel(plan.month, plan.nextTotalCop)}</p>
+            )}
           </PlanRow>
         )}
         {plan.scheduled ? (

@@ -23,6 +23,7 @@ describe("summarizePlan (ADR-0013)", () => {
       month: MONTH,
       current: null,
       monthTotalCop: null,
+      nextTotalCop: null,
       charged: false,
       monthClasses: null,
       scheduled: null,
@@ -60,6 +61,22 @@ describe("summarizePlan (ADR-0013)", () => {
     });
     expect(summary).toMatchObject({ monthTotalCop: 150000, charged: true });
     expect(summary.current?.totalCop).toBe(180000);
+  });
+
+  it("says what she pays next when a price changed after this month was charged (L93)", () => {
+    const charge = { totalCop: 340000, packageName: "Paquete", classesIncluded: null };
+    const selections = [selection("2026-12-01", { personalizedQty: 4 })];
+    const withPrices = (tiers: typeof prices.tiers, extra: Partial<Parameters<typeof summarizePlan>[0]> = {}) =>
+      summarizePlan({ month: MONTH, selections, charge, prices: { unitPriceCop: 45000, tiers }, ...extra });
+
+    expect(withPrices(prices.tiers).nextTotalCop).toBeNull();
+    // Her bundle was taken away: 4 classes one by one.
+    expect(withPrices([])).toMatchObject({ monthTotalCop: 340000, nextTotalCop: 360000 });
+    // Not charged yet, or with a change on its way: that amount is already on the screen.
+    expect(withPrices([], { charge: null }).nextTotalCop).toBeNull();
+    expect(withPrices([], { selections: [...selections, selection("2027-01-01")] }).nextTotalCop).toBeNull();
+    // The month she joined is another amount, not another price.
+    expect(withPrices([], { charge: { ...charge, classesIncluded: 5 } }).nextTotalCop).toBeNull();
   });
 
   it("keeps her first-month charge when the first plan starts next month (ADR-0037 L59)", () => {

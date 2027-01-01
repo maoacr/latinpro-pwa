@@ -20,6 +20,7 @@ function setup(props: Partial<MyPlanProps> = {}) {
       month="2031-01-01"
       current={null}
       monthTotalCop={null}
+      nextTotalCop={null}
       monthClasses={null}
       scheduled={plan}
       packages={[]}
@@ -43,5 +44,36 @@ describe("MyPlan, first plan that starts next month", () => {
 
   it("says there is no plan this month without a charge", () => {
     expect(setup().getByText("Sin plan este mes")).toBeInTheDocument();
+  });
+});
+
+describe("MyPlan, a price that changed after this month was charged (L93)", () => {
+  const value = (nextTotalCop: number | null) => {
+    render(
+      <MyPlan
+        month="2031-01-01"
+        current={plan}
+        monthTotalCop={340000}
+        nextTotalCop={nextTotalCop}
+        monthClasses={null}
+        scheduled={null}
+        packages={[]}
+        unitPriceCop={45000}
+        tiers={[]}
+        changeAction={vi.fn()}
+        cancelAction={vi.fn()}
+      />,
+    );
+    return screen.getByRole("region", { name: "Valor mensual" });
+  };
+
+  it("keeps what she owes and says what she pays from the next month on", () => {
+    const region = value(360000);
+    expect(region).toHaveTextContent("$340.000 COP");
+    expect(region).toHaveTextContent("Desde el 1 de febrero: $360.000 COP");
+  });
+
+  it("says nothing else when it stays the same", () => {
+    expect(value(null)).not.toHaveTextContent("Desde");
   });
 });

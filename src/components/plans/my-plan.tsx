@@ -15,6 +15,7 @@ import {
   appliesFromLabel,
   formatCop,
   monthName,
+  nextTotalLabel,
   personalizedLabel,
 } from "@/lib/plans/plan-choice";
 import { type TrainingLabelSource, scopeLevelLabel, scopeShortLabel } from "@/lib/training/scope";
@@ -43,7 +44,8 @@ import {
  * and "Cancelar cambio" (confirmation card). The class usage bar of the design needs
  * attendance (not built yet) and is not shown; "Cargado por el club" is not shown
  * because the athlete chose the plan herself. In her first month, when her plan starts
- * next month, "Plan de este mes" names the classes she was charged (ADR-0037 L59).
+ * next month, "Plan de este mes" names the classes she was charged (ADR-0037 L59). When a price
+ * changed after this month was charged, "Valor mensual" also says the next one (L93).
  */
 
 export const CHANGE_NOTE = "Puedes cambiar tu plan. Se aplica el mes siguiente.";
@@ -66,6 +68,8 @@ export type MyPlanProps = {
   month: string;
   current: MyPlanView | null;
   monthTotalCop: number | null;
+  /** Total from the next charge on, when it changed; else null. */
+  nextTotalCop: number | null;
   /** Classes of her first-month charge; null without one. */
   monthClasses: number | null;
   scheduled: MyPlanView | null;
@@ -139,6 +143,9 @@ export function MyPlan(props: MyPlanProps) {
         <div className="flex min-w-0 flex-col gap-1 py-4">
           <p className={rowLabel}>Valor mensual</p>
           <p className={optionMeta}>{amount(props.monthTotalCop)}</p>
+          {props.nextTotalCop === null ? null : (
+            <p className={optionMeta}>{nextTotalLabel(props.month, props.nextTotalCop)}</p>
+          )}
         </div>
       </section>
       <p role="note" className={note}>
