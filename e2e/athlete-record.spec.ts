@@ -115,10 +115,12 @@ test("the academy registers what it knows, she reviews it, and the admin reads t
   await page.goto(`${profile}?tab=terminos`);
   await expect(page.getByRole("region", { name: "Términos aceptados" }).getByText("Pendiente")).toHaveCount(2);
 
-  // Her first login: somebody else accepts, so that person is the main guardian.
+  // Her first login: somebody else accepts, so that person is the main guardian and hers stays (L101).
   const context = await browser.newContext();
   const hers = await context.newPage();
   await login(hers, athlete.username, document, /\/bienvenida\/terminos$/);
+  await hers.getByRole("radiogroup", { name: "¿Quién acepta los términos?" }).getByText("Otra persona").click();
+  await expect(hers.getByText("Marta Ruiz sigue como segundo acudiente.")).toBeVisible();
   await expect(field(hers, "Primer nombre")).toHaveValue("");
   await field(hers, "Primer nombre").fill("Carlos");
   await field(hers, "Primer apellido").fill("Ramírez");
@@ -140,7 +142,7 @@ test("the academy registers what it knows, she reviews it, and the admin reads t
   // What the admin reads now.
   await page.goto(profile);
   await expect(page.getByText("Todavía no termina su primer ingreso")).toBeVisible();
-  await expect(card).not.toContainText("Marta Ruiz");
+  await expect(card).toContainText("Segundo acudienteMarta RuizMadre · 310 555 0102");
   await page.goto(`${profile}?tab=terminos`);
   const terms = page.getByRole("region", { name: "Términos aceptados" });
   await expect(terms.getByText("Aceptada", { exact: true })).toHaveCount(2);

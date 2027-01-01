@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { acceptConsentsAction } from "@/app/bienvenida/actions";
 import { shellBackground } from "@/components/app-shell/shell-styles";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
 import { card, pageTitle } from "@/components/onboarding/styles";
 import { TermsForm } from "@/components/onboarding/terms-form";
@@ -20,13 +21,21 @@ async function Terms() {
   const { supabase, userId } = await requireOnboardingStep(ONBOARDING_TERMS_PATH);
   const context = await loadConsentContext(supabase, userId);
   return (
-    <TermsForm
-      isMinor={context.isMinor}
-      variant={context.variant}
-      documents={context.documents.map(({ kind, version, title, body }) => ({ kind, version, title, body }))}
-      guardian={context.guardian}
-      action={acceptConsentsAction}
-    />
+    // Next keeps visited screens alive: nothing is ticked from the time before.
+    <FreshOnVisit>
+      <TermsForm
+        isMinor={context.isMinor}
+        variant={context.variant}
+        documents={context.documents.map(({ kind, version, title, body }) => ({ kind, version, title, body }))}
+        guardian={{
+          guardians: context.guardians,
+          lastGuardian: context.lastGuardian,
+          becomesMain: context.becomesMain,
+        }}
+        seen={context.seen}
+        action={acceptConsentsAction}
+      />
+    </FreshOnVisit>
   );
 }
 

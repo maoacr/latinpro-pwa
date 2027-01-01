@@ -29,7 +29,7 @@ $$;
 create function pg_temp.document(p_version int default 1, p_kind text default 'image_use_minor') returns uuid language sql security definer as $$
   select d.id from public.legal_documents d where d.kind = p_kind::public.legal_document_kind and d.version = p_version;
 $$;
-create function pg_temp.accept(p text, p_guardian text) returns void language sql as $$
+create function pg_temp.accept(p text, p_guardian text) returns void language sql security definer as $$
   insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_doc_type,
     guardian_doc_number, guardian_relationship, declaration_accepted)
   select pg_temp.id(p), pg_temp.document(1, k), p_guardian, 'CC', '99887766', 'Madre', p_guardian is not null

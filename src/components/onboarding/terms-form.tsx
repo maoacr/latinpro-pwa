@@ -4,34 +4,31 @@ import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Field, FieldGrid, SelectControl, controlA11y } from "@/components/forms/field";
-import { NAME_PARTS, NameFields, nameFieldLabels } from "@/components/forms/name-fields";
-import { ADULT_DOC_TYPES, docTypeLabel } from "@/lib/accounts/doc-types";
+import { NAME_PARTS, nameFieldLabels } from "@/components/forms/name-fields";
 import { useActionCall } from "@/lib/actions/use-action-call";
-import { EMPTY_NAME, type PersonNameValues } from "@/lib/people/full-name";
 import {
   CONSENT_NAME,
   type ConsentField,
   type ConsentResult,
+  type ConsentSeen,
   type ConsentValues,
   type FieldErrors,
-  RELATIONSHIPS,
   parseConsent,
 } from "@/lib/onboarding/schema";
 
 import { CheckboxField } from "./checkbox-field";
+import {
+  ConsentGuardian,
+  type GuardianContext,
+  WHO_ACCEPTS,
+  WHO_STAYS,
+  asksWhoStays,
+  firstGuardianFields,
+  guardianFields,
+} from "./consent-guardian";
 import { ErrorSummary, ServerAlert } from "./fields";
 import { FullText } from "./full-text";
-import {
-  fieldControl,
-  fieldGroup,
-  fieldGroupTitle,
-  note,
-  pageLead,
-  pageTitle,
-  primaryButton,
-  sheet,
-} from "./styles";
+import { note, pageLead, pageTitle, primaryButton, sheet } from "./styles";
 
 /*
  * "Primer ingreso · … · terminos menor | terminos adulto | terminos nueva version |
@@ -39,7 +36,8 @@ import {
  *
  * - two separate checkboxes (terms, data policy) in every variant, new version included;
  * - minors: the guardian's name by parts (L71), document type and number, relationship and the
- *   legal-representative declaration are collected WITH the acceptance;
+ *   legal-representative declaration are collected WITH the acceptance. Who the academy
+ *   registered is chosen and not written again (L101, consent-guardian);
  * - the consent states that health data is sensitive and optional (ADR-0022).
  *
  * The button stays enabled: missing answers are shown inline and in a summary.
@@ -51,25 +49,30 @@ export type TermsFormProps = {
   isMinor: boolean;
   variant: "first" | "new-version";
   documents: TermsDocument[];
-  guardian: {
-    name: PersonNameValues;
-    docType: string;
-    docNumber: string;
-    relationship: string;
-  } | null;
-  action: (values: ConsentValues) => Promise<ConsentResult>;
+  /** The guardians that are already known, for a minor. */
+  guardian: GuardianContext;
+  /** What this sheet shows: it is accepted only if it is still so. */
+  seen: ConsentSeen;
+  action: (values: ConsentValues, seen: ConsentSeen) => Promise<ConsentResult>;
 };
 
 export const CONSENT_SERVER_ERROR = "No pudimos registrar la aceptación. Inténtalo de nuevo.";
+export const CONSENT_CHANGED =
+  "La academia cambió algo mientras tenías esta pantalla abierta, así que todavía no aceptaste. Revisa los datos actuales.";
+export const LOAD_CURRENT = "Ver los datos actuales";
 export const SENSITIVE_NOTE =
   "Los datos de salud son datos sensibles: responderlos es opcional y solo los ven la administración y las entrenadoras de la deportista.";
 export const DECLARATION_LABEL = "Declaro que actúo como representante legal de la deportista";
 
+const NOTHING_ACCEPTED = { termsAccepted: false, dataPolicyAccepted: false, declarationAccepted: false };
+
 const FIELD_ORDER: ConsentField[] = [
+  "guardianId",
   ...NAME_PARTS.map((part) => CONSENT_NAME[part]),
   "guardianDocType",
   "guardianDocNumber",
   "guardianRelationship",
+  "keepGuardianId",
   "termsAccepted",
   "dataPolicyAccepted",
   "declarationAccepted",
@@ -109,23 +112,11 @@ export function termsCopy(isMinor: boolean, variant: TermsFormProps["variant"], 
       };
 }
 
-export function TermsForm({ isMinor, variant, documents, guardian, action }: TermsFormProps) {
-  const guardianName = guardian?.name ?? EMPTY_NAME;
-  const [values, setValues] = useState<ConsentValues>({
-    termsAccepted: false,
-    dataPolicyAccepted: false,
-    guardianFirstName: guardianName.firstName,
-    guardianSecondName: guardianName.secondName,
-    guardianFirstSurname: guardianName.firstSurname,
-    guardianSecondSurname: guardianName.secondSurname,
-    guardianDocType: guardian?.docType || "CC",
-    guardianDocNumber: guardian?.docNumber ?? "",
-    guardianRelationship: guardian?.relationship ?? "",
-    declarationAccepted: false,
-  });
+export function TermsForm({ isMinor, variant, documents, guardian, seen, action }: TermsFormProps) {
+  const [values, setValues] = useState<ConsentValues>({ ...NOTHING_ACCEPTED, ...firstGuardianFields(guardian) });
   const [errors, setErrors] = useState<FieldErrors<ConsentField>>({});
   const [showSummary, setShowSummary] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<"changed" | "error" | null>(null);
   const { pending, run } = useActionCall();
   const summaryRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
@@ -138,20 +129,27 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
   }, [showSummary, errors]);
 
   useEffect(() => {
-    if (serverError) alertRef.current?.focus();
-  }, [serverError]);
+    if (failure) alertRef.current?.focus();
+  }, [failure]);
 
   function update<K extends ConsentField>(field: K, value: ConsentValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  /** What was ticked was said by the person chosen before. */
+  function choose(guardianId: string) {
+    setValues({ ...NOTHING_ACCEPTED, ...guardianFields(guardian, guardianId) });
+    setErrors({});
+    setShowSummary(false);
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setServerError(null);
+    setFailure(null);
 
-    const parsed = parseConsent(values, isMinor);
+    const parsed = parseConsent(values, isMinor, { asksWhoStays: asksWhoStays(guardian, values.guardianId) });
     if (!parsed.success) {
       setErrors(parsed.fieldErrors);
       setShowSummary(true);
@@ -160,18 +158,20 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
     setErrors({});
     setShowSummary(false);
 
-    const result = await run(() => action(values), { status: "error" });
+    const result = await run(() => action(values, seen), { status: "error" });
     if (!result) return;
     if (result.status === "invalid") {
       setErrors(result.fieldErrors);
       setShowSummary(true);
     } else {
-      setServerError(CONSENT_SERVER_ERROR);
+      setFailure(result.status);
     }
   }
 
   const label: Record<ConsentField, string> = {
     ...nameFieldLabels(CONSENT_NAME, "del acudiente"),
+    guardianId: WHO_ACCEPTS,
+    keepGuardianId: WHO_STAYS,
     guardianDocType: "Tipo de documento del acudiente",
     guardianDocNumber: "Número de documento del acudiente",
     guardianRelationship: "Parentesco",
@@ -181,7 +181,8 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
   };
   const summary = FIELD_ORDER.filter((field) => errors[field]).map((field) => ({
     href: `#${idOf(field)}`,
-    text: `${label[field]}: ${errors[field]}`,
+    // A question needs no colon after it.
+    text: `${label[field]}${label[field].endsWith("?") ? "" : ":"} ${errors[field]}`,
   }));
 
   return (
@@ -192,7 +193,11 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
       <p className={pageLead}>{copy.lead}</p>
 
       <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className="mt-5 flex flex-col gap-5">
-        {serverError ? <ServerAlert ref={alertRef} message={serverError} /> : null}
+        {failure === "changed" ? (
+          <ServerAlert ref={alertRef} message={CONSENT_CHANGED} reload={LOAD_CURRENT} />
+        ) : failure ? (
+          <ServerAlert ref={alertRef} message={CONSENT_SERVER_ERROR} />
+        ) : null}
         {showSummary && summary.length ? (
           <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} />
         ) : null}
@@ -208,55 +213,14 @@ export function TermsForm({ isMinor, variant, documents, guardian, action }: Ter
         ) : null}
 
         {isMinor ? (
-          <fieldset className={fieldGroup}>
-            <legend className={fieldGroupTitle}>Datos del acudiente</legend>
-            <div className="flex flex-col gap-4">
-              <FieldGrid>
-                <NameFields keys={CONSENT_NAME} values={values} errors={errors} idOf={idOf} onChange={update} />
-                <Field id={idOf("guardianDocType")} label="Tipo de documento" required error={errors.guardianDocType}>
-                  <SelectControl
-                    {...controlA11y(idOf("guardianDocType"), { error: errors.guardianDocType, required: true })}
-                    value={values.guardianDocType}
-                    onChange={(event) => update("guardianDocType", event.target.value)}
-                  >
-                    {ADULT_DOC_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {docTypeLabel(type)}
-                      </option>
-                    ))}
-                  </SelectControl>
-                </Field>
-              </FieldGrid>
-              <FieldGrid>
-                <Field id={idOf("guardianDocNumber")} label="Número de documento" required error={errors.guardianDocNumber}>
-                  <input
-                    {...controlA11y(idOf("guardianDocNumber"), { error: errors.guardianDocNumber, required: true })}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    placeholder="Escribe el número"
-                    value={values.guardianDocNumber}
-                    onChange={(event) => update("guardianDocNumber", event.target.value)}
-                    className={fieldControl}
-                  />
-                </Field>
-                <Field id={idOf("guardianRelationship")} label="Parentesco" required error={errors.guardianRelationship}>
-                  <SelectControl
-                    {...controlA11y(idOf("guardianRelationship"), { error: errors.guardianRelationship, required: true })}
-                    value={values.guardianRelationship}
-                    onChange={(event) => update("guardianRelationship", event.target.value)}
-                  >
-                    <option value="">Elige una opción</option>
-                    {RELATIONSHIPS.map((relationship) => (
-                      <option key={relationship} value={relationship}>
-                        {relationship}
-                      </option>
-                    ))}
-                  </SelectControl>
-                </Field>
-              </FieldGrid>
-            </div>
-          </fieldset>
+          <ConsentGuardian
+            context={guardian}
+            values={values}
+            errors={errors}
+            idOf={idOf}
+            onChange={update}
+            onChoose={choose}
+          />
         ) : null}
 
         <div className="flex flex-col gap-4">

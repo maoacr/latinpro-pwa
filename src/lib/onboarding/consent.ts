@@ -3,15 +3,15 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DocType } from "@/lib/accounts/doc-types";
-import { type PersonNameValues, fullName, nameValues } from "@/lib/people/full-name";
+import { type PersonNameValues, nameValues } from "@/lib/people/full-name";
 import type { Database } from "@/lib/supabase/database.types";
 
-import type { ParsedConsent } from "./schema";
+import type { ConsentSeen, ParsedConsent } from "./schema";
 
 /*
  * Consent data (S9, ADR-0021), read and written with the signed-in user's client
- * (RLS: she reads the published documents and her own consents and inserts her own).
- * Errors carry only the Postgres error code: never personal data.
+ * (RLS: she reads the published documents, her own consents and her guardians; she accepts
+ * through accept_terms()). Errors carry only the Postgres error code: never personal data.
  */
 
 type Client = SupabaseClient<Database>;
@@ -29,6 +29,7 @@ export type LegalDocument<Kind extends LegalKind = ConsentKind> = {
   body: string;
 };
 
+/** A guardian as the terms sheet writes her in: what is missing is an empty text. */
 export type GuardianPrefill = {
   name: PersonNameValues;
   docType: DocType | "";
@@ -36,14 +37,22 @@ export type GuardianPrefill = {
   relationship: string;
 };
 
+/** A guardian that is already registered (ADR-0022). */
+export type RegisteredGuardian = GuardianPrefill & { id: string; fullName: string; phone: string };
+
 export type ConsentContext = {
   isMinor: boolean;
   /** Latest published version of each kind (terms first). */
   documents: LegalDocument[];
   /** "new-version": the user accepted an older version before (design "nueva version"). */
   variant: "first" | "new-version";
-  /** Guardian data of the latest consent, to prefill the new-version form. */
-  guardian: GuardianPrefill | null;
+  /** The registered guardians of a minor, the main one first. */
+  guardians: RegisteredGuardian[];
+  /** Who accepted the last time, when she is not one of them. */
+  lastGuardian: GuardianPrefill | null;
+  /** Whoever accepts becomes the main guardian: until the first login is finished (ADR-0021). */
+  becomesMain: boolean;
+  seen: ConsentSeen;
 };
 
 /** Latest published version of each kind, in the order they are asked for. */
@@ -69,75 +78,118 @@ export async function currentDocuments<Kind extends LegalKind>(
 export const currentConsentDocuments = (client: Client) => currentDocuments(client, CONSENT_KINDS);
 
 export async function loadConsentContext(client: Client, userId: string): Promise<ConsentContext> {
-  const [profile, documents, consents] = await Promise.all([
+  const [profile, documents, consents, guardians, personal] = await Promise.all([
     client.from("profiles").select("is_minor").eq("id", userId).maybeSingle(),
     currentConsentDocuments(client),
     client
       .from("consents")
       .select(
-        "legal_document_id, guardian_full_name, guardian_first_name, guardian_second_name, guardian_first_surname, guardian_second_surname, guardian_doc_type, guardian_doc_number, guardian_relationship",
+        "full_name:guardian_full_name, first_name:guardian_first_name, second_name:guardian_second_name, first_surname:guardian_first_surname, second_surname:guardian_second_surname, doc_type:guardian_doc_type, doc_number:guardian_doc_number, relationship:guardian_relationship",
       )
       .eq("profile_id", userId)
       .order("id", { ascending: false }),
+    client
+      .from("guardians")
+      .select(
+        "id, updated_at, phone, full_name, first_name, second_name, first_surname, second_surname, doc_type, doc_number, relationship",
+      )
+      .eq("athlete_id", userId)
+      .order("is_primary", { ascending: false }),
+    client.from("personal_data").select("completed_at").eq("profile_id", userId).maybeSingle(),
   ]);
   if (profile.error) throw new Error(`profiles: ${profile.error.code}`);
   if (consents.error) throw new Error(`consents: ${consents.error.code}`);
+  if (guardians.error) throw new Error(`guardians: ${guardians.error.code}`);
+  if (personal.error) throw new Error(`personal_data: ${personal.error.code}`);
 
-  const rows = consents.data ?? [];
-  const last = rows.find((row) => row.guardian_full_name);
+  const isMinor = profile.data?.is_minor ?? true;
+  const registered = isMinor ? guardians.data : [];
+  const last = consents.data.find((row) => row.full_name);
+  // By document and not by name: the same person may write her name in another way.
+  const isRegistered = registered.some(
+    (row) => row.doc_number === last?.doc_number && row.doc_type === last?.doc_type,
+  );
   return {
-    isMinor: profile.data?.is_minor ?? true,
+    isMinor,
     documents,
-    variant: rows.length > 0 ? "new-version" : "first",
-    guardian: last
-      ? {
-          name: nameValues(
-            {
-              firstName: last.guardian_first_name,
-              secondName: last.guardian_second_name,
-              firstSurname: last.guardian_first_surname,
-              secondSurname: last.guardian_second_surname,
-            },
-            last.guardian_full_name,
-          ),
-          docType: last.guardian_doc_type ?? "",
-          docNumber: last.guardian_doc_number ?? "",
-          relationship: last.guardian_relationship ?? "",
-        }
-      : null,
+    variant: consents.data.length > 0 ? "new-version" : "first",
+    guardians: registered.map((row) => ({
+      ...prefill(row),
+      id: row.id,
+      fullName: row.full_name,
+      phone: row.phone,
+    })),
+    lastGuardian: last && !isRegistered ? prefill(last) : null,
+    becomesMain: !personal.data?.completed_at,
+    seen: {
+      isMinor,
+      documents: documents.map(({ id }) => id),
+      guardians: registered.map(({ id, updated_at }) => ({ id, updated_at })),
+    },
   };
 }
 
+type GuardianRow = {
+  full_name: string | null;
+  first_name: string | null;
+  second_name: string | null;
+  first_surname: string | null;
+  second_surname: string | null;
+  doc_type: DocType | null;
+  doc_number: string | null;
+  relationship: string | null;
+};
+
+const prefill = (row: GuardianRow): GuardianPrefill => ({
+  name: nameValues(
+    {
+      firstName: row.first_name,
+      secondName: row.second_name,
+      firstSurname: row.first_surname,
+      secondSurname: row.second_surname,
+    },
+    row.full_name,
+  ),
+  docType: row.doc_type ?? "",
+  docNumber: row.doc_number ?? "",
+  relationship: row.relationship ?? "",
+});
+
+export type Acceptance = {
+  seen: ConsentSeen;
+  ip: string | null;
+  userAgent: string | null;
+  consent: ParsedConsent;
+};
+
 /**
- * Records one acceptance per current document (terms and data policy) with the
- * evidence of ADR-0021. The server time is set by the database.
+ * Accepts the documents on the screen with the evidence of ADR-0021, and settles who the guardians
+ * are. The database does both together, sets the time, and answers "changed" when what the screen
+ * showed is not what is saved now.
  */
-export async function recordConsents(
+export async function acceptTerms(
   client: Client,
-  input: {
-    userId: string;
-    documentIds: string[];
-    ip: string | null;
-    userAgent: string | null;
-    consent: ParsedConsent;
-  },
-): Promise<void> {
-  const { guardian } = input.consent;
-  const rows = input.documentIds.map((legalDocumentId) => ({
-    profile_id: input.userId,
-    legal_document_id: legalDocumentId,
-    ip: input.ip,
-    user_agent: input.userAgent ? input.userAgent.slice(0, 512) : null,
-    guardian_full_name: guardian ? fullName(guardian.name) : null,
-    guardian_first_name: guardian?.name.firstName ?? null,
-    guardian_second_name: guardian?.name.secondName ?? null,
-    guardian_first_surname: guardian?.name.firstSurname ?? null,
-    guardian_second_surname: guardian?.name.secondSurname ?? null,
-    guardian_doc_type: guardian?.docType ?? null,
-    guardian_doc_number: guardian?.docNumber ?? null,
-    guardian_relationship: guardian?.relationship ?? null,
-    declaration_accepted: guardian !== null,
-  }));
-  const { error } = await client.from("consents").insert(rows);
-  if (error) throw new Error(`consents: ${error.code}`);
+  { seen, ip, userAgent, consent: { guardian } }: Acceptance,
+): Promise<"accepted" | "changed"> {
+  const { data, error } = await client.rpc("accept_terms", {
+    p_seen: { is_minor: seen.isMinor, documents: seen.documents, guardians: seen.guardians },
+    p_guardian: guardian && {
+      guardian_id: guardian.id,
+      keep_id: guardian.keepId,
+      first_name: guardian.name.firstName,
+      second_name: guardian.name.secondName,
+      first_surname: guardian.name.firstSurname,
+      second_surname: guardian.name.secondSurname,
+      relationship: guardian.relationship,
+      doc_type: guardian.docType,
+      doc_number: guardian.docNumber,
+      // The form does not go on without it.
+      declaration_accepted: true,
+    },
+    p_ip: ip ?? undefined,
+    p_user_agent: userAgent ?? undefined,
+  });
+  if (error) throw new Error(`accept_terms: ${error.code}`);
+  if (data !== "accepted" && data !== "changed") throw new Error("accept_terms: unexpected answer");
+  return data;
 }

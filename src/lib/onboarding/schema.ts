@@ -16,6 +16,7 @@ import {
   toAddress,
 } from "@/lib/address/address";
 import type { PersonName } from "@/lib/people/full-name";
+import type { Json } from "@/lib/supabase/database.types";
 
 /*
  * First-login onboarding forms (S9; ADR-0021, ADR-0022, ADR-0036). Shared by the
@@ -36,6 +37,8 @@ export const BLOOD_TYPES = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"] as
 export const MESSAGES = {
   termsRequired: "Acepta los términos y condiciones para continuar.",
   dataPolicyRequired: "Acepta la política de tratamiento de datos para continuar.",
+  guardianRequired: "Elige quién acepta los términos.",
+  keepGuardianRequired: "Elige quién queda como segundo acudiente.",
   declarationRequired: "Confirma que actúas como representante legal de la deportista.",
   firstNameRequired: IDENTITY_MESSAGES.firstNameRequired,
   firstSurnameRequired: IDENTITY_MESSAGES.firstSurnameRequired,
@@ -125,9 +128,16 @@ const firstSurname = requiredName(MESSAGES.firstSurnameRequired);
 // Consent (ADR-0021)
 // ---------------------------------------------------------------------------
 
+/** Who accepts, when it is none of the registered guardians. */
+export const OTHER_GUARDIAN = "other";
+
 export type ConsentValues = {
   termsAccepted: boolean;
   dataPolicyAccepted: boolean;
+  /** The registered guardian who accepts, or OTHER_GUARDIAN; empty until she says who she is. */
+  guardianId: string;
+  /** Who stays as the second guardian, when two are registered and somebody else accepts. */
+  keepGuardianId: string;
   guardianFirstName: string;
   guardianSecondName: string;
   guardianFirstSurname: string;
@@ -149,6 +159,9 @@ export const CONSENT_NAME = {
 
 export type ParsedConsent = {
   guardian: {
+    /** Null when she is not one of the registered guardians. */
+    id: string | null;
+    keepId: string | null;
     name: PersonName;
     docType: AdultDocType;
     docNumber: string;
@@ -156,12 +169,25 @@ export type ParsedConsent = {
   } | null;
 };
 
+const consentSeen = z.object({
+  isMinor: z.boolean(),
+  documents: z.array(z.uuid()),
+  guardians: z.array(z.object({ id: z.uuid(), updated_at: z.string() })),
+});
+
+/** What the terms sheet showed, to accept only if it is still so. */
+export type ConsentSeen = z.output<typeof consentSeen>;
+
+export const parseConsentSeen = (value: unknown): ConsentSeen | null => consentSeen.safeParse(value).data ?? null;
+
 const acceptances = z.object({
   termsAccepted: z.literal(true, { error: MESSAGES.termsRequired }),
   dataPolicyAccepted: z.literal(true, { error: MESSAGES.dataPolicyRequired }),
 });
 
 const minorConsent = acceptances.extend({
+  guardianId: z.string({ error: MESSAGES.guardianRequired }).min(1, { error: MESSAGES.guardianRequired }),
+  keepGuardianId: z.string().default(""),
   guardianFirstName: firstName,
   guardianSecondName: optionalName,
   guardianFirstSurname: firstSurname,
@@ -175,6 +201,8 @@ const minorConsent = acceptances.extend({
 export function parseConsent(
   values: unknown,
   isMinor: boolean,
+  /** Two guardians are registered and somebody else accepts. The database checks it too. */
+  { asksWhoStays = false }: { asksWhoStays?: boolean } = {},
 ): { success: true; data: ParsedConsent } | { success: false; fieldErrors: FieldErrors<ConsentField> } {
   if (!isMinor) {
     const parsed = acceptances.safeParse(values);
@@ -182,12 +210,17 @@ export function parseConsent(
       ? { success: true, data: { guardian: null } }
       : { success: false, fieldErrors: firstErrors<ConsentField>(parsed.error) };
   }
-  const parsed = minorConsent.safeParse(values);
+  const schema = asksWhoStays
+    ? minorConsent.extend({ keepGuardianId: z.string().min(1, { error: MESSAGES.keepGuardianRequired }) })
+    : minorConsent;
+  const parsed = schema.safeParse(values);
   if (!parsed.success) return { success: false, fieldErrors: firstErrors<ConsentField>(parsed.error) };
   return {
     success: true,
     data: {
       guardian: {
+        id: parsed.data.guardianId === OTHER_GUARDIAN ? null : parsed.data.guardianId,
+        keepId: parsed.data.keepGuardianId || null,
         name: nameOf(CONSENT_NAME, parsed.data),
         docType: parsed.data.guardianDocType,
         docNumber: parsed.data.guardianDocNumber,
@@ -500,11 +533,16 @@ export function isDataStep(value: unknown): value is DataStep {
 
 export type ConsentResult =
   | { status: "invalid"; fieldErrors: FieldErrors<ConsentField> }
+  /** The academy changed something while the sheet was open: nothing was accepted. */
+  | { status: "changed" }
   | { status: "error" };
 
 export type StepResult =
-  | { status: "saved" }
-  | { status: "invalid"; fieldErrors: Record<string, string> }
+  /** With the step as it is saved now, to compare it the next time. */
+  | { status: "saved"; seen: Json }
+  | { status: "invalid"; fieldErrors: Record<string, string | undefined> }
+  /** It was saved from another screen since this one opened: nothing was written. */
+  | { status: "changed" }
   | { status: "error" };
 
 export type CompleteResult = { status: "incomplete" } | { status: "error" };

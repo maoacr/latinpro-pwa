@@ -5,7 +5,16 @@ import { alertsSeen, redirectingAction } from "@/lib/actions/test-support";
 import { MESSAGES } from "@/lib/onboarding/schema";
 import { nameValues } from "@/lib/people/full-name";
 
-import { CONSENT_SERVER_ERROR, DECLARATION_LABEL, SENSITIVE_NOTE, TermsForm, type TermsFormProps } from "./terms-form";
+import { CORRECT, MAIN_HINT, SOMEBODY_ELSE, WHO_ACCEPTS, WHO_STAYS, staysNote } from "./consent-guardian";
+import {
+  CONSENT_CHANGED,
+  CONSENT_SERVER_ERROR,
+  DECLARATION_LABEL,
+  LOAD_CURRENT,
+  SENSITIVE_NOTE,
+  TermsForm,
+  type TermsFormProps,
+} from "./terms-form";
 
 // The Radix checkbox measures itself; jsdom has no ResizeObserver.
 globalThis.ResizeObserver ??= class {
@@ -24,10 +33,21 @@ const DOCUMENTS: TermsFormProps["documents"] = [
   },
 ];
 
+const NOBODY: TermsFormProps["guardian"] = { guardians: [], lastGuardian: null, becomesMain: true };
+const SEEN: TermsFormProps["seen"] = { isMinor: true, documents: [], guardians: [] };
+
 function setup(props: Partial<TermsFormProps> = {}) {
   const action = vi.fn<TermsFormProps["action"]>().mockResolvedValue({ status: "error" });
   render(
-    <TermsForm isMinor={false} variant="first" documents={DOCUMENTS} guardian={null} action={action} {...props} />,
+    <TermsForm
+      isMinor={false}
+      variant="first"
+      documents={DOCUMENTS}
+      guardian={NOBODY}
+      seen={SEEN}
+      action={action}
+      {...props}
+    />,
   );
   return action;
 }
@@ -98,9 +118,11 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     check("Autorizo el tratamiento de los datos de la deportista");
     check(DECLARATION_LABEL);
     await submit();
-    expect(action).toHaveBeenCalledWith({
+    const sent = {
       termsAccepted: true,
       dataPolicyAccepted: true,
+      guardianId: "other",
+      keepGuardianId: "",
       guardianFirstName: "Marta",
       guardianSecondName: "",
       guardianFirstSurname: "Gómez",
@@ -109,7 +131,8 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
       guardianDocNumber: "52123456",
       guardianRelationship: "Madre",
       declarationAccepted: true,
-    });
+    };
+    expect(action).toHaveBeenCalledWith(sent, SEEN);
     expect(screen.getByRole("alert")).toHaveTextContent(CONSENT_SERVER_ERROR);
   });
 
@@ -134,7 +157,10 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     setup({
       isMinor: true,
       variant: "new-version",
-      guardian: { name: nameValues(none, savedName), docType: "CC", docNumber: "123456", relationship: "Madre" },
+      guardian: {
+        ...NOBODY,
+        lastGuardian: { name: nameValues(none, savedName), docType: "CC", docNumber: "123456", relationship: "Madre" },
+      },
     });
     expect(screen.getAllByRole("textbox", { name: /nombre|apellido/i })).toHaveLength(4);
     const shown = ["Primer nombre", "Segundo nombre", "Primer apellido", "Segundo apellido"].map(
@@ -172,5 +198,129 @@ describe("TermsForm (S9, 'Primer ingreso · … · terminos')", () => {
     expect(within(dialog).getAllByText("Texto pendiente de revisión legal.")).toHaveLength(2);
     expect(within(dialog).getByRole("button", { name: "Entendido" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Volver" })).toBeInTheDocument();
+  });
+});
+
+describe("TermsForm with the guardians the academy registered (L101)", () => {
+  const person = (id: string, firstName: string, firstSurname: string, relationship: string) => ({
+    id,
+    fullName: `${firstName} ${firstSurname}`,
+    name: { firstName, secondName: "", firstSurname, secondSurname: "" },
+    docType: "" as const,
+    docNumber: "",
+    relationship,
+    phone: "3105550102",
+  });
+  const MARTA = person("11111111-1111-4111-8111-111111111111", "Marta", "Gómez", "Madre");
+  const JULIO = person("22222222-2222-4222-8222-222222222222", "Julio", "Ramírez", "Padre");
+  const two: TermsFormProps["guardian"] = { ...NOBODY, guardians: [MARTA, JULIO] };
+
+  const choose = (group: string, name: RegExp | string) =>
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name }));
+  const write = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const accept = () => {
+    check("Acepto los términos como acudiente responsable");
+    check("Autorizo el tratamiento de los datos de la deportista");
+    check(DECLARATION_LABEL);
+  };
+
+  it("asks who accepts, with nobody chosen and nothing to write yet", async () => {
+    const action = setup({ isMinor: true, guardian: two });
+    const group = screen.getByRole("radiogroup", { name: WHO_ACCEPTS });
+    expect(within(group).getAllByRole("radio").map((radio) => (radio as HTMLInputElement).checked)).toEqual([false, false, false]);
+    expect(group).toHaveAccessibleDescription(MAIN_HINT);
+    expect(screen.queryByLabelText("Número de documento")).toBeNull();
+    await submit();
+    expect(screen.getByRole("link", { name: `${WHO_ACCEPTS} ${MESSAGES.guardianRequired}` })).toBeInTheDocument();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("a registered guardian only writes her document", async () => {
+    const action = setup({ isMinor: true, guardian: two });
+    choose(WHO_ACCEPTS, /Julio/);
+    expect(screen.queryByLabelText("Primer nombre")).toBeNull();
+    expect(screen.queryByLabelText("Parentesco")).toBeNull();
+    write("Número de documento", "80123456");
+    accept();
+    await submit();
+    expect(action).toHaveBeenCalledWith(
+      expect.objectContaining({
+        guardianId: JULIO.id,
+        keepGuardianId: "",
+        guardianFirstName: "Julio",
+        guardianFirstSurname: "Ramírez",
+        guardianRelationship: "Padre",
+        guardianDocNumber: "80123456",
+      }),
+      SEEN,
+    );
+  });
+
+  it("her name can be corrected, and she is still the same person", async () => {
+    const action = setup({ isMinor: true, guardian: two });
+    choose(WHO_ACCEPTS, /Marta/);
+    fireEvent.click(screen.getByRole("button", { name: CORRECT }));
+    expect(screen.getByLabelText("Primer nombre")).toHaveValue("Marta");
+    write("Segundo nombre", "Lucía");
+    write("Número de documento", "52123456");
+    accept();
+    await submit();
+    expect(action).toHaveBeenCalledWith(
+      expect.objectContaining({ guardianId: MARTA.id, guardianSecondName: "Lucía" }),
+      SEEN,
+    );
+  });
+
+  it("choosing another person clears what the one before had ticked", () => {
+    setup({ isMinor: true, guardian: two });
+    choose(WHO_ACCEPTS, /Marta/);
+    write("Número de documento", "52123456");
+    accept();
+    choose(WHO_ACCEPTS, /Julio/);
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
+    expect(screen.getByLabelText("Número de documento")).toHaveValue("");
+  });
+
+  it("somebody else with two registered: says which of the two stays", async () => {
+    const action = setup({ isMinor: true, guardian: two });
+    choose(WHO_ACCEPTS, SOMEBODY_ELSE);
+    write("Primer nombre", "Elena");
+    write("Primer apellido", "Peña");
+    write("Número de documento", "41123456");
+    write("Parentesco", "Otro");
+    accept();
+    await submit();
+    expect(screen.getByRole("link", { name: `${WHO_STAYS} ${MESSAGES.keepGuardianRequired}` })).toBeInTheDocument();
+    expect(action).not.toHaveBeenCalled();
+    choose(WHO_STAYS, /Marta/);
+    await submit();
+    expect(action).toHaveBeenCalledWith(
+      expect.objectContaining({ guardianId: "other", keepGuardianId: MARTA.id, guardianFirstName: "Elena" }),
+      SEEN,
+    );
+  });
+
+  it("somebody else with one registered: that one stays, and it says so", () => {
+    setup({ isMinor: true, guardian: { ...NOBODY, guardians: [MARTA] } });
+    choose(WHO_ACCEPTS, SOMEBODY_ELSE);
+    expect(screen.getByText(staysNote("Marta Gómez"))).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: WHO_STAYS })).toBeNull();
+  });
+
+  it("a new version after the first login moves no guardian, so it asks nothing about them", () => {
+    setup({ isMinor: true, variant: "new-version", guardian: { ...two, becomesMain: false } });
+    choose(WHO_ACCEPTS, SOMEBODY_ELSE);
+    expect(screen.queryByRole("radiogroup", { name: WHO_STAYS })).toBeNull();
+    expect(screen.queryByText(MAIN_HINT)).toBeNull();
+  });
+
+  it("the academy changed something meanwhile: nothing is accepted and it offers the current data", async () => {
+    setup({ isMinor: true, guardian: two, action: vi.fn().mockResolvedValue({ status: "changed" }) });
+    choose(WHO_ACCEPTS, /Marta/);
+    write("Número de documento", "52123456");
+    accept();
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent(CONSENT_CHANGED);
+    expect(screen.getByRole("button", { name: LOAD_CURRENT })).toBeInTheDocument();
   });
 });

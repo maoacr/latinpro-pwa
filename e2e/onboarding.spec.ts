@@ -218,12 +218,11 @@ test.describe("minor athlete", () => {
         await field(page, "Ciudad").fill("Fusagasugá");
         await page.getByRole("button", { name: "Continuar" }).click();
 
-        // Paso 3: acudiente, prefilled from the consent.
+        // Paso 3: acudiente, who accepted is known and only her phone is asked (L101).
         await expect(page.getByText("Paso 3 de 6 · Acudiente")).toBeVisible();
-        await expect(field(page, "Primer nombre")).toHaveValue("Marta");
-        await expect(field(page, "Segundo nombre")).toHaveValue("");
-        await expect(field(page, "Primer apellido")).toHaveValue("Gómez");
-        await expect(field(page, "Segundo apellido")).toHaveValue("Ruiz");
+        await expect(field(page, "Nombre")).toHaveValue("Marta Gómez Ruiz");
+        await expect(field(page, "Nombre")).not.toBeEditable();
+        await expect(field(page, "Parentesco")).toHaveValue("Madre");
         await page.getByRole("button", { name: "Siguiente" }).click();
         await expect(field(page, "Celular")).toHaveAccessibleDescription("Escribe el celular del acudiente.");
         await expectAlignedFields(page);

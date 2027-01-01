@@ -132,6 +132,25 @@ select ok(
 -- anon: nothing
 -- ---------------------------------------------------------------------------
 
+-- Accepts what is on the screen now, as the app does (accept_terms, L101).
+create function pg_temp.accept(p_guardian jsonb default null) returns text language sql as $$
+  select public.accept_terms(
+    (select jsonb_build_object(
+      'is_minor', p.is_minor,
+      'documents', (
+        select jsonb_agg(distinct d.id) from public.legal_documents d
+        where d.kind in ('terms', 'data_policy') and d.published_at is not null
+          and d.version = (select max(l.version) from public.legal_documents l where l.kind = d.kind and l.published_at is not null)
+      ),
+      'guardians', (
+        select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'updated_at', g.updated_at)), '[]')
+        from public.guardians g where g.athlete_id = p.id
+      )
+    ) from public.profiles p where p.id = auth.uid()),
+    p_guardian, '198.51.100.7', 'Vitest UA'
+  );
+$$;
+
 set local role anon;
 select throws_ok('select * from public.legal_documents', '42501', null, 'anon: legal_documents denied');
 select throws_ok('select * from public.consents', '42501', null, 'anon: consents denied');
@@ -160,46 +179,28 @@ select is(
   'U1: no consents yet -> current_consents_ok is false'
 );
 select throws_ok(
-  $$insert into public.consents (profile_id, legal_document_id)
-    select '00000000-0000-0000-0000-0000000000b1', id from public.legal_documents where kind = 'terms'$$,
+  $$select pg_temp.accept()$$,
   '23514', null,
   'U1 (minor): a consent without guardian data is rejected'
 );
 select throws_ok(
-  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_doc_type,
-      guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000000b1', id, 'Marta Uno', 'CC', '52123456', 'Madre', false
-    from public.legal_documents where kind = 'terms'$$,
+  $$select pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'::jsonb - 'declaration_accepted')$$,
   '23514', null,
   'U1 (minor): a consent without the legal-representative declaration is rejected'
 );
 select throws_ok(
-  $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_doc_type,
-      guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000000b1', id, '  ', 'CC', '52123456', 'Madre', true
-    from public.legal_documents where kind = 'terms'$$,
+  $$select pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'::jsonb || '{"first_name":"  ","first_surname":" "}')$$,
   '23514', null,
   'U1 (minor): a blank guardian name is rejected'
 );
-select lives_ok(
-  $$insert into public.consents (profile_id, legal_document_id, accepted_at, ip, user_agent,
-      guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000000b1', id, '2000-01-01', '198.51.100.7', 'Vitest UA',
-      'Marta Uno', 'CC', '52123456', 'Madre', true
-    from public.legal_documents where kind = 'terms'$$,
-  'U1 (minor): accepts the terms with the guardian data and the declaration'
+select is((select count(*)::int from public.consents), 0, 'U1: and nothing of it is saved');
+select is(
+  pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'), 'accepted',
+  'U1 (minor): accepts the terms and the data policy with the guardian data and the declaration'
 );
 select is(
-  public.current_consents_ok('00000000-0000-0000-0000-0000000000b1'), false,
-  'U1: only the terms accepted -> still false'
-);
-select lives_ok(
-  $$insert into public.consents (profile_id, legal_document_id, ip, user_agent,
-      guardian_full_name, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
-    select '00000000-0000-0000-0000-0000000000b1', id, '198.51.100.7', 'Vitest UA',
-      'Marta Uno', 'CC', '52123456', 'Madre', true
-    from public.legal_documents where kind = 'data_policy'$$,
-  'U1 (minor): accepts the data policy'
+  pg_temp.accept('{"first_name":"Marta","first_surname":"Uno","relationship":"Madre","doc_type":"CC","doc_number":"52123456","declaration_accepted":true}'), 'accepted',
+  'U1 (minor): sending it again is not a failure, and adds nothing (count below)'
 );
 select is(
   public.current_consents_ok('00000000-0000-0000-0000-0000000000b1'), true,
@@ -230,6 +231,7 @@ select throws_ok(
   '42501', null,
   'U1: cannot accept an unpublished document'
 );
+reset role;
 select throws_ok(
   $$insert into public.consents (profile_id, legal_document_id, guardian_full_name, guardian_first_name,
       guardian_first_surname, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
@@ -243,8 +245,9 @@ select lives_ok(
       guardian_first_surname, guardian_doc_type, guardian_doc_number, guardian_relationship, declaration_accepted)
     select '00000000-0000-0000-0000-0000000000b1', id, 'Marta Uno', 'Marta', 'Uno', 'CC', '52123456', 'Madre', true
     from public.legal_documents where kind = 'terms' and version = 1$$,
-  'U1 (minor): accepts with the guardian name by parts'
+  'the evidence has the guardian name by parts'
 );
+set local role authenticated;
 select throws_ok(
   $$update public.consents set user_agent = 'x'$$,
   '42501', null,
@@ -426,9 +429,8 @@ select throws_ok(
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
-select lives_ok(
-  $$insert into public.consents (profile_id, legal_document_id)
-    select '00000000-0000-0000-0000-0000000000b2', id from public.legal_documents where kind::text not like 'image_use%'$$,
+select is(
+  pg_temp.accept(), 'accepted',
   'U2 (adult): accepts both documents without guardian data'
 );
 select is(
@@ -550,10 +552,8 @@ select is(
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
-select lives_ok(
-  $$insert into public.consents (profile_id, legal_document_id)
-    select '00000000-0000-0000-0000-0000000000b2', id from public.legal_documents
-    where kind = 'terms' and version = 2$$,
+select is(
+  pg_temp.accept(), 'accepted',
   'U2: accepts the new version'
 );
 select is(
