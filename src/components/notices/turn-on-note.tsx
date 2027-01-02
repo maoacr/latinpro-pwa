@@ -51,7 +51,7 @@ export function TurnOnNote({ role }: { role: AppRole }) {
     <div role="note" className={cn(note, "flex items-center gap-2 py-2 pr-2")}>
       <Link
         href={NOTICES_PATH[role]}
-        className={cn("flex-1 rounded-lg py-2 text-inherit underline underline-offset-4", shellFocus)}
+        className={cn("hit-44 flex-1 rounded-inner py-2 text-inherit underline underline-offset-4", shellFocus)}
       >
         {turnOnText(role)}
       </Link>
@@ -60,7 +60,7 @@ export function TurnOnNote({ role }: { role: AppRole }) {
         aria-label="Ocultar este aviso"
         onClick={hide}
         className={cn(
-          "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-inherit",
+          "hit-44 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-inherit",
           shellFocus,
         )}
       >

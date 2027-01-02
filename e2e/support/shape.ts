@@ -10,8 +10,8 @@ export function shapeOf(selector: string): string[] {
   const kinds: Array<[string, (classes: DOMTokenList) => boolean]> = [
     ["days", (classes) => classes.contains("grid-cols-7")],
     ["tabs", (classes) => classes.contains("rounded-full") && classes.contains("p-1") && classes.contains("gap-1")],
-    ["field", (classes) => classes.contains("h-13")],
-    ["card", (classes) => classes.contains("border") && ["rounded-[1.75rem]", "rounded-3xl"].some((size) => classes.contains(size))],
+    ["field", (classes) => classes.contains("h-control") && classes.contains("border")],
+    ["card", (classes) => classes.contains("border") && classes.contains("rounded-card")],
   ];
   const found: string[] = [];
   const look = (element: Element) => {

@@ -33,7 +33,7 @@ export const CAMERA_LABEL = "Tomar foto";
 
 /** 40 px pill, smaller than the main buttons of the screen. */
 const pill = cn(
-  "inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-4 text-sm leading-[normal] font-semibold text-foreground",
+  "inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-4 type-meta font-semibold text-foreground",
   shellFocus,
 );
 
@@ -84,8 +84,8 @@ export function PhotoField({ initials, photoUrl, confirmLabel, onPhoto, onRemove
   const describedBy = error ? errorId : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col gap-stack">
+      <div className="flex items-center gap-3">
         <Avatar initials={initials} photoUrl={photoUrl} size="lg" />
         <div className="min-w-0 flex-1">{children}</div>
       </div>

@@ -45,10 +45,10 @@ export const MONTH_LABEL = "Asistencia de este mes";
 
 function ProfileHeader({ athlete }: { athlete: CoachAthleteProfile }) {
   return (
-    <section className={cn(sectionCard, "flex items-center gap-4")} aria-label="Deportista">
+    <section className={cn(sectionCard, "flex items-center gap-3")} aria-label="Deportista">
       <Avatar initials={athlete.initials} photoUrl={null} size="lg" />
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="m-0 text-lg leading-[normal] font-bold">{athlete.name}</h2>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 className="m-0 type-title font-bold">{athlete.name}</h2>
         {athlete.training.map(scopeLabel).map((label) => (
           <p key={label} className={rowMeta}>
             {label}
@@ -65,7 +65,7 @@ export function MonthAttendance({ month }: { month: AthleteMonth | null }) {
   const share = percent(present, marked);
   return (
     <div className="flex flex-col gap-2">
-      <p className={cn(rowMeta, "flex justify-between gap-4")}>
+      <p className={cn(rowMeta, "flex justify-between gap-3")}>
         <span>{MONTH_LABEL}</span>
         <span>{month === null ? MONTH_UNAVAILABLE : share === null ? NO_MARKS : `${share} %`}</span>
       </p>
@@ -79,7 +79,7 @@ function GroupCard({ groups, attendance }: { groups: CoachAthleteProfile["groups
     <section className={sectionCard} aria-label="Grupo y asistencia">
       <ul className="m-0 list-none p-0">
         {groups.map((group) => (
-          <li key={group.id} className={cn("flex flex-col gap-1 border-b border-primary-foreground/8 py-4 first:pt-0")}>
+          <li key={group.id} className={cn("flex flex-col gap-1 border-b border-primary-foreground/8 py-row first:pt-0")}>
             <p className={rowName}>Grupo</p>
             <p className={rowMeta}>{[group.name, scheduleLabel(group.slots)].filter(Boolean).join(" · ")}</p>
           </li>
@@ -97,7 +97,7 @@ export const NO_DOCUMENTS = "Sin documentos.";
 export function DocumentsCard({ documents }: { documents: readonly DeliveredDocument[] | null }) {
   return (
     <section className={sectionCard} aria-labelledby="documentos-de-la-deportista">
-      <h3 id="documentos-de-la-deportista" className={cn(cardTitle, "mb-6")}>
+      <h3 id="documentos-de-la-deportista" className={cn(cardTitle, "mb-3")}>
         Documentos
       </h3>
       {documents?.length ? (
@@ -118,7 +118,7 @@ function ContactCard({ contact }: { contact: ContactData }) {
   if (!contact.phone && !contact.address && !place) return null;
   return (
     <section className={sectionCard} aria-labelledby="contacto-de-la-deportista">
-      <h3 id="contacto-de-la-deportista" className={cn(cardTitle, "mb-6")}>
+      <h3 id="contacto-de-la-deportista" className={cn(cardTitle, "mb-3")}>
         Contacto
       </h3>
       <ul className="m-0 list-none p-0">
@@ -173,7 +173,7 @@ export function CoachAthleteProfileView({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
+    <div className="flex flex-col gap-stack">
       <ProfileHeader athlete={athlete} />
       <SegmentedLinks
         label="Secciones de la deportista"

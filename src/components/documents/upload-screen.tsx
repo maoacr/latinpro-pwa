@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import Link from "@/components/navigation/app-link";
 
-import { pageSubtitle, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { pageSubtitle, cardHeading, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import type { ChecklistItem, SaveDocumentAction } from "@/lib/documents/document";
 
 import { UploadForm } from "./upload-form";
@@ -36,9 +36,9 @@ export function UploadScreen({
     );
   }
   return (
-    <section role="status" className={cn(sectionCard, "flex flex-col items-center gap-4 text-center")}>
+    <section role="status" className={cn(sectionCard, "flex flex-col items-center gap-3 text-center")}>
       <div>
-        <h2 className={cn(pageTitle, "md:text-[1.75rem]")}>{NOT_ASKED.title}</h2>
+        <h2 className={cardHeading}>{NOT_ASKED.title}</h2>
         <p className={pageSubtitle}>{NOT_ASKED.text}</p>
       </div>
       <Link href={backHref} className={cn(secondaryButton, "w-full md:w-auto")}>

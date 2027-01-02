@@ -20,7 +20,7 @@ async function Inactivate({ params }: { params: ProfileParams }) {
   const { profile } = await loadProfile(params);
   if (profile.status !== "active") redirect(athleteProfilePath(profile.id));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Pasar a Inactiva" />
       <InactivateForm
         athleteId={profile.id}

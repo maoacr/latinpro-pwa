@@ -38,23 +38,23 @@ export function ImageUseCard({ audience, use }: { audience: "admin" | "athlete";
   // The other reasons speak to her.
   const reason = audience === "athlete" ? askAgainReason(use) : isOfFormerGuardian(use) ? GUARDIAN_CHANGED : null;
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby="permiso-fotos">
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="permiso-fotos">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h3 id="permiso-fotos" className="m-0 text-lg leading-[1.3] font-bold">
+          <h3 id="permiso-fotos" className="m-0 type-title font-bold">
             {IMAGE_TITLE}
           </h3>
           <ImageAnswerBadge answer={use.answer} />
         </div>
-        <p className="m-0 text-[0.9375rem] leading-[1.5] font-medium">{STATE_TEXT[audience][use.answer]}</p>
+        <p className="m-0 type-body leading-normal font-medium">{STATE_TEXT[audience][use.answer]}</p>
         {reason ? <p className={rowMeta}>{reason}</p> : null}
       </div>
       {use.answeredBy === "academy" ? <p className={cn(warningNote, "m-0")}>{MISMATCH_TEXT[audience]}</p> : null}
       {use.history.length ? (
         <ul aria-label="Respuestas" className="m-0 list-none p-0">
           {use.history.map((entry) => (
-            <li key={entry.id} className={cn("flex flex-col gap-1 py-4 first:pt-0 last:pb-0", listDivider)}>
-              <p className={cn(rowName, "leading-[1.4] break-words")}>{entryText(entry)}</p>
+            <li key={entry.id} className={cn("flex flex-col gap-1 py-row first:pt-0 last:pb-0", listDivider)}>
+              <p className={cn(rowName, "break-words")}>{entryText(entry)}</p>
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <p className={rowMeta}>{`Versión ${entry.version} del texto`}</p>
                 {entry.authorized ? (
@@ -63,7 +63,7 @@ export function ImageUseCard({ audience, use }: { audience: "admin" | "athlete";
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${RECORD_LINK}: ${entryText(entry)}`}
-                    className={cn(linkButton, "inline-flex min-h-11 items-center rounded-lg text-sm no-underline")}
+                    className={cn(linkButton, "inline-flex min-h-11 items-center rounded-inner type-meta no-underline")}
                   >
                     {RECORD_LINK}
                   </a>

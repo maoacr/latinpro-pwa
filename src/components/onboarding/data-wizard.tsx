@@ -219,7 +219,7 @@ export function DataWizard({
   const heading = STEP_HEADING[step];
 
   return (
-    <section aria-labelledby={`${baseId}-title`} className={cn(card, "flex flex-col gap-5")}>
+    <section aria-labelledby={`${baseId}-title`} className={cn(card, "flex flex-col gap-section")}>
       <div className="flex flex-col gap-3">
         <p className={stepLabel}>
           Paso {index + 1} de {steps.length} · {STEP_LABEL[step]}
@@ -252,7 +252,7 @@ export function DataWizard({
         <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} />
       ) : null}
 
-      <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-section">
         {step === "identidad" ? (
           <>
             <p className={note}>
@@ -298,13 +298,13 @@ export function DataWizard({
                 return (
                   <li
                     key={id}
-                    className="flex items-center justify-between gap-4 border-b border-primary-foreground/8 py-4"
+                    className="flex items-center justify-between gap-3 border-b border-primary-foreground/8 py-row"
                   >
                     <div>
-                      <p className="m-0 text-base leading-[normal] font-semibold">{label}</p>
+                      <p className="m-0 type-body font-semibold">{label}</p>
                       <p
                         className={cn(
-                          "m-0 mt-1 text-[0.8125rem] leading-[normal] font-medium",
+                          "m-0 mt-1 type-meta font-medium",
                           status === "Pendiente" ? "text-award" : status === "Completo" ? "text-accent" : "text-muted-foreground",
                         )}
                       >
@@ -325,7 +325,7 @@ export function DataWizard({
           </ul>
         ) : null}
 
-        <div className="mt-2 flex flex-col gap-4 md:flex-row">
+        <div className="mt-2 flex flex-col gap-3 md:flex-row">
           {index > 0 ? (
             <button
               type="button"

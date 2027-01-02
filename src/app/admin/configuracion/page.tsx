@@ -31,7 +31,7 @@ async function Settings() {
     loadAcademySettings(client, new Date()),
   ]);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-section">
       <FreshOnVisit>
         <AcademyRulesForm settings={academy} saveAction={saveAcademyRulesAction} />
         <ReminderSettingsForm

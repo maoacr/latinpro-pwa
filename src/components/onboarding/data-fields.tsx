@@ -342,7 +342,7 @@ export function GuardianStepFields({
             <button
               type="button"
               onClick={() => onChange("hasSecond", false)}
-              className={cn(secondaryButton, "mt-4 w-full")}
+              className={cn(secondaryButton, "mt-3 w-full")}
             >
               Quitar segundo acudiente
             </button>

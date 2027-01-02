@@ -40,6 +40,9 @@ fails for each of these; do not loosen the test, update what it points at.
 - **Skeleton.** Each private page shows one while its data arrives. It is the `fallback` in `page.tsx`, from `skeleton.tsx`
   next to the page or from `src/components/loading/screens.tsx` when several pages share it. Same parts, same order; it has no
   code of its own in the browser. (`src/components/loading/skeletons.test.tsx`, `e2e/skeletons.spec.ts`)
+- **Measures.** Compact scale (docs ADR-0042): `p-card`, `gap-section`, `min-h-control`, `rounded-card`, `type-body` and the
+  others of `src/app/globals.css`, never by hand, the same in the page and in its skeleton. A control that looks smaller than
+  44 px carries `hit-44`. (`src/components/compact-scale.test.ts`, `e2e/compact-scale.spec.ts`)
 - **Answer to the tap.** Links of the private areas are `AppLink` (`@/components/navigation/app-link`); what opens a screen
   without being a link uses `useNavigate`, and a search form holds `<FormPending />`.
 - **Data.** Read with `roleData` or `athleteData`, everything at once: a read waits for another only when it needs its answer.

@@ -86,7 +86,7 @@ function RetireAdminFields({ adminId, name, action }: RetireProps) {
         event.preventDefault();
         submit();
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <section className={dangerCard} aria-labelledby={idOf("title")}>
         <h3 id={idOf("title")} className={cn(cardTitle, shellDangerText)}>
@@ -103,7 +103,7 @@ function RetireAdminFields({ adminId, name, action }: RetireProps) {
           text: `${label}: ${errors[field]}`,
         }))}
       />
-      <section className={cn(sectionCard, "flex flex-col gap-6")} aria-label="Motivo de la baja">
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Motivo de la baja">
         <ReasonFields
           form={{
             idOf,
@@ -150,7 +150,7 @@ export function ReactivateAdminForm({
         event.preventDefault();
         change.submit(null);
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <section className={infoCard} aria-labelledby={`${id}-title`}>
         <h3 id={`${id}-title`} className={cardTitle}>
@@ -161,7 +161,7 @@ export function ReactivateAdminForm({
       <ServerAlert message={change.error} />
       <section className={cn(sectionCard, "flex flex-col gap-1")} aria-label="Estado actual">
         <p className={rowMeta}>Motivo de la baja</p>
-        <p className="m-0 text-[0.9375rem] leading-[1.5] font-semibold">{reason}</p>
+        <p className="m-0 type-body leading-normal font-semibold">{reason}</p>
       </section>
       <FormActions>
         <BusyButton pending={change.pending}>Reactivar</BusyButton>

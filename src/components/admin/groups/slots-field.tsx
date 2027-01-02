@@ -103,7 +103,7 @@ export function SlotsField({
 
       {slots.map((slot, index) => (
         <fieldset key={`${slot.weekday}-${index}`} className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-3 p-0 text-base leading-[normal] font-bold">
+          <legend className="mb-3 p-0 type-title font-bold">
             {weekdayName(slot.weekday as Weekday)}
           </legend>
           <FieldGrid>

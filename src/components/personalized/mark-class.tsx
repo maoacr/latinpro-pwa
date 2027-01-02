@@ -22,7 +22,7 @@ export function MarkClass({ item, action }: { item: PersonalizedClass; action: M
             type="button"
             aria-pressed={item.attendance === status}
             disabled={pending}
-            className={cn(choiceItem, "h-10 flex-1 px-4 text-sm md:flex-none")}
+            className={cn(choiceItem, "h-10 flex-1 px-4 type-meta md:flex-none")}
             onClick={() => (item.attendance === status ? undefined : void send(() => action(status)))}
           >
             {HISTORY_LABEL[status]}

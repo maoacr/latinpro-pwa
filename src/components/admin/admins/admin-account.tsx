@@ -36,12 +36,12 @@ export function AdminAccount({
 }) {
   const { id, name } = admin;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <h2 className={pageTitle}>Perfil</h2>
-      <section className={cn(sectionCard, "flex items-center gap-4")} aria-label="Persona">
+      <section className={cn(sectionCard, "flex items-center gap-3")} aria-label="Persona">
         <Avatar initials={admin.initials} photoUrl={admin.photoUrl} size="lg" />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="m-0 text-lg leading-[1.25] font-bold break-words">{fullName(admin.names)}</h3>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="m-0 type-title font-bold break-words">{fullName(admin.names)}</h3>
           <p className={rowMeta}>{`${admin.active ? "Activa" : "Dada de baja"} · ${createdText(admin.createdAt)}`}</p>
         </div>
       </section>

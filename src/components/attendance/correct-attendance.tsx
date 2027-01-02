@@ -82,7 +82,7 @@ export function CorrectAttendance({ target, userId }: { target: CorrectTarget; u
             type="button"
             aria-pressed={choice === status}
             disabled={saving}
-            className={cn(choiceItem, "h-10 flex-1 text-sm")}
+            className={cn(choiceItem, "h-10 flex-1")}
             onClick={() => setChoice(status)}
           >
             {STATUS_LABEL[status]}

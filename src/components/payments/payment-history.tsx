@@ -31,7 +31,7 @@ const monthTitle = (period: string) => {
 function Row({ row }: { row: HistoryRow }) {
   const confirmed = row.kind === "confirmed";
   return (
-    <li className="flex items-center justify-between gap-4 border-b border-primary-foreground/8 py-4 last:border-b-0">
+    <li className="flex items-center justify-between gap-3 border-b border-primary-foreground/8 py-row last:border-b-0">
       <span className="min-w-0">
         <span className={cn(rowTitle, "block")}>{monthTitle(row.period)}</span>
         <span className={cn(rowMeta, "block")}>

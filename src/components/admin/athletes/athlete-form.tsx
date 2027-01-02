@@ -256,7 +256,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
   const scopeReady = values.disciplineId !== "" && (competitive ? values.level !== "" : values.modality !== "");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <div>
         <h2 className={pageTitle}>Nueva deportista</h2>
         <p className={pageSubtitle}>{FORM_SUBTITLE}</p>
@@ -284,7 +284,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
               <li key={href}>
                 <a
                   href={href}
-                  className="text-sm leading-[1.5] font-medium text-foreground underline underline-offset-3"
+                  className="type-meta leading-normal font-medium text-foreground underline underline-offset-3"
                 >
                   {text}
                 </a>
@@ -294,7 +294,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
         </div>
       ) : null}
 
-      <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-6">
+      <form noValidate onSubmit={handleSubmit} aria-label="Nueva deportista" className="flex flex-col gap-section">
         <section className={sectionCard}>
           <FieldGrid>
             <IdentityFields docTypes={DOC_TYPES} values={values} errors={errors} idOf={idOf} onChange={update} />

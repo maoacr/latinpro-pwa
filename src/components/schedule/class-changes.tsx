@@ -20,8 +20,8 @@ export const CHANGES_TITLE = "Cambios en tus clases";
 
 function GroupChange({ change }: { change: GroupClassChange }) {
   return (
-    <li className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <p className={rowName}>{`${longDay(change.date)} · ${timeRange(change)}`}</p>
         <p className={rowMeta}>{`${change.groupName} · ${change.reason}`}</p>
         <p className={cn(rowMeta, "text-foreground")}>{makeupLabel(change)}</p>
@@ -52,7 +52,7 @@ function PersonalizedChange({ item, reader, today }: { item: PersonalizedClass; 
   return (
     <li className={listDivider}>
       <Link href={href} className={rowLink}>
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           <span className={rowName}>{whenLabel(item, today)}</span>
           <span className={rowMeta}>{about}</span>
           <span className={cn(rowMeta, "text-foreground")}>{outcome}</span>
@@ -79,7 +79,7 @@ export function ClassChanges({
   if (changes.length + cancelled.length === 0) return null;
   return (
     <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="cambios">
-      <h2 id="cambios" className="m-0 text-lg leading-[1.3] font-bold">
+      <h2 id="cambios" className="m-0 type-title font-bold">
         {CHANGES_TITLE}
       </h2>
       <ul className="m-0 list-none p-0">

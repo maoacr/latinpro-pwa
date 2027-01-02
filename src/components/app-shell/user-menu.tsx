@@ -32,12 +32,12 @@ type UserMenuProps = {
 };
 
 const itemClass = cn(
-  "flex h-13 w-full cursor-pointer items-center gap-3 rounded-[0.875rem] border-0 bg-transparent px-4 text-left text-[0.9375rem] leading-[normal] font-semibold",
+  "flex min-h-control w-full cursor-pointer items-center gap-3 rounded-inner border-0 bg-transparent px-4 text-left type-body font-semibold",
   shellFocus,
 );
 
 const pillClass = cn(
-  "h-13 w-full cursor-pointer rounded-full text-[0.9375rem] leading-[normal] font-semibold md:w-auto md:min-w-37.5 md:px-6",
+  "min-h-control w-full cursor-pointer rounded-full type-body font-semibold md:w-auto md:min-w-28 md:px-5",
   shellFocus,
 );
 
@@ -99,20 +99,20 @@ export function LogoutConfirm({
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
         <AlertDialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card/82 p-7 text-foreground md:w-110",
+            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-card bg-card/82 p-5 text-foreground md:p-6 md:w-110",
             shellGlass,
           )}
         >
-          <AlertDialog.Title className="m-0 font-display text-[1.625rem] leading-[1.1] font-normal uppercase italic">
+          <AlertDialog.Title className="m-0 font-display type-figure font-normal uppercase italic">
             ¿Cerrar sesión?
           </AlertDialog.Title>
           <AlertDialog.Description
-            className={cn("m-0 mt-3 text-[0.9375rem] leading-[1.55]", shellSoftText)}
+            className={cn("m-0 mt-3 type-body leading-normal", shellSoftText)}
           >
             Tendrás que volver a ingresar con tu usuario para ver tu información.
           </AlertDialog.Description>
           {failed ? (
-            <p role="alert" className={cn("m-0 mt-4 text-sm leading-[1.5] font-semibold", shellDangerText)}>
+            <p role="alert" className={cn("m-0 mt-3 type-meta leading-normal font-semibold", shellDangerText)}>
               {LOGOUT_ERROR}
             </p>
           ) : null}
@@ -165,9 +165,9 @@ export function UserMenu({ name, username, logoutAction, accountHref, documentsH
           <Dialog.Content
             aria-describedby={undefined}
             className={cn(
-              "fixed inset-x-0 bottom-0 z-50 rounded-t-[1.75rem] bg-card/90 px-4 pt-3 pb-7 text-foreground",
-              "md:inset-x-auto md:top-21 md:right-6 md:bottom-auto md:w-70 md:rounded-[1.5rem] md:p-2.5",
-              "xl:right-8 xl:w-75",
+              "fixed inset-x-0 bottom-0 z-50 rounded-t-card bg-card/90 px-4 pt-3 pb-7 text-foreground",
+              "md:inset-x-auto md:top-17 md:right-page md:bottom-auto md:w-70 md:rounded-card md:p-2.5",
+              "xl:w-75",
               shellGlass,
             )}
           >
@@ -181,10 +181,10 @@ export function UserMenu({ name, username, logoutAction, accountHref, documentsH
                 <Icon name="user" className="size-5.5" />
               </span>
               <div className="min-w-0">
-                <p className="m-0 truncate text-[0.9375rem] leading-[normal] font-semibold">
+                <p className="m-0 truncate type-body font-semibold">
                   {name}
                 </p>
-                <p className="m-0 mt-0.5 truncate text-[0.8125rem] leading-[normal] font-medium text-muted-foreground">
+                <p className="m-0 mt-0.5 truncate type-meta font-medium text-muted-foreground">
                   {username}
                 </p>
               </div>

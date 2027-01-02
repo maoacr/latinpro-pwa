@@ -14,7 +14,7 @@ import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
  */
 
 export const textButton = cn(
-  "min-h-6 cursor-pointer rounded-lg border-0 bg-transparent p-0 text-[0.9375rem] leading-[normal] font-semibold no-underline",
+  "hit-44 min-h-6 cursor-pointer rounded-inner border-0 bg-transparent p-0 type-body font-semibold no-underline",
   shellCyanText,
   shellFocus,
 );
@@ -24,12 +24,12 @@ export const wideButton = cn(primaryButton, "w-full");
 export const choiceTrack = "flex shrink-0 gap-1 rounded-full bg-primary-foreground/5 p-1";
 
 export const choiceItem = cn(
-  "h-9 cursor-pointer rounded-full border-0 bg-transparent px-2.5 text-[0.8125rem] leading-[normal] font-semibold text-[color-mix(in_srgb,var(--foreground)_31%,var(--muted-foreground))]",
+  "hit-44 h-9 cursor-pointer rounded-full border-0 bg-transparent px-2.5 type-meta font-semibold text-[color-mix(in_srgb,var(--foreground)_31%,var(--muted-foreground))]",
   "aria-checked:bg-primary/35 aria-checked:text-primary-foreground aria-pressed:bg-primary/35 aria-pressed:text-primary-foreground",
   shellFocus,
 );
 
 export const pendingText =
-  "m-0 text-[0.8125rem] leading-[1.4] font-semibold text-[color-mix(in_srgb,var(--award)_60%,var(--primary-foreground))]";
+  "m-0 type-meta font-semibold text-[color-mix(in_srgb,var(--award)_60%,var(--primary-foreground))]";
 
-export const cardTitle = "m-0 text-base leading-[normal] font-semibold";
+export const cardTitle = "m-0 type-body font-semibold";

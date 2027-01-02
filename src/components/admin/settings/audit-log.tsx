@@ -48,14 +48,14 @@ function FilterField({ id, label, className, children }: { id: string; label: st
 function AuditFiltersBar({ filters }: { filters: AuditFilters }) {
   const area = areaParam(filters.area);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       {/* The fields are the browser's: with other filters in the address they start again. */}
       <Form
         key={auditHref(filters, {})}
         action={AUDIT_PATH}
         role="search"
         aria-label="Auditoría"
-        className="grid grid-cols-2 items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]"
+        className="grid grid-cols-2 items-end gap-stack md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]"
       >
         {area ? <input type="hidden" name="seccion" value={area} /> : null}
         <FilterField id="auditoria-persona" label="Persona" className="col-span-2 md:col-span-3 lg:col-span-1">
@@ -82,7 +82,7 @@ function AuditFiltersBar({ filters }: { filters: AuditFilters }) {
         <FilterField id="auditoria-hasta" label="Hasta">
           <DateControl id="auditoria-hasta" type="date" name="hasta" defaultValue={filters.to} />
         </FilterField>
-        <button type="submit" className={cn(secondaryButton, "col-span-2 h-13 min-w-0 md:col-span-1")}>
+        <button type="submit" className={cn(secondaryButton, "col-span-2 md:col-span-1")}>
           Filtrar
         </button>
         <FormPending />
@@ -102,8 +102,8 @@ function AuditFiltersBar({ filters }: { filters: AuditFilters }) {
   );
 }
 
-const foldSummary = cn("w-fit cursor-pointer rounded-lg font-semibold", shellCyanText, shellFocus);
-const lineText = "m-0 text-[0.8125rem] leading-[1.5] font-medium wrap-anywhere text-foreground";
+const foldSummary = cn("w-fit cursor-pointer rounded-inner font-semibold", shellCyanText, shellFocus);
+const lineText = "m-0 type-meta leading-normal font-medium wrap-anywhere text-foreground";
 
 function Line({ label, text, from, more }: AuditLine) {
   const content = (
@@ -135,12 +135,12 @@ const lineList = (lines: readonly AuditLine[]) => lines.map((line, index) => <Li
 function Entry({ title, about, when, lines }: AuditEntry) {
   const folded = lines.slice(OPEN_LINES);
   return (
-    <li className={cn("flex flex-col gap-1 py-4", listDivider)}>
-      <p className={cn(rowName, "leading-[1.35] wrap-anywhere")}>{title}</p>
+    <li className={cn("flex flex-col gap-1 py-row", listDivider)}>
+      <p className={cn(rowName, "wrap-anywhere")}>{title}</p>
       <p className={cn(rowMeta, "wrap-anywhere")}>{about ? `${about} · ${when}` : when}</p>
       {lineList(lines.slice(0, OPEN_LINES))}
       {folded.length ? (
-        <details className="text-[0.8125rem] leading-[1.5]">
+        <details className="type-meta leading-normal">
           <summary className={foldSummary}>{`Ver ${folded.length} más`}</summary>
           {lineList(folded)}
         </details>
@@ -165,7 +165,7 @@ function NoResults({ filters }: { filters: AuditFilters }) {
       <h2 id="auditoria-sin-resultados" className={emptyTitle}>
         Sin resultados
       </h2>
-      <p className={cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+      <p className={cn("m-0 type-body leading-normal", shellSoftText)}>
         No hay cambios con estos filtros. Prueba con otra fecha o persona.
       </p>
       <Link href={AUDIT_PATH} className={cn(secondaryButton, "mt-1")}>
@@ -186,11 +186,11 @@ export function AuditLog({
 }) {
   const { page } = filters;
   return (
-    <div className="flex flex-col gap-6">
-      <p className={cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText)}>{AUDIT_SUBTITLE}</p>
+    <div className="flex flex-col gap-section">
+      <p className={cn("m-0 type-body leading-normal", shellSoftText)}>{AUDIT_SUBTITLE}</p>
       <AuditFiltersBar filters={filters} />
       {entries.length ? (
-        <section className={cn(sectionCard, "py-2 md:py-4")} aria-label="Cambios">
+        <section className={cn(sectionCard, "py-2")} aria-label="Cambios">
           <ul className="m-0 list-none p-0">
             {entries.map((entry) => (
               <Entry key={entry.id} {...entry} />
@@ -201,7 +201,7 @@ export function AuditLog({
         <NoResults filters={filters} />
       )}
       {page > 1 || hasMore ? (
-        <nav aria-label="Páginas" className="flex flex-wrap gap-4">
+        <nav aria-label="Páginas" className="flex flex-wrap gap-3">
           {page > 1 ? (
             <Link href={auditHref(filters, { page: page - 1 })} className={secondaryButton}>
               Más recientes

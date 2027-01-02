@@ -27,7 +27,7 @@ async function ReactivateCoach({ params }: { params: Params }) {
   if (coach.status === "active") redirect(coachPath(coach.id));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Reactivar entrenador" />
       <ReactivateCoachForm
         coachId={coach.id}

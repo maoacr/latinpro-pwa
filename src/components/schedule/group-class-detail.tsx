@@ -37,10 +37,10 @@ export function GroupClassDetail({
   const levels = groupLevelLabel(group);
   const isCancelled = state === "cancelled";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{DETAIL_SUBTITLE}</p>
-      <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby="clase">
-        <h2 id="clase" className="m-0 text-lg leading-[1.3] font-bold">
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="clase">
+        <h2 id="clase" className="m-0 type-title font-bold">
           {group.name}
         </h2>
         <div className="-mt-2 flex flex-wrap gap-2">

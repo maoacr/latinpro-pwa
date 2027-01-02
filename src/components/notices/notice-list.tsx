@@ -62,7 +62,7 @@ export function NoticeList({
           {MARK_ALL}
         </button>
       ) : null}
-      <section className={cn(sectionCard, "py-2 md:py-4")} aria-label="Notificaciones">
+      <section className={cn(sectionCard, "py-2")} aria-label="Notificaciones">
         <ul className="m-0 list-none p-0">
           {rows.map((row) => (
             <li key={row.id} className={listDivider}>
@@ -70,7 +70,7 @@ export function NoticeList({
                 href={row.href}
                 onClick={() => row.unread && markRead([row.id])}
                 className={cn(
-                  "flex items-center justify-between gap-4 rounded-lg py-4 text-foreground no-underline",
+                  "flex items-center justify-between gap-3 rounded-inner py-row text-foreground no-underline",
                   shellFocus,
                 )}
               >

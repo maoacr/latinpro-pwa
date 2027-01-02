@@ -46,7 +46,7 @@ export function PendingGuardianChange({
   }
 
   return (
-    <div className={cn(warningNote, "mt-4 flex flex-col gap-4")}>
+    <div className={cn(warningNote, "mt-3 flex flex-col gap-3")}>
       <div className="flex flex-col gap-2">
         <p className="m-0 font-bold">Cambio pendiente</p>
         <p className="m-0">

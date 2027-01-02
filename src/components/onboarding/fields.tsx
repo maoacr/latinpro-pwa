@@ -27,7 +27,7 @@ export const ErrorSummary = forwardRef<
           <li key={item.href}>
             <a
               href={item.href}
-              className="text-sm leading-[1.5] font-medium text-foreground underline underline-offset-3"
+              className="type-meta leading-normal font-medium text-foreground underline underline-offset-3"
             >
               {item.text}
             </a>

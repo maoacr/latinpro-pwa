@@ -137,7 +137,7 @@ function Form<V extends object>({
   };
 
   return (
-    <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-6">
+    <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="flex flex-col gap-section">
       <ServerAlert message={problem && words[problem]}>
         {problem === "changed" ? (
           <button type="button" onClick={() => router.refresh()} className={cn(secondaryButton, "w-full md:w-fit")}>
@@ -146,8 +146,8 @@ function Form<V extends object>({
         ) : null}
       </ServerAlert>
       <ErrorSummary id={`${baseId}-summary`} version={submits} items={errorItems(errors, idOf, fieldLabels)} />
-      <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby={`${baseId}-title`}>
-        <h2 id={`${baseId}-title`} className="m-0 text-lg leading-[1.3] font-bold">
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby={`${baseId}-title`}>
+        <h2 id={`${baseId}-title`} className="m-0 type-title font-bold">
           {title}
         </h2>
         {children(form)}

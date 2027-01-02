@@ -144,10 +144,10 @@ export function HourPicker({ calendar, reader, today, submitLabel, success, acti
   const dayText = relativeDay(date, today);
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
+    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-section">
       <ServerAlert message={serverError} />
       <section className={cn(sectionCard, "@container")} aria-label="Elige el día y la hora">
-        <div className="grid gap-6 @3xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] @3xl:gap-8">
+        <div className="grid gap-stack @3xl:gap-x-8 @3xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <BookingMonth
           calendar={calendar}
           today={today}

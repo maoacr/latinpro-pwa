@@ -91,7 +91,7 @@ export function DetailsForm({
 
   return (
     <section className={sectionCard} aria-labelledby={`${form.baseId}-title`}>
-      <h3 id={`${form.baseId}-title`} className="m-0 mb-6 text-lg leading-[normal] font-bold">
+      <h3 id={`${form.baseId}-title`} className="m-0 mb-3 type-title font-bold">
         Datos personales
       </h3>
       <form
@@ -101,7 +101,7 @@ export function DetailsForm({
           event.preventDefault();
           void form.submit(values);
         }}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-section"
       >
         <ServerAlert message={form.serverError} />
         <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
@@ -211,7 +211,7 @@ export function AddEnrollmentForm({
 
   return (
     <section className={sectionCard} aria-labelledby={`${form.baseId}-title`}>
-      <h3 id={`${form.baseId}-title`} className="m-0 mb-6 text-lg leading-[normal] font-bold">
+      <h3 id={`${form.baseId}-title`} className="m-0 mb-3 type-title font-bold">
         Agregar modalidad
       </h3>
       <form
@@ -221,7 +221,7 @@ export function AddEnrollmentForm({
           event.preventDefault();
           void form.submit(values);
         }}
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-section"
       >
         <ServerAlert message={form.serverError} />
         <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
@@ -338,7 +338,7 @@ export function ChangeEnrollmentForm({
         event.preventDefault();
         void form.submit(values);
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />

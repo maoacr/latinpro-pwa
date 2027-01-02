@@ -54,8 +54,8 @@ const isMoreCurrent = (pathname: string | null) => MORE_ITEMS.some((item) => isC
 
 /**
  * Mobile bottom bar of the "Admin | Entrenador | Deportista · movil · *" artboards
- * (owner decisions L53, L55), hidden from md up: floating glass bar of 72 px, inset
- * 16 px, padding 0 × 8 px, items spaced around, 22 px icon over a 12 px label, the
+ * (owner decisions L53, L55), hidden from md up: floating glass bar of 64 px, inset
+ * 16 px at the sides and 8 px below (ADR-0042), padding 0 × 8 px, items spaced around, 22 px icon over a 12 px label, the
  * current item as the blue-filled pill (primary 30 %, white). Admin: "Más" is current on
  * its list and on the sections outside the bar. Five long labels do not fit a narrow phone
  * with the 8 px sides and the 12 px text of the artboards, so both shrink there.
@@ -70,7 +70,7 @@ function BottomNavView({ role, pathname }: ViewProps) {
     <nav
       aria-label="Navegación principal"
       className={cn(
-        "fixed inset-x-4 bottom-4 z-40 h-18 rounded-[1.75rem] bg-secondary/28 px-2 max-[359px]:px-1 md:hidden",
+        "fixed inset-x-4 bottom-2 z-40 h-16 rounded-card bg-secondary/28 px-2 max-[359px]:px-1 md:hidden",
         shellGlass,
       )}
     >
@@ -81,13 +81,13 @@ function BottomNavView({ role, pathname }: ViewProps) {
           const body = (
             <>
               <Icon name={item.icon} className="size-5.5" />
-              <span className="text-xs leading-[normal] font-semibold whitespace-nowrap max-[389px]:text-[0.6875rem] max-[343px]:text-[0.625rem]">
+              <span className="type-tag font-semibold whitespace-nowrap max-[389px]:text-[0.6875rem] max-[343px]:text-[0.625rem]">
                 {item.label}
               </span>
             </>
           );
           const base = cn(
-            "flex flex-col items-center gap-1 rounded-[1rem] p-2 no-underline max-[413px]:px-1 max-[359px]:px-0",
+            "flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-inner px-2 py-1 no-underline max-[413px]:px-1 max-[359px]:px-0",
             current ? "bg-primary/30 text-primary-foreground" : cn(shellSoftText, pendingPill),
           );
           return (
@@ -134,14 +134,14 @@ function RailNavView({ role, pathname }: ViewProps) {
           const body = (
             <>
               <Icon name={item.icon} className="size-5.5 shrink-0" />
-              <span className="text-xs leading-[normal] font-semibold xl:text-[0.9375rem]">
+              <span className="type-tag font-semibold xl:type-body">
                 {item.label}
               </span>
             </>
           );
           const base = cn(
-            "flex flex-col items-center gap-1 rounded-[1rem] p-2 text-center no-underline",
-            "xl:flex-row xl:gap-4 xl:px-4 xl:text-left",
+            "flex flex-col items-center gap-1 rounded-inner p-2 text-center no-underline",
+            "xl:min-h-11 xl:flex-row xl:gap-3 xl:px-4 xl:text-left",
             current ? "bg-primary/30 text-primary-foreground" : cn(shellSoftText, pendingPill),
           );
           return (
@@ -179,15 +179,14 @@ export function screenTitle(role: AppRole, pathname: string): string {
 
 /**
  * Page title (h1), from the navigation item of the current route (the side navigation
- * first, then the bottom bar, so the admin "Más" list is titled "Más"). 28 px / 1.1
- * under the mobile header of the "· movil · *" artboards; 36 px / 1.1 under the avatar
- * row on tablet and desktop, as in the "· inicio" artboards.
+ * first, then the bottom bar, so the admin "Más" list is titled "Más"). 24 px
+ * under the mobile header; 28 px beside the bell and the avatar on tablet and desktop (ADR-0042).
  */
 export const ShellTitle = ({ role }: { role: AppRole }) => <WithPathname role={role} View={TitleView} />;
 
 function TitleView({ role, pathname }: ViewProps) {
   return (
-    <h1 className="m-0 font-display text-[1.75rem] leading-[1.1] uppercase italic md:text-[2.25rem]">
+    <h1 className="m-0 font-display type-page uppercase italic">
       {/* A space keeps the height of the line while the title arrives. */}
       {pathname === null ? "\u00a0" : screenTitle(role, pathname)}
     </h1>

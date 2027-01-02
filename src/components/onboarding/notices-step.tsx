@@ -48,16 +48,16 @@ function Title({ children }: { children: ReactNode }) {
   );
 }
 
-const buttons = "mt-6 flex flex-col gap-4 md:flex-row md:justify-center";
+const buttons = "mt-4 flex flex-col gap-3 md:flex-row md:justify-center";
 const fullOnPhone = "w-full md:w-auto";
 
 function Message({ title, lead, off = false, children }: { title: string; lead: string; off?: boolean; children: ReactNode }) {
   return (
     <section className={card}>
-      <div className="flex flex-col items-center gap-6 text-center">
+      <div className="flex flex-col items-center gap-3 text-center">
         <span
           className={cn(
-            "relative flex size-22 items-center justify-center rounded-[1.75rem] bg-secondary/28",
+            "relative flex size-22 items-center justify-center rounded-card bg-secondary/28",
             shellGlass,
             off ? "text-muted-foreground" : shellCyanText,
           )}
@@ -135,7 +135,7 @@ export function NoticesStep({ userId }: { userId: string }) {
       return (
         <Message title="Recibe los avisos" lead={turnOnText("athlete")}>
           {failed ? (
-            <p role="alert" className={cn(fieldError, "mt-6 text-center")}>
+            <p role="alert" className={cn(fieldError, "mt-3 text-center")}>
               {TURN_ON_ERROR}
             </p>
           ) : null}
@@ -172,12 +172,12 @@ export function NoticesStep({ userId }: { userId: string }) {
           lead="Puedes activarlas más tarde desde los ajustes de tu teléfono."
         >
           {showSteps ? <AllowSteps /> : null}
-          <div className="mt-6 flex flex-col items-center gap-4">
+          <div className="mt-4 flex flex-col items-center gap-stack">
             <button type="button" onClick={leave} className={cn(primaryButton, fullOnPhone)}>
               Continuar sin notificaciones
             </button>
             {showSteps ? null : (
-              <button type="button" onClick={() => setShowSteps(true)} className={cn(linkButton, "rounded-lg p-2")}>
+              <button type="button" onClick={() => setShowSteps(true)} className={cn(linkButton, "rounded-inner p-2")}>
                 Ver cómo activarlas
               </button>
             )}

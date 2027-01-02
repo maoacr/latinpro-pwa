@@ -146,7 +146,7 @@ function ExceptionForm({
   );
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-label={words.add} className="flex flex-col gap-6">
+    <form noValidate onSubmit={handleSubmit} aria-label={words.add} className="flex flex-col gap-section">
       <ServerAlert message={change.error} />
       <FieldGrid>
         {onlyClosures ? null : (
@@ -228,8 +228,8 @@ function ExceptionRow({
   const router = useRouter();
   const change = useConfirmedChange({ action: remove, success: "Fecha quitada", onSaved: () => router.refresh() });
   return (
-    <li className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className={rowName}>{datesLabel(item)}</span>
         <span className={rowMeta}>
           {[words.kinds[item.kind], exceptionHours(item), item.reason].filter(Boolean).join(" · ")}
@@ -272,8 +272,8 @@ export function HoursExceptions({
   const [adding, setAdding] = useState(false);
   const titleId = useId();
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby={titleId}>
-      <h2 id={titleId} className="m-0 text-lg leading-[1.3] font-bold">
+    <section className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby={titleId}>
+      <h2 id={titleId} className="m-0 type-title font-bold">
         {words.title}
       </h2>
       {exceptions.length ? (
@@ -307,8 +307,8 @@ function HolidayRow({ holiday, closed, save }: { holiday: Holiday; closed: boole
   const router = useRouter();
   const change = useConfirmedChange({ action: save, success: "Festivo cerrado", onSaved: () => router.refresh() });
   return (
-    <li className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className={rowName}>{longDay(holiday.date)}</span>
         <span className={rowMeta}>{holiday.name}</span>
         {change.error ? <ServerAlert message={change.error} /> : null}
@@ -343,9 +343,9 @@ export function Holidays({
 }) {
   if (holidays.length === 0) return null;
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="festivos">
+    <section className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby="festivos">
       <div>
-        <h2 id="festivos" className="m-0 text-lg leading-[1.3] font-bold">
+        <h2 id="festivos" className="m-0 type-title font-bold">
           {HOLIDAYS_TITLE}
         </h2>
         <p className={cn(rowMeta, "mt-2")}>{HOLIDAYS_NOTE}</p>

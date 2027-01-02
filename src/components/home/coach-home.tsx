@@ -4,7 +4,7 @@ import { cn } from "cn";
 import Link from "@/components/navigation/app-link";
 import { useMemo } from "react";
 
-import { pageSubtitle, pageTitle, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { pageSubtitle, cardHeading, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
 import { ClassHours } from "@/components/attendance/class-hours";
 import { useAttendanceSync } from "@/components/attendance/sync-provider";
@@ -40,10 +40,10 @@ export const NO_CLASSES_TODAY = "No tienes clases hoy";
 function NoClassesToday() {
   return (
     <section className={sectionCard} aria-labelledby="sin-clases-hoy">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="calendar" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="calendar" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="sin-clases-hoy" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="sin-clases-hoy" className={cardHeading}>
             {NO_CLASSES_TODAY}
           </h2>
           <p className={pageSubtitle}>Revisa tu agenda de la semana para ver tus próximas clases.</p>
@@ -93,7 +93,7 @@ export function CoachHome({
   );
   if (hours.length === 0 && personalized.length === 0) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-stack">
         <ClassChanges changes={changes} cancelled={cancelled} reader="coach" today={today} />
         <TurnOnNote role="coach" />
         <NoClassesToday />
@@ -106,7 +106,7 @@ export function CoachHome({
   const next = inOrder.find(({ athletes }) => classState(athletes) === "pending");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <p className={cn(pageSubtitle, "mt-0 mb-2")}>{COACH_HOME_SUBTITLE}</p>
       <section className={cn(sectionCard, "flex flex-col gap-2")} aria-label="Bienvenida">
         <p className={greeting}>Hola, {firstName}</p>

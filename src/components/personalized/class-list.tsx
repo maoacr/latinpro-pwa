@@ -66,7 +66,7 @@ export function ClassSection({
   if (rows.classes.length === 0 && !empty) return null;
   return (
     <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby={id}>
-      <h2 id={id} className="m-0 text-lg leading-[1.3] font-bold">
+      <h2 id={id} className="m-0 type-title font-bold">
         {title}
       </h2>
       {lead ? <p className={rowMeta}>{lead}</p> : null}

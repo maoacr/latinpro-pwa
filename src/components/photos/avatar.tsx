@@ -13,9 +13,9 @@ import Image from "next/image";
 
 const SIZES = {
   /** Rows of a list. */
-  md: "size-13 text-[1.0625rem]",
+  md: "size-avatar type-body",
   /** Header of a profile and "Mi cuenta". */
-  lg: "size-16 text-xl",
+  lg: "size-14 type-figure",
 } as const;
 
 export function Avatar({
@@ -31,7 +31,7 @@ export function Avatar({
     <span
       aria-hidden="true"
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/30 leading-[normal] font-bold text-foreground",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/30 font-bold text-foreground",
         SIZES[size],
       )}
     >

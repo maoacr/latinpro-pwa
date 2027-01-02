@@ -30,7 +30,7 @@ export const CANCEL_CHANGE_TITLE = "¿Cancelar el cambio programado?";
 export const SCHEDULED_CANCELLED = "Cambio programado cancelado";
 
 const pill = cn(
-  "h-13 w-full cursor-pointer rounded-full text-[0.9375rem] leading-[normal] font-semibold md:w-auto md:min-w-37.5 md:px-6",
+  "min-h-control w-full cursor-pointer rounded-full type-body font-semibold md:w-auto md:min-w-28 md:px-5",
   adminFocus,
 );
 
@@ -90,7 +90,7 @@ export function CancelScheduledChange({
       <AlertDialog.Trigger
         aria-label={`${CANCEL_CHANGE} ${label} desde ${date}`}
         className={cn(
-          "shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] font-semibold",
+          "hit-44 shrink-0 cursor-pointer border-0 bg-transparent p-0 type-body font-semibold",
           shellCyanText,
           adminFocus,
         )}
@@ -101,18 +101,18 @@ export function CancelScheduledChange({
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-background/60" />
         <AlertDialog.Content
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card/82 p-7 text-foreground md:w-110",
+            "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-card bg-card/82 p-5 text-foreground md:p-6 md:w-110",
             shellGlass,
           )}
         >
-          <AlertDialog.Title className="m-0 font-display text-[1.625rem] leading-[1.1] font-normal uppercase italic">
+          <AlertDialog.Title className="m-0 font-display type-figure font-normal uppercase italic">
             {CANCEL_CHANGE_TITLE}
           </AlertDialog.Title>
-          <AlertDialog.Description className={cn("m-0 mt-3 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+          <AlertDialog.Description className={cn("m-0 mt-3 type-body leading-normal", shellSoftText)}>
             {`El cambio a ${label} desde el ${date} se elimina del historial. El nivel actual no cambia.`}
           </AlertDialog.Description>
           {error ? (
-            <p role="alert" className="m-0 mt-4 text-[0.9375rem] leading-[1.5] font-semibold">
+            <p role="alert" className="m-0 mt-3 type-body leading-normal font-semibold">
               {error}
             </p>
           ) : null}

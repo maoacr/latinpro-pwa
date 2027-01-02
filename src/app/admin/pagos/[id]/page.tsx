@@ -37,7 +37,7 @@ const DATE = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", y
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 async function Receipt({ payment, client }: { payment: AdminPayment; client: Client }) {
-  const box = "flex min-h-60 items-center justify-center rounded-[1.75rem] border border-dashed border-accent/40 bg-primary/14 p-4 text-center";
+  const box = "flex min-h-60 items-center justify-center rounded-card border border-dashed border-accent/40 bg-primary/14 p-4 text-center";
   if (!payment.receiptPath) {
     return <p className={cn(box, "m-0", shellSoftText)}>Sin comprobante</p>;
   }
@@ -59,7 +59,7 @@ async function Receipt({ payment, client }: { payment: AdminPayment; client: Cli
         <a href={href} target="_blank" rel="noopener noreferrer" className="block w-full">
           {/* A redirect to a short-lived signed URL of a private bucket. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={href} alt={`Comprobante de ${payment.athleteName}`} className="max-h-[70vh] w-full rounded-[1.25rem] object-contain" />
+          <img src={href} alt={`Comprobante de ${payment.athleteName}`} className="max-h-[70vh] w-full rounded-inner object-contain" />
         </a>
       )}
     </section>

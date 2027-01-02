@@ -21,7 +21,7 @@ async function Notices() {
 /** Last step of the first login, optional: the notices of the phone (ADR-0039). */
 export default function NoticesPage() {
   return (
-    <main id="contenido" className={cn("flex min-h-dvh flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6", shellBackground)}>
+    <main id="contenido" className={cn("flex min-h-dvh flex-1 flex-col gap-stack p-page", shellBackground)}>
       <OnboardingHeader />
       <div className="mx-auto w-full md:max-w-150">
         <Suspense fallback={null}>

@@ -96,7 +96,7 @@ export function InactivateForm({
         event.preventDefault();
         void form.submit(values);
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <section className={infoCard} aria-labelledby={`${form.baseId}-title`}>
         <h3 id={`${form.baseId}-title`} className={cardTitle}>
@@ -106,7 +106,7 @@ export function InactivateForm({
       </section>
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
-      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Motivo de la inactivación">
+      <section className={cn(sectionCard, "flex flex-col gap-3")} aria-label="Motivo de la inactivación">
         <ReasonFields
           form={form}
           values={values}
@@ -165,7 +165,7 @@ export function RetireForm({
         event.preventDefault();
         void form.submit(values);
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <section className={dangerCard} aria-labelledby={`${form.baseId}-title`}>
         <h3 id={`${form.baseId}-title`} className={cn(cardTitle, shellDangerText)}>
@@ -176,7 +176,7 @@ export function RetireForm({
       </section>
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />
-      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Motivo y confirmación">
+      <section className={cn(sectionCard, "flex flex-col gap-3")} aria-label="Motivo y confirmación">
         <ReasonFields form={form} values={values} onChange={update} />
         <Field
           id={form.idOf("confirmation")}
@@ -249,7 +249,7 @@ export function ReactivateForm({
         event.preventDefault();
         void form.submit({});
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <section className={infoCard} aria-labelledby={`${form.baseId}-title`}>
         <h3 id={`${form.baseId}-title`} className={cardTitle}>
@@ -260,15 +260,15 @@ export function ReactivateForm({
         </p>
       </section>
       <ServerAlert message={form.serverError} />
-      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Estado actual">
-        <p className="m-0 text-[0.9375rem] leading-[1.5] font-semibold">
+      <section className={cn(sectionCard, "flex flex-col gap-3")} aria-label="Estado actual">
+        <p className="m-0 type-body leading-normal font-semibold">
           {name} volverá a estar activa en sus grupos y podrá usar la app.
         </p>
         <div className="flex flex-col gap-1">
           <p className={rowMeta}>
             {status === "retired" ? "Motivo del retiro" : "Motivo de la inactivación"}
           </p>
-          <p className="m-0 text-[0.9375rem] leading-[1.5] font-semibold">{reason ?? "Sin motivo registrado"}</p>
+          <p className="m-0 type-body leading-normal font-semibold">{reason ?? "Sin motivo registrado"}</p>
         </div>
       </section>
       <FormActions>

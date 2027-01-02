@@ -49,7 +49,7 @@ async function CorrectData({ params }: { params: Params }) {
   // Her record says why there is nothing to correct.
   if (!data || context.isFillingIn) redirect(backHref);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Corregir datos" subtitle={athleteDisplayName(profile)} />
       <ContactCorrectionForm
         data={data}

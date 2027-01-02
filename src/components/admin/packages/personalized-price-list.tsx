@@ -26,7 +26,7 @@ export const PERSONALIZED_SUBTITLE =
 
 export function PersonalizedPriceList({ prices }: { prices: PersonalizedPrices }) {
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="precios-personalizadas">
+    <section className="flex flex-col gap-section" aria-labelledby="precios-personalizadas">
       <div>
         <h2 id="precios-personalizadas" className={catalogHeading}>
           {PERSONALIZED_TITLE}

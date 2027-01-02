@@ -69,8 +69,8 @@ function GroupRows({ entries, said, action }: GroupRowsProps) {
       {entries.map((entry) => {
         const notes = entryNotes(entry, said);
         return (
-          <li key={`${entry.group.id}-${entry.state}`} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-            <div className="flex min-w-0 flex-col gap-1">
+          <li key={`${entry.group.id}-${entry.state}`} className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+            <div className="flex min-w-0 flex-col gap-0.5">
               <span className={rowName}>{entry.group.name}</span>
               <span className={rowMeta}>{groupMeta(entry.group)}</span>
               {notes.map((line) => (
@@ -92,9 +92,9 @@ function GroupRows({ entries, said, action }: GroupRowsProps) {
 
 function Card({ hours, name, summary, children }: { hours: string; name: string; summary: string; children: ReactNode }) {
   return (
-    <section aria-label={`${name} de ${hours}`} className={cn(sectionCard, "flex flex-col gap-4")}>
+    <section aria-label={`${name} de ${hours}`} className={cn(sectionCard, "flex flex-col gap-3")}>
       <div className="flex flex-col gap-1">
-        <h3 className="m-0 text-lg leading-[1.3] font-bold">{hours}</h3>
+        <h3 className="m-0 type-title font-bold">{hours}</h3>
         <p className={rowMeta}>{summary}</p>
       </div>
       {children}
@@ -112,7 +112,7 @@ function GroupCard({
       {showCoaches ? (
         entriesByCoach(block.entries).map(({ coachId, coachName, entries }) => (
           <div key={coachId}>
-            <h4 className={cn("m-0 text-sm leading-[normal] font-semibold", shellSoftText)}>{coachName}</h4>
+            <h4 className={cn("m-0 type-meta font-semibold", shellSoftText)}>{coachName}</h4>
             <GroupRows entries={entries} {...rows} />
           </div>
         ))
@@ -129,7 +129,7 @@ function PersonalizedRow({ item, today, showCoach, href }: { item: PersonalizedC
   return (
     <li className={listDivider}>
       <Link href={href} className={rowLink}>
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           <span className={rowName}>{item.athleteName}</span>
           {showCoach ? <span className={rowMeta}>{withCoach(item)}</span> : null}
         </span>
@@ -143,7 +143,7 @@ export function AgendaDayView({ day, today, showCoaches, action, personalizedHre
   const { date, exceptions, blocks } = day;
   const said = exceptions.map(({ reason }) => reason);
   return (
-    <section aria-label={longDay(date)} className="flex flex-col gap-4">
+    <section aria-label={longDay(date)} className="flex flex-col gap-stack">
       <ExceptionNotes exceptions={exceptions} />
       {blocks.map((block) =>
         block.kind === "group" ? (
@@ -165,7 +165,7 @@ export function AgendaDayView({ day, today, showCoaches, action, personalizedHre
       )}
       {blocks.length ? null : (
         <div className={sectionCard}>
-          <p className={cn(rowMeta, "py-4 text-center")}>{EMPTY_DAY}</p>
+          <p className={cn(rowMeta, "py-row text-center")}>{EMPTY_DAY}</p>
         </div>
       )}
     </section>

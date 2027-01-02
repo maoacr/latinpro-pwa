@@ -37,7 +37,7 @@ export const shellAvatar =
 export const shellTriggerAvatar = {
   default: `${shellAvatar} size-10 md:size-11`,
   board:
-    "flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
+    "hit-44 flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 text-foreground",
 } as const;
 
 export const shellTriggerIcon = {

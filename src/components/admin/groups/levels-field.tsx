@@ -70,7 +70,7 @@ export function LevelsField({
       <div
         data-slot="levels-control"
         className={cn(
-          "flex min-h-13 flex-wrap items-center gap-x-1.5 gap-y-3 rounded-lg border border-input bg-background/50 px-1.5 py-[9px]",
+          "flex min-h-control flex-wrap items-center gap-x-1.5 gap-y-3 rounded-inner border border-input bg-background/50 px-1.5 py-[calc((var(--size-control)-2.125rem)/2)]",
           error && "border-destructive-text ring-1 ring-destructive-text",
         )}
       >
@@ -107,8 +107,8 @@ export function LevelsField({
             aria-describedby={[error ? `${id}-error` : null, `${id}-hint`].filter(Boolean).join(" ")}
             aria-disabled={full || undefined}
             className={cn(
-              "flex h-8 flex-1 cursor-pointer items-center justify-between rounded-lg border-0 bg-transparent text-left font-medium whitespace-nowrap text-muted-foreground aria-disabled:cursor-default",
-              added.length ? "min-w-21 gap-1 px-1 text-sm" : "min-w-28 gap-2 px-2.5 text-base",
+              "flex h-8 flex-1 cursor-pointer items-center justify-between rounded-inner border-0 bg-transparent text-left font-medium whitespace-nowrap text-muted-foreground aria-disabled:cursor-default",
+              added.length ? "min-w-21 gap-1 px-1 type-meta" : "min-w-28 gap-2 px-2.5 type-body",
               touchArea,
               adminFocus,
             )}
@@ -121,13 +121,13 @@ export function LevelsField({
               align="end"
               sideOffset={14}
               collisionPadding={16}
-              className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) min-w-44 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+              className="z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) min-w-44 overflow-y-auto rounded-inner border border-border bg-popover p-1 text-popover-foreground shadow-md"
             >
               {available.map((option) => (
                 <DropdownMenu.Item
                   key={option.value}
                   onSelect={() => add(option)}
-                  className="flex min-h-11 cursor-pointer items-center rounded-[0.75rem] px-3 text-[0.9375rem] font-medium outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                  className="flex min-h-11 cursor-pointer items-center rounded-inner px-3 type-body font-medium outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
                 >
                   {option.label}
                 </DropdownMenu.Item>

@@ -39,7 +39,7 @@ async function CoachHours({ params }: { params: Params }) {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle
         title={`${coach.firstName} ${coach.firstSurname}`}
         subtitle="Horas en las que da clases personalizadas. Las de sus grupos se descuentan solas."

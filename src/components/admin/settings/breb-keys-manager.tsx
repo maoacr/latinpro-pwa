@@ -116,7 +116,7 @@ function KeyForm({
   );
 
   return (
-    <form noValidate onSubmit={save} aria-labelledby={ids.title} className="flex flex-col gap-4">
+    <form noValidate onSubmit={save} aria-labelledby={ids.title} className="flex flex-col gap-stack">
       <h3 id={ids.title} className={sectionTitle}>
         {title}
       </h3>
@@ -205,18 +205,18 @@ function DeleteKey({
             onDeleted();
           }}
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-[1.75rem] bg-card/90 p-7 text-foreground md:w-120",
+            "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-card bg-card/90 p-5 text-foreground md:p-6 md:w-120",
             shellGlass,
           )}
         >
-          <AlertDialog.Title className={cn("m-0 text-xl leading-[1.25] font-bold", shellDangerText)}>
+          <AlertDialog.Title className={cn("m-0 type-title font-bold", shellDangerText)}>
             {deleteKeysTitle(1)}
           </AlertDialog.Title>
           <div>
             <p className={keyLabel}>{brebKey.label ?? "Llave Bre-B"}</p>
             <p className={keyValue}>{brebKey.key}</p>
           </div>
-          <AlertDialog.Description className={cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+          <AlertDialog.Description className={cn("m-0 type-body leading-normal", shellSoftText)}>
             La llave dejará de mostrarse a las deportistas. Los pagos ya enviados no cambian.
           </AlertDialog.Description>
           <p className={reasonBox}>{BREB_KEY_MESSAGES.lastKey}</p>
@@ -284,7 +284,7 @@ export function BrebKeysManager({ keys, saveAction, deleteAction }: BrebKeysMana
   return (
     <section
       aria-labelledby="llaves-bre-b"
-      className="grid gap-4 text-foreground md:grid-cols-[1fr_auto] md:items-center"
+      className="grid gap-stack text-foreground md:grid-cols-[1fr_auto] md:items-center"
     >
       <h2 id="llaves-bre-b" className={sectionTitle}>
         Llaves Bre-B de la academia
@@ -310,7 +310,7 @@ export function BrebKeysManager({ keys, saveAction, deleteAction }: BrebKeysMana
         </button>
       )}
       {keys.length > 0 && (
-        <ul aria-label="Llaves Bre-B" className="m-0 flex list-none flex-col gap-4 p-0 md:col-span-2">
+        <ul aria-label="Llaves Bre-B" className="m-0 flex list-none flex-col gap-stack p-0 md:col-span-2">
           {keys.map((key) => (
             <li key={key.id} className={sectionCard}>
               {editing === key.id ? (
@@ -321,14 +321,14 @@ export function BrebKeysManager({ keys, saveAction, deleteAction }: BrebKeysMana
                   onSave={(values) => save(key.id, values)}
                 />
               ) : (
-                <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center">
                   <div className="min-w-0 flex-1">
                     <p className={keyLabel}>{key.label ?? "Llave Bre-B"}</p>
                     <p className={keyValue}>{key.key}</p>
                     {key.accountHolder && <p className={cn(keyLabel, "mt-1")}>Titular: {key.accountHolder}</p>}
                     {!key.active && <p className={cn(keyLabel, "mt-1")}>Inactiva</p>}
                   </div>
-                  <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-5">
                     <button
                       type="button"
                       id={openerId(key.id)}

@@ -62,7 +62,7 @@ export function AthleteGroupForm({
         event.preventDefault();
         void form.submit({ groupId });
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-section"
     >
       <ServerAlert message={form.serverError} />
       <ErrorSummary id={`${form.baseId}-summary`} items={form.summary} version={form.version} />

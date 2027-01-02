@@ -71,18 +71,18 @@ async function BrebPay({ params }: { params: MonthParams }) {
       <ol aria-label="Pasos para pagar" className={cn(sectionCard, "m-0 list-none gap-0 py-2")}>
         <li className={keyRow}>
           <span className={stepNumber}>1</span>
-          <span className="flex-1 text-[0.9375rem] leading-[1.45] font-medium">Copia la llave Bre-B de la academia.</span>
+          <span className="flex-1 type-body font-medium">Copia la llave Bre-B de la academia.</span>
           <span className={stepIcon}>
             <CopyIcon aria-hidden="true" className="size-5" />
           </span>
         </li>
         <li className={keyRow}>
           <span className={stepNumber}>2</span>
-          <span className="flex-1 text-[0.9375rem] leading-[1.45] font-medium">Haz el pago desde tu app bancaria.</span>
+          <span className="flex-1 type-body font-medium">Haz el pago desde tu app bancaria.</span>
         </li>
         <li className={keyRow}>
           <span className={stepNumber}>3</span>
-          <span className="flex-1 text-[0.9375rem] leading-[1.45] font-medium">Sube el comprobante en esta misma app.</span>
+          <span className="flex-1 type-body font-medium">Sube el comprobante en esta misma app.</span>
           <Link
             href={`/deportista/pagos/${segment}/comprobante`}
             aria-label="Subir comprobante"

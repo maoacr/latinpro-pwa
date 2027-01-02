@@ -62,7 +62,7 @@ export function ErrorSummary({
           <li key={item.href}>
             <a
               href={item.href}
-              className="text-sm leading-[1.5] font-medium text-foreground underline underline-offset-3"
+              className="type-meta leading-normal font-medium text-foreground underline underline-offset-3"
             >
               {item.text}
             </a>
@@ -97,5 +97,5 @@ export function BusyButton({
 
 /** Buttons that close a form: the main one first, side by side from tablet on. */
 export function FormActions({ children }: { children: React.ReactNode }) {
-  return <div className="mt-2 flex flex-col gap-4 md:flex-row">{children}</div>;
+  return <div className="mt-2 flex flex-col gap-3 md:flex-row">{children}</div>;
 }

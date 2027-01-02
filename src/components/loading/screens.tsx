@@ -10,7 +10,7 @@ import { Bar, Buttons, Card, Days, FieldBox, FieldsCard, Lead, ListCard, Loading
 /** The greeting, then a card for each thing: her next class, her payment, her plan; or her classes of today. */
 export function PersonHomeLoading() {
   return (
-    <Loading className="gap-4">
+    <Loading className="gap-stack">
       <TextCard lines={1} />
       <TextCard />
       <TextCard />
@@ -75,7 +75,7 @@ export function DayLoading({ lead = false }: { lead?: boolean }) {
 export function ProfileLoading({ tabs = 6 }: { tabs?: number }) {
   return (
     <Loading>
-      <Card className="flex items-center gap-4">
+      <Card className="flex items-center gap-3">
         <Bar className="size-14" />
         <span className="flex min-w-0 flex-1 flex-col gap-3">
           <Bar className="h-4 w-2/5" />
@@ -112,8 +112,8 @@ export function BookingLoading({ picker = false }: { picker?: boolean }) {
           <FieldBox label />
         </Card>
       ) : null}
-      <Bar className="h-14 w-full opacity-50" />
-      <Card className="flex flex-col gap-6">
+      <Bar className="h-11 w-full opacity-50" />
+      <Card className="flex flex-col gap-stack">
         <MonthGrid />
         <Rows count={3} />
       </Card>

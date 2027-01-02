@@ -50,9 +50,9 @@ export function AssignCoach({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby={`${id}-title`}>
+    <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby={`${id}-title`}>
       <div className="flex flex-col gap-1">
-        <h2 id={`${id}-title`} className="m-0 text-lg leading-[1.3] font-bold">
+        <h2 id={`${id}-title`} className="m-0 type-title font-bold">
           {hasCoach ? "Cambiar entrenador" : "Asignar entrenador"}
         </h2>
         <p className={rowMeta}>La deportista y el entrenador reciben un aviso.</p>
@@ -84,7 +84,7 @@ export function AssignCoach({
         <p className={rowMeta}>{NO_COACHES}</p>
       )}
       <ErrorText id={`${id}-error`} text={error} />
-      <div className="flex flex-col gap-4 md:flex-row">
+      <div className="flex flex-col gap-3 md:flex-row">
         {coaches.length ? <BusyButton pending={pending}>{hasCoach ? "Guardar cambio" : "Asignar entrenador"}</BusyButton> : null}
         {hasCoach ? (
           <button

@@ -17,11 +17,11 @@ import type { AdminPaymentResult } from "@/lib/payments/admin-data";
  */
 
 const sheet = cn(
-  "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[1.75rem] bg-card/90 p-7 text-foreground md:w-120",
+  "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-card bg-card/90 p-5 text-foreground md:p-6 md:w-120",
   shellGlass,
 );
-const sheetTitle = "m-0 text-xl leading-[1.25] font-bold";
-export const sheetText = cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText);
+const sheetTitle = "m-0 type-title font-bold";
+export const sheetText = cn("m-0 type-body leading-normal", shellSoftText);
 
 export function useSheetSubmit({
   success,

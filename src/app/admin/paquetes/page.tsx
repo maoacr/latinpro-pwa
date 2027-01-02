@@ -24,7 +24,7 @@ async function PackagesSection() {
   const supabase = await createClient();
   const [packages, prices] = await Promise.all([listPackages(supabase), loadPersonalizedPrices(supabase)]);
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       <PackageList packages={packages} />
       <PersonalizedPriceList prices={prices} />
       <p role="note" className={note}>

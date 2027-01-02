@@ -69,7 +69,7 @@ export function PaymentsTab({
           <li key={payment.id} className="border-b border-primary-foreground/8 last:border-b-0">
             <Link
               href={`/admin/pagos/${payment.id}`}
-              className={cn("flex items-center justify-between gap-4 py-4 text-foreground no-underline", shellFocus)}
+              className={cn("flex items-center justify-between gap-3 py-row text-foreground no-underline", shellFocus)}
             >
               <span className="min-w-0">
                 <span className={cn(rowTitle, "block")}>Pago de {monthName(payment.period)}</span>

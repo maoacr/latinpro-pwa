@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 
 import type { SavePriceResult } from "@/app/admin/paquetes/personalizadas/actions";
 import { BusyButton, ErrorSummary, Field, FieldGrid, FormActions, ServerAlert, controlA11y } from "@/components/admin/athletes/form-parts";
-import { fieldControl, fieldLabel, note, pageTitle, rowMeta, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { fieldControl, fieldLabel, note, cardHeading, rowMeta, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { Switch } from "@/components/ui/switch";
 import { PACKAGES_PATH } from "@/lib/catalog/packages-schema";
 import {
@@ -79,8 +79,8 @@ export function BundleForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${id}-title`} className={cn(sectionCard, "flex flex-col gap-6")}>
-      <h2 id={`${id}-title`} className={cn(pageTitle, "text-[1.5rem] md:text-[1.75rem]")}>
+    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${id}-title`} className={cn(sectionCard, "flex flex-col gap-4")}>
+      <h2 id={`${id}-title`} className={cardHeading}>
         {bundle ? EDIT_BUNDLE_TITLE : NEW_BUNDLE_TITLE}
       </h2>
       <ErrorSummary
@@ -114,12 +114,12 @@ export function BundleForm({
           {parsed.ok ? bundleMeta(prices.unitPriceCop, parsed.value) : hasErrors ? null : PRICE_HINT}
         </p>
       </div>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <span className="flex flex-col gap-1">
           <label htmlFor={`${id}-active`} className={fieldLabel}>
             {ACTIVE_LABEL}
           </label>
-          <span id={`${id}-active-hint`} className="text-xs leading-[1.4] text-muted-foreground">
+          <span id={`${id}-active-hint`} className="type-tag text-muted-foreground">
             {ACTIVE_HINT}
           </span>
         </span>

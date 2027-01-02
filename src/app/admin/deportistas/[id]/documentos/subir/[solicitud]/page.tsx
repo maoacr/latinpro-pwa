@@ -28,7 +28,7 @@ async function Upload({ params }: { params: Params }) {
     loadDocumentLimit(supabase),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Subir documento" subtitle={athleteDisplayName(profile)} />
       <UploadScreen
         ownerId={profile.id}

@@ -33,7 +33,7 @@ async function RetireCoach({ params }: { params: Params }) {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Dar de baja" />
       <RetireCoachForm
         coachId={coach.id}

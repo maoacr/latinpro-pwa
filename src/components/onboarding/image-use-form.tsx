@@ -91,7 +91,7 @@ export function ImageUseForm({ answeredBy, guardian, document, reason, action, l
       </h1>
       <p className={pageLead}>{LEAD[answeredBy]}</p>
 
-      <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="mt-5 flex flex-col gap-5">
+      <form noValidate onSubmit={submit} aria-labelledby={`${baseId}-title`} className="mt-3 flex flex-col gap-section">
         {failed ? <ServerAlert ref={alertRef} message={IMAGE_ERROR} /> : null}
         {summary.length ? <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} /> : null}
         {reason ? <p className={note}>{reason}</p> : null}
@@ -107,7 +107,7 @@ export function ImageUseForm({ answeredBy, guardian, document, reason, action, l
             setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
           }}
         />
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-3 flex flex-col gap-stack">
           <button type="submit" disabled={pending} aria-busy={pending || undefined} className={cn(primaryButton, "w-full")}>
             {pending ? (
               <Loader2Icon aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />
@@ -119,7 +119,7 @@ export function ImageUseForm({ answeredBy, guardian, document, reason, action, l
             type="button"
             disabled={pending}
             onClick={() => void send(laterAction)}
-            className={cn(linkButton, "min-h-11 self-center rounded-lg px-4")}
+            className={cn(linkButton, "min-h-11 self-center rounded-inner px-4")}
           >
             {values.answer === "yes" ? SIGN_LATER : LATER}
           </button>

@@ -139,19 +139,19 @@ export function PlanChooser({
       </div>
 
       {problem === "error" || problem === "unavailable" ? (
-        <div role="alert" className={cn(errorCard, "mt-6")}>
+        <div role="alert" className={cn(errorCard, "mt-3")}>
           <p className={errorTitle}>{problem === "error" ? PLAN_SERVER_ERROR : PLAN_UNAVAILABLE}</p>
         </div>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-stack">
         <div
           ref={groupRef}
           role="radiogroup"
           aria-label="Paquete"
           aria-describedby={problem === "required" ? errorId : undefined}
           aria-invalid={problem === "required" || undefined}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-stack"
         >
           {packages.map((option) => {
             const selected = option.id === packageId;
@@ -159,7 +159,7 @@ export function PlanChooser({
             const metaId = `${id}-${option.id}-meta`;
             return (
               <label key={option.id} className={cn(optionRow, selected ? optionChosen : optionIdle)}>
-                <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex min-w-0 flex-col gap-0.5">
                   <span id={nameId} className={optionTitle}>
                     {option.name}
                   </span>
@@ -198,7 +198,7 @@ export function PlanChooser({
         ) : null}
 
         <div className={glassRow}>
-          <span className="flex min-w-0 flex-col gap-1">
+          <span className="flex min-w-0 flex-col gap-0.5">
             <span id={switchLabel} className={optionTitle}>
               Plan personalizado
             </span>
@@ -221,13 +221,13 @@ export function PlanChooser({
 
         {personalized ? (
           <div role="group" aria-labelledby={quantityLabel} className={glassRow}>
-            <span className="flex min-w-0 flex-col gap-1">
+            <span className="flex min-w-0 flex-col gap-0.5">
               <span id={quantityLabel} className={rowLabel}>
                 Clases al mes
               </span>
               <span className={optionMeta}>{`${formatCop(unitPriceCop)} cada clase`}</span>
             </span>
-            <div className="flex shrink-0 items-center gap-4">
+            <div className="flex shrink-0 items-center gap-3">
               <button
                 type="button"
                 aria-label="Quitar una clase"
@@ -254,7 +254,7 @@ export function PlanChooser({
         ) : null}
 
         {personalized && bundles.length > 0 ? (
-          <div role="group" aria-label="Paquetes de clases personalizadas" className="flex flex-col gap-4">
+          <div role="group" aria-label="Paquetes de clases personalizadas" className="flex flex-col gap-stack">
             {bundles.map((bundle) => {
               const selected = bundle.quantity === quantity;
               return (
@@ -265,7 +265,7 @@ export function PlanChooser({
                   onClick={() => setQuantity(bundle.quantity)}
                   className={cn(optionRow, optionButton, selected ? optionChosen : optionIdle)}
                 >
-                  <span className="flex min-w-0 flex-col gap-1">
+                  <span className="flex min-w-0 flex-col gap-0.5">
                     <span className={optionTitle}>{personalizedLabel(bundle.quantity)}</span>
                     <span className={optionMeta}>{bundleMeta(unitPriceCop, bundle)}</span>
                   </span>
@@ -301,7 +301,7 @@ export function PlanChooser({
         </div>
       </div>
 
-      <div className={cn(buttonRow, "mt-6")}>
+      <div className={cn(buttonRow, "mt-3")}>
         <button
           type="button"
           disabled={!onBack || pending}

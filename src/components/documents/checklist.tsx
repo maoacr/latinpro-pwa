@@ -6,7 +6,7 @@ import Link from "@/components/navigation/app-link";
 import { useRef } from "react";
 import { toast } from "sonner";
 
-import { pageSubtitle, pageTitle, sectionCard } from "@/components/admin/athletes/styles";
+import { pageSubtitle, cardHeading, sectionCard } from "@/components/admin/athletes/styles";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { badgeTones } from "@/components/payments/styles";
 import type { ChecklistItem, DeleteDocumentAction } from "@/lib/documents/document";
@@ -135,9 +135,9 @@ export function DocumentChecklist({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-4 py-4 text-center">
+        <div className="flex flex-col items-center gap-3 py-row text-center">
           <div>
-            <h2 className={cn(pageTitle, "md:text-[1.75rem]")}>{empty.title}</h2>
+            <h2 className={cardHeading}>{empty.title}</h2>
             <p className={pageSubtitle}>{empty.text}</p>
           </div>
           {empty.action}

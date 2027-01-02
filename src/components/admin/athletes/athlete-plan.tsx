@@ -35,7 +35,7 @@ function planMeta(plan: PlanView): string {
 /** A label, with its badge on the right, over what it says. */
 function PlanRow({ label, badge, children }: { label: string; badge?: string; children: React.ReactNode }) {
   return (
-    <li className={cn("flex flex-col py-4 first:pt-0 last:pb-0", badge ? "gap-2" : "gap-1", listDivider)}>
+    <li className={cn("flex flex-col py-row first:pt-0 last:pb-0", badge ? "gap-2" : "gap-1", listDivider)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={rowMeta}>{label}</p>
         {badge ? <span className={awardBadge}>{badge}</span> : null}
@@ -91,10 +91,10 @@ function CurrentRow({ plan }: { plan: PlanSummary }) {
 export function AthletePlan({ plan }: { plan: PlanSummary }) {
   return (
     <section className={sectionCard} aria-labelledby="paquete-de-la-deportista">
-      <h3 id="paquete-de-la-deportista" className="m-0 text-lg leading-[normal] font-bold">
+      <h3 id="paquete-de-la-deportista" className="m-0 type-title font-bold">
         Paquete
       </h3>
-      <p className={cn(rowMeta, "mt-1 mb-6")}>{PACKAGE_LEAD}</p>
+      <p className={cn(rowMeta, "mt-1 mb-3")}>{PACKAGE_LEAD}</p>
       <ul className="m-0 list-none p-0">
         <CurrentRow plan={plan} />
         {plan.monthTotalCop === null ? null : (

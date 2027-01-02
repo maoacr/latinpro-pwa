@@ -44,7 +44,7 @@ const monthLabel = (period: string) => {
 };
 
 const tabLink = cn(
-  "flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm leading-[normal] font-semibold text-muted-foreground no-underline aria-[current=page]:bg-primary/40 aria-[current=page]:text-foreground has-data-pending:bg-primary/40 has-data-pending:text-foreground md:flex-none",
+  "hit-44 flex h-10 min-w-0 flex-1 items-center justify-center rounded-full px-2 md:px-4 type-meta font-semibold text-muted-foreground no-underline aria-[current=page]:bg-primary/40 aria-[current=page]:text-foreground has-data-pending:bg-primary/40 has-data-pending:text-foreground md:flex-none",
   shellFocus,
 );
 
@@ -73,13 +73,13 @@ function Filters({ filters }: { filters: AdminFilters }) {
           </Link>
         ))}
       </nav>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end">
         <MonthFilter value={filters.month ?? ""} options={options} />
         <Link
           href={adminPaymentsHref(filters, { overdue: !filters.overdue })}
           aria-current={filters.overdue ? "true" : undefined}
           className={cn(
-            "inline-flex h-13 items-center justify-center rounded-full border border-primary-foreground/18 px-5 text-[0.9375rem] font-semibold text-foreground no-underline aria-[current=true]:border-destructive-text/60 aria-[current=true]:bg-destructive/14",
+            "inline-flex min-h-control items-center justify-center rounded-full border border-primary-foreground/18 px-5 type-body font-semibold text-foreground no-underline aria-[current=true]:border-destructive-text/60 aria-[current=true]:bg-destructive/14",
             shellFocus,
           )}
         >
@@ -107,7 +107,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
             {inbox ? "No hay pagos por confirmar" : "No hay pagos en esta lista"}
           </h2>
           {inbox && (
-            <p className={cn("m-0 max-w-80 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+            <p className={cn("m-0 max-w-80 type-body leading-normal", shellSoftText)}>
               Cuando una deportista suba un comprobante, aparecerá aquí.
             </p>
           )}
@@ -117,7 +117,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
           {rows.map((row) => (
             <li
               key={row.key}
-              className="flex items-center justify-between gap-4 border-b border-primary-foreground/8 py-4 last:border-b-0"
+              className="flex items-center justify-between gap-3 border-b border-primary-foreground/8 py-row last:border-b-0"
             >
               <span className="min-w-0">
                 <span className={cn(rowTitle, "block")}>{row.athleteName}</span>
@@ -128,7 +128,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
               <Link
                 href={`/admin/pagos/${row.paymentId}`}
                 aria-label={`Revisar el pago de ${row.athleteName}`}
-                className={cn("shrink-0 text-[0.9375rem] font-semibold no-underline", shellCyanText, shellFocus)}
+                className={cn("hit-44 shrink-0 type-body font-semibold no-underline", shellCyanText, shellFocus)}
               >
                 Revisar
               </Link>

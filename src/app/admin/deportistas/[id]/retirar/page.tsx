@@ -20,7 +20,7 @@ async function Retire({ params }: { params: ProfileParams }) {
   const { profile } = await loadProfile(params);
   if (profile.status === "retired") redirect(athleteProfilePath(profile.id));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Retirar deportista" />
       <RetireForm
         athleteId={profile.id}

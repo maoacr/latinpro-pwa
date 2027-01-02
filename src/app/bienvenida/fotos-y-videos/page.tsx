@@ -43,7 +43,7 @@ async function Question() {
 /** Permission to publish her photos and videos (ADR-0040), after the terms and apart from them. */
 export default function ImageUsePage() {
   return (
-    <main id="contenido" className={cn("flex min-h-dvh flex-1 flex-col gap-4 pt-4 md:gap-6 md:p-6", shellBackground)}>
+    <main id="contenido" className={cn("flex min-h-dvh flex-1 flex-col gap-stack pt-page md:p-page", shellBackground)}>
       <div className="px-4 md:px-0">
         <OnboardingHeader />
       </div>

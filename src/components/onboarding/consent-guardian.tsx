@@ -147,7 +147,7 @@ export function GuardianFieldset({
   return (
     <fieldset className={fieldGroup}>
       <legend className={fieldGroupTitle}>Datos del acudiente</legend>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-stack">
         <FieldGrid>
           {showsIdentity ? (
             <NameFields keys={CONSENT_NAME} values={values} errors={errors} idOf={idOf} onChange={onChange} />

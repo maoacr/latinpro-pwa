@@ -51,11 +51,11 @@ function Steps({ steps, label }: { steps: readonly string[]; label: string }) {
   return (
     <ol aria-label={label} className="m-0 list-none p-0">
       {steps.map((step, index) => (
-        <li key={step} className={cn("flex items-center gap-4 py-4", listDivider)}>
+        <li key={step} className={cn("flex items-center gap-3 py-row", listDivider)}>
           <span aria-hidden="true" className={stepNumber}>
             {index + 1}
           </span>
-          <span className="flex-1 text-[0.9375rem] leading-[1.5] font-medium">{step}</span>
+          <span className="flex-1 type-body leading-normal font-medium">{step}</span>
         </li>
       ))}
     </ol>

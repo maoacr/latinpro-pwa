@@ -51,9 +51,9 @@ export function InjuryFields({
   });
   const days = dayOptions(injury);
   return (
-    <fieldset aria-label={title} className={cn(fieldGroup, "flex flex-col gap-4 border-t border-primary-foreground/8 pt-4")}>
-      <div className="flex min-h-6 items-center justify-between gap-4">
-        <p className="m-0 flex-1 text-[0.9375rem] leading-[normal] font-semibold">{title}</p>
+    <fieldset aria-label={title} className={cn(fieldGroup, "flex flex-col gap-stack border-t border-primary-foreground/8 pt-4")}>
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <p className="m-0 flex-1 type-body font-semibold">{title}</p>
         {onRemove ? (
           <button type="button" onClick={onRemove} aria-label={`Quitar lesión ${index + 1}`} className={cn(linkButton, "min-h-6 shrink-0")}>
             Quitar

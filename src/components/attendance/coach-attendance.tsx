@@ -67,7 +67,7 @@ export function CoachAttendance({ coachDays, ...data }: BoardData & { coachDays:
 
   if (open) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-section">
         <SyncStatus classes={classes} />
         <AttendanceRoll
           key={classKey(open)}
@@ -92,7 +92,7 @@ export function CoachAttendance({ coachDays, ...data }: BoardData & { coachDays:
   const hours = hoursOn(classes, date);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <SyncStatus classes={classes} />
       {isMissing ? <p className={cn("m-0", note)}>{CLASS_NOT_FOUND}</p> : null}
       {classes.length === 0 ? (
@@ -100,10 +100,10 @@ export function CoachAttendance({ coachDays, ...data }: BoardData & { coachDays:
       ) : (
         <>
           <DayPicker dates={dates} today={today} value={date} onChange={setPicked} />
-          <section aria-label={`Clases del ${longDay(date).toLowerCase()}`} className="flex flex-col gap-4">
+          <section aria-label={`Clases del ${longDay(date).toLowerCase()}`} className="flex flex-col gap-stack">
             {hours.length === 0 ? (
               <div className={sectionCard}>
-                <p className={cn(rowMeta, "py-4 text-center")}>{EMPTY_DAY}</p>
+                <p className={cn(rowMeta, "py-row text-center")}>{EMPTY_DAY}</p>
               </div>
             ) : null}
             <ClassHours hours={hours} drafts={drafts} pending={pending} onOpen={openClass} />

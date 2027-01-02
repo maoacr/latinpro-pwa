@@ -180,7 +180,7 @@ export function AcceptanceSheet({
       </h1>
       <p className={pageLead}>{lead}</p>
 
-      <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className="mt-5 flex flex-col gap-5">
+      <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className="mt-3 flex flex-col gap-section">
         {failure ? <ServerAlert ref={alertRef} {...(failures[failure] ?? failures.error)} /> : null}
         {showSummary && summary.length ? (
           <ErrorSummary ref={summaryRef} id={`${baseId}-summary`} items={summary} />
@@ -188,13 +188,13 @@ export function AcceptanceSheet({
 
         {children?.({ values, errors, idOf, onChange, onRestart })}
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-stack">
           {box("termsAccepted", terms)}
           {box("dataPolicyAccepted", dataPolicy, SENSITIVE_NOTE)}
           {isMinor ? box("declarationAccepted", DECLARATION_LABEL) : null}
         </div>
 
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-3 flex flex-col gap-stack">
           <button
             type="submit"
             disabled={pending}
@@ -215,7 +215,7 @@ export function AcceptanceSheet({
                 setFailure(null);
                 void send(later.action);
               }}
-              className={cn(linkButton, "min-h-11 self-center rounded-lg px-4")}
+              className={cn(linkButton, "min-h-11 self-center rounded-inner px-4")}
             >
               {later.label}
             </button>

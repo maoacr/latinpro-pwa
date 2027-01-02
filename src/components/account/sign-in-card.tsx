@@ -10,7 +10,7 @@ export function SignInCard({ username }: { username: string }) {
     <RowsCard label="Datos de ingreso">
       <ClubRow label="Usuario" value={username} />
       <ClubRow label="Contraseña" value="••••••••••" />
-      <li className="py-4">
+      <li className="py-row">
         <p className={fieldHint}>{SIGN_IN_NOTE}</p>
       </li>
     </RowsCard>

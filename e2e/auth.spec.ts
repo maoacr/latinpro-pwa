@@ -296,11 +296,11 @@ for (const width of [390, 1440] as const) {
 
 /*
  * Tablet/desktop side rail: one sidebar in two states (ADR-0036), compact 104 px on
- * tablet and expanded 272 px on desktop, with every item of the "Admin | Entrenador |
+ * tablet and expanded 240 px on desktop, with every item of the "Admin | Entrenador |
  * Deportista · tablet|escritorio · *" artboards shown with its icon and visible label
  * in both states, the current Inicio as a blue pill. Every role (admin too, owner
- * decision L53): rail rounded 28 px on the right, the 40 px icon logo (no wordmark), the
- * 40 px avatar on the right above the 36 px title, no account card.
+ * decision L53): rail rounded 20 px on the right, the 40 px icon logo (no wordmark), the
+ * 28 px title in the line of the 40 px avatar (ADR-0042), no account card.
  */
 /** Computed color painted on a 1 px canvas, as [r, g, b, a] (Tailwind emits oklab). */
 async function paintedColor(
@@ -339,8 +339,8 @@ const RAIL = {
 } as const;
 
 for (const [width, height, railWidth, padding] of [
-  [768, 1024, 104, 24],
-  [1440, 900, 272, 32],
+  [768, 1024, 104, 20],
+  [1440, 900, 240, 24],
 ] as const) {
   test.describe(`side rail at ${width}px`, () => {
     test.use({ viewport: { width, height } });
@@ -387,7 +387,7 @@ for (const [width, height, railWidth, padding] of [
         await expect(page.getByRole("navigation", { name: "Navegación principal" })).toHaveCount(1);
         await expect(page.getByText(/otro rol|cambiar de rol/i)).toHaveCount(0);
 
-        // Rail shape: full glass border, rounded 28 px on the right only.
+        // Rail shape: full glass border, rounded 20 px on the right only.
         const radii = await rail.evaluate((element) => {
           const style = getComputedStyle(element);
           return [
@@ -399,7 +399,7 @@ for (const [width, height, railWidth, padding] of [
             style.borderTopWidth,
           ];
         });
-        expect(radii).toEqual(["0px", "28px", "28px", "0px", "1px", "1px"]);
+        expect(radii).toEqual(["0px", "20px", "20px", "0px", "1px", "1px"]);
         // Logo: only the 40 px icon (no wordmark), above the navigation.
         const logo = rail.getByRole("img");
         await expect(logo).toHaveCount(1);
@@ -407,20 +407,21 @@ for (const [width, height, railWidth, padding] of [
         const logoBox = await logo.boundingBox();
         expect([logoBox?.width, logoBox?.height]).toEqual([40, 40]);
 
-        // No account card; the 40 px avatar sits on the right above the 36 px title.
+        // No account card; the 40 px avatar is on the right, in the line of the 28 px title.
         await expect(page.getByText("Rol: ")).toHaveCount(0);
         const avatar = page.getByRole("button", { name: "Menú de usuario" });
         await expect(avatar).toBeVisible();
         const avatarBox = await avatar.boundingBox();
         expect([avatarBox?.width, avatarBox?.height]).toEqual([40, 40]);
         expect(avatarBox && avatarBox.x + avatarBox.width).toBe(width - padding);
-        expect(avatarBox?.y).toBe(padding);
+        expect(avatarBox?.y).toBe(padding + 2);
         const title = page.getByRole("heading", { level: 1, name: HOME_SCREEN[role].title });
         await expect(title).toBeVisible();
         const titleBox = await title.boundingBox();
         expect(titleBox?.x).toBe(railWidth + padding);
-        expect(titleBox?.y).toBe(padding + 40 + 24);
-        await expect(title).toHaveCSS("font-size", "36px");
+        const middle = (box: typeof titleBox) => (box ? box.y + box.height / 2 : NaN);
+        expect(Math.abs(middle(titleBox) - middle(avatarBox))).toBeLessThanOrEqual(1);
+        await expect(title).toHaveCSS("font-size", "28px");
         await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
         const dir = process.env.E2E_SCREENSHOT_DIR;
@@ -437,8 +438,8 @@ for (const [width, height, railWidth, padding] of [
 /*
  * Mobile (390 px). Every role follows its "Admin | Entrenador | Deportista · movil · *"
  * artboards (owner decisions L53, L55): header with the 36 px icon logo on the left and
- * the 40 px avatar on the right (padding 16 px), the 28 px title below it, and the bottom
- * bar inset 16 px with the role's items, the current one as the blue pill. Admin: Inicio,
+ * the 40 px avatar on the right (padding 16 px), the 24 px title below it, and the bottom
+ * bar inset 16 px at the sides with the role's items, the current one as the blue pill. Admin: Inicio,
  * Deportistas, Pagos, Horarios and Más, which opens the "Estructura movil mas" list.
  */
 async function expectMobileHeader(page: Page) {
@@ -452,7 +453,7 @@ async function expectMobileHeader(page: Page) {
 
   const avatar = page.getByRole("button", { name: "Menú de usuario" });
   const avatarBox = await avatar.boundingBox();
-  expect(avatarBox).toMatchObject({ x: 390 - 16 - 40, y: 16, width: 40, height: 40 });
+  expect(avatarBox).toMatchObject({ x: 390 - 16 - 40, y: 12, width: 40, height: 40 });
   // Neutral glass circle: border white 18 %, fill white 6 %, icon #F4F8FF.
   const circle = avatar.locator("span");
   expect(await paintedColor(circle, "borderTopColor")).toEqual([255, 255, 255, 46]);
@@ -480,13 +481,13 @@ test.describe("mobile structure at 390px", () => {
 
     const title = page.getByRole("heading", { level: 1, name: "Inicio" });
     const titleBox = await title.boundingBox();
-    expect(titleBox).toMatchObject({ x: 16, y: 16 + 40 + 24 });
-    await expect(title).toHaveCSS("font-size", "28px");
+    expect(titleBox).toMatchObject({ x: 16, y: 12 + 40 + 12 });
+    await expect(title).toHaveCSS("font-size", "24px");
     await expect(page.getByRole("main").getByText(HOME_SCREEN.admin.text)).toBeVisible();
 
     const nav = page.getByRole("navigation", { name: "Navegación principal" });
     await expect(nav).toBeVisible();
-    expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 16 - 72, width: 358, height: 72 });
+    expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 8 - 64, width: 358, height: 64 });
     const items = nav.getByRole("listitem");
     await expect(items).toHaveText(["Inicio", "Deportistas", "Pagos", "Horarios", "Más"]);
     for (let index = 0; index < 5; index += 1) {
@@ -550,12 +551,12 @@ test.describe("mobile structure at 390px", () => {
       const row = rows.nth(index).getByRole("link");
       await expect(row).toHaveAttribute("href", built[(await rows.nth(index).textContent())?.trim() ?? ""]);
       await expect(row).not.toHaveAttribute("aria-disabled");
-      expect((await row.boundingBox())?.height).toBe(60);
-      await expect(row).toHaveCSS("font-size", "16px");
+      expect((await row.boundingBox())?.height).toBeCloseTo(48, 0);
+      await expect(row).toHaveCSS("font-size", "15px");
     }
     const card = list.locator("..");
     expect(await card.boundingBox()).toMatchObject({ x: 16, width: 358 });
-    await expect(card).toHaveCSS("border-top-left-radius", "24px");
+    await expect(card).toHaveCSS("border-top-left-radius", "20px");
     const logout = list.getByRole("button", { name: "Cerrar sesión" });
     // Danger text #FF8A95 (±2).
     const danger = await paintedColor(logout, "color");
@@ -599,12 +600,12 @@ test.describe("mobile structure at 390px", () => {
       await expectMobileHeader(page);
 
       const title = page.getByRole("heading", { level: 1, name: HOME_SCREEN[role].title });
-      expect(await title.boundingBox()).toMatchObject({ x: 16, y: 16 + 40 + 24 });
-      await expect(title).toHaveCSS("font-size", "28px");
+      expect(await title.boundingBox()).toMatchObject({ x: 16, y: 12 + 40 + 12 });
+      await expect(title).toHaveCSS("font-size", "24px");
       await expect(page.getByRole("main").getByText(HOME_SCREEN[role].text)).toBeVisible();
 
       const nav = page.getByRole("navigation", { name: "Navegación principal" });
-      expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 16 - 72, width: 358, height: 72 });
+      expect(await nav.boundingBox()).toEqual({ x: 16, y: 844 - 8 - 64, width: 358, height: 64 });
       const items = nav.getByRole("listitem");
       await expect(items).toHaveText([...MOBILE[role].items]);
       for (const [index, label] of MOBILE[role].items.entries()) {

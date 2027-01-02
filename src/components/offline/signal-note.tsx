@@ -12,7 +12,7 @@ export function SignalNote({ className, children }: { className?: string; childr
   return (
     <p
       className={cn(
-        "m-0 flex items-start gap-2.5 rounded-lg border border-award/35 px-4 py-3 text-sm leading-[1.4] font-semibold",
+        "m-0 flex items-start gap-2.5 rounded-inner border border-award/35 px-4 py-3 type-meta font-semibold",
         "bg-[color-mix(in_srgb,var(--award)_22%,var(--background))]",
         awardText,
         className,

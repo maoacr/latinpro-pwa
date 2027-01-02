@@ -44,7 +44,7 @@ async function EditCoachSection({ params }: { params: Params }) {
   // Someone who left owes nothing: only what she delivered is worth a section.
   const documents = !out || items.some(({ document }) => document);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <CoachEdit
         coach={coach}
         photoUrl={photoUrl}
@@ -60,8 +60,8 @@ async function EditCoachSection({ params }: { params: Params }) {
         }
       />
       {documents ? (
-        <div className="flex flex-col gap-4">
-          <h2 className="m-0 text-lg leading-[1.3] font-bold">Documentos</h2>
+        <div className="flex flex-col gap-stack">
+          <h2 className="m-0 type-title font-bold">Documentos</h2>
           <PersonDocuments
             audience="coach"
             personId={coach.id}

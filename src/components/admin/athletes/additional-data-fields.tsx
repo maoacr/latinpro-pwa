@@ -93,8 +93,8 @@ function GroupSection({
     );
   }
   return (
-    <div role="group" aria-labelledby={titleId} className="flex flex-col gap-4 border-t border-primary-foreground/8 pt-6">
-      <h4 id={titleId} className="m-0 text-base leading-[normal] font-bold">
+    <div role="group" aria-labelledby={titleId} className="flex flex-col gap-stack border-t border-primary-foreground/8 pt-6">
+      <h4 id={titleId} className="m-0 type-title font-bold">
         {title}
       </h4>
       {children}
@@ -170,12 +170,12 @@ export function AdditionalDataFields({
           aria-describedby={`${panelId}-texto`}
           onClick={onToggle}
           className={cn(
-            "flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg border-0 bg-transparent p-0 text-left text-foreground",
+            "hit-44 flex w-full cursor-pointer items-center justify-between gap-3 rounded-inner border-0 bg-transparent p-0 text-left text-foreground",
             adminFocus,
           )}
         >
-          <span className="flex min-w-0 flex-col gap-1">
-            <span id={titleId} className="text-lg leading-[1.3] font-bold">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span id={titleId} className="type-title font-bold">
               {ADDITIONAL_TITLE}
             </span>
             <span id={`${panelId}-texto`} className={rowMeta}>{ADDITIONAL_TEXT}</span>
@@ -189,7 +189,7 @@ export function AdditionalDataFields({
           </span>
         </button>
       </h3>
-      <div id={panelId} hidden={!open} className={cn(open && "mt-6 flex flex-col gap-6")}>
+      <div id={panelId} hidden={!open} className={cn(open && "mt-4 flex flex-col gap-section")}>
         {open ? (
           <>
             <FieldGrid>

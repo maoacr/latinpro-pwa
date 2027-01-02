@@ -67,13 +67,13 @@ export function ReminderSettingsForm({
       action={
         <Link
           href={REMINDERS_PATH}
-          className={cn("rounded-lg py-1 text-[0.9375rem] leading-5 font-semibold no-underline", shellCyanText, shellFocus)}
+          className={cn("hit-44 rounded-inner py-1 type-body font-semibold no-underline", shellCyanText, shellFocus)}
         >
           Ver los enviados
         </Link>
       }
     >
-      <form onSubmit={save} className="flex flex-col gap-4">
+      <form onSubmit={save} className="flex flex-col gap-stack">
         <FieldGrid>
           {field("everyDays", "Pago pendiente")}
           {field("hour", "Hora del aviso de pago")}

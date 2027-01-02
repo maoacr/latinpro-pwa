@@ -32,7 +32,7 @@ import {
 /** From one side of a phone to the other, inside a container with this padding. */
 const EDGE_TO_EDGE = {
   sheet: "max-[32rem]:-mx-5 max-[32rem]:rounded-none max-[32rem]:border-x-0",
-  card: "max-[32rem]:-mx-6 max-[32rem]:rounded-none max-[32rem]:border-x-0",
+  card: "max-[32rem]:-mx-card max-[32rem]:rounded-none max-[32rem]:border-x-0",
 } as const;
 export type PadContainer = keyof typeof EDGE_TO_EDGE;
 
@@ -162,7 +162,7 @@ export function SignaturePad({ id, statement, notice, value, error, onChange, co
       className="flex w-full max-w-128 flex-col gap-3 outline-none"
     >
       <div className="flex flex-col gap-1">
-        <div className="flex min-h-11 items-center justify-between gap-4">
+        <div className="flex min-h-11 items-center justify-between gap-3">
           <span id={`${id}-label`} className={fieldLabel}>
             {FIELD_LABEL.signature}
           </span>
@@ -170,19 +170,19 @@ export function SignaturePad({ id, statement, notice, value, error, onChange, co
             type="button"
             onClick={clear}
             disabled={isEmpty}
-            className={cn(linkButton, "min-h-11 rounded-lg disabled:cursor-default disabled:opacity-40")}
+            className={cn(linkButton, "min-h-11 rounded-inner disabled:cursor-default disabled:opacity-40")}
           >
             {CLEAR_LABEL}
           </button>
         </div>
-        <p id={`${id}-statement`} className="m-0 text-[0.9375rem] leading-[1.5] font-medium">
+        <p id={`${id}-statement`} className="m-0 type-body leading-normal font-medium">
           {statement}
         </p>
       </div>
 
       <div
         className={cn(
-          "relative aspect-5/3 overflow-hidden rounded-lg border bg-white",
+          "relative aspect-5/3 overflow-hidden rounded-inner border bg-white",
           message ? "border-destructive-text ring-1 ring-destructive-text" : "border-input",
           EDGE_TO_EDGE[container],
         )}
@@ -203,7 +203,7 @@ export function SignaturePad({ id, statement, notice, value, error, onChange, co
         {isEmpty ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-8 bottom-[22%] border-b-2 border-dashed border-[#8A94A6] pb-2 text-center text-lg leading-[1.3] font-medium text-[#5B6472]"
+            className="pointer-events-none absolute inset-x-8 bottom-[22%] border-b-2 border-dashed border-[#8A94A6] pb-2 text-center type-title font-medium text-[#5B6472]"
           >
             {PLACEHOLDER}
           </div>
@@ -224,12 +224,12 @@ export function SignaturePad({ id, statement, notice, value, error, onChange, co
       ) : null}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-sm leading-[1.4] font-medium text-muted-foreground">{OR_UPLOAD}</span>
+        <span className="type-meta font-medium text-muted-foreground">{OR_UPLOAD}</span>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           className={cn(
-            "inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-4 text-sm leading-[normal] font-semibold text-foreground",
+            "inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-4 type-meta font-semibold text-foreground",
             shellFocus,
           )}
         >

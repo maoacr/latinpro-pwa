@@ -154,7 +154,7 @@ describe("BottomNav", () => {
     render(<BottomNav role="admin" />);
     const { nav, items } = bar();
 
-    expect(nav).toHaveClass("inset-x-4", "bottom-4", "px-2", "md:hidden");
+    expect(nav).toHaveClass("inset-x-4", "bottom-2", "h-16", "px-2", "md:hidden");
     expect(within(nav).getByRole("list")).toHaveClass("justify-around");
     expect(items.map((item) => item.textContent)).toEqual([
       "Inicio",
@@ -166,12 +166,12 @@ describe("BottomNav", () => {
     for (const item of items) {
       expect(item.querySelectorAll("svg")).toHaveLength(1);
       expect(item.querySelector("svg")).toHaveClass("size-5.5");
-      expect(within(item).getByText(item.textContent ?? "")).toHaveClass("text-xs");
+      expect(within(item).getByText(item.textContent ?? "")).toHaveClass("type-tag");
     }
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("href", "/admin");
     expect(inicio).toHaveAttribute("aria-current", "page");
-    expect(inicio).toHaveClass("p-2", "rounded-[1rem]", "bg-primary/30", "text-primary-foreground");
+    expect(inicio).toHaveClass("min-h-12", "min-w-11", "rounded-inner", "bg-primary/30", "text-primary-foreground");
     expect(inicio).not.toHaveClass("text-accent");
     const mas = within(nav).getByRole("link", { name: "Más" });
     expect(mas).not.toHaveAttribute("aria-current");
@@ -211,7 +211,7 @@ describe("BottomNav", () => {
     render(<BottomNav role="coach" />);
     const { nav, items } = bar();
 
-    expect(nav).toHaveClass("inset-x-4", "bottom-4", "px-2", "md:hidden");
+    expect(nav).toHaveClass("inset-x-4", "bottom-2", "h-16", "px-2", "md:hidden");
     expect(within(nav).getByRole("list")).toHaveClass("justify-around");
     expect(items.map((item) => item.textContent)).toEqual([
       "Inicio",
@@ -222,12 +222,12 @@ describe("BottomNav", () => {
     ]);
     for (const item of items) {
       expect(item.querySelector("svg")).toHaveClass("size-5.5");
-      expect(within(item).getByText(item.textContent ?? "")).toHaveClass("text-xs");
+      expect(within(item).getByText(item.textContent ?? "")).toHaveClass("type-tag");
     }
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("href", "/entrenador");
     expect(inicio).toHaveAttribute("aria-current", "page");
-    expect(inicio).toHaveClass("p-2", "rounded-[1rem]", "bg-primary/30", "text-primary-foreground");
+    expect(inicio).toHaveClass("min-h-12", "min-w-11", "rounded-inner", "bg-primary/30", "text-primary-foreground");
     expect(inicio).not.toHaveClass("text-accent");
     expect(nav).not.toHaveTextContent("Pagos");
   });
@@ -237,7 +237,7 @@ describe("BottomNav", () => {
     render(<BottomNav role="athlete" />);
     const { nav, items } = bar();
 
-    expect(nav).toHaveClass("inset-x-4", "bottom-4", "px-2");
+    expect(nav).toHaveClass("inset-x-4", "bottom-2", "h-16", "px-2");
     expect(items.map((item) => item.textContent)).toEqual([
       "Inicio",
       "Mis clases",
@@ -272,18 +272,18 @@ describe("BottomNav", () => {
 });
 
 describe("ShellTitle", () => {
-  it("the 28 px / 1.1 title of the '· movil · *' artboards, 36 px from tablet up", () => {
+  it("the title of a page has the size of the scale (ADR-0042)", () => {
     mocks.pathname = "/admin/deportistas";
     render(<ShellTitle role="admin" />);
     const title = screen.getByRole("heading", { level: 1, name: "Deportistas" });
-    expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
+    expect(title).toHaveClass("type-page");
   });
 
   it("coach: 'Hoy', with the same style as admin", () => {
     mocks.pathname = "/entrenador";
     render(<ShellTitle role="coach" />);
     const title = screen.getByRole("heading", { level: 1, name: "Hoy" });
-    expect(title).toHaveClass("text-[1.75rem]", "leading-[1.1]", "md:text-[2.25rem]");
+    expect(title).toHaveClass("type-page");
   });
 
   it("admin: 'Más' on the 'Más' list", () => {

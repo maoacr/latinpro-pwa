@@ -38,7 +38,7 @@ export async function OwnDocuments({ audience }: { audience: Audience }) {
   );
   const progress = progressOf(items, permissionPending(status));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageLead, "mt-0")}>
         {progress.asked ? `${progressText(progress)} ` : ""}
         {LEAD[audience]}

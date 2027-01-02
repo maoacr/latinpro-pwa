@@ -126,7 +126,7 @@ export function MyPlan(props: MyPlanProps) {
     <>
       <p className={cn(pageLead, "mt-0")}>Tu paquete y tus clases de este mes.</p>
       <section aria-label="Tu paquete" className={card}>
-        <div className="flex min-w-0 flex-col gap-1 py-4">
+        <div className="flex min-w-0 flex-col gap-1 py-row">
           <p className={rowLabel}>{current.name ?? "Paquete no disponible"}</p>
           <p className={optionMeta}>
             {[
@@ -140,7 +140,7 @@ export function MyPlan(props: MyPlanProps) {
         </div>
       </section>
       <section aria-label="Valor mensual" className={card}>
-        <div className="flex min-w-0 flex-col gap-1 py-4">
+        <div className="flex min-w-0 flex-col gap-1 py-row">
           <p className={rowLabel}>Valor mensual</p>
           <p className={optionMeta}>{amount(props.monthTotalCop)}</p>
           {props.nextTotalCop === null ? null : (
@@ -151,7 +151,7 @@ export function MyPlan(props: MyPlanProps) {
       <p role="note" className={note}>
         {CHANGE_NOTE}
       </p>
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-stack">
         <button type="button" onClick={() => setChanging(true)} className={cn(secondaryButton, "w-full")}>
           Cambiar plan
         </button>
@@ -213,7 +213,7 @@ function ScheduledChange({
       </section>
 
       <section aria-labelledby={`${id}-title`} className={card}>
-        <div className="flex flex-col gap-2 py-4">
+        <div className="flex flex-col gap-2 py-row">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id={`${id}-title`} className={cn(rowLabel, "m-0")}>
               Cambio programado
@@ -252,7 +252,7 @@ function ScheduledChange({
               <p className={errorTitle}>{CANCEL_ERROR}</p>
             </div>
           ) : null}
-          <div className={cn(buttonRow, "mt-6")}>
+          <div className={cn(buttonRow, "mt-3")}>
             <button
               type="button"
               disabled={pending}

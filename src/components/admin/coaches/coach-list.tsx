@@ -5,7 +5,7 @@ import {
   adminFocus,
   listDivider,
   pageSubtitle,
-  pageTitle,
+  cardHeading,
   primaryButton,
   rowMeta,
   rowName,
@@ -43,7 +43,7 @@ export function coachMeta({ disciplines, groupCount, status, reason, takesPerson
   return [...disciplines, groups, "Activo", ...(takesPersonalized ? [] : [NO_PERSONALIZED])].join(" · ");
 }
 
-const rowLink = cn("text-sm font-semibold no-underline", shellCyanText, adminFocus);
+const rowLink = cn("hit-44 type-meta font-semibold no-underline", shellCyanText, adminFocus);
 
 function NewCoachLink() {
   return (
@@ -57,13 +57,13 @@ function CoachRows({ coaches }: { coaches: readonly CoachListItem[] }) {
   return (
     <ul className="m-0 list-none p-0">
       {coaches.map((coach) => (
-        <li key={coach.id} className={cn("flex items-center gap-4 py-4", listDivider)}>
+        <li key={coach.id} className={cn("flex items-center gap-3 py-row", listDivider)}>
           <Avatar initials={coach.initials} photoUrl={coach.photoUrl} />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className={rowName}>{coach.name}</span>
             <span className={rowMeta}>{coachMeta(coach)}</span>
           </div>
-          <div className="flex shrink-0 flex-col items-end gap-3 md:flex-row md:items-center md:gap-6">
+          <div className="flex shrink-0 items-center gap-5">
             {coach.status === "active" ? (
               <Link href={coachHoursPath(coach.id)} aria-label={`Horario de ${coach.name}`} className={rowLink}>
                 Horario
@@ -83,10 +83,10 @@ export function CoachList({ coaches }: { coaches: CoachListItem[] }) {
   if (coaches.length === 0) {
     return (
       <section className={sectionCard} aria-labelledby="entrenadores-vacio">
-        <div className="flex flex-col items-center gap-4 p-6 text-center">
-          <Icon name="user" className="size-10 text-muted-foreground" />
+        <div className="flex flex-col items-center gap-3 p-2 text-center">
+          <Icon name="user" className="size-8 text-muted-foreground" />
           <div>
-            <h2 id="entrenadores-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+            <h2 id="entrenadores-vacio" className={cardHeading}>
               {EMPTY_TITLE}
             </h2>
             <p className={pageSubtitle}>{EMPTY_TEXT}</p>
@@ -101,16 +101,16 @@ export function CoachList({ coaches }: { coaches: CoachListItem[] }) {
   const left = coaches.filter(({ status }) => status !== "active");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <section className={sectionCard} aria-label="Lista de entrenadores">
         {active.length ? <CoachRows coaches={active} /> : <p className={cn(rowMeta, "text-center")}>{NO_ACTIVE}</p>}
       </section>
-      <div className="mt-6 flex">
+      <div className="mt-3 flex">
         <NewCoachLink />
       </div>
       {left.length ? (
         <section className={sectionCard} aria-labelledby="entrenadores-de-baja">
-          <h2 id="entrenadores-de-baja" className="m-0 mb-2 text-lg leading-[normal] font-bold">
+          <h2 id="entrenadores-de-baja" className="m-0 mb-2 type-title font-bold">
             {LEFT_TITLE}
           </h2>
           <CoachRows coaches={left} />

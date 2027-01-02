@@ -28,7 +28,7 @@ import { shortDay } from "@/lib/schedule/week";
 
 export const WEEK_TITLE = "Semana";
 
-const cardBase = "m-0 flex flex-col gap-1 rounded-lg p-2 text-xs leading-[1.4] font-medium wrap-break-word";
+const cardBase = "m-0 flex flex-col gap-1 rounded-inner p-2 type-tag font-medium wrap-break-word";
 const groupCard = cn(cardBase, shellCard, loginLabelText);
 const personalizedCard = cn(cardBase, "border border-accent/30 bg-accent/12", loginLabelText);
 const exceptionCard = {
@@ -61,13 +61,13 @@ function DayHeading({ date, today, href }: { date: string; today: string; href?:
   const isToday = date === today;
   const label = longDay(date);
   return (
-    <h3 className="m-0 text-center text-[0.8125rem] leading-6 font-semibold">
+    <h3 className="m-0 text-center type-meta leading-6 font-semibold">
       {href ? (
         <Link
           href={href}
           aria-label={label}
           aria-current={isToday ? "date" : undefined}
-          className={cn("block rounded-lg no-underline", isToday ? shellCyanText : shellSoftText, shellFocus)}
+          className={cn("hit-44 block rounded-inner no-underline", isToday ? shellCyanText : shellSoftText, shellFocus)}
         >
           {`${short} ${number}`}
         </Link>

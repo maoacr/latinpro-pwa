@@ -61,7 +61,7 @@ export function ClassLog({ item, version }: { item: ClassRef; version: string })
 
   return (
     <section className={sectionCard} aria-labelledby="registro-de-cambios">
-      <h3 id="registro-de-cambios" className="m-0 mb-4 text-lg leading-[normal] font-bold">
+      <h3 id="registro-de-cambios" className="m-0 mb-3 type-title font-bold">
         Registro de cambios
       </h3>
       {typeof log === "string" ? (
@@ -71,7 +71,7 @@ export function ClassLog({ item, version }: { item: ClassRef; version: string })
       ) : (
         <ul className="m-0 list-none p-0">
           {log.map((entry) => (
-            <li key={entry.id} className={cn("flex flex-col gap-1 py-4", listDivider)}>
+            <li key={entry.id} className={cn("flex flex-col gap-1 py-row", listDivider)}>
               <p className={rowName}>{`${entry.athleteName} · ${changeText(entry)}`}</p>
               <p className={rowMeta}>
                 {[entry.markedBy, momentLabel(entry.markedAt)].filter(Boolean).join(" · ")}

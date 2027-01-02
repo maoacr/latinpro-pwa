@@ -57,8 +57,8 @@ export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAct
   const moved = movedLabel(item.movedFrom);
   const isLate = reader === "athlete" && item.status === "scheduled" && item.attendance === null && !item.canChange && item.date >= today;
   return (
-    <div className="flex flex-col gap-6">
-      <section className={cn(sectionCard, "flex flex-col gap-6")} aria-label="Clase personalizada">
+    <div className="flex flex-col gap-section">
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-label="Clase personalizada">
         <div className="flex">
           <span className={stateBadge(state.tone)}>{state.label}</span>
         </div>
@@ -102,14 +102,14 @@ export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAct
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn("rounded-lg underline underline-offset-4", shellCyanText, shellFocus)}
+            className={cn("rounded-inner underline underline-offset-4", shellCyanText, shellFocus)}
           >
             escríbenos por WhatsApp
           </a>
           .
         </p>
       ) : null}
-      <div className="flex flex-col gap-4 md:flex-row">
+      <div className="flex flex-col gap-3 md:flex-row">
         {item.canChange && moveHref ? (
           <Link href={moveHref} className={cn(assignAction ? secondaryButton : primaryButton, "w-full md:w-auto")}>
             Mover clase

@@ -35,7 +35,7 @@ function Help({ text, action, children }: { text: string; action: string; childr
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
-        className={`${linkButton} self-start rounded-lg py-1`}
+        className={`${linkButton} self-start rounded-inner`}
       >
         {open ? "Ocultar los pasos" : action}
       </button>
@@ -62,7 +62,7 @@ function DeviceSwitch({ on, busy, role, userId }: { on: boolean; busy: boolean; 
 
   return (
     <section className={sectionCard} aria-label={LABEL}>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <label htmlFor={id} className={sectionTitle}>
             {LABEL}

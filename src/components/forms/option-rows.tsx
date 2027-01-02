@@ -30,14 +30,14 @@ export function OptionRows<V extends string>({
   const hintId = `${id}-hint`;
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <div
         role="radiogroup"
         aria-label={label}
         aria-required="true"
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-stack"
       >
         {options.map((option, index) => {
           const isChosen = value === option.value;
@@ -50,8 +50,8 @@ export function OptionRows<V extends string>({
                 option.disabled && "cursor-not-allowed opacity-60",
               )}
             >
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="text-[0.9375rem] leading-[1.45] font-semibold break-words">{option.label}</span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="type-body font-semibold break-words">{option.label}</span>
                 {option.meta ? <span className={fieldHint}>{option.meta}</span> : null}
               </span>
               <input

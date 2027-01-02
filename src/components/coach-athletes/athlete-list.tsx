@@ -9,7 +9,7 @@ import {
   adminFocus,
   listDivider,
   pageSubtitle,
-  pageTitle,
+  cardHeading,
   rowMeta,
   rowName,
   sectionCard,
@@ -17,6 +17,7 @@ import {
   segmentTrack,
 } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
+import { searchBox, searchInput } from "@/components/forms/styles";
 import { badgeTones } from "@/components/payments/styles";
 import { type CoachAthlete, filterAthletes, telHref, trainingFilters } from "@/lib/coach-athletes/athletes";
 import { coachAthletePath } from "@/lib/coach-athletes/paths";
@@ -45,10 +46,10 @@ export const NO_EMERGENCY = "Sin contacto de emergencia";
 function EmptyList() {
   return (
     <section className={sectionCard} aria-labelledby="sin-deportistas">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="users" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="users" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="sin-deportistas" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="sin-deportistas" className={cardHeading}>
             {EMPTY_TITLE}
           </h2>
           <p className={pageSubtitle}>{EMPTY_TEXT}</p>
@@ -65,7 +66,7 @@ function AthleteRow({ athlete }: { athlete: CoachAthlete }) {
       <Link
         href={coachAthletePath(athlete.id)}
         className={cn(
-          "flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg py-4 text-foreground no-underline",
+          "flex min-w-0 flex-1 items-center justify-between gap-3 rounded-inner py-row text-foreground no-underline",
           adminFocus,
         )}
       >
@@ -98,13 +99,10 @@ export function CoachAthleteList({ athletes }: { athletes: readonly CoachAthlete
 
   if (athletes.length === 0) return <EmptyList />;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{LIST_SUBTITLE}</p>
       <label
-        className={cn(
-          "flex h-13 items-center gap-2 rounded-lg border border-input bg-background/50 px-4",
-          "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid",
-        )}
+        className={searchBox}
       >
         <SearchIcon aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
         <input
@@ -115,7 +113,7 @@ export function CoachAthleteList({ athletes }: { athletes: readonly CoachAthlete
           placeholder={SEARCH_LABEL}
           maxLength={64}
           autoComplete="off"
-          className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-foreground outline-none placeholder:text-muted-foreground"
+          className={searchInput}
         />
       </label>
       {filters.length > 1 ? (
@@ -133,7 +131,7 @@ export function CoachAthleteList({ athletes }: { athletes: readonly CoachAthlete
           ))}
         </div>
       ) : null}
-      <section className={cn(sectionCard, "py-2 md:py-4")} aria-label="Lista de deportistas">
+      <section className={cn(sectionCard, "py-2")} aria-label="Lista de deportistas">
         {shown.length ? (
           <ul className="m-0 list-none p-0">
             {shown.map((athlete) => (
@@ -141,7 +139,7 @@ export function CoachAthleteList({ athletes }: { athletes: readonly CoachAthlete
             ))}
           </ul>
         ) : null}
-        <p role="status" className={cn(rowMeta, "py-4 text-center empty:hidden")}>
+        <p role="status" className={cn(rowMeta, "py-row text-center empty:hidden")}>
           {shown.length ? null : NO_MATCHES}
         </p>
       </section>

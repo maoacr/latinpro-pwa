@@ -31,14 +31,14 @@ export function CheckboxField({
           aria-required="true"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className="mt-0.5 size-6 rounded-[0.5rem]"
+          className="mt-0.5 size-6 rounded-md"
         />
         <label htmlFor={id} className={cn(checkboxLabel, "cursor-pointer")}>
           {label}
         </label>
       </div>
       {hint ? (
-        <p id={`${id}-hint`} className="m-0 pl-9 text-[0.8125rem] leading-[1.45] text-muted-foreground">
+        <p id={`${id}-hint`} className="m-0 pl-9 type-meta text-muted-foreground">
           {hint}
         </p>
       ) : null}

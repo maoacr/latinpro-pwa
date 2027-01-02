@@ -28,7 +28,7 @@ async function ChangeLevel({
   // Porras has no levels to change (L65).
   if (!enrollment?.hasLevels) notFound();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle
         title="Cambiar nivel"
         subtitle={`${athleteDisplayName(profile)} · ${enrollment.discipline}`}

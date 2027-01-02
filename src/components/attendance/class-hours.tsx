@@ -60,7 +60,7 @@ export function ClassHours({
 }) {
   return hours.map((hour) => (
     <section key={hour.key} aria-label={`Clases de ${timeRange(hour)}`} className={sectionCard}>
-      <h2 className="m-0 text-lg leading-[1.3] font-bold">{timeRange(hour)}</h2>
+      <h2 className="m-0 type-title font-bold">{timeRange(hour)}</h2>
       <ul className="m-0 list-none p-0">
         {hour.classes.map((item) => (
           <li key={item.groupId} className={listDivider}>
@@ -75,11 +75,11 @@ export function ClassHours({
                 })
               }
               className={cn(
-                "flex items-center justify-between gap-4 rounded-lg py-4 text-foreground no-underline",
+                "flex items-center justify-between gap-3 rounded-inner py-row text-foreground no-underline",
                 shellFocus,
               )}
             >
-              <span className="flex min-w-0 flex-col gap-1">
+              <span className="flex min-w-0 flex-col gap-0.5">
                 <span className={rowName}>{item.groupName}</span>
                 <span className={rowMeta}>
                   {[classScope(item), athleteCount(item.athletes.length)].filter(Boolean).join(" · ")}

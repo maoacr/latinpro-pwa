@@ -19,7 +19,7 @@ async function ReactivateAdmin({ params }: { params: AdminParams }) {
   const { admin } = await loadAdmin(params);
   if (admin.active) redirect(adminPath(admin.id));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title="Reactivar cuenta" />
       <ReactivateAdminForm
         adminId={admin.id}

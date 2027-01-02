@@ -28,7 +28,7 @@ export function MoveClass({
   detailHref: string;
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p role="note" className={cn(note, "m-0")}>
         {`Ahora está para: ${whenLabel(item, today)}${coachText(item)}`}
       </p>

@@ -34,7 +34,7 @@ async function Payments() {
         <h2 id="pagos-vacio" className={emptyTitle}>
           Aún no tienes pagos
         </h2>
-        <p className={cn("m-0 max-w-72 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+        <p className={cn("m-0 max-w-72 type-body leading-normal", shellSoftText)}>
           Tu primer pago aparecerá aquí cuando lo generemos para tu plan.
         </p>
       </section>
@@ -59,7 +59,7 @@ async function Payments() {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex flex-col gap-4 md:flex-row">
+      <div className="mt-3 flex flex-col gap-3 md:flex-row">
         {toPay && (
           <Link href={`/deportista/pagos/${monthSegment(toPay.period)}/bre-b`} className={primaryButton}>
             Pagar con Bre-B

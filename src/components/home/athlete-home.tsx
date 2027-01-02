@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import Link from "@/components/navigation/app-link";
 
-import { pageSubtitle, pageTitle, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { pageSubtitle, cardHeading, primaryButton, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
 import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
 import { textButton } from "@/components/attendance/styles";
@@ -49,10 +49,10 @@ const isRejected = (payment: AthletePayment) => payment.status === "pending" && 
 function NoPlan() {
   return (
     <section className={sectionCard} aria-labelledby="sin-plan">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="list" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="list" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="sin-plan" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="sin-plan" className={cardHeading}>
             {NO_PLAN_TITLE}
           </h2>
           <p className={pageSubtitle}>
@@ -61,7 +61,7 @@ function NoPlan() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn("rounded-lg underline underline-offset-4", shellCyanText, shellFocus)}
+              className={cn("rounded-inner underline underline-offset-4", shellCyanText, shellFocus)}
             >
               escríbenos por WhatsApp
             </a>
@@ -75,7 +75,7 @@ function NoPlan() {
 
 function NextClassCard({ next, now }: { next: AthleteHomeData["nextClass"]; now: Date }) {
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="proxima-clase">
+    <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="proxima-clase">
       <h2 id="proxima-clase" className={cardLabel}>
         Próxima clase
       </h2>
@@ -95,9 +95,9 @@ function PaymentCard({ payment, now, dueDays }: { payment: AthletePayment; now: 
   return (
     <Link
       href={paymentPath(payment)}
-      className={cn(sectionCard, "flex flex-col gap-4 text-foreground no-underline", shellFocus)}
+      className={cn(sectionCard, "flex flex-col gap-2 text-foreground no-underline", shellFocus)}
     >
-      <span className="flex items-center justify-between gap-4">
+      <span className="flex items-center justify-between gap-3">
         <span className={sectionTitle}>Pago de {monthName(payment.period)}</span>
         {rejected ? <RejectedBadge /> : <PaymentBadge badge={paymentBadge(payment, now, dueDays)} />}
       </span>
@@ -110,7 +110,7 @@ function PaymentCard({ payment, now, dueDays }: { payment: AthletePayment; now: 
 
 function ToBookCard({ count }: { count: number }) {
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="por-agendar">
+    <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="por-agendar">
       <h2 id="por-agendar" className={cardLabel}>
         Clases personalizadas
       </h2>
@@ -125,7 +125,7 @@ function ToBookCard({ count }: { count: number }) {
 
 function GuardianChangeCard({ name }: { name: string }) {
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="cambio-acudiente">
+    <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="cambio-acudiente">
       <h2 id="cambio-acudiente" className={cardLabel}>
         {CHANGE_TITLE}
       </h2>
@@ -139,7 +139,7 @@ function GuardianChangeCard({ name }: { name: string }) {
 
 function DocumentsCard({ documents }: Pick<AthleteHomeData, "documents">) {
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="documentos-pendientes">
+    <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="documentos-pendientes">
       <h2 id="documentos-pendientes" className={cardLabel}>
         Documentos
       </h2>
@@ -178,7 +178,7 @@ export function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" |
   const { label, name, detail } = planText(plan, month);
   const view = usageView(usage);
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="plan-del-mes">
+    <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="plan-del-mes">
       <h2 id="plan-del-mes" className={cardLabel}>
         {label}
       </h2>
@@ -186,7 +186,7 @@ export function PlanCard({ month, plan, usage }: Pick<AthleteHomeData, "month" |
       {detail ? <p className={cardText}>{detail}</p> : null}
       {view ? (
         <div className="flex flex-col gap-2">
-          <p className={cn(cardText, "flex justify-between gap-4 text-[0.8125rem]")}>
+          <p className={cn(cardText, "flex justify-between gap-3")}>
             <span>{view.label}</span>
             {view.share === null ? null : <span>{`${view.share} %`}</span>}
           </p>
@@ -207,7 +207,7 @@ export function AthleteHome({ data, now }: { data: AthleteHomeData; now: Date })
   const [first] = toPay;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       {hasPlan ? (
         <section className={cn(sectionCard, "flex flex-col gap-2")} aria-label="Bienvenida">
           <p className={greeting}>Hola, {firstName}</p>

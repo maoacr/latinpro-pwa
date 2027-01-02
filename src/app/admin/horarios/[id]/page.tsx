@@ -40,14 +40,14 @@ async function EditGroupSection({ params }: { params: Params }) {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <GroupForm
         group={group}
         disciplines={disciplines}
         coaches={coaches}
         action={saveGroupAction.bind(null, group.id)}
       />
-      <div className="flex flex-col gap-4 md:flex-row">
+      <div className="flex flex-col gap-3 md:flex-row">
         <CancelGroupClass
           classes={comingClasses(group.slots, changes.filter(({ groupId }) => groupId === group.id), today)}
           action={cancelGroupClassAction.bind(null, group.id)}

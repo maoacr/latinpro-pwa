@@ -57,7 +57,7 @@ function Correct({ id, section, isMissing = false }: { id: string; section: Cont
     <Link
       href={athleteCorrectionPath(id, section)}
       aria-label={`${label} ${CORRECTION[section]}`}
-      className={cn("-my-2 shrink-0 rounded-sm py-2 text-[0.9375rem] font-semibold no-underline", shellCyanText, adminFocus)}
+      className={cn("hit-44 -my-2 shrink-0 rounded-sm py-2 type-body font-semibold no-underline", shellCyanText, adminFocus)}
     >
       {label}
     </Link>
@@ -72,7 +72,7 @@ function RecordCard({ id, title, action, children }: {
 }) {
   return (
     <section className={sectionCard} aria-labelledby={id}>
-      <div className={cn(cardHeader, "mb-6")}>
+      <div className={cn(cardHeader, "mb-3")}>
         <h3 id={id} className={cardTitle}>
           {title}
         </h3>
@@ -99,8 +99,8 @@ function Row({
   call?: { phone: string; name: string } | null;
 }) {
   return (
-    <li className={cn("flex min-h-11 items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex min-h-11 items-center justify-between gap-3 py-row first:pt-0 last:pb-0", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <p className={rowMeta}>{label}</p>
         <p className={value ? detailValue : rowMeta}>{value ?? MISSING}</p>
         {meta ? <p className={cn(rowMeta, "break-words")}>{meta}</p> : null}

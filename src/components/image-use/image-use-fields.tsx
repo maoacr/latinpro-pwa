@@ -37,7 +37,7 @@ export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, gua
     { value: "no", label: NO_LABEL, disabled: false },
   ] as const;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <OptionRows
         id={idOf("answer")}
         label={PERMISSION_NAME}
@@ -53,7 +53,7 @@ export function ImageUseFields({ values, errors, idOf, onChange, answeredBy, gua
       />
       {isMissingGuardian ? <p className={note}>{NO_GUARDIAN_NOTE}</p> : null}
       {guardian && answeredBy === "guardian" && values.answer === "yes" ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-stack">
           <CheckboxField
             id={idOf("declarationAccepted")}
             label={declarationLabel(guardianText(guardian))}

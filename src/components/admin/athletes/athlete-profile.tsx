@@ -93,7 +93,7 @@ function groupText(group: GroupOption): string {
 }
 
 const chip =
-  "inline-flex h-7.5 items-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-3 text-[0.8125rem] leading-[normal] font-semibold";
+  "inline-flex h-7.5 items-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-3 type-meta font-semibold";
 
 function StatusChip({ status }: { status: AthleteProfile["status"] }) {
   return (
@@ -129,10 +129,10 @@ function ProfileHeader({
 }) {
   const disciplines = [...new Set(profile.enrollments.map((enrollment) => enrollment.discipline))];
   return (
-    <section className={cn(sectionCard, "flex items-center gap-4 md:gap-4")} aria-label="Deportista">
+    <section className={cn(sectionCard, "flex items-center gap-3")} aria-label="Deportista">
       <Avatar initials={initialsOf(profile.firstName, profile.firstSurname)} photoUrl={photoUrl} size="lg" />
       <div className="flex min-w-0 flex-col gap-2">
-        <h3 className="m-0 text-lg leading-[normal] font-bold">{name}</h3>
+        <h3 className="m-0 type-title font-bold">{name}</h3>
         <ul aria-label="Estado y plan" className="m-0 flex list-none flex-wrap gap-2 p-0">
           <li>
             <StatusChip status={profile.status} />
@@ -178,7 +178,7 @@ function ProfileTabs({ id, current }: { id: string; current: ProfileTab }) {
   );
 }
 
-export const rowItem = cn("flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider);
+export const rowItem = cn("flex items-center justify-between gap-3 py-row first:pt-0 last:pb-0", listDivider);
 
 /** "Documento · Cargado por el club / Tarjeta de identidad · 1072345678". */
 export function InfoRow({ label, tag, value }: { label: string; tag: string; value: string }) {
@@ -186,7 +186,7 @@ export function InfoRow({ label, tag, value }: { label: string; tag: string; val
     <li className={cn(rowItem, "flex-col items-stretch gap-1")}>
       <div className="flex items-center justify-between gap-2">
         <p className={rowMeta}>{label}</p>
-        <span className="text-xs leading-[normal] font-medium text-muted-foreground">{tag}</span>
+        <span className="type-tag font-medium text-muted-foreground">{tag}</span>
       </div>
       <p className={cn(rowName, "break-words")}>{value}</p>
     </li>
@@ -205,14 +205,14 @@ export function ActionRow({
 }) {
   return (
     <li className={rowItem}>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-0.5">
         <p className={rowName}>{title}</p>
         <p className={rowMeta}>{meta}</p>
       </div>
       <Link
         href={action.href}
         aria-label={`${action.label} ${action.hint}`}
-        className={cn("shrink-0 text-[0.9375rem] font-semibold no-underline", shellCyanText, adminFocus)}
+        className={cn("hit-44 shrink-0 type-body font-semibold no-underline", shellCyanText, adminFocus)}
       >
         {action.label}
       </Link>
@@ -330,13 +330,13 @@ function LevelHistory({
   if (!entries.length) return null;
   return (
     <section className={sectionCard} aria-labelledby="historial-de-nivel">
-      <h3 id="historial-de-nivel" className="m-0 mb-6 text-lg leading-[normal] font-bold">
+      <h3 id="historial-de-nivel" className="m-0 mb-3 type-title font-bold">
         Historial de nivel
       </h3>
       <ul className="m-0 list-none p-0">
         {entries.map((entry) => (
           <li key={entry.id} className={rowItem}>
-            <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-0.5">
               <p className={rowName}>{scopeLabel(entry)}</p>
               <p className={rowMeta}>
                 {[
@@ -484,7 +484,7 @@ export function AthleteProfileView({
   cancelScheduledChange: CancelScheduled;
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <h2 className={pageTitle}>Perfil</h2>
       <ProfileHeader profile={profile} name={name} photoUrl={photoUrl} canPublish={canPublish} />
       <AccountLockNote name={name} lock={lock} action={unlockAction} />
@@ -513,7 +513,7 @@ export function ProfileScreenTitle({ title, subtitle }: { title: string; subtitl
     <div>
       <h2 className={pageTitle}>{title}</h2>
       {subtitle ? (
-        <p className="m-0 mt-2 text-[0.9375rem] leading-[1.55] font-medium text-foreground">{subtitle}</p>
+        <p className="m-0 mt-2 type-body leading-normal font-medium text-foreground">{subtitle}</p>
       ) : null}
     </div>
   );
