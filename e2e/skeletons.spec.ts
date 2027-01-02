@@ -4,6 +4,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { ROLE_HOME } from "../src/lib/auth/roles";
 import { enrollAthlete } from "./support/athletes";
+import { createClassToday } from "./support/attendance";
 import { type Role, type TestAccount, cleanup, createAccount, localSupabaseSkipReason, randomIp, runSuffix, serviceClient } from "./support/local-supabase";
 import { difference, placeSkeleton, shapeOf } from "./support/shape";
 
@@ -45,10 +46,17 @@ test.beforeAll(async () => {
     athlete: await createAccount(client, { username: `e2eskelathlete${suffix}`, role: "athlete" }),
   };
   await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 3 });
+  // With nothing to show, a calendar and a list of athletes only say so.
+  const { coach, athlete } = accounts;
+  await createClassToday(client, { name: `Forma ${suffix}`, coach, athletes: [athlete], startsAt: "05:00", endsAt: "06:00" });
 });
 
 test.afterAll(async () => {
-  await cleanup(serviceClient(), Object.values(accounts ?? {}));
+  if (!accounts) return;
+  const client = serviceClient();
+  const { error } = await client.from("groups").delete().eq("coach_id", accounts.coach.id);
+  if (error) throw new Error(`groups cleanup: ${error.message}`);
+  await cleanup(client, Object.values(accounts));
 });
 
 async function login(page: Page, { username, password, role }: TestAccount) {
@@ -112,6 +120,6 @@ test("a filter answers the tap before its data arrives", async ({ page }) => {
   await expect(page.locator(".lp-progress[data-busy]")).toBeAttached();
   await expect(filter.locator("[data-pending]")).toBeAttached();
   arrive();
-  await expect(filter).toHaveAttribute("aria-current", "true");
+  await expect(filter).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".lp-progress[data-busy]")).toHaveCount(0);
 });
