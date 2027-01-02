@@ -3,9 +3,11 @@ import { readdirSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
 import { ROLE_HOME } from "../src/lib/auth/roles";
+import { addMonths, bogotaMonth } from "../src/lib/payments/month";
 import { enrollAthlete } from "./support/athletes";
 import { createClassToday } from "./support/attendance";
 import { type Role, type TestAccount, cleanup, createAccount, localSupabaseSkipReason, randomIp, runSuffix, serviceClient } from "./support/local-supabase";
+import { giveCredits } from "./support/personalized";
 import { difference, placeSkeleton, shapeOf } from "./support/shape";
 
 /*
@@ -18,6 +20,7 @@ import { difference, placeSkeleton, shapeOf } from "./support/shape";
  */
 
 const LOADING = "Cargando";
+const NEXT_MONTH = addMonths(bogotaMonth(), 1);
 const AREAS: Record<Role, string> = { admin: "admin", coach: "entrenador", athlete: "deportista" };
 /** Forms with nothing to read, and a menu: they arrive whole. */
 const WITHOUT_DATA = new Set(["/admin/mas", "/admin/configuracion/cuentas/nueva", "/admin/entrenadores/nuevo"]);
@@ -49,6 +52,8 @@ test.beforeAll(async () => {
   // With nothing to show, a calendar and a list of athletes only say so.
   const { coach, athlete } = accounts;
   await createClassToday(client, { name: `Forma ${suffix}`, coach, athletes: [athlete], startsAt: "05:00", endsAt: "06:00" });
+  // Without credits "Agendar clase" leads to another screen.
+  await giveCredits(client, athlete, NEXT_MONTH, 1);
 });
 
 test.afterAll(async () => {
