@@ -3,11 +3,11 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { FormLoading } from "@/components/loading/screens";
+import { BookingLoading } from "@/components/loading/screens";
 import { MoveClass } from "@/components/personalized/move-class";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { ADMIN_PERSONALIZED } from "@/lib/personalized/paths";
-import { loadBookableHours, loadPersonalizedClass } from "@/lib/personalized/data";
+import { loadBookingCalendar, loadPersonalizedClass } from "@/lib/personalized/data";
 import { createClient } from "@/lib/supabase/server";
 
 import { moveClassAction } from "../../actions";
@@ -29,7 +29,8 @@ async function Move({ params }: { params: Params }) {
   return (
     <MoveClass
       item={item}
-      hours={await loadBookableHours(supabase, { athleteId: item.athleteId, classId: item.id })}
+      calendar={await loadBookingCalendar(supabase, { athleteId: item.athleteId, classId: item.id })}
+      reader="admin"
       today={bogotaDate(new Date())}
       action={moveClassAction.bind(null, item.id)}
       detailHref={ADMIN_PERSONALIZED.detail(item.id)}
@@ -37,10 +38,10 @@ async function Move({ params }: { params: Params }) {
   );
 }
 
-/** Admin "Mover clase": another hour, day or coach for a booked class. */
+/** Admin "Mover clase": another day or hour for a booked class. */
 export default function MoveClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<FormLoading fields={3} />}>
+    <Suspense fallback={<BookingLoading />}>
       <Move params={params} />
     </Suspense>
   );

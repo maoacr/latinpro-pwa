@@ -113,7 +113,7 @@ create temp table k (id uuid);
 insert into k select (public.book_personalized_class(carla, monday, '09:00', bea) #>> '{class,id}')::uuid from fx;
 select is(pg_temp.told(), 'athlete1 personalized_booked, coach personalized_booked', 'the admin books: both are told');
 select is(public.move_personalized_class(id, carla, monday, '10:00') ->> 'status', 'saved', 'moves it') from k, fx;
-select is(pg_temp.told(), 'athlete1 personalized_moved, coach personalized_moved', 'both are told');
+select is(pg_temp.told(), 'admin2 personalized_moved, athlete1 personalized_moved, coach personalized_moved', 'both are told, and the other admin (L109)');
 select is(pg_temp.last('coach', 'personalized_moved') ->> 'wasStartsAt', '09:00', 'where it was');
 select is(public.cancel_personalized_class(id, 'Se dañó una viga') ->> 'status', 'saved', 'cancels it') from k;
 select is(pg_temp.told(), 'athlete1 personalized_cancelled, coach personalized_cancelled', 'both are told');

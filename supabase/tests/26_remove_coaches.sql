@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000096aa', 'rmc-admin@test.local'),
@@ -64,7 +64,10 @@ create function pg_temp.coach_of(p_group uuid) returns uuid language sql securit
 $$;
 create function pg_temp.told(p_person uuid, p_class uuid) returns integer language sql security definer as $$
   select count(*)::integer from public.notices n
-  where n.profile_id = p_person and n.kind = 'personalized_cancelled' and n.data ->> 'classId' = p_class::text;
+  where n.profile_id = p_person and n.kind = 'personalized_coach' and n.data -> 'coachName' = 'null' and n.data ->> 'classId' = p_class::text;
+$$;
+create function pg_temp.with_coach(p_class uuid) returns boolean language sql security definer as $$
+  select c.coach_id is not null from public.personalized_classes c where c.id = p_class;
 $$;
 create function pg_temp.actions(p_id uuid) returns text language sql security definer as $$
   select string_agg(l.action, ' ' order by l.id) from public.audit_log l where l.entity = 'profiles' and l.entity_id = p_id::text;
@@ -128,10 +131,12 @@ select is(pg_temp.asks(pg_temp.to_diego(array[hers, taken], 'other', '  Se fue a
 
 select is(pg_temp.person(carla), 'retired other Se fue a otro club', 'with her reason') from fx;
 select is(pg_temp.coach_of(team), diego, 'her group has its new coach') from fx;
-select is(pg_temp.class(hers), 'cancelled El entrenador ya no está disponible', 'her class is cancelled') from k;
-select is(pg_temp.class(taken), 'cancelled A esa hora hay una clase de grupo', 'and the one at the hour of the group') from k;
+select is(pg_temp.class(hers), 'scheduled', 'her class is still booked') from k;
+select is(pg_temp.class(taken), 'scheduled', 'and the one at the hour of the group') from k;
 select is(pg_temp.class(other), 'scheduled', 'the rest stay') from k;
-select is(pg_temp.free(eva), 8, 'the athlete gets her two credits back') from fx;
+select is(pg_temp.with_coach(hers) || ' ' || pg_temp.with_coach(taken) || ' ' || pg_temp.with_coach(other), 'false false true',
+  'the first two wait for another coach (L109)') from k;
+select is(pg_temp.free(eva), 6, 'so the athlete still uses her credits') from fx;
 select is(pg_temp.told(eva, hers) || ' ' || pg_temp.told(eva, taken), '1 1', 'and is told of both (ADR-0039)') from fx, k;
 select is(pg_temp.devices(carla), 0, 'her phone receives nothing more') from fx;
 select is(pg_temp.actions(carla), 'coach.retired', 'it is audited') from fx;
@@ -151,7 +156,7 @@ select is(public.reactivate_coach(carla) ->> 'status', 'saved', 'she comes back'
 select is(pg_temp.person(carla), 'active', 'without the old reason') from fx;
 select is(public.reactivate_coach(carla) ->> 'status', 'conflict', 'once') from fx;
 select is(pg_temp.coach_of(team), diego, 'her old group stays where it is') from fx;
-select ok(pg_temp.book(eva, carla, 0, '09:00') is not null, 'and athletes can book with her again: she kept her hours') from fx;
+select ok(pg_temp.book(eva, carla, 0, '10:00') is not null, 'and athletes can book with her again: she kept her hours') from fx;
 select is(pg_temp.actions(carla), 'coach.retired coach.reactivated', 'also audited') from fx;
 
 -- ---------------------------------------------------------------------------

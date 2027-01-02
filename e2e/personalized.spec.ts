@@ -104,10 +104,10 @@ async function expectGoodAtEverySize(page: Page, name: string) {
 // Next keeps the route it leaves in the DOM, hidden: always look in the visible form.
 const form = (page: Page) => page.locator("form:visible");
 
-/** Chooses the coach of this run, the first day from `day` on and one of its hours. */
+/** Chooses one of the days with free hours of the calendar, counted from 0, and one of its hours. */
 async function pickHour(page: Page, { day, hour }: { day: number; hour: string }) {
-  await form(page).getByLabel("Entrenador", { exact: true }).selectOption(accounts.coach.id);
-  await form(page).getByLabel("Fecha", { exact: true }).selectOption({ index: day });
+  const days = form(page).getByRole("grid").getByRole("button", { name: /hora(s)? libre(s)?$/ });
+  await days.and(page.locator('[aria-disabled="false"]')).nth(day).click();
   // The radio is covered by its own label.
   await form(page).getByRole("radio", { name: new RegExp(`^${hour} a`) }).check({ force: true });
 }
@@ -120,11 +120,15 @@ test("an athlete books, moves and cancels her own class", async ({ page }) => {
   await main.getByRole("link", { name: "Agendar clase" }).click();
   await expect(page).toHaveURL(new RegExp(`${MINE}/agendar$`));
 
-  // No day yet: it says what is missing.
-  await form(page).getByLabel("Entrenador", { exact: true }).selectOption(accounts.coach.id);
+  // No hour yet: it says what is missing. Nobody asks her for a coach (L109).
+  await expect(form(page).getByLabel("Entrenador")).toHaveCount(0);
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
-  await expect(page.getByText("Elige la fecha.")).toBeVisible();
-  await pickHour(page, { day: 1, hour: "09:00" });
+  await expect(page.getByText("Elige la hora.")).toBeVisible();
+  // With the keyboard, one day later.
+  await form(page).getByRole("grid").getByRole("button", { pressed: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(form(page).getByRole("grid").locator('button[tabindex="0"]')).toBeFocused();
+  await pickHour(page, { day: 0, hour: "09:00" });
   await expectGoodAtEverySize(page, "agendar");
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
   await expect(page.getByText("Clase agendada", { exact: true })).toBeVisible();
@@ -132,12 +136,13 @@ test("an athlete books, moves and cancels her own class", async ({ page }) => {
   const upcoming = page.getByRole("region", { name: "Próximas", exact: true });
   await expect(upcoming.getByRole("link")).toHaveCount(1);
   await expect(upcoming).toContainText("09:00 a 10:00");
+  await expect(upcoming).toContainText("Entrenador por asignar");
   await expectGoodAtEverySize(page, "deportista");
 
   // Move it an hour later: it applies at once, without anybody's approval.
   await upcoming.getByRole("link").click();
   await page.getByRole("link", { name: "Mover clase" }).click();
-  await pickHour(page, { day: 1, hour: "11:00" });
+  await pickHour(page, { day: 0, hour: "11:00" });
   await form(page).getByRole("button", { name: "Mover clase" }).click();
   await expect(page.getByText("Clase movida", { exact: true })).toBeVisible();
   const detail = page.getByRole("region", { name: "Clase personalizada" });
@@ -158,16 +163,29 @@ test("an athlete books, moves and cancels her own class", async ({ page }) => {
   await expectGoodAtEverySize(page, "mis-clases");
 });
 
-test("an admin books for her, the coach sees it, and she reads why it was cancelled", async ({ page, browser }) => {
+test("an admin books for her and assigns the coach, who sees it, and she reads why it was cancelled", async ({ page, browser }) => {
   await login(page, accounts.admin, /\/admin$/);
   await page.goto(`/admin/deportistas/${accounts.mateo.id}?tab=personalizados`);
   await expectGoodAtEverySize(page, "ficha");
   await page.getByRole("link", { name: "Agendar clase" }).click();
   await expect(page.getByRole("combobox", { name: "Deportista", exact: true })).toHaveValue(accounts.mateo.id);
-  await pickHour(page, { day: 2, hour: "10:00" });
+  await pickHour(page, { day: 1, hour: "10:00" });
   await expectGoodAtEverySize(page, "admin-agendar");
   await form(page).getByRole("button", { name: "Agendar clase" }).click();
-  await expect(page).toHaveURL(new RegExp(`${ADMIN}$`));
+  // The class opens, to assign who gives it (L109).
+  await expect(page).toHaveURL(new RegExp(`${ADMIN}/[0-9a-f-]{36}$`));
+  const assign = page.getByRole("form", { name: "Asignar entrenador" });
+  const coachOption = assign.locator(`input[value="${accounts.coach.id}"]`);
+  await expect(coachOption).toHaveAccessibleDescription("Libre a esa hora");
+  await expectGoodAtEverySize(page, "asignar");
+  await page.goto(ADMIN);
+  const mine = { name: new RegExp(`Mateo ${surname}`) };
+  await page.getByRole("region", { name: "Sin entrenador" }).getByRole("link", mine).click();
+  await coachOption.check({ force: true });
+  await assign.getByRole("button", { name: "Asignar entrenador" }).click();
+  await expect(page.getByText("Entrenador asignado", { exact: true })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Cambiar entrenador" })).toBeVisible();
+  await page.goto(ADMIN);
   const row = page.getByRole("region", { name: "Próximas clases" }).getByRole("link", { name: new RegExp(`Mateo ${surname}`) });
   await expect(row).toContainText("10:00 a 11:00");
   await expectGoodAtEverySize(page, "admin");
@@ -296,7 +314,7 @@ test("an admin sets the hours of a coach", async ({ page }) => {
   await expect(page.getByLabel("Domingo, desde")).toHaveCount(2);
 });
 
-test("a new coach has the hours of the academy until the admin says otherwise (L81)", async ({ page, browser }) => {
+test("a new coach has the hours of the academy until the admin says otherwise (L81)", async ({ page }) => {
   const client = serviceClient();
   const coach = await createAccount(client, { username: `e2eprivnueva${suffix}`, role: "coach" });
   try {
@@ -309,13 +327,18 @@ test("a new coach has the hours of the academy until the admin says otherwise (L
     await expect(page.getByLabel("Lunes, desde")).toHaveCount(0);
     await expectGoodAtEverySize(page, "horario-entrenador-academia");
 
-    // Nobody loaded her hours, and an athlete can already choose her.
-    const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
-    const athlete = await context.newPage();
-    const option = form(athlete).getByLabel("Entrenador", { exact: true }).locator(`option[value="${coach.id}"]`);
-    await login(athlete, accounts.sofia, /\/deportista$/);
-    await athlete.goto(`${MINE}/agendar`);
-    await expect(option).toHaveCount(1);
+    // Nobody loaded her hours, and she is already free for a class at an hour of the academy.
+    const [year, month] = bogotaMonth(1).split("-");
+    const waiting = await client
+      .from("personalized_classes")
+      .insert({ athlete_id: accounts.sofia.id, class_date: `${year}-${month}-20`, starts_at: "08:00", ends_at: "09:00" })
+      .select("id")
+      .single();
+    if (waiting.error) throw new Error(`personalized_classes: ${waiting.error.message}`);
+    const option = page.locator(`input[type="radio"][value="${coach.id}"]`);
+    await page.goto(`${ADMIN}/${waiting.data.id}`);
+    await expect(option).toHaveAccessibleDescription("Libre a esa hora");
+    await page.goto(hers);
 
     // Her own hours start from the ones of the academy, and she keeps them until she follows it again.
     await source.selectOption("own");
@@ -331,9 +354,10 @@ test("a new coach has the hours of the academy until the admin says otherwise (L
     await page.goto("/admin/entrenadores");
     const row = page.getByRole("listitem").filter({ has: page.locator(`a[href="${hers}"]`) });
     await expect(row).toContainText("No da personalizadas");
-    await athlete.goto(`${MINE}/agendar`);
-    await expect(form(athlete)).toBeVisible();
-    await expect(option).toHaveCount(0);
+    // The admin is told, and can still choose her.
+    await page.goto(`${ADMIN}/${waiting.data.id}`);
+    await expect(option).toHaveAccessibleDescription("No trabaja a esa hora");
+    await expect(option).toBeEnabled();
 
     await page.goto(hers);
     await source.selectOption("academy");
@@ -341,7 +365,6 @@ test("a new coach has the hours of the academy until the admin says otherwise (L
     await expect(page.getByText("Horario guardado", { exact: true })).toBeVisible();
     await page.goto(hers);
     await expect(source).toHaveValue("academy");
-    await context.close();
   } finally {
     await cleanup(client, [coach]);
   }

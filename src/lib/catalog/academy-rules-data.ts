@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { loadCoachDays } from "@/lib/attendance/data";
 import { loadDueDays } from "@/lib/payments/due-days-data";
-import { loadNoticeHours } from "@/lib/personalized/data";
+import { loadMaxPerHour, loadNoticeHours } from "@/lib/personalized/data";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AcademySettings, type RulesChange, dueDayRule } from "./academy-rules";
@@ -28,14 +28,15 @@ async function loadRetentionMonths(client: Client): Promise<number> {
 }
 
 export async function loadAcademySettings(client: Client, now: Date): Promise<AcademySettings> {
-  const [dueDays, coachDays, noticeHours, retentionMonths] = await Promise.all([
+  const [dueDays, coachDays, noticeHours, maxPerHour, retentionMonths] = await Promise.all([
     loadDueDays(client),
     loadCoachDays(client),
     loadNoticeHours(client),
+    loadMaxPerHour(client),
     loadRetentionMonths(client),
   ]);
   const { dueDay, change } = dueDayRule(dueDays, now);
-  return { rules: { dueDay, coachDays, noticeHours, retentionMonths }, dueDayChange: change };
+  return { rules: { dueDay, coachDays, noticeHours, maxPerHour, retentionMonths }, dueDayChange: change };
 }
 
 export type SaveRulesStatus = "saved" | "month_changed" | "forbidden" | "error";
@@ -48,6 +49,7 @@ export async function saveAcademyRules(client: Client, change: RulesChange, from
     p_coach_days: change.coachDays,
     p_notice_hours: change.noticeHours,
     p_retention_months: change.retentionMonths,
+    p_max_per_hour: change.maxPerHour,
   });
   if (error) {
     console.error(`save_academy_rules: ${error.code}`);

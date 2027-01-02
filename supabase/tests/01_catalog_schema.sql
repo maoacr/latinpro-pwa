@@ -44,6 +44,7 @@ select results_eq(
     ('payment_reminder_every_days', '2'),
     ('payment_reminder_hour', '9'),
     ('personalized_class_minutes', '60'),
+    ('personalized_max_per_hour', '3'),
     ('personalized_notice_hours', '24'),
     ('personalized_unit_price_cop', '45000'),
     ('receipt_max_bytes', '5242880'),

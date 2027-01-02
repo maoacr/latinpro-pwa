@@ -46,6 +46,8 @@ const EVERY: Record<NoticeKind, object> = {
   personalized_booked: personalized,
   personalized_moved: { ...personalized, wasDate: "2027-01-09", wasStartsAt: "09:00", coachChanged: false },
   personalized_cancelled: { ...personalized, reason: "Tiene gripa", byAthlete: false },
+  personalized_to_assign: { ...personalized, coachName: null, wasCoachName: "Laura Gómez", soon: true },
+  personalized_coach: { ...personalized, wasCoachName: null },
   payment_due: { periods: ["2027-01-01"] },
   payment_confirmed: payment,
   payment_rejected: { ...payment, reason: "El valor no es $180.000" },
@@ -95,7 +97,7 @@ describe("pushText", () => {
 
   it("names the coach to the athlete, and nobody to the coach", () => {
     const { classId, coachName } = personalized;
-    expect(push("class_reminder", { classId, coachName, ...slot }).body).toBe("Clase personalizada con Laura Gómez");
+    expect(push("class_reminder", { classId, coachName, ...slot }).body).toBe("Clase personalizada · con Laura Gómez");
     expect(push("personalized_booked", personalized).body).toBe("Con Laura Gómez · Viernes 8 de enero, 16:00");
     expect(push("personalized_booked", personalized, "coach").body).toBe("Viernes 8 de enero, 16:00");
   });
@@ -181,6 +183,32 @@ describe("noticeText", () => {
     expect(text("personalized_booked", personalized, "coach").detail).toBe("Sofía Ramírez · Viernes 8 de enero, 16:00");
   });
 
+  it("books one without a coach, and tells her who it is later (L109)", () => {
+    expect(text("personalized_booked", { ...personalized, coachName: null }).detail).toBe("Entrenador por asignar · Viernes 8 de enero, 16:00");
+    expect(text("personalized_coach", { ...personalized, wasCoachName: null })).toEqual({
+      title: "Ya tienes entrenador",
+      detail: "Con Laura Gómez · Viernes 8 de enero, 16:00",
+    });
+    expect(text("personalized_coach", { ...personalized, coachName: null, wasCoachName: "Ana Moreno" })).toEqual({
+      title: "Cambio de entrenador",
+      detail: "Entrenador por asignar · Viernes 8 de enero, 16:00 · Antes: Ana Moreno",
+    });
+  });
+
+  it("asks the admin for a coach, and says why there is none (L109)", () => {
+    const waiting = { ...personalized, coachName: null };
+    expect(text("personalized_to_assign", waiting, "admin")).toEqual({
+      title: "Falta asignar un entrenador",
+      detail: "Sofía Ramírez · Viernes 8 de enero, 16:00",
+    });
+    const moved = { ...waiting, wasCoachName: "Laura Gómez", wasDate: "2027-01-09", wasStartsAt: "09:00", coachChanged: true };
+    expect(text("personalized_to_assign", moved, "admin").detail).toBe(
+      "Sofía Ramírez · Viernes 8 de enero, 16:00 · Antes: sábado 9 de enero, 09:00 · Ya no la da Laura Gómez",
+    );
+    expect(text("personalized_to_assign", { ...waiting, soon: true }, "admin").title).toBe("Una clase próxima sigue sin entrenador");
+    expect(text("personalized_moved", EVERY.personalized_moved, "admin").detail).toMatch(/^Sofía Ramírez · Con Laura Gómez · /);
+  });
+
   it("tells what changed of a personalized class", () => {
     expect(text("personalized_moved", EVERY.personalized_moved).detail).toMatch(/Antes: sábado 9 de enero, 09:00$/);
     const sameHour = { ...personalized, wasDate: slot.date, wasStartsAt: slot.startsAt, coachChanged: true };
@@ -188,7 +216,7 @@ describe("noticeText", () => {
     expect(text("personalized_cancelled", { ...personalized, reason: null, byAthlete: true }, "coach").detail).toMatch(
       /La canceló la deportista$/,
     );
-    expect(text("personalized_cancelled", { ...personalized, otherCoach: true }, "coach").detail).toMatch(/La da otro entrenador$/);
+    expect(text("personalized_cancelled", { ...personalized, otherCoach: true }, "coach").detail).toMatch(/Ya no la das tú$/);
   });
 
   it("names the documents the academy asks for", () => {
@@ -229,6 +257,9 @@ describe("noticeHref", () => {
     ["class_reminder", "athlete", "/deportista/clases"],
     ["personalized_booked", "athlete", `/deportista/clases/personalizadas/${ID}`],
     ["personalized_booked", "coach", `/entrenador/agenda/personalizadas/${ID}`],
+    ["personalized_moved", "admin", `/admin/personalizados/${ID}`],
+    ["personalized_to_assign", "admin", `/admin/personalizados/${ID}`],
+    ["personalized_coach", "athlete", `/deportista/clases/personalizadas/${ID}`],
     ["document_requested", "athlete", "/deportista/documentos"],
     ["document_requested", "coach", "/entrenador/documentos"],
     ["group_timetable_changed", "athlete", "/deportista/clases"],
@@ -278,6 +309,9 @@ describe("isNews", () => {
   it("is not the reminder of a class that began", () => {
     expect(isNews(reminder("10:01"), "2027-01-08T14:00:00Z", now)).toBe(true);
     expect(isNews(reminder("10:00"), "2027-01-08T14:00:00Z", now)).toBe(false);
+    const toAssign = (startsAt: string) => notice("personalized_to_assign", { ...personalized, coachName: null, startsAt });
+    expect(isNews(toAssign("10:30"), "2027-01-08T14:00:00Z", now)).toBe(true);
+    expect(isNews(toAssign("09:30"), "2027-01-08T14:00:00Z", now)).toBe(false);
   });
 });
 

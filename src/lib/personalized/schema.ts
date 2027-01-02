@@ -8,10 +8,13 @@ import { CANCEL_REASON_MAX } from "./classes";
 /* What the actions of the personalized classes accept; the database checks the rules. */
 
 export const pickSchema = z.object({
-  coachId: z.string().regex(UUID),
   date: z.iso.date(),
   startsAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  overLimit: z.boolean().optional(),
 });
+
+/** Who gives a class; null for nobody. */
+export const coachSchema = z.string().regex(UUID).nullable();
 
 export const cancelReasonSchema = z
   .string()

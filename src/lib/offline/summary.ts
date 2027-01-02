@@ -1,7 +1,7 @@
 import { addDays, mondayOf } from "@/lib/attendance/dates";
 import type { AppRole } from "@/lib/auth/roles";
 import type { Group } from "@/lib/groups/groups";
-import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { type PersonalizedClass, personalizedLine, withCoach } from "@/lib/personalized/classes";
 import { type AgendaDay, type AgendaSource, type GroupClassState, type GroupEntry, weekAgenda } from "@/lib/schedule/agenda";
 
 /*
@@ -37,11 +37,11 @@ function groupClass({ group, date, startsAt, endsAt, state }: GroupEntry<Group>,
 }
 
 function personalizedClass(item: PersonalizedClass, role: AppRole): KeptClass {
-  const { date, startsAt, endsAt, athleteName, coachName } = item;
+  const { date, startsAt, endsAt, athleteName } = item;
   const words: Record<AppRole, Pick<KeptClass, "title" | "detail">> = {
-    athlete: { title: "Clase personalizada", detail: `Con ${coachName}` },
+    athlete: { title: "Clase personalizada", detail: withCoach(item) },
     coach: { title: athleteName, detail: "Clase personalizada" },
-    admin: { title: athleteName, detail: `Clase personalizada con ${coachName}` },
+    admin: { title: athleteName, detail: personalizedLine(item) },
   };
   return { date, startsAt, endsAt, ...words[role], state: "usual" };
 }

@@ -1,5 +1,7 @@
 import { type AttendanceClass, classState, percent, summarize } from "@/lib/attendance/classes";
+import { addDays } from "@/lib/attendance/dates";
 import { athleteCount } from "@/lib/groups/blocks";
+import { type WithoutCoach, relativeDay } from "@/lib/personalized/classes";
 
 /*
  * What the admin's "Inicio" shows (brief 6.1), as pure rules: how today's classes go and
@@ -61,6 +63,18 @@ export function alertText(kind: AlertKind, count: number): string {
 /** What the birth date says against the mark of the account. */
 export const mismatchText = ({ isMinor }: Pick<AlertAthlete, "isMinor">) =>
   isMinor ? "Ya es mayor de edad y está marcada como menor." : "Es menor de edad y está marcada como adulta.";
+
+/** "2 clases personalizadas no tienen entrenador. La primera es mañana." Null without any. */
+export function withoutCoachText({ count, first }: WithoutCoach, today: string): string | null {
+  if (count === 0 || first === null) return null;
+  const day = relativeDay(first, today);
+  const when = `${day.charAt(0).toLowerCase()}${day.slice(1)}`;
+  const isNear = first <= addDays(today, 1);
+  const label = isNear ? when : `el ${when}`;
+  return count === 1
+    ? `1 clase personalizada no tiene entrenador: es ${label}.`
+    : `${count} clases personalizadas no tienen entrenador. La primera es ${label}.`;
+}
 
 /** "6 comprobantes esperan confirmación." */
 export const toConfirmText = (count: number) =>

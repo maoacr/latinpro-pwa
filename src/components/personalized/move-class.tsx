@@ -1,20 +1,28 @@
 import { cn } from "cn";
 
 import { note } from "@/components/admin/athletes/styles";
-import { type BookAction, type BookableHours, type PersonalizedClass, whenLabel } from "@/lib/personalized/classes";
+import type { BookingCalendar } from "@/lib/personalized/calendar";
+import { type BookAction, type PersonalizedClass, whenLabel } from "@/lib/personalized/classes";
 
-import { HourPicker } from "./hour-picker";
+import { HourPicker, type PickerReader } from "./hour-picker";
 
-/** "Mover clase": the class as it is today and the free hours to change it for. */
+/** What happens to the coach of a class that is moved; nothing to say when it has none yet. */
+function coachText({ coachName }: PersonalizedClass): string {
+  return coachName ? ` · con ${coachName}. Si a la nueva hora no está libre, la academia asigna otro entrenador.` : ".";
+}
+
+/** "Mover clase": the class as it is today and the calendar to change it for. */
 export function MoveClass({
   item,
-  hours,
+  calendar,
+  reader,
   today,
   action,
   detailHref,
 }: {
   item: PersonalizedClass;
-  hours: BookableHours;
+  calendar: BookingCalendar;
+  reader: PickerReader;
   today: string;
   action: BookAction;
   detailHref: string;
@@ -22,17 +30,17 @@ export function MoveClass({
   return (
     <div className="flex flex-col gap-6">
       <p role="note" className={cn(note, "m-0")}>
-        {`Ahora está para: ${whenLabel(item, today)} · con ${item.coachName}.`}
+        {`Ahora está para: ${whenLabel(item, today)}${coachText(item)}`}
       </p>
       <HourPicker
-        hours={hours}
+        calendar={calendar}
+        reader={reader}
         today={today}
         submitLabel="Mover clase"
         success="Clase movida"
         action={action}
         cancelHref={detailHref}
         doneHref={detailHref}
-        initialCoachId={item.coachId}
       />
     </div>
   );

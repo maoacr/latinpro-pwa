@@ -5,13 +5,13 @@ import Link from "@/components/navigation/app-link";
 import { Suspense } from "react";
 
 import { note, secondaryButton } from "@/components/admin/athletes/styles";
-import { FormLoading } from "@/components/loading/screens";
+import { BookingLoading } from "@/components/loading/screens";
 import { AthletePicker } from "@/components/personalized/athlete-picker";
 import { HourPicker } from "@/components/personalized/hour-picker";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { creditsLabel } from "@/lib/personalized/classes";
 import { ADMIN_PERSONALIZED, ATHLETE_PARAM } from "@/lib/personalized/paths";
-import { listAthletesWithCredits, loadBookableHours } from "@/lib/personalized/data";
+import { listAthletesWithCredits, loadBookingCalendar } from "@/lib/personalized/data";
 import { createClient } from "@/lib/supabase/server";
 
 import { bookForAthleteAction } from "../actions";
@@ -32,7 +32,7 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createClient();
   const athletes = await listAthletesWithCredits(supabase);
   const athlete = athletes.find(({ id }) => id === asked);
-  const hours = athlete ? await loadBookableHours(supabase, { athleteId: athlete.id }) : null;
+  const calendar = athlete ? await loadBookingCalendar(supabase, { athleteId: athlete.id }) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,14 +42,15 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
           Esa deportista no tiene clases personalizadas por agendar. {CREDITS_NOTE}
         </p>
       ) : null}
-      {athlete && hours ? (
+      {athlete && calendar ? (
         <>
           <p role="note" className={cn(note, "m-0")}>
-            {`Puede agendar ${creditsLabel(hours)}.`}
+            {`Puede agendar ${creditsLabel(calendar)}.`}
           </p>
           <HourPicker
             key={athlete.id}
-            hours={hours}
+            calendar={calendar}
+            reader="admin"
             today={bogotaDate(new Date())}
             submitLabel="Agendar clase"
             success="Clase agendada"
@@ -79,7 +80,7 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
 /** Admin "Agendar clase" for an athlete: `?deportista={id}` (ADR-0038). */
 export default function BookForAthletePage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<FormLoading />}>
+    <Suspense fallback={<BookingLoading picker />}>
       <Book searchParams={searchParams} />
     </Suspense>
   );

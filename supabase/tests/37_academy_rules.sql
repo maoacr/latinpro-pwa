@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(45);
 
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000037' || k)::uuid, 'rules-' || k || '@test.local'
@@ -64,6 +64,8 @@ select throws_ok('select public.save_academy_rules(p_coach_days => 0)', '23514',
 select throws_ok('select public.save_academy_rules(p_coach_days => 15)', '23514', null, 'and at most 14');
 select throws_ok('select public.save_academy_rules(p_notice_hours => 23)', '23514', null, 'the notice is at least 24 hours');
 select throws_ok('select public.save_academy_rules(p_notice_hours => 169)', '23514', null, 'and at most a week');
+select throws_ok('select public.save_academy_rules(p_max_per_hour => 0)', '23514', null, 'at least one personalized class fits in an hour');
+select throws_ok('select public.save_academy_rules(p_max_per_hour => 21)', '23514', null, 'and at most 20');
 select throws_ok('select public.save_academy_rules(p_retention_months => 5)', '23514', null, 'a receipt is kept at least 6 months');
 select throws_ok('select public.save_academy_rules(p_retention_months => 61)', '23514', null, 'and at most 60');
 select throws_ok('select public.save_academy_rules(p_due_day => 2, p_due_from => pg_temp.next_month())', '23514', null, 'the last day is not before 3');

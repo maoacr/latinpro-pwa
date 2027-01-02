@@ -1,7 +1,7 @@
 import { addDays, bogotaDate, bogotaMoment, longDay } from "@/lib/attendance/dates";
 import { classKey, percent } from "@/lib/attendance/classes";
 import type { Group } from "@/lib/groups/groups";
-import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { type PersonalizedClass, personalizedLine } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { GROUP_CLASSES_PATH } from "@/lib/schedule/paths";
 import { type PaymentRef, bogotaToday, dueDay, isOverdue } from "@/lib/payments/athlete";
@@ -47,12 +47,12 @@ export function nextClass({ groups, groupClasses, personalized }: NextClassSourc
     })),
     ...personalized
       .filter(({ status }) => status === "scheduled")
-      .map(({ id, date, startsAt, endsAt, coachName }) => ({
-        date,
-        startsAt,
-        endsAt,
-        detail: `Clase personalizada · con ${coachName}`,
-        href: ATHLETE_PERSONALIZED.detail(id),
+      .map((item) => ({
+        date: item.date,
+        startsAt: item.startsAt,
+        endsAt: item.endsAt,
+        detail: personalizedLine(item),
+        href: ATHLETE_PERSONALIZED.detail(item.id),
       })),
   ];
   const [first = null] = classes

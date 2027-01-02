@@ -2,7 +2,7 @@ import { cn } from "cn";
 import Link from "@/components/navigation/app-link";
 
 import { listDivider, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
-import { type PersonalizedClass, classState, whenLabel } from "@/lib/personalized/classes";
+import { type PersonalizedClass, adminClassState, classState, whenLabel, withCoach } from "@/lib/personalized/classes";
 
 import { rowLink, stateBadge } from "./styles";
 
@@ -18,9 +18,9 @@ type ListReader = Reader | "profile";
 
 function rowText(item: PersonalizedClass, reader: ListReader, today: string): { name: string; meta: string } {
   const when = whenLabel(item, today);
-  if (reader === "athlete" || reader === "profile") return { name: when, meta: `Con ${item.coachName}` };
+  if (reader === "athlete" || reader === "profile") return { name: when, meta: withCoach(item) };
   if (reader === "coach") return { name: item.athleteName, meta: when };
-  return { name: item.athleteName, meta: `${when} · con ${item.coachName}` };
+  return { name: item.athleteName, meta: item.coachName ? `${when} · con ${item.coachName}` : when };
 }
 
 export function ClassRows({
@@ -38,7 +38,7 @@ export function ClassRows({
     <ul className="m-0 list-none p-0">
       {classes.map((item) => {
         const { name, meta } = rowText(item, reader, today);
-        const state = classState(item, today);
+        const state = reader === "admin" || reader === "profile" ? adminClassState(item, today) : classState(item, today);
         return (
           <li key={item.id} className={listDivider}>
             <Link href={hrefFor(item.id)} className={rowLink}>
@@ -59,15 +59,17 @@ export function ClassRows({
 export function ClassSection({
   id,
   title,
+  lead,
   empty,
   ...rows
-}: { id: string; title: string; empty?: string } & React.ComponentProps<typeof ClassRows>) {
+}: { id: string; title: string; lead?: string; empty?: string } & React.ComponentProps<typeof ClassRows>) {
   if (rows.classes.length === 0 && !empty) return null;
   return (
     <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby={id}>
       <h2 id={id} className="m-0 text-lg leading-[1.3] font-bold">
         {title}
       </h2>
+      {lead ? <p className={rowMeta}>{lead}</p> : null}
       {rows.classes.length ? <ClassRows {...rows} /> : <p className={cn(rowMeta, "mt-2")}>{empty}</p>}
     </section>
   );

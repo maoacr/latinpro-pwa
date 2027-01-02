@@ -109,7 +109,7 @@ select is_empty(
   'U1: lockout settings are not readable'
 );
 select is(
-  (select count(*)::int from public.settings), 12,
+  (select count(*)::int from public.settings), 13,
   'U1: reads the non-secret settings'
 );
 select results_eq(
@@ -214,7 +214,7 @@ select is((select count(*)::int from public.enrollments), 2, 'A: reads all enrol
 select is((select count(*)::int from public.packages), 4, 'A: reads all packages');
 select is((select count(*)::int from public.groups), 2, 'A: reads all groups');
 select is((select count(*)::int from public.schedules), 3, 'A: reads all schedules');
-select is((select count(*)::int from public.settings), 15, 'A: reads all settings');
+select is((select count(*)::int from public.settings), 16, 'A: reads all settings');
 select is((select count(*)::int from public.breb_keys), 2, 'A: reads all Bre-B keys');
 select is((select count(*)::int from public.personalized_tiers), 3, 'A: reads all personalized tiers');
 

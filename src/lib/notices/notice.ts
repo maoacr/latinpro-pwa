@@ -7,7 +7,8 @@ import { AGENDA_PATH } from "@/lib/groups/schema";
 import { isWeekday, timetableLabel } from "@/lib/groups/week";
 import { isPredefinedReason } from "@/lib/hours/reasons";
 import { ONBOARDING_GUARDIAN_PATH } from "@/lib/onboarding/paths";
-import { ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
+import { personalizedLine, withCoach } from "@/lib/personalized/classes";
+import { ADMIN_PERSONALIZED, ATHLETE_PERSONALIZED, coachClassPath } from "@/lib/personalized/paths";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
 import { MY_PLAN_PATH } from "@/lib/plans/paths";
 import { MY_CLASSES_PATH } from "@/lib/schedule/paths";
@@ -30,7 +31,9 @@ const groupClasses = z.object({
   hadMakeup: z.boolean(),
   classes: z.array(z.object({ groupName: z.string(), ...slot })).min(1),
 });
-const personalized = z.object({ classId: z.uuid(), coachName: z.string(), athleteName: z.string(), ...slot });
+/** Null while the academy has not assigned anybody (L109). */
+const coachName = z.string().nullable();
+const personalized = z.object({ classId: z.uuid(), coachName, athleteName: z.string(), ...slot });
 const payment = z.object({ paymentId: z.uuid(), period: date });
 /** Weekly slots of a group. */
 const timetable = z.array(z.object({ weekday: z.number().refine(isWeekday), startsAt: time, endsAt: time })).min(1);
@@ -40,7 +43,7 @@ const contentSchema = z.discriminatedUnion("kind", [
     kind: z.literal("class_reminder"),
     data: z.union([
       z.object({ groupId: z.uuid(), groupName: z.string(), ...slot }),
-      z.object({ classId: z.uuid(), coachName: z.string(), ...slot }),
+      z.object({ classId: z.uuid(), coachName, ...slot }),
     ]),
   }),
   z.object({ kind: z.literal("class_cancelled"), data: groupClasses }),
@@ -68,10 +71,23 @@ const contentSchema = z.discriminatedUnion("kind", [
     data: personalized.extend({
       reason: z.string().nullish(),
       byAthlete: z.boolean().optional(),
-      /** The class goes on with another coach. */
+      /** For who gave it: the class goes on without her. */
       otherCoach: z.literal(true).optional(),
     }),
   }),
+  z.object({
+    kind: z.literal("personalized_to_assign"),
+    data: personalized.extend({
+      /** It had a coach, who cannot give it any more. */
+      wasCoachName: z.string().nullish(),
+      /** It was moved, and its coach cannot at the new hour. */
+      wasDate: date.optional(),
+      wasStartsAt: time.optional(),
+      /** It is less than a day away. */
+      soon: z.literal(true).optional(),
+    }),
+  }),
+  z.object({ kind: z.literal("personalized_coach"), data: personalized.extend({ wasCoachName: z.string().nullish() }) }),
   z.object({ kind: z.literal("payment_due"), data: z.object({ periods: z.array(date).min(1) }) }),
   z.object({ kind: z.literal("payment_confirmed"), data: payment }),
   z.object({ kind: z.literal("payment_rejected"), data: payment.extend({ reason: z.string().nullish() }) }),
@@ -106,10 +122,15 @@ export function parseNotice(row: { kind: unknown; data: unknown }): NoticeConten
 /** After a week a notice is only in the center. */
 const NEWS_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** What only matters before the class. */
+const BEFORE_CLASS: ReadonlySet<NoticeKind> = new Set(["class_reminder", "personalized_to_assign"]);
+
 /** Whether it still deserves a message over the screen: recent, and not of a class that began. */
 export function isNews(notice: NoticeContent, createdAt: string, now: Date): boolean {
   if (now.getTime() - Date.parse(createdAt) > NEWS_MS) return false;
-  return notice.kind !== "class_reminder" || `${notice.data.date} ${notice.data.startsAt}` > bogotaMoment(now);
+  const { data } = notice;
+  if (!BEFORE_CLASS.has(notice.kind) || !("startsAt" in data)) return true;
+  return `${data.date} ${data.startsAt}` > bogotaMoment(now);
 }
 
 /* -- Words ---------------------------------------------------------------------------- */
@@ -141,9 +162,14 @@ const groupsOf = (classes: readonly { groupName: string }[]) =>
 const classesOf = (classes: readonly (Slot & { groupName: string })[]) =>
   classes.length === 1 ? [groupsOf(classes), whenAll(classes)] : [whenAll(classes), groupsOf(classes)];
 
-/** The other person of a personalized class. */
-const withWhom = (role: AppRole, { coachName, athleteName }: { coachName: string; athleteName: string }) =>
-  role === "coach" ? athleteName : `Con ${coachName}`;
+type People = { coachName: string | null; athleteName: string };
+
+/** The other person of a personalized class; for an admin, both. */
+const withWhom = (role: AppRole, { athleteName, ...coach }: People) =>
+  joined(role === "athlete" ? null : athleteName, role === "coach" ? null : withCoach(coach));
+
+/** "Antes: viernes 8 de enero, 16:00" */
+const beforeOf = (item: Slot) => `Antes: ${lowerFirst(whenOf(item))}`;
 
 /** "Desde el 1 de febrero" */
 const sinceMonth = (month: string) => `Desde el 1 de ${monthName(month)}`;
@@ -157,7 +183,7 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
       const { data } = notice;
       return {
         title: "Recordatorio de clase",
-        detail: joined("groupName" in data ? data.groupName : `${PERSONALIZED} con ${data.coachName}`, whenOf(data)),
+        detail: joined("groupName" in data ? data.groupName : personalizedLine(data), whenOf(data)),
       };
     }
     case "class_cancelled": {
@@ -203,16 +229,36 @@ export function noticeText(notice: NoticeContent, role: AppRole): NoticeText {
         detail: joined(
           withWhom(role, data),
           whenOf(data),
-          moved ? `Antes: ${lowerFirst(whenOf({ date: data.wasDate, startsAt: data.wasStartsAt }))}` : null,
+          moved ? beforeOf({ date: data.wasDate, startsAt: data.wasStartsAt }) : null,
         ),
       };
     }
     case "personalized_cancelled": {
       const { data } = notice;
-      const why = data.otherCoach
-        ? "La da otro entrenador"
-        : (data.reason ?? (data.byAthlete ? "La canceló la deportista" : null));
+      if (data.otherCoach) {
+        return { title: "Cambio de entrenador", detail: joined(withWhom(role, data), whenOf(data), "Ya no la das tú") };
+      }
+      const why = data.reason ?? (data.byAthlete ? "La canceló la deportista" : null);
       return { title: `${PERSONALIZED} cancelada`, detail: joined(withWhom(role, data), whenOf(data), why) };
+    }
+    case "personalized_to_assign": {
+      const { data } = notice;
+      return {
+        title: data.soon ? "Una clase próxima sigue sin entrenador" : "Falta asignar un entrenador",
+        detail: joined(
+          data.athleteName,
+          whenOf(data),
+          data.wasDate && data.wasStartsAt ? beforeOf({ date: data.wasDate, startsAt: data.wasStartsAt }) : null,
+          data.wasCoachName ? `Ya no la da ${data.wasCoachName}` : null,
+        ),
+      };
+    }
+    case "personalized_coach": {
+      const { data } = notice;
+      return {
+        title: data.coachName && !data.wasCoachName ? "Ya tienes entrenador" : "Cambio de entrenador",
+        detail: joined(withCoach(data), whenOf(data), data.wasCoachName ? `Antes: ${data.wasCoachName}` : null),
+      };
     }
     case "payment_due": {
       const { periods } = notice.data;
@@ -275,6 +321,8 @@ function discreet(notice: NoticeContent): NoticeContent {
       return { ...notice, data: { ...notice.data, athleteName: "" } };
     case "personalized_moved":
       return { ...notice, data: { ...notice.data, athleteName: "" } };
+    case "personalized_to_assign":
+      return { ...notice, data: { ...notice.data, athleteName: "" } };
     case "personalized_cancelled":
       return { ...notice, data: { ...notice.data, athleteName: "", reason: notice.data.reason && shownReason(notice.data.reason) } };
     case "payment_rejected":
@@ -297,7 +345,7 @@ export function pushText(notice: NoticeContent, role: AppRole, today: string): P
     const day = data.date === today ? "hoy" : `el ${lowerFirst(longDay(data.date))}`;
     return {
       title: `Tienes clase ${day} a las ${data.startsAt}`,
-      body: "groupName" in data ? data.groupName : `${PERSONALIZED} con ${data.coachName}`,
+      body: "groupName" in data ? data.groupName : personalizedLine(data),
     };
   }
   if (notice.kind === "document_requested") {
@@ -333,6 +381,9 @@ export function noticeHref(notice: NoticeContent, role: AppRole): string {
     case "personalized_booked":
     case "personalized_moved":
     case "personalized_cancelled":
+    case "personalized_to_assign":
+    case "personalized_coach":
+      if (role === "admin") return ADMIN_PERSONALIZED.detail(notice.data.classId);
       if (role === "athlete") return ATHLETE_PERSONALIZED.detail(notice.data.classId);
       if (role === "coach" && !("otherCoach" in notice.data)) return coachClassPath(notice.data.classId);
       return home;

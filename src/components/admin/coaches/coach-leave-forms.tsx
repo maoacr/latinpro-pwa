@@ -49,7 +49,7 @@ import type { ConfirmableAction } from "@/lib/hours/hours";
 export const RETIRED = "El entrenador quedó dado de baja";
 export const REACTIVATED = "El entrenador quedó activo";
 export const RETIRE_TEXT =
-  "Pierde el acceso y sale de la lista, y se cancelan sus próximas clases personalizadas. Su historial se conserva y lo puedes reactivar.";
+  "Pierde el acceso y sale de la lista, y sus próximas clases personalizadas quedan sin entrenador: asígnales otro en “Personalizados”. Su historial se conserva y lo puedes reactivar.";
 export const NO_OTHER_COACH = "No hay otro entrenador activo que siga con sus grupos. Crea uno, o borra esos grupos en “Grupos y horarios”.";
 export const REPLACEMENT_PLACEHOLDER = "Selecciona un entrenador";
 export const REACTIVATE_TEXT =

@@ -9,6 +9,8 @@ import type { LockedAccounts } from "@/lib/auth/account-lock";
 import { loadLockedAccounts } from "@/lib/auth/account-locks-data";
 import { PAGE_SIZE } from "@/lib/navigation/shown";
 import { loadAdminPayments } from "@/lib/payments/admin-data";
+import type { WithoutCoach } from "@/lib/personalized/classes";
+import { loadClassesWithoutCoach } from "@/lib/personalized/data";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AthleteAlerts, type TodaySummary, todaySummary } from "./admin";
@@ -22,12 +24,16 @@ import { type AthleteAlerts, type TodaySummary, todaySummary } from "./admin";
 type Client = SupabaseClient<Database>;
 
 export type AdminHomeData = {
+  /** Today, "YYYY-MM-DD" in Bogotá. */
+  date: string;
   activeAthletes: number;
   toConfirm: number;
   overdue: number;
   today: TodaySummary;
   alerts: AthleteAlerts;
   locked: LockedAccounts;
+  /** Coming personalized classes nobody gives yet (L109). */
+  withoutCoach: WithoutCoach;
 };
 
 async function countActiveAthletes(client: Client): Promise<number> {
@@ -69,13 +75,14 @@ async function loadAlerts(client: Client): Promise<AthleteAlerts> {
 
 export async function loadAdminHome(client: Client, now: Date): Promise<AdminHomeData> {
   const today = bogotaDate(now);
-  const [activeAthletes, toConfirm, overdue, classes, alerts, locked] = await Promise.all([
+  const [activeAthletes, toConfirm, overdue, classes, alerts, locked, withoutCoach] = await Promise.all([
     countActiveAthletes(client),
     countToConfirm(client),
     countOverdue(client, now),
     loadBoard(client, { from: today, to: today }),
     loadAlerts(client),
     loadLockedAccounts(client),
+    loadClassesWithoutCoach(client, today),
   ]);
-  return { activeAthletes, toConfirm, overdue, today: todaySummary(classes), alerts, locked };
+  return { date: today, activeAthletes, toConfirm, overdue, today: todaySummary(classes), alerts, locked, withoutCoach };
 }

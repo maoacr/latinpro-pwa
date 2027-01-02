@@ -211,7 +211,8 @@ describe("GroupForm ('Admin · … · grupo nuevo')", () => {
       date: "2027-01-13",
       startsAt: "16:00",
       endsAt: "17:00",
-    } as PersonalizedClass;
+      keepsClass: true,
+    } as PersonalizedClass & { keepsClass: boolean };
     const action = setup({
       group: GROUP,
       result: { status: "confirm", affected: { classes: [booked], groupClasses: [], groups: [] } },

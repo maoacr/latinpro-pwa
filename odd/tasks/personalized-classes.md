@@ -1,6 +1,6 @@
 # Hours, closures and personalized classes (phase 1)
 
-The admin sets when the academy opens and when each coach works; an athlete books her own personalized classes inside those hours. Docs ADR-0038 (source of truth), 0010, 0013 and 0037, log L74 and L75, brief §4.1, §4.2, §6.5 and §6.6, and the "agendar", "cancelar", "ficha", "sin creditos", "creditos" and "detalle" artboards.
+The admin sets when the academy opens and when each coach works; an athlete books her own personalized classes inside those hours. Since L109 she books only the day and the hour, and an admin assigns the coach: see `book-by-date.md`, which wins where the two differ. Docs ADR-0038 (source of truth), 0010, 0013 and 0037, log L74 and L75, brief §4.1, §4.2, §6.5 and §6.6, and the "agendar", "cancelar", "ficha", "sin creditos", "creditos" and "detalle" artboards.
 
 ## Specs
 
@@ -56,5 +56,4 @@ The admin sets when the academy opens and when each coach works; an athlete book
 ## Pending
 
 - Web Push and the notifications center: until then a cancellation is read when opening the app.
-- Fields for `personalized_class_minutes` and `personalized_notice_hours` in "Configuración".
 - The first-month charge does not subtract closed days (docs, Open topics).

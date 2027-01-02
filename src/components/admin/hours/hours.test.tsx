@@ -8,10 +8,9 @@ import type { Slot } from "@/lib/groups/week";
 import type { Affected, ChangeResult, CoachWeek, ConfirmableAction, GroupClassChange, HourValues } from "@/lib/hours/hours";
 import { HOURS_MESSAGES } from "@/lib/hours/hours";
 import { CLASS_REASONS, OTHER_REASON } from "@/lib/hours/reasons";
-import type { PersonalizedClass } from "@/lib/personalized/classes";
 
 import { CANCEL_CLASS, CLASS_REQUIRED, CancelGroupClass } from "./cancel-group-class";
-import { AFFECTED_TITLE, CLASSES_TITLE, GROUPS_TITLE, MAKEUP_QUESTION, MAKEUP_REQUIRED } from "./confirmed-change";
+import { AFFECTED_TITLE, AffectedDialog, CLASSES_TITLE, GROUPS_TITLE, MAKEUP_QUESTION, MAKEUP_REQUIRED, WITHOUT_COACH_TITLE } from "./confirmed-change";
 import { CoachWeekForm, SOURCES } from "./coach-week-form";
 import { ACADEMY_WORDS, COACH_WORDS, FOLLOWER_WORDS, Holidays, HoursExceptions } from "./hours-exceptions";
 import { Makeups } from "./makeups";
@@ -28,7 +27,8 @@ const booked = {
   date: "2027-01-02",
   startsAt: "09:00",
   endsAt: "10:00",
-} as PersonalizedClass;
+  keepsClass: false,
+} as Affected["classes"][number];
 const affected: Affected = {
   classes: [booked],
   groupClasses: [{ name: "Nivel 2 tarde", count: 1 }],
@@ -93,10 +93,22 @@ describe("WeeklyHoursForm", () => {
     expect(dialog.getByRole("region", { name: CLASSES_TITLE })).toHaveTextContent(
       "Sofía RamírezSábado 2 de enero · 09:00 a 10:00 · con Laura Pérez",
     );
+    expect(dialog.queryByRole("region", { name: WITHOUT_COACH_TITLE })).toBeNull();
     expect(dialog.getByRole("region", { name: GROUPS_TITLE })).toHaveTextContent("PorrasSábado · 16:00 a 18:00");
     await click("Confirmar cambio");
     expect(action).toHaveBeenLastCalledWith([morning], { classIds: ["p1"], makeup: null });
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("AffectedDialog", () => {
+  it("tells the classes that are cancelled from the ones that only lose their coach (L109)", () => {
+    const keeps = { ...booked, id: "p2", athleteName: "Mateo Gómez", keepsClass: true };
+    const waiting = { ...keeps, id: "p3", athleteName: "Ana Ruiz", coachId: null, coachName: null, keepsClass: false };
+    render(<AffectedDialog affected={{ ...affected, classes: [booked, keeps, waiting] }} pending={false} onConfirm={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("region", { name: CLASSES_TITLE })).toHaveTextContent(/Sofía Ramírez.*Ana RuizSábado 2 de enero · 09:00 a 10:00/);
+    expect(screen.getByRole("region", { name: CLASSES_TITLE })).not.toHaveTextContent("Mateo");
+    expect(screen.getByRole("region", { name: WITHOUT_COACH_TITLE })).toHaveTextContent("Mateo GómezSábado 2 de enero · 09:00 a 10:00 · con Laura Pérez");
   });
 });
 

@@ -132,7 +132,7 @@ test("a coach leaves with a reason, her group changes hands, and she comes back"
   await page.getByLabel(`Quién sigue con ${groupName}`).selectOption(accounts.stays.id);
   await submit.click();
   const dialog = page.getByRole("alertdialog", { name: "Este cambio afecta clases" });
-  await expect(dialog.getByRole("region", { name: "Personalizadas que se cancelan" }).getByRole("listitem")).toHaveCount(1);
+  await expect(dialog.getByRole("region", { name: "Personalizadas que quedan sin entrenador" }).getByRole("listitem")).toHaveCount(1);
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Confirmar cambio" }).click();
 
@@ -142,7 +142,7 @@ test("a coach leaves with a reason, her group changes hands, and she comes back"
   await expect(rowIn(page, "Lista de entrenadores", names.stays)).toContainText("1 grupo");
   await expectNoAxeViolations(page);
   expect(await storedClasses(serviceClient(), accounts.athlete)).toMatchObject([
-    { status: "cancelled", cancel_reason: "El entrenador ya no está disponible" },
+    { status: "scheduled", coach_id: null },
   ]);
 
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });

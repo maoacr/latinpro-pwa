@@ -3,10 +3,14 @@ import Link from "@/components/navigation/app-link";
 
 import { note, primaryButton, rowMeta, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
+import type { ClassCoach } from "@/lib/personalized/calendar";
 import {
+  type AssignCoachAction,
   type CancelAction,
   type MarkAction,
   type PersonalizedClass,
+  NO_COACH,
+  adminClassState,
   cancelText,
   classState,
   count,
@@ -15,6 +19,7 @@ import {
 } from "@/lib/personalized/classes";
 import { whatsappUrl } from "@/lib/site";
 
+import { AssignCoach } from "./assign-coach";
 import { CancelClass } from "./cancel-class";
 import type { Reader } from "./class-list";
 import { DetailRow, detailValue } from "./detail-row";
@@ -30,6 +35,8 @@ import { stateBadge } from "./styles";
 export const lateChangeText = (noticeHours: number) =>
   `Los cambios se hacen mínimo ${count(noticeHours, "hora", "horas")} antes. Si necesitas algo,`;
 
+export const COACH_COMING = "La academia te lo asigna y te avisa.";
+
 export type ClassDetailProps = {
   item: PersonalizedClass;
   reader: Reader;
@@ -40,10 +47,13 @@ export type ClassDetailProps = {
   cancelAction?: CancelAction;
   /** Only when it can be marked today. */
   markAction?: MarkAction;
+  /** Who can give it, for the admin who assigns her (L109). */
+  coaches?: readonly ClassCoach[];
+  assignAction?: AssignCoachAction;
 };
 
-export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAction, markAction }: ClassDetailProps) {
-  const state = classState(item, today);
+export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAction, markAction, coaches, assignAction }: ClassDetailProps) {
+  const state = reader === "admin" ? adminClassState(item, today) : classState(item, today);
   const moved = movedLabel(item.movedFrom);
   const isLate = reader === "athlete" && item.status === "scheduled" && item.attendance === null && !item.canChange && item.date >= today;
   return (
@@ -64,7 +74,10 @@ export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAct
           )}
           {reader === "coach" ? null : (
             <DetailRow label="Entrenador">
-              <p className={detailValue}>{item.coachName}</p>
+              <p className={detailValue}>{item.coachName ?? NO_COACH}</p>
+              {reader === "athlete" && item.coachId === null && item.status === "scheduled" && item.date >= today ? (
+                <p className={rowMeta}>{COACH_COMING}</p>
+              ) : null}
             </DetailRow>
           )}
           {item.status === "cancelled" ? (
@@ -79,6 +92,9 @@ export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAct
           ) : null}
         </ul>
       </section>
+      {coaches && assignAction ? (
+        <AssignCoach item={item} coaches={coaches} action={assignAction} />
+      ) : null}
       {isLate ? (
         <p role="note" className={cn(note, "m-0")}>
           {lateChangeText(item.noticeHours)}{" "}
@@ -95,7 +111,7 @@ export function ClassDetail({ item, reader, today, backHref, moveHref, cancelAct
       ) : null}
       <div className="flex flex-col gap-4 md:flex-row">
         {item.canChange && moveHref ? (
-          <Link href={moveHref} className={cn(primaryButton, "w-full md:w-auto")}>
+          <Link href={moveHref} className={cn(assignAction ? secondaryButton : primaryButton, "w-full md:w-auto")}>
             Mover clase
           </Link>
         ) : null}

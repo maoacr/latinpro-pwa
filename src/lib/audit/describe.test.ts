@@ -429,6 +429,19 @@ describe("groups, hours and classes", () => {
       "Clase: viernes 15 de enero, 09:00 → viernes 15 de enero, 10:00",
       "Entrenador: Ana Moreno → Luis Peña",
     ]);
+    // The academy assigns the coach later (L109).
+    const waiting = { ...row, coach_id: null };
+    expect(read("personalized_classes", [inserted("personalized_classes", waiting)], SOFIA)).toHaveLength(2);
+    expect(read("personalized_classes", [updated("personalized_classes", waiting, { coach_id: ANA })])).toEqual([
+      "Ada Silva asignó el entrenador de una clase personalizada | Sofía Ramírez",
+      "Clase: viernes 15 de enero, 09:00",
+      "Entrenador: Sin asignar → Ana Moreno",
+    ]);
+    expect(read("personalized_classes", [updated("personalized_classes", row, { coach_id: LUIS })])[0]).toMatch(/cambió el entrenador/);
+    expect(read("personalized_classes", [updated("personalized_classes", row, { coach_id: null })])[0]).toMatch(/quitó el entrenador/);
+    expect(read("personalized_classes", [updated("personalized_classes", row, { starts_at: "10:00:00", coach_id: null })]).at(-1)).toBe(
+      "Entrenador: Ana Moreno → Sin asignar",
+    );
     expect(read("personalized_classes", [cancel(SOFIA)], SOFIA).join()).not.toContain("enferma");
     expect(read("personalized_classes", [cancel(SOFIA), cancel(MATEO)])).toEqual([
       "Ada Silva canceló clases personalizadas",

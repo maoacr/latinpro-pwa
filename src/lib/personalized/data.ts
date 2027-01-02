@@ -7,13 +7,14 @@ import { ATTENDANCE_STATUSES, type AttendanceStatus } from "@/lib/attendance/cla
 import { UUID } from "@/lib/athletes/schema";
 import type { Database } from "@/lib/supabase/database.types";
 
+import type { BookingCalendar, ClassCoach } from "./calendar";
 import type {
   AthleteWithCredits,
-  BookableHours,
   BookingResult,
   ChosenHour,
   PersonalizedClass,
   PersonalizedSummary,
+  WithoutCoach,
 } from "./classes";
 
 /*
@@ -28,8 +29,8 @@ export const personalizedClassSchema = z.object({
   id: z.string(),
   athleteId: z.string(),
   athleteName: z.string(),
-  coachId: z.string(),
-  coachName: z.string(),
+  coachId: z.string().nullable(),
+  coachName: z.string().nullable(),
   date: z.string(),
   startsAt: z.string(),
   endsAt: z.string(),
@@ -53,19 +54,46 @@ const summarySchema = z.object({
   bookable: z.number(),
 });
 
-const bookableSchema = z.object({
+const calendarSchema = z.object({
   classMinutes: z.number(),
   noticeHours: z.number(),
+  maxPerHour: z.number(),
   months: z.array(z.object({ month: z.string(), available: z.number() })),
   bookable: z.number(),
-  coaches: z.array(
+  days: z.array(
+    z.object({
+      date: z.string(),
+      hours: z.array(
+        z.object({
+          startsAt: z.string(),
+          state: z.enum(["free", "full", "hers", "current"]),
+          booked: z.number().optional(),
+        }),
+      ),
+    }),
+  ),
+  groups: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
-      days: z.array(z.object({ date: z.string(), hours: z.array(z.string()) })),
+      discipline: z.string(),
+      hasLevels: z.boolean(),
+      levels: z.array(z.number()),
+      recreational: z.boolean(),
     }),
   ),
+  groupClasses: z.array(z.object({ groupId: z.string(), date: z.string(), startsAt: z.string(), endsAt: z.string() })),
 });
+
+const coachesSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    works: z.boolean(),
+    busy: z.boolean(),
+    groupClasses: z.array(z.object({ name: z.string(), startsAt: z.string(), endsAt: z.string() })),
+  }),
+);
 
 const creditsSchema = z.array(z.object({ id: z.string(), name: z.string(), available: z.number() }));
 
@@ -93,29 +121,55 @@ export async function loadPersonalizedSummary(client: Client, athleteId?: string
   return summarySchema.parse(data);
 }
 
-/** Free hours for an athlete; `classId`, to move one of her classes. */
-export async function loadBookableHours(
+/** The hours of the academy for an athlete; `classId`, to move one of her classes. */
+export async function loadBookingCalendar(
   client: Client,
   { athleteId, classId }: { athleteId?: string; classId?: string } = {},
-): Promise<BookableHours> {
-  const { data, error } = await client.rpc("bookable_hours", { p_athlete_id: athleteId, p_class_id: classId });
-  if (error) throw new Error(`bookable_hours: ${error.code}`);
-  return bookableSchema.parse(data);
+): Promise<BookingCalendar> {
+  const { data, error } = await client.rpc("bookable_calendar", { p_athlete_id: athleteId, p_class_id: classId });
+  if (error) throw new Error(`bookable_calendar: ${error.code}`);
+  return calendarSchema.parse(data);
 }
 
+/** Who can give a class and what each one has then: only for an admin. */
+export async function loadClassCoaches(client: Client, classId: string): Promise<ClassCoach[]> {
+  if (!UUID.test(classId)) return [];
+  const { data, error } = await client.rpc("class_coaches", { p_class_id: classId });
+  if (error) throw new Error(`class_coaches: ${error.code}`);
+  return coachesSchema.parse(data);
+}
+
+/** Coming classes that wait for a coach, and when the first one is: only for an admin. */
+export async function loadClassesWithoutCoach(client: Client, today: string): Promise<WithoutCoach> {
+  const { data, count, error } = await client
+    .from("personalized_classes")
+    .select("class_date", { count: "exact" })
+    .eq("status", "scheduled")
+    .is("coach_id", null)
+    .is("attendance", null)
+    .gte("class_date", today)
+    .order("class_date", { ascending: true })
+    .limit(1);
+  if (error) throw new Error(`personalized_classes: ${error.code}`);
+  return { count: count ?? 0, first: data[0]?.class_date ?? null };
+}
+
+/** As the database when the setting is missing. */
 const NOTICE_HOURS = 24;
+const MAX_PER_HOUR = 3;
 
-/** Hours of notice to book, and to change what is booked from now on (setting personalized_notice_hours). */
-export async function loadNoticeHours(client: Client): Promise<number> {
-  const { data, error } = await client
-    .from("settings")
-    .select("value")
-    .eq("key", "personalized_notice_hours")
-    .maybeSingle();
+async function loadWholeNumber(client: Client, key: string, missing: number): Promise<number> {
+  const { data, error } = await client.from("settings").select("value").eq("key", key).maybeSingle();
   if (error) throw new Error(`settings: ${error.code}`);
-  const hours = Number(data?.value);
-  return Number.isInteger(hours) && hours >= 0 ? hours : NOTICE_HOURS;
+  const value = Number(data?.value ?? NaN);
+  return Number.isInteger(value) && value >= 0 ? value : missing;
 }
+
+/** Hours of notice to book, and to change what is booked from now on. */
+export const loadNoticeHours = (client: Client) => loadWholeNumber(client, "personalized_notice_hours", NOTICE_HOURS);
+
+/** Personalized classes the academy gives at the same hour (L109). */
+export const loadMaxPerHour = (client: Client) => loadWholeNumber(client, "personalized_max_per_hour", MAX_PER_HOUR);
 
 export async function listAthletesWithCredits(client: Client): Promise<AthleteWithCredits[]> {
   const { data, error } = await client.rpc("athletes_with_personalized_credits");
@@ -124,7 +178,19 @@ export async function listAthletesWithCredits(client: Client): Promise<AthleteWi
 }
 
 const answerSchema = z.object({
-  status: z.enum(["saved", "unavailable", "too_late", "no_credits", "cancelled", "marked", "out_of_window"]),
+  status: z.enum([
+    "saved",
+    "unavailable",
+    "full",
+    "too_late",
+    "no_credits",
+    "cancelled",
+    "marked",
+    "out_of_window",
+    "changed",
+    "coach_busy",
+    "coach_unavailable",
+  ]),
   class: personalizedClassSchema.optional(),
 });
 
@@ -143,24 +209,37 @@ function toResult(name: string, { data, error }: Answer): BookingResult {
 /** `athleteId`: only for an admin, who books for her. */
 export async function bookClass(client: Client, pick: ChosenHour, athleteId?: string): Promise<BookingResult> {
   return toResult(
-    "book_personalized_class",
-    await client.rpc("book_personalized_class", {
-      p_coach_id: pick.coachId,
+    "book_personalized_hour",
+    await client.rpc("book_personalized_hour", {
       p_date: pick.date,
       p_starts_at: pick.startsAt,
       p_athlete_id: athleteId,
+      p_over_limit: pick.overLimit,
     }),
   );
 }
 
 export async function moveClass(client: Client, id: string, pick: ChosenHour): Promise<BookingResult> {
   return toResult(
-    "move_personalized_class",
-    await client.rpc("move_personalized_class", {
+    "move_personalized_hour",
+    await client.rpc("move_personalized_hour", {
       p_class_id: id,
-      p_coach_id: pick.coachId,
       p_date: pick.date,
       p_starts_at: pick.startsAt,
+      p_over_limit: pick.overLimit,
+    }),
+  );
+}
+
+/** Null takes the coach out. `was`: the one the admin saw. */
+export async function assignCoach(client: Client, id: string, coachId: string | null, was: string | null): Promise<BookingResult> {
+  return toResult(
+    "assign_personalized_coach",
+    await client.rpc("assign_personalized_coach", {
+      p_class_id: id,
+      // The generated types do not know that both can be null.
+      p_coach_id: coachId as string,
+      p_was: was as string,
     }),
   );
 }

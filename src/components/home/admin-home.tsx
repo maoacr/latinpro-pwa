@@ -17,8 +17,10 @@ import {
   toConfirmText,
   todayDetail,
   todayValue,
+  withoutCoachText,
 } from "@/lib/home/admin";
 import type { AdminHomeData } from "@/lib/home/admin-data";
+import { ADMIN_PERSONALIZED } from "@/lib/personalized/paths";
 import { ADMIN_PAYMENTS_PATH, adminPaymentsHref, parseAdminFilters } from "@/lib/payments/admin";
 
 import { awardText, buttonGrid, cardLabel, indicator, indicatorValue } from "./styles";
@@ -29,7 +31,8 @@ import { awardText, buttonGrid, cardLabel, indicator, indicatorValue } from "./s
  * documents about to expire and of a clash in a room are not shown: documents do not
  * expire, and there are no rooms or clashes (ADR-0036, L65). The alerts of the brief about
  * athletes use the same note and open to say who they are; the one of the locked accounts (L97)
- * goes to their screen, because they open there.
+ * goes to their screen, because they open there, and so does the one of the personalized classes that wait
+ * for a coach (L109).
  */
 
 export const ADMIN_HOME_SUBTITLE = "Resumen de la academia hoy.";
@@ -79,27 +82,36 @@ function AthleteAlert({ kind, athletes }: { kind: AlertKind; athletes: readonly 
   );
 }
 
+/** A note with the screen where it is solved. */
+function LinkedNote({ text, href, link, label }: { text: string; href: string; link: string; label: string }) {
+  return (
+    <div className={cn(warningNote, "flex items-center justify-between gap-4")}>
+      <p className="m-0">{text}</p>
+      <Link href={href} aria-label={label} className={cn("shrink-0 rounded-lg text-foreground underline underline-offset-4", shellFocus)}>
+        {link}
+      </Link>
+    </div>
+  );
+}
+
 /** What failed attempts lock now; null when nothing is. */
 function LockedNote({ locked }: { locked: LockedAccounts }) {
   const count = locked.accounts.length;
   const networks = networksText(locked.networks);
   if (!count && !networks) return null;
   return (
-    <div className={cn(warningNote, "flex items-center justify-between gap-4")}>
-      <p className="m-0">{[count ? lockedCountText(count) : null, networks ? `${networks}.` : null].filter(Boolean).join(" ")}</p>
-      <Link
-        href={LOCKED_ACCOUNTS_PATH}
-        aria-label="Ver las cuentas bloqueadas"
-        className={cn("shrink-0 rounded-lg text-foreground underline underline-offset-4", shellFocus)}
-      >
-        Ver
-      </Link>
-    </div>
+    <LinkedNote
+      text={[count ? lockedCountText(count) : null, networks ? `${networks}.` : null].filter(Boolean).join(" ")}
+      href={LOCKED_ACCOUNTS_PATH}
+      link="Ver"
+      label="Ver las cuentas bloqueadas"
+    />
   );
 }
 
 export function AdminHome({ data }: { data: AdminHomeData }) {
   const { activeAthletes, toConfirm, overdue, today, alerts, locked } = data;
+  const unassigned = withoutCoachText(data.withoutCoach, data.date);
   const alertKinds = ALERT_KINDS.filter((kind) => alerts[kind].length > 0);
   const isLocked = locked.accounts.length > 0 || locked.networks.count > 0;
 
@@ -129,9 +141,12 @@ export function AdminHome({ data }: { data: AdminHomeData }) {
           tone={today.share === null ? undefined : shellCyanText}
         />
       </ul>
-      {toConfirm > 0 || isLocked || alertKinds.length > 0 ? (
+      {toConfirm > 0 || unassigned || isLocked || alertKinds.length > 0 ? (
         <section aria-label="Avisos" className="flex flex-col gap-4">
           {toConfirm > 0 ? <p className={cn("m-0", warningNote)}>{toConfirmText(toConfirm)}</p> : null}
+          {unassigned ? (
+            <LinkedNote text={unassigned} href={ADMIN_PERSONALIZED.list} link="Asignar" label="Asignar entrenador a las clases personalizadas" />
+          ) : null}
           <LockedNote locked={locked} />
           {alertKinds.map((kind) => (
             <AthleteAlert key={kind} kind={kind} athletes={alerts[kind]} />

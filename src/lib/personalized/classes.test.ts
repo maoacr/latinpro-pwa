@@ -3,17 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   type PersonalizedClass,
   academyCancellations,
+  adminClassState,
   coachCancellations,
   bookingMessage,
   cancelText,
   classState,
   creditsLabel,
   endOf,
-  hoursOf,
-  isFree,
   movedLabel,
+  needsCoach,
+  personalizedLine,
   splitClasses,
   whenLabel,
+  withCoach,
 } from "./classes";
 
 // Wednesday, December 30, 2026.
@@ -55,6 +57,22 @@ describe("words of a personalized class", () => {
     [{ attendance: "absent" as const }, "No asistió"],
     [{ status: "cancelled" as const }, "Cancelada"],
   ])("%o is %s", (over, label) => expect(classState(item(over), TODAY).label).toBe(label));
+
+  it("waits for a coach until the academy assigns her (L109)", () => {
+    const waiting = item({ coachId: null, coachName: null });
+    expect(withCoach(item())).toBe("Con Laura Pérez");
+    expect(withCoach(waiting)).toBe("Entrenador por asignar");
+    expect(personalizedLine(waiting)).toBe("Clase personalizada · entrenador por asignar");
+    // Also once it passed: somebody gave it, and nobody said who.
+    expect(adminClassState({ ...waiting, date: "2026-12-29" }, TODAY)).toEqual({ label: "Sin entrenador", tone: "award" });
+    expect(adminClassState(item(), TODAY).label).toBe("Agendada");
+    expect([waiting, item(), { ...waiting, status: "cancelled" as const }, { ...waiting, attendance: "present" as const }].map(needsCoach)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
 
   it("says who cancelled it and why", () => {
     expect(cancelText(item({ cancelledByAthlete: true }))).toBe("La canceló la deportista.");
@@ -106,16 +124,7 @@ describe("lists", () => {
   });
 });
 
-describe("free hours", () => {
-  const coaches = [{ id: "c", name: "Laura", days: [{ date: "2027-01-02", hours: ["09:00", "10:00"] }] }];
-
-  it("finds the hours of a coach on a day", () => {
-    expect(hoursOf(coaches, "c", "2027-01-02")).toEqual(["09:00", "10:00"]);
-    expect(hoursOf(coaches, "c", "2027-01-03")).toEqual([]);
-    expect(isFree(coaches, { coachId: "c", date: "2027-01-02", startsAt: "10:00" })).toBe(true);
-    expect(isFree(coaches, { coachId: "x", date: "2027-01-02", startsAt: "10:00" })).toBe(false);
-  });
-
+describe("hours", () => {
   it("ends an hour later", () => {
     expect(endOf("09:00", 60)).toBe("10:00");
     expect(endOf("09:30", 45)).toBe("10:15");
