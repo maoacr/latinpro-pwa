@@ -98,6 +98,11 @@ Two separate Supabase projects
 Each Vercel environment has its own Supabase URL and keys. Migrations are applied to
 development first and promoted to production only after they pass there.
 
+The server runs in Oregon (`pdx1`), next to the production database (`us-west-2`), for every
+deployment. The region is set in [`vercel.json`](./vercel.json), which wins over the one in the
+Vercel settings. To go back to Virginia, change it to `iad1` and deploy
+([ADR-0017](https://github.com/maoacr/latinpro-docs/blob/main/src/content/docs/decisions/0017-vercel-deploy.md)).
+
 #### Remote migrations
 
 The **Database migrations** workflow
