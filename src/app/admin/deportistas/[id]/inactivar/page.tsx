@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { inactivateAthleteAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { InactivateForm } from "@/components/admin/athletes/status-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 
@@ -33,7 +34,7 @@ async function Inactivate({ params }: { params: ProfileParams }) {
 /** "Pasar a Inactiva" (S8, ADR-0036): confirmation with a required reason. */
 export default function InactivatePage({ params }: { params: ProfileParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <Inactivate params={params} />
     </Suspense>
   );

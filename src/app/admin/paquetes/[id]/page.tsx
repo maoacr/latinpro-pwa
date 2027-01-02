@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PackageForm } from "@/components/admin/packages/package-form";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { getPackage } from "@/lib/catalog/packages";
 import { createClient } from "@/lib/supabase/server";
@@ -41,7 +41,7 @@ async function EditPackageSection({ params }: { params: Params }) {
  */
 export default function EditPackagePage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <EditPackageSection params={params} />
     </Suspense>
   );

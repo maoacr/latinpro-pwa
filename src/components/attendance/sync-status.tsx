@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useMemo } from "react";
 
 import { loadErrorCard, loadErrorTitle, note } from "@/components/admin/athletes/styles";

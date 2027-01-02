@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { GroupSchedule } from "@/components/admin/groups/group-schedule";
+import { DayLoading } from "@/components/loading/screens";
 import { addDays, bogotaDate } from "@/lib/attendance/dates";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
@@ -55,7 +55,7 @@ async function ScheduleSection({ searchParams }: { searchParams: SearchParams })
  */
 export default function SchedulesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DayLoading />}>
       <ScheduleSection searchParams={searchParams} />
     </Suspense>
   );

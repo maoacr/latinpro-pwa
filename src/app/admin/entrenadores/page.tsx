@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachList } from "@/components/admin/coaches/coach-list";
+import { ListLoading } from "@/components/loading/screens";
 import { listCoaches } from "@/lib/coaches/list";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,7 +27,7 @@ async function CoachesSection() {
  */
 export default function CoachesPage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<ListLoading avatar />}>
       <CoachesSection />
     </Suspense>
   );

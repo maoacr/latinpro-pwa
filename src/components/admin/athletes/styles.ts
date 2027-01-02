@@ -67,10 +67,13 @@ export const iconButton = cn(
 
 export const segmentTrack = "flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-primary-foreground/5 p-1";
 
+/** The one just pressed looks as the current one while its data arrives (log L106). */
+export const pendingSegment = "has-data-pending:bg-primary/35 has-data-pending:text-primary-foreground";
+
 export function segmentItem(current: boolean) {
   return cn(
     "flex h-9 shrink-0 items-center rounded-full px-2.5 text-[0.8125rem] leading-[normal] font-semibold whitespace-nowrap no-underline",
-    current ? "bg-primary/35 text-primary-foreground" : shellSoftText,
+    current ? "bg-primary/35 text-primary-foreground" : cn(shellSoftText, pendingSegment),
     shellFocus,
   );
 }

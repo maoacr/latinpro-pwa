@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { shellCyanText, shellFocus } from "@/components/app-shell/shell-styles";
 import { rowMeta } from "@/components/payments/styles";

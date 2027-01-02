@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { changeEnrollmentAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { ChangeEnrollmentForm } from "@/components/admin/athletes/profile-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 
 import { type ProfileParams, type ProfileSearchParams, firstParam, loadProfile } from "../load";
@@ -51,7 +52,7 @@ export default function ChangeLevelPage({
   searchParams: ProfileSearchParams;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <ChangeLevel params={params} searchParams={searchParams} />
     </Suspense>
   );

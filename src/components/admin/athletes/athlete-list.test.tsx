@@ -5,7 +5,7 @@ import { parseAthleteFilters } from "@/lib/athletes/filters";
 import type { AthleteListItem } from "@/lib/athletes/list";
 
 import { AthleteList, EMPTY_TITLE, NO_MATCHES } from "./athlete-list";
-import { AthleteListError, AthleteListLoading } from "./athlete-list-states";
+import { AthleteListError } from "./athlete-list-states";
 
 const athletes: AthleteListItem[] = [
   {
@@ -142,12 +142,7 @@ describe("AthleteList (S7, 'Admin · … · deportistas')", () => {
   });
 });
 
-describe("list states ('deportistas cargando / error carga')", () => {
-  it("announces the loading skeleton", () => {
-    render(<AthleteListLoading />);
-    expect(screen.getByRole("status", { name: "Cargando" })).toBeInTheDocument();
-  });
-
+describe("list states ('deportistas error carga')", () => {
   it("shows the designed error with Reintentar", () => {
     const retry = vi.fn();
     render(<AthleteListError onRetry={retry} />);

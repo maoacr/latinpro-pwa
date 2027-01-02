@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { startTransition, useOptimistic } from "react";
 import { toast } from "sonner";
 

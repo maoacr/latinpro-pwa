@@ -3,9 +3,10 @@ import { Suspense } from "react";
 
 import { MyPlan } from "@/components/plans/my-plan";
 import { loadMyPlan } from "@/lib/plans/data";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
 
 import { cancelPlanChangeAction, changePlanAction } from "./actions";
+import { PlanLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Mi plan",
@@ -13,9 +14,7 @@ export const metadata: Metadata = {
 };
 
 async function Plan() {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const plan = await loadMyPlan(session.supabase, session.userId);
+  const plan = await athleteData(({ supabase, userId }) => loadMyPlan(supabase, userId));
   return (
     <MyPlan
       month={plan.month}
@@ -40,7 +39,7 @@ async function Plan() {
  */
 export default function MyPlanPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PlanLoading />}>
       <Plan />
     </Suspense>
   );

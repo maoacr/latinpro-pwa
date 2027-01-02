@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { listDivider, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
 import { shellFocus } from "@/components/app-shell/shell-styles";

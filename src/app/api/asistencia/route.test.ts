@@ -53,7 +53,15 @@ describe("POST /api/asistencia", () => {
     expect((await post(body, "text/plain")).status).toBe(415);
     expect((await post("{")).status).toBe(400);
     expect((await post({ ...body, marks: [] })).status).toBe(400);
-    expect((await post({ ...body, marks: [{ ...body.marks[0], status: "late" }] })).status).toBe(400);
+    expect((await post({ ...body, marks: [{ status: "late" }] })).status).toBe(400);
+  });
+
+  it("saves the others when it cannot read one, which stays on the device", async () => {
+    const strange = { ...body.marks[0], id: "99999999-9999-4999-8999-999999999999", status: "late" };
+    mocks.saveMarks.mockResolvedValue([]);
+    const response = await post({ ...body, marks: [strange, ...body.marks] });
+    expect(mocks.saveMarks).toHaveBeenCalledWith(expect.anything(), USER, body);
+    expect(await response.json()).toEqual({ results: [{ id: strange.id, outcome: "retry" }] });
   });
 
   it("answers 500 when the database fails, without details", async () => {

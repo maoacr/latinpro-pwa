@@ -1,8 +1,9 @@
 import { cn } from "cn";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Suspense } from "react";
 
+import { DetailLoading } from "@/components/loading/screens";
 import { pageLead, primaryButton, secondaryButton } from "@/components/onboarding/styles";
 import { PaymentBadge, RejectedBadge } from "@/components/payments/payment-badge";
 import { ReceiptGone } from "@/components/payments/receipt-gone";
@@ -163,7 +164,7 @@ async function Payment({ params }: { params: MonthParams }) {
  */
 export default function PaymentPage({ params }: { params: MonthParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DetailLoading lead />}>
       <Payment params={params} />
     </Suspense>
   );

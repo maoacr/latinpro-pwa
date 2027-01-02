@@ -7,8 +7,8 @@ import { loadBoard } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
 import type { LockedAccounts } from "@/lib/auth/account-lock";
 import { loadLockedAccounts } from "@/lib/auth/account-locks-data";
+import { PAGE_SIZE } from "@/lib/navigation/shown";
 import { loadAdminPayments } from "@/lib/payments/admin-data";
-import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { type AthleteAlerts, type TodaySummary, todaySummary } from "./admin";
@@ -50,8 +50,7 @@ async function countToConfirm(client: Client): Promise<number> {
 }
 
 async function countOverdue(client: Client, now: Date): Promise<number> {
-  const { dueDays } = await loadPaymentSettings(client);
-  const rows = await loadAdminPayments(client, { tab: "to_confirm", month: null, overdue: true }, { now, dueDays });
+  const rows = (await loadAdminPayments(client, { tab: "to_confirm", month: null, overdue: true, shown: PAGE_SIZE }, now)).rows;
   return rows.length;
 }
 

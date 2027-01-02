@@ -1,11 +1,12 @@
 import { cn } from "cn";
 import { CopyIcon, UploadIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { shellFocus } from "@/components/app-shell/shell-styles";
+import { ListLoading } from "@/components/loading/screens";
 import { pageLead } from "@/components/onboarding/styles";
 import { CopyButton } from "@/components/payments/copy-button";
 import {
@@ -102,7 +103,7 @@ async function BrebPay({ params }: { params: MonthParams }) {
  */
 export default function BrebPayPage({ params }: { params: MonthParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ListLoading lead />}>
       <BrebPay params={params} />
     </Suspense>
   );

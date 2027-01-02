@@ -17,7 +17,7 @@ import { everyMonth } from "./due-days";
 
 describe("admin Pagos filters (L61: tabs, month and overdue)", () => {
   it("defaults to the to-confirm tab without month or overdue filter", () => {
-    expect(parseAdminFilters({})).toEqual({ tab: "to_confirm", month: null, overdue: false });
+    expect(parseAdminFilters({})).toEqual({ tab: "to_confirm", month: null, overdue: false, shown: 50 });
   });
 
   it("reads the tab, a valid month and the overdue filter", () => {
@@ -25,6 +25,7 @@ describe("admin Pagos filters (L61: tabs, month and overdue)", () => {
       tab: "confirmed",
       month: "2031-01-01",
       overdue: true,
+      shown: 50,
     });
     expect(parseAdminFilters({ tab: "rechazados" }).tab).toBe("rejected");
   });
@@ -34,6 +35,7 @@ describe("admin Pagos filters (L61: tabs, month and overdue)", () => {
       tab: "to_confirm",
       month: null,
       overdue: false,
+      shown: 50,
     });
     expect(parseAdminFilters({ tab: ["rechazados", "confirmados"], mes: ["2031-02"] })).toMatchObject({
       tab: "rejected",
@@ -42,11 +44,12 @@ describe("admin Pagos filters (L61: tabs, month and overdue)", () => {
   });
 
   it("builds the URL of a filter change, keeping the other filters", () => {
-    const filters = { tab: "confirmed", month: "2031-01-01", overdue: false } as const;
+    const filters = { tab: "confirmed", month: "2031-01-01", overdue: false, shown: 100 } as const;
     expect(adminPaymentsHref(filters, { tab: "rejected" })).toBe("/admin/pagos?tab=rechazados&mes=2031-01");
     expect(adminPaymentsHref(filters, { month: null })).toBe("/admin/pagos?tab=confirmados");
-    expect(adminPaymentsHref({ tab: "to_confirm", month: null, overdue: false }, {})).toBe("/admin/pagos");
-    expect(adminPaymentsHref({ tab: "to_confirm", month: null, overdue: false }, { overdue: true })).toBe(
+    expect(adminPaymentsHref(filters, { shown: 150 })).toBe("/admin/pagos?tab=confirmados&mes=2031-01&ver=150");
+    expect(adminPaymentsHref({ tab: "to_confirm", month: null, overdue: false, shown: 50 }, {})).toBe("/admin/pagos");
+    expect(adminPaymentsHref({ tab: "to_confirm", month: null, overdue: false, shown: 50 }, { overdue: true })).toBe(
       "/admin/pagos?vencidos=1",
     );
   });

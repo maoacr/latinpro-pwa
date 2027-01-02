@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { RetireAdminForm } from "@/components/admin/admins/admin-leave-forms";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
+import { FormLoading } from "@/components/loading/screens";
 import { adminPath } from "@/lib/admins/paths";
 
 import { retireAdminAction } from "../../actions";
@@ -29,7 +29,7 @@ async function RetireAdmin({ params }: { params: AdminParams }) {
 /** "Admin · … · cuenta admin baja" (ADR-0036, L97). */
 export default function RetireAdminPage({ params }: { params: AdminParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <RetireAdmin params={params} />
     </Suspense>
   );

@@ -134,7 +134,51 @@
   }
 }
 
+@keyframes lp-slide {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+
+/* A screen on its way (log L106): the bar on top of the page, the content behind it, and the link
+   that was pressed. The delay keeps what arrives at once from blinking. */
+.lp-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 0.1875rem;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.lp-progress[data-busy] {
+  opacity: 1;
+  transition: opacity 100ms linear 100ms;
+}
+.lp-progress[data-busy] ~ main {
+  opacity: 0.6;
+  transition: opacity 150ms linear 100ms;
+}
+a:has(> [data-pending]) {
+  cursor: progress;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .lp-progress::before {
+    width: 40%;
+  }
+  .lp-progress[data-busy]::before {
+    animation: lp-slide 1s ease-in-out infinite;
+  }
   .lp-caret {
     animation: lp-blink 1s steps(1) infinite;
   }

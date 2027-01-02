@@ -7,7 +7,9 @@ import { logout } from "@/app/login/actions";
 import { NoticeBell } from "@/components/notices/notice-bell";
 import { PushSync } from "@/components/notices/push-sync";
 import { ConnectionBanner } from "@/components/offline/connection-banner";
+import { NavigationProgress } from "@/components/navigation/navigation-progress";
 import { OfflineCopies } from "@/components/offline/offline-copies";
+import { Toaster } from "@/components/ui/sonner";
 import { ACCOUNT_PATH } from "@/lib/accounts/account-paths";
 import { getCurrentAccount } from "@/lib/auth/current-account";
 import {
@@ -163,12 +165,15 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
         <Suspense fallback={null}>
           <Offline role={role} />
         </Suspense>
+        <NavigationProgress />
         <main id="contenido" className="flex flex-1 flex-col gap-4">
           {children}
         </main>
       </div>
 
       <BottomNav role={role} />
+      {/* One for every screen: what was saved is said also after going to another one. */}
+      <Toaster position="top-center" />
     </div>
   );
 }

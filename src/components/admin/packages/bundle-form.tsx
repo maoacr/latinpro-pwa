@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useId, useState } from "react";
 
 import type { SavePriceResult } from "@/app/admin/paquetes/personalizadas/actions";

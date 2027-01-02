@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { DocumentForm } from "@/components/admin/accounts/document-form";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { adminPath } from "@/lib/admins/paths";
 
 import { correctAdminDocumentAction } from "../../actions";
@@ -30,7 +30,7 @@ async function CorrectDocument({ params }: { params: AdminParams }) {
 /** Type or number of the document of another admin (ADR-0007, L97). */
 export default function CorrectDocumentPage({ params }: { params: AdminParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <CorrectDocument params={params} />
     </Suspense>
   );

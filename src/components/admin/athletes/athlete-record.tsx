@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { PhoneIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { NO_PHONE } from "@/components/account/words";
 import { shellCyanText } from "@/components/app-shell/shell-styles";

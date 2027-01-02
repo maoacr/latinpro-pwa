@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { fetchAccountState } from "@/lib/auth/account";
 import { type SessionState, resolveAccess } from "@/lib/auth/access";
 import { LOGIN_PATH, isPrivatePath } from "@/lib/auth/roles";
+import { claimedUser, onceVerified } from "@/lib/auth/verified-user";
 import { getPublicEnv } from "@/lib/env";
 import { isOnboardingPath } from "@/lib/onboarding/paths";
 import { fetchOnboardingState } from "@/lib/onboarding/state";
@@ -36,7 +37,7 @@ function redirectTo(request: NextRequest, response: NextResponse, pathname: stri
  *
  * Without session cookies there is nothing to refresh and no network call: private
  * routes go to /login. With cookies, the user is validated against Supabase Auth
- * (`getUser`) and the role/status read from `profiles`, with the onboarding state
+ * (`getUser`) while the role/status are read from `profiles`, with the onboarding state
  * (current consents, completed personal data); a cookie that no longer yields a user
  * means the session expired mid-use.
  */
@@ -75,16 +76,19 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       );
       signOut = () => supabase.auth.signOut({ scope: "local" });
 
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
+      const claimed = await claimedUser(supabase);
+      const verified =
+        claimed === null
+          ? null
+          : await onceVerified(
+              supabase,
+              claimed,
+              Promise.all([fetchAccountState(supabase, claimed), fetchOnboardingState(supabase, claimed)]),
+            );
+      if (!verified) {
         session = { kind: "expired" };
       } else {
-        const [account, onboarding] = await Promise.all([
-          fetchAccountState(supabase, user.id),
-          fetchOnboardingState(supabase, user.id),
-        ]);
+        const [account, onboarding] = verified.data;
         session = account
           ? {
               kind: "user",

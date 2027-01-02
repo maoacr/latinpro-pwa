@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { SentReminders } from "@/components/admin/settings/sent-reminders";
+import { FilteredListLoading } from "@/components/loading/screens";
 import { loadSentReminders } from "@/lib/notices/data";
 import { parseReminderParams } from "@/lib/notices/reminders";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ async function Reminders({ searchParams }: { searchParams: SearchParams }) {
 /** "Admin · movil|tablet|escritorio · recordatorios" (ADR-0036): sent_reminders() checks the role. */
 export default function RemindersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FilteredListLoading tabs={3} />}>
       <Reminders searchParams={searchParams} />
     </Suspense>
   );

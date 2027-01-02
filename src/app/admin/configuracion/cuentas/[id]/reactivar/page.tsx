@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ReactivateAdminForm } from "@/components/admin/admins/admin-leave-forms";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
+import { FormLoading } from "@/components/loading/screens";
 import { adminPath } from "@/lib/admins/paths";
 
 import { reactivateAdminAction } from "../../actions";
@@ -34,7 +34,7 @@ async function ReactivateAdmin({ params }: { params: AdminParams }) {
 /** Brings an admin back (ADR-0036, L97). */
 export default function ReactivateAdminPage({ params }: { params: AdminParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={1} />}>
       <ReactivateAdmin params={params} />
     </Suspense>
   );

@@ -1,4 +1,5 @@
 import { searchTerms } from "@/lib/athletes/filters";
+import { PAGE_SIZE, parseShown } from "@/lib/navigation/shown";
 
 import type { Audience } from "./document";
 import { ADMIN_DOCUMENTS_PATH } from "./paths";
@@ -15,8 +16,6 @@ export const PERIODS = [
 ] as const;
 export type Period = (typeof PERIODS)[number]["value"];
 
-export const PAGE_SIZE = 50;
-const MAX_SHOWN = 950;
 const MAX_QUERY = 64;
 
 export type DocumentFilters = { audience: Audience; q: string; days: Period; shown: number };
@@ -25,12 +24,11 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
 export function parseDocumentFilters(params: SearchParams): DocumentFilters {
-  const pages = Math.ceil(Number(first(params.ver)) / PAGE_SIZE);
   return {
     audience: first(params.de) === "entrenadores" ? "coach" : "athlete",
     q: first(params.q).trim().slice(0, MAX_QUERY),
     days: PERIODS.find(({ value }) => value !== null && String(value) === first(params.dias))?.value ?? null,
-    shown: pages >= 1 ? Math.min(pages * PAGE_SIZE, MAX_SHOWN) : PAGE_SIZE,
+    shown: parseShown(first(params.ver)),
   };
 }
 

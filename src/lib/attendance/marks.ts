@@ -48,7 +48,8 @@ export const ATTENDANCE_API = "/api/asistencia";
 /** Marks per request; the rest goes in the next one. */
 export const MAX_MARKS = 400;
 
-const markSchema = z.object({
+/** Also what is kept on the device: see stored-marks.ts before changing it. */
+export const markSchema = z.object({
   id: z.uuid(),
   userId: z.uuid(),
   groupId: z.uuid(),
@@ -66,6 +67,11 @@ export const syncRequestSchema = z.object({
 });
 
 export type SyncRequest = z.output<typeof syncRequestSchema>;
+
+/** The same request, mark by mark: one that cannot be read does not hold back the others. */
+export const looseSyncRequestSchema = syncRequestSchema.extend({
+  marks: z.array(z.unknown()).min(1).max(MAX_MARKS),
+});
 
 /** Why the server did not take a mark. */
 export const REJECT_REASONS = ["not_in_group", "out_of_window", "no_class", "forbidden"] as const;

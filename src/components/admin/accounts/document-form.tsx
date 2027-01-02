@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useRouter } from "next/navigation";
 import { AlertDialog } from "radix-ui";
 import { useId, useRef, useState } from "react";

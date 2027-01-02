@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AuditLog } from "@/components/admin/settings/audit-log";
+import { FilteredListLoading } from "@/components/loading/screens";
 import { loadAudit } from "@/lib/audit/data";
 import { parseAuditFilters } from "@/lib/audit/filters";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ async function Audit({ searchParams }: { searchParams: SearchParams }) {
 /** "Admin · movil|tablet|escritorio · auditoria" (ADR-0036, L99): audit_entries() checks the role. */
 export default function AuditPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FilteredListLoading tabs={4} search />}>
       <Audit searchParams={searchParams} />
     </Suspense>
   );

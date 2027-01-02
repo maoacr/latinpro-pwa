@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { pageSubtitle, primaryButton, secondaryButton, warningNote } from "@/components/admin/athletes/styles";
 import { shellCyanText, shellDangerText, shellFocus } from "@/components/app-shell/shell-styles";
@@ -19,7 +19,7 @@ import {
   todayValue,
 } from "@/lib/home/admin";
 import type { AdminHomeData } from "@/lib/home/admin-data";
-import { ADMIN_PAYMENTS_PATH, adminPaymentsHref } from "@/lib/payments/admin";
+import { ADMIN_PAYMENTS_PATH, adminPaymentsHref, parseAdminFilters } from "@/lib/payments/admin";
 
 import { awardText, buttonGrid, cardLabel, indicator, indicatorValue } from "./styles";
 
@@ -116,7 +116,7 @@ export function AdminHome({ data }: { data: AdminHomeData }) {
           tone={toConfirm > 0 ? awardText : undefined}
         />
         <Indicator
-          href={adminPaymentsHref({ tab: "to_confirm", month: null, overdue: false }, { overdue: true })}
+          href={adminPaymentsHref(parseAdminFilters({}), { overdue: true })}
           label="Pagos vencidos"
           value={String(overdue)}
           tone={overdue > 0 ? shellDangerText : undefined}

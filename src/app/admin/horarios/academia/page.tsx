@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ACADEMY_WORDS, Holidays, HoursExceptions } from "@/components/admin/hours/hours-exceptions";
 import { Makeups } from "@/components/admin/hours/makeups";
 import { WeeklyHoursForm } from "@/components/admin/hours/weekly-hours-form";
+import { FormLoading } from "@/components/loading/screens";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { loadExceptions, loadGroupChanges, loadWeeklyHours } from "@/lib/hours/data";
 import { upcomingHolidays } from "@/lib/hours/holidays";
@@ -70,7 +70,7 @@ async function AcademyHours() {
 /** Admin "Horario de la academia" (ADR-0038): usual week, closures, holidays and make-ups. */
 export default function AcademyHoursPage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={3} cards={2} />}>
       <AcademyHours />
     </Suspense>
   );

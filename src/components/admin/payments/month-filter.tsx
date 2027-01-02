@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useId, useState } from "react";
 
+import { useNavigate } from "@/components/navigation/use-navigate";
 import { fieldControl, fieldLabel } from "@/components/onboarding/styles";
 
 /** Month filter of the admin inbox (L61): navigates to the given URL of each option. */
@@ -13,7 +13,8 @@ export function MonthFilter({
   value: string;
   options: readonly { value: string; label: string; href: string }[];
 }) {
-  const router = useRouter();
+  const { pending, push } = useNavigate();
+  const [chosen, setChosen] = useState(value);
   const id = useId();
   return (
     <div className="flex flex-col gap-2 md:w-64">
@@ -22,11 +23,14 @@ export function MonthFilter({
       </label>
       <select
         id={id}
-        value={value}
+        // What she chose shows at once, not when its payments arrive.
+        value={pending ? chosen : value}
         className={fieldControl}
         onChange={(event) => {
           const option = options.find((entry) => entry.value === event.target.value);
-          if (option) router.push(option.href);
+          if (!option) return;
+          setChosen(option.value);
+          push(option.href);
         }}
       >
         {options.map((option) => (

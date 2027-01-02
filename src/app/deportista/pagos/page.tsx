@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { CreditCardIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Suspense } from "react";
 
 import { pageLead, primaryButton, secondaryButton } from "@/components/onboarding/styles";
@@ -11,7 +11,9 @@ import { shellSoftText } from "@/components/app-shell/shell-styles";
 import { paymentBadge } from "@/lib/payments/athlete";
 import { loadAthletePayments, loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { formatCop, monthName } from "@/lib/plans/plan-choice";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
+
+import { PaymentsLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Pagos",
@@ -21,12 +23,9 @@ export const metadata: Metadata = {
 const monthSegment = (period: string) => period.slice(0, 7);
 
 async function Payments() {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const [payments, settings] = await Promise.all([
-    loadAthletePayments(session.supabase),
-    loadPaymentSettings(session.supabase),
-  ]);
+  const [payments, settings] = await athleteData(({ supabase }) =>
+    Promise.all([loadAthletePayments(supabase), loadPaymentSettings(supabase)]),
+  );
 
   if (payments.length === 0) {
     return (
@@ -82,7 +81,7 @@ async function Payments() {
  */
 export default function PaymentsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PaymentsLoading />}>
       <Payments />
     </Suspense>
   );

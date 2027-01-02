@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { setAthleteGroupAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { AthleteGroupForm } from "@/components/admin/athletes/group-form";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { listAthleteGroups, listGroups } from "@/lib/groups/groups";
 import { groupAdmits, toGroupOption } from "@/lib/groups/options";
@@ -55,7 +56,7 @@ export default function AthleteGroupPage({
   searchParams: ProfileSearchParams;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <AthleteGroup params={params} searchParams={searchParams} />
     </Suspense>
   );

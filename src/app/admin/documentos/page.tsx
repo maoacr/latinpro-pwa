@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AdminDocuments } from "@/components/documents/admin-documents";
-import { Toaster } from "@/components/ui/sonner";
+import { DocumentsLoading } from "@/components/loading/screens";
 import { listDocuments, loadDocumentTotals } from "@/lib/documents/data";
 import { parseDocumentFilters } from "@/lib/documents/filters";
 import { listRequestedDocuments } from "@/lib/documents/requests-store";
@@ -51,11 +50,8 @@ async function Documents({ searchParams }: { searchParams: SearchParams }) {
 /** "Admin · … · documentos": what the academy requests and what was delivered (brief 6.8, ADR-0033). */
 export default function AdminDocumentsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <>
-      <Suspense fallback={<AthleteListLoading />}>
-        <Documents searchParams={searchParams} />
-      </Suspense>
-      <Toaster position="top-center" />
-    </>
+    <Suspense fallback={<DocumentsLoading tabs />}>
+      <Documents searchParams={searchParams} />
+    </Suspense>
   );
 }

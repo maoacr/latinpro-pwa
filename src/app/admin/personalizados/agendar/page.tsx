@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { note, secondaryButton } from "@/components/admin/athletes/styles";
+import { FormLoading } from "@/components/loading/screens";
 import { AthletePicker } from "@/components/personalized/athlete-picker";
 import { HourPicker } from "@/components/personalized/hour-picker";
 import { bogotaDate } from "@/lib/attendance/dates";
@@ -79,7 +79,7 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
 /** Admin "Agendar clase" for an athlete: `?deportista={id}` (ADR-0038). */
 export default function BookForAthletePage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <Book searchParams={searchParams} />
     </Suspense>
   );

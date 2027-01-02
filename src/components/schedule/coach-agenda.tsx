@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { adminFocus, pageSubtitle, secondaryButton } from "@/components/admin/athletes/styles";
 import { COACH_ATTENDANCE_PATH, classHref } from "@/lib/attendance/classes";

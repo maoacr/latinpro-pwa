@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { CoachList } from "@/components/admin/coaches/coach-list";
 import { GroupForm } from "@/components/admin/groups/group-form";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { listActiveCoaches } from "@/lib/groups/groups";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +39,7 @@ async function NewGroupSection() {
 /** "Admin · … · grupo nuevo". */
 export default function NewGroupPage() {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <NewGroupSection />
     </Suspense>
   );

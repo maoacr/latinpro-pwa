@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { adminFocus, listDivider, pageSubtitle, rowMeta, rowName, sectionCard, warningNote } from "@/components/admin/athletes/styles";
 import { shellCyanText } from "@/components/app-shell/shell-styles";

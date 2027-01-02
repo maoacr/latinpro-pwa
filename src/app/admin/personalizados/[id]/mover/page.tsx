@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { MoveClass } from "@/components/personalized/move-class";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { ADMIN_PERSONALIZED } from "@/lib/personalized/paths";
@@ -40,7 +40,7 @@ async function Move({ params }: { params: Params }) {
 /** Admin "Mover clase": another hour, day or coach for a booked class. */
 export default function MoveClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={3} />}>
       <Move params={params} />
     </Suspense>
   );

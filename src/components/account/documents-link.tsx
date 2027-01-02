@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRightIcon, FileIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { shellFocus } from "@/components/app-shell/shell-styles";
 import { rowMeta, sectionCard, sectionTitle } from "@/components/payments/styles";

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { CancelGroupClass } from "@/components/admin/hours/cancel-group-class";
 import { DeleteGroup } from "@/components/admin/groups/delete-group";
 import { GroupForm } from "@/components/admin/groups/group-form";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { countGroupAthletes, getGroup, listActiveCoaches } from "@/lib/groups/groups";
@@ -61,7 +61,7 @@ async function EditGroupSection({ params }: { params: Params }) {
 /** "Editar grupo" and "grupo borrar". An unknown id renders the designed 404. */
 export default function EditGroupPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <EditGroupSection params={params} />
     </Suspense>
   );

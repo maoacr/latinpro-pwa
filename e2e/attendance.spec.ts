@@ -169,6 +169,10 @@ test("a coach marks without signal and it syncs when it comes back", async ({ pa
     .toEqual({ [accounts.sofia.id]: "present", [accounts.mateo.id]: "present" });
   await expect(page.getByText(/pendientes? de sincronizar/i)).toHaveCount(0);
 
+  // The page asks for its data again after sending the marks. Without cookies that answer would take
+  // it to "sesión expirada" in the middle of the next step.
+  await page.waitForLoadState("networkidle");
+
   // The copy of the page holds names: the login page deletes it.
   await context.clearCookies();
   await page.goto("/login");

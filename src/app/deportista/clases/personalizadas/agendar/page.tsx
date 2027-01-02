@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { note } from "@/components/admin/athletes/styles";
+import { FormLoading } from "@/components/loading/screens";
 import { HourPicker } from "@/components/personalized/hour-picker";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { creditsLabel } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { loadBookableHours } from "@/lib/personalized/data";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
 
 import { bookClassAction } from "../actions";
 
@@ -20,9 +20,7 @@ export const metadata: Metadata = {
 };
 
 async function Book() {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const hours = await loadBookableHours(session.supabase);
+  const hours = await athleteData(({ supabase }) => loadBookableHours(supabase));
   const credits = creditsLabel(hours);
   if (!credits) redirect(ATHLETE_PERSONALIZED.list);
   return (
@@ -46,7 +44,7 @@ async function Book() {
 /** Athlete "Agendar clase": she picks the coach and the hour (ADR-0038). */
 export default function BookClassPage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={3} />}>
       <Book />
     </Suspense>
   );

@@ -1,11 +1,14 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
+import { pendingSegment } from "@/components/admin/athletes/styles";
 import { shellFocus, shellSoftText } from "@/components/app-shell/shell-styles";
 import { longDay } from "@/lib/attendance/dates";
 import type { Weekday } from "@/lib/groups/week";
 import type { AgendaDay } from "@/lib/schedule/agenda";
 import { type WeekState, shortDay, weekHref } from "@/lib/schedule/week";
+
+import { dayTrack } from "./styles";
 
 /*
  * "Componentes · movil · calendario · Vista de día": the days of the week with their date.
@@ -22,10 +25,7 @@ export function DayStrip({
     <div
       role="group"
       aria-label="Día"
-      className={cn(
-        "grid grid-cols-7 gap-1 rounded-[1.25rem] bg-primary-foreground/5 p-1 md:flex md:w-fit md:rounded-full",
-        className,
-      )}
+      className={cn(dayTrack, className)}
     >
       {days.map(({ date, weekday }) => {
         const { short, number } = shortDay(date);
@@ -38,7 +38,7 @@ export function DayStrip({
             aria-current={isCurrent ? "true" : undefined}
             className={cn(
               "flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.8125rem] leading-[normal] font-semibold no-underline md:h-9 md:flex-row md:gap-1 md:rounded-full md:px-3",
-              isCurrent ? "bg-primary/35 text-primary-foreground" : shellSoftText,
+              isCurrent ? "bg-primary/35 text-primary-foreground" : cn(shellSoftText, pendingSegment),
               shellFocus,
             )}
           >

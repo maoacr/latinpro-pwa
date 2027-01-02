@@ -6,6 +6,7 @@ import { useId, useTransition } from "react";
 
 import { Field, SelectControl, controlA11y } from "@/components/admin/athletes/form-parts";
 import { sectionCard } from "@/components/admin/athletes/styles";
+import { useReportPending } from "@/components/navigation/use-navigate";
 import { type AthleteWithCredits, classCount } from "@/lib/personalized/classes";
 import { ADMIN_PERSONALIZED, bookForHref } from "@/lib/personalized/paths";
 
@@ -17,6 +18,7 @@ export function AthletePicker({ athletes, value }: { athletes: readonly AthleteW
   const router = useRouter();
   const id = useId();
   const [pending, startTransition] = useTransition();
+  useReportPending(pending);
   return (
     <section className={cn(sectionCard, "@container")} aria-label="Para quién es" aria-busy={pending || undefined}>
       <Field id={id} label="Deportista" required>

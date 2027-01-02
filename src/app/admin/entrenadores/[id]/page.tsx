@@ -6,10 +6,10 @@ import { Suspense } from "react";
 import { unlockAccountAction } from "@/app/admin/configuracion/cuentas/actions";
 import { deleteDocumentsOfAction, deletePersonDocumentAction } from "@/app/admin/documentos/actions";
 import { AccountLockNote } from "@/components/admin/accounts/account-lock";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { CoachAccess } from "@/components/admin/coaches/coach-access";
 import { CoachEdit } from "@/components/admin/coaches/coach-edit";
 import { PersonDocuments } from "@/components/documents/person-documents";
+import { FormLoading } from "@/components/loading/screens";
 import { loadAccountLock } from "@/lib/auth/account-locks-data";
 import { coachDeletionBlock } from "@/lib/coaches/leave-coach";
 import { getCoach } from "@/lib/coaches/manage-coach";
@@ -80,7 +80,7 @@ async function EditCoachSection({ params }: { params: Params }) {
 /** "Editar entrenador". An unknown id, or someone who is not a coach, renders the 404. */
 export default function EditCoachPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <EditCoachSection params={params} />
     </Suspense>
   );

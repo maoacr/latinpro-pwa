@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { DetailLoading } from "@/components/loading/screens";
 import { ClassDetail } from "@/components/personalized/class-detail";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { ADMIN_PERSONALIZED } from "@/lib/personalized/paths";
@@ -43,7 +43,7 @@ async function Detail({ params }: { params: Params }) {
 /** One personalized class for an admin: move it, cancel it with a reason, or mark it. */
 export default function PersonalizedClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DetailLoading />}>
       <Detail params={params} />
     </Suspense>
   );

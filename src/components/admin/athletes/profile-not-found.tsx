@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { shellGlass } from "@/components/app-shell/shell-styles";
 import { ROLE_HOME } from "@/lib/auth/roles";

@@ -133,8 +133,12 @@ describe("ConnectionBanner", () => {
 });
 
 describe("OfflineCopies", () => {
-  it("keeps the pages of her role for her, when it opens and when she leaves", async () => {
+  it("keeps the pages of her role for her, soon after it opens and when she leaves", async () => {
     render(<OfflineCopies role="coach" userId="laura" />);
+    // First the screen she opened.
+    await pass(2_000);
+    expect(mocks.keepPages).not.toHaveBeenCalled();
+    await pass(1_000);
     expect(mocks.keepPages).toHaveBeenCalledExactlyOnceWith(KEPT_PATHS.coach, "laura");
     see("hidden");
     expect(mocks.keepPages).toHaveBeenCalledTimes(1);
@@ -143,6 +147,12 @@ describe("OfflineCopies", () => {
     expect(mocks.keepPages).toHaveBeenCalledTimes(1);
     see("hidden");
     expect(mocks.keepPages).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps them at once when she leaves before that", () => {
+    render(<OfflineCopies role="coach" userId="laura" />);
+    see("hidden");
+    expect(mocks.keepPages).toHaveBeenCalledExactlyOnceWith(KEPT_PATHS.coach, "laura");
   });
 
   it("waits for the signal", async () => {

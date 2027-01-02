@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminAccount } from "@/components/admin/admins/admin-account";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { DetailLoading } from "@/components/loading/screens";
 import { loadAccountLock } from "@/lib/auth/account-locks-data";
 
 import { unlockAccountAction } from "../actions";
@@ -22,7 +22,7 @@ async function Account({ params }: { params: AdminParams }) {
 /** The account of another admin (ADR-0036, L97). */
 export default function AdminAccountPage({ params }: { params: AdminParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DetailLoading />}>
       <Account params={params} />
     </Suspense>
   );

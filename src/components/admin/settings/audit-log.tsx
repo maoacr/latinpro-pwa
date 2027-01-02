@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
+import { FormPending } from "@/components/navigation/form-pending";
 
 import { listDivider, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
@@ -84,6 +85,7 @@ function AuditFiltersBar({ filters }: { filters: AuditFilters }) {
         <button type="submit" className={cn(secondaryButton, "col-span-2 h-13 min-w-0 md:col-span-1")}>
           Filtrar
         </button>
+        <FormPending />
       </Form>
       <SegmentedLinks
         label="Sección"

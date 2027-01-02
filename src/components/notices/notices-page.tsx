@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 
 import { markNoticesReadAction } from "@/app/notificaciones/actions";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
-import { Toaster } from "@/components/ui/sonner";
-import { roleSession } from "@/lib/auth/role-session";
+import { ListLoading } from "@/components/loading/screens";
+import { roleData } from "@/lib/auth/role-session";
 import type { AppRole } from "@/lib/auth/roles";
 import { loadNotices } from "@/lib/notices/data";
 import { agoLabel } from "@/lib/notices/notice";
@@ -12,9 +11,10 @@ import { DeviceCard } from "./device-card";
 import { NoticeList } from "./notice-list";
 
 async function Notices({ role }: { role: AppRole }) {
-  const session = await roleSession(role, { redirectAway: true });
-  if (!session) return null;
-  const notices = await loadNotices(session.supabase, session.userId, role);
+  const { notices, userId } = await roleData(role, async ({ supabase, userId }) => ({
+    notices: await loadNotices(supabase, userId, role),
+    userId,
+  }));
   const now = new Date();
   return (
     <>
@@ -22,7 +22,7 @@ async function Notices({ role }: { role: AppRole }) {
         notices={notices.map((notice) => ({ ...notice, ago: agoLabel(notice.createdAt, now) }))}
         markReadAction={markNoticesReadAction}
       />
-      <DeviceCard role={role} userId={session.userId} />
+      <DeviceCard role={role} userId={userId} />
     </>
   );
 }
@@ -30,11 +30,8 @@ async function Notices({ role }: { role: AppRole }) {
 /** The notification center, one for the three roles (ADR-0039). */
 export function NoticesPage({ role }: { role: AppRole }) {
   return (
-    <>
-      <Suspense fallback={<AthleteListLoading />}>
-        <Notices role={role} />
-      </Suspense>
-      <Toaster position="top-center" />
-    </>
+    <Suspense fallback={<ListLoading />}>
+      <Notices role={role} />
+    </Suspense>
   );
 }

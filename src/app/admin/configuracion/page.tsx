@@ -8,7 +8,7 @@ import { AuditLink } from "@/components/admin/settings/audit-link";
 import { BrebKeysManager } from "@/components/admin/settings/breb-keys-manager";
 import { ReminderSettingsForm } from "@/components/admin/settings/reminder-settings";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
-import { Toaster } from "@/components/ui/sonner";
+import { FormLoading } from "@/components/loading/screens";
 import { reminderStart } from "@/lib/catalog/academy-rules";
 import { loadAcademySettings } from "@/lib/catalog/academy-rules-data";
 import { loadAllBrebKeys } from "@/lib/catalog/breb-keys-data";
@@ -54,11 +54,8 @@ async function Settings() {
  */
 export default function SettingsPage() {
   return (
-    <>
-      <Suspense fallback={null}>
-        <Settings />
-      </Suspense>
-      <Toaster position="top-center" />
-    </>
+    <Suspense fallback={<FormLoading fields={3} cards={3} />}>
+      <Settings />
+    </Suspense>
   );
 }

@@ -3,10 +3,11 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { AthleteList } from "@/components/admin/athletes/athlete-list";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { parseAthleteFilters } from "@/lib/athletes/filters";
 import { listAthletes } from "@/lib/athletes/list";
 import { createClient } from "@/lib/supabase/server";
+
+import { AthletesLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Deportistas",
@@ -32,7 +33,7 @@ async function AthletesSection({ searchParams }: { searchParams: SearchParams })
  */
 export default function AthletesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<AthletesLoading />}>
       <AthletesSection searchParams={searchParams} />
     </Suspense>
   );

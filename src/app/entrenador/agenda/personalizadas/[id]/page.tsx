@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { DetailLoading } from "@/components/loading/screens";
 import { ClassDetail } from "@/components/personalized/class-detail";
 import { loadCoachDays } from "@/lib/attendance/data";
 import { addDays, bogotaDate } from "@/lib/attendance/dates";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { AGENDA_PATH } from "@/lib/groups/schema";
 import { loadPersonalizedClass } from "@/lib/personalized/data";
 
@@ -20,13 +20,10 @@ export const metadata: Metadata = {
 type Params = Promise<{ id: string }>;
 
 async function Detail({ params }: { params: Params }) {
-  const session = await roleSession("coach", { redirectAway: true });
-  if (!session) return null;
   const { id } = await params;
-  const [item, coachDays] = await Promise.all([
-    loadPersonalizedClass(session.supabase, id),
-    loadCoachDays(session.supabase),
-  ]);
+  const [item, coachDays] = await roleData("coach", ({ supabase }) =>
+    Promise.all([loadPersonalizedClass(supabase, id), loadCoachDays(supabase)]),
+  );
   if (!item) redirect(AGENDA_PATH);
   const today = bogotaDate(new Date());
   const canMark = item.status === "scheduled" && item.date <= today && item.date > addDays(today, -coachDays);
@@ -44,7 +41,7 @@ async function Detail({ params }: { params: Params }) {
 /** One personalized class of a coach, to see it and mark it; one that is not hers goes to her agenda. */
 export default function CoachPersonalizedClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DetailLoading />}>
       <Detail params={params} />
     </Suspense>
   );
