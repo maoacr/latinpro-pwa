@@ -76,7 +76,8 @@ async function expectRoomInRows(page: Page) {
     }),
   );
   expect(rows.length).toBeGreaterThan(0);
-  expect(rows.filter(({ under, beside }) => under < 15 || beside < 15)).toEqual([]);
+  // The compact scale (ADR-0042): 8 px under a row at least, and 12 px beside its text.
+  expect(rows.filter(({ under, beside }) => under < 8 || beside < 11.5)).toEqual([]);
 }
 
 const form = (page: Page) => page.locator("form:visible");

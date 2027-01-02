@@ -117,11 +117,11 @@ function NameForm({
         />
       </Field>
       <div className="flex flex-col gap-3 md:row-start-2 md:flex-row">
-        <button type="submit" disabled={pending} aria-busy={pending || undefined} className={cn(primaryButton, "h-13 min-w-32")}>
+        <button type="submit" disabled={pending} aria-busy={pending || undefined} className={primaryButton}>
           {confirm}
         </button>
         {onCancel ? (
-          <button type="button" onClick={onCancel} disabled={pending} className={cn(secondaryButton, "h-13 min-w-32")}>
+          <button type="button" onClick={onCancel} disabled={pending} className={secondaryButton}>
             Cancelar
           </button>
         ) : null}
@@ -203,9 +203,9 @@ export function RequestedDocuments({
   }
 
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby={titleId}>
+    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby={titleId}>
       <div className="flex flex-col gap-1">
-        <h2 id={titleId} className="m-0 text-lg leading-[1.3] font-bold">
+        <h2 id={titleId} className="m-0 type-title font-bold">
           {TITLE}
         </h2>
         {requests.length ? null : <p className={rowMeta}>{NONE_TEXT[audience]}</p>}
@@ -237,7 +237,7 @@ export function RequestedDocuments({
                       </p>
                     )}
                   </div>
-                  <div className={cn(documentActions, "gap-5")}>
+                  <div className={cn(documentActions, "gap-3")}>
                     <button
                       type="button"
                       aria-label={`Editar ${request.name}`}
@@ -278,7 +278,7 @@ function Permission({ progress: { people, authorized, pending } }: { progress: I
       <div className={documentActions}>
         <Link
           href={athleteFiltersHref(parseAthleteFilters({}), { photos: "no" })}
-          className={cn(linkButton, "inline-flex min-h-11 items-center rounded-lg no-underline")}
+          className={cn(linkButton, "inline-flex min-h-11 items-center rounded-inner no-underline")}
         >
           {WITHOUT_PERMISSION}
         </Link>

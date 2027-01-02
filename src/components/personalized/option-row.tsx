@@ -40,7 +40,7 @@ export function OptionRow({
       />
       <span aria-hidden="true" className={optionMark} />
       <span className="flex min-w-0 flex-col gap-1">
-        <span id={`${id}-label`} className={cn(rowName, "leading-5", disabled && "text-muted-foreground")}>
+        <span id={`${id}-label`} className={cn(rowName, disabled && "text-muted-foreground")}>
           {label}
         </span>
         {details.length ? (

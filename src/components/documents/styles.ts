@@ -9,7 +9,7 @@ export { rowMeta, rowName };
 
 /** The actions go below the text on a phone when they do not fit beside it. */
 export const documentRow =
-  "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-primary-foreground/8 py-4 first:pt-0 last:border-b-0 last:pb-0";
+  "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-primary-foreground/8 py-row first:pt-0 last:border-b-0 last:pb-0";
 export const documentText = "flex min-w-0 flex-1 basis-44 flex-col gap-1";
 export const documentActions = "ml-auto flex shrink-0 items-center gap-2";
 
@@ -24,6 +24,6 @@ export const deleteAction = cn(rowAction, shellDangerText);
 
 /** "Subir" of a pending document: the main thing to do in the list, as tall as the round actions. */
 export const uploadAction = cn(
-  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border-0 bg-primary px-5 text-sm leading-[normal] font-semibold text-primary-foreground no-underline",
+  "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border-0 bg-primary px-5 type-meta font-semibold text-primary-foreground no-underline",
   shellFocus,
 );

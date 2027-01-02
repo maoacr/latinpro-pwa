@@ -34,7 +34,7 @@ export function HeaderCard({
         saveAction={savePhotoAction}
         removeAction={removePhotoAction}
       >
-        <h2 className="m-0 text-lg leading-[normal] font-bold">{name}</h2>
+        <h2 className="m-0 type-title font-bold">{name}</h2>
         {lines.map((line) => (
           <p key={line} className={rowMeta}>
             {line}

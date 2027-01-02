@@ -88,14 +88,14 @@ export function CredentialsCard({ username, copy }: { username: string; copy: Cr
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <h2 className={pageTitle}>Credencial</h2>
 
       <section className={sectionCard} aria-labelledby="credencial-creada">
-        <div className="flex flex-col items-center gap-6 text-center">
+        <div className="flex flex-col items-center gap-3 text-center">
           <div
             className={cn(
-              "flex size-22 items-center justify-center rounded-[1.75rem] bg-secondary/28 text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]",
+              "flex size-22 items-center justify-center rounded-card bg-secondary/28 text-[color-mix(in_srgb,var(--accent)_50%,var(--primary-foreground))]",
               shellGlass,
             )}
           >
@@ -106,7 +106,7 @@ export function CredentialsCard({ username, copy }: { username: string; copy: Cr
               id="credencial-creada"
               ref={headingRef}
               tabIndex={-1}
-              className="m-0 font-display text-[1.75rem] leading-[1.1] font-normal uppercase italic outline-none"
+              className="m-0 font-display type-page font-normal uppercase italic outline-none"
             >
               {copy.title}
             </h3>
@@ -116,10 +116,10 @@ export function CredentialsCard({ username, copy }: { username: string; copy: Cr
       </section>
 
       <section className={sectionCard} aria-label="Credenciales de acceso">
-        <div className="flex items-center justify-between gap-4 border-b border-primary-foreground/8 py-4 md:pt-0">
-          <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex items-center justify-between gap-3 border-b border-primary-foreground/8 py-row md:pt-0">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <span className={rowMeta}>Usuario</span>
-            <span className="truncate text-[0.9375rem] leading-[normal] font-semibold text-foreground">
+            <span className="truncate type-body font-semibold text-foreground">
               {username}
             </span>
           </div>
@@ -132,9 +132,9 @@ export function CredentialsCard({ username, copy }: { username: string; copy: Cr
             <CopyIcon />
           </button>
         </div>
-        <div className="flex flex-col gap-1 py-4 md:pb-0">
+        <div className="flex flex-col gap-1 py-row md:pb-0">
           <span className={rowMeta}>Contraseña</span>
-          <span className="text-[0.9375rem] leading-[normal] font-semibold text-foreground">
+          <span className="type-body font-semibold text-foreground">
             {PASSWORD_HINT}
           </span>
         </div>
@@ -144,7 +144,7 @@ export function CredentialsCard({ username, copy }: { username: string; copy: Cr
         {copy.note}
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <div className="mt-4 flex flex-col gap-3 md:flex-row">
         <Link href={copy.back.href} className={cn(secondaryButton, "w-full md:w-auto")}>
           {copy.back.label}
         </Link>

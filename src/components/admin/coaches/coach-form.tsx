@@ -124,7 +124,7 @@ function CoachFields({ action }: { action: CreateCoachAction }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <div>
         <h2 className={pageTitle}>Nuevo entrenador</h2>
         <p className={pageSubtitle}>{FORM_SUBTITLE}</p>
@@ -137,7 +137,7 @@ function CoachFields({ action }: { action: CreateCoachAction }) {
         noValidate
         onSubmit={form.handleSubmit}
         aria-label="Nuevo entrenador"
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-section"
       >
         <section className={sectionCard} aria-label="Foto de perfil">
           <PhotoField

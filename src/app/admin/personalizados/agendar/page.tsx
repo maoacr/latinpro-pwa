@@ -35,7 +35,7 @@ async function Book({ searchParams }: { searchParams: SearchParams }) {
   const calendar = athlete ? await loadBookingCalendar(supabase, { athleteId: athlete.id }) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <AthletePicker athletes={athletes} value={athlete?.id ?? ""} />
       {asked && !athlete ? (
         <p role="note" className={cn(note, "m-0")}>

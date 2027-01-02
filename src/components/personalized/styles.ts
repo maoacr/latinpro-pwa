@@ -16,7 +16,7 @@ export const stateBadge = (tone: StateTone) => badgeTones[tone];
 
 /** 44 px: what a finger needs, also with seven in a phone of 320 px. */
 export const dayButton = cn(
-  "relative flex h-11 w-full cursor-pointer items-center justify-center rounded-[0.875rem] border border-input bg-primary-foreground/6 p-0 text-[0.9375rem] leading-[normal] font-semibold text-foreground",
+  "relative flex h-11 w-full cursor-pointer items-center justify-center rounded-inner border border-input bg-primary-foreground/6 p-0 type-body font-semibold text-foreground",
   "aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:font-medium aria-disabled:text-muted-foreground",
   "aria-pressed:border-accent aria-pressed:bg-primary/35 aria-pressed:text-primary-foreground",
   shellFocus,
@@ -29,7 +29,7 @@ export const optionList = "m-0 flex list-none flex-col gap-2 p-0";
 
 /** An hour or a coach to choose, as wide as its card. */
 export const optionRow = cn(
-  "flex cursor-pointer items-start gap-3 rounded-[1.25rem] border border-primary-foreground/18 bg-primary-foreground/6 px-4 py-3",
+  "flex cursor-pointer items-start gap-3 rounded-inner border border-primary-foreground/18 bg-primary-foreground/6 px-4 py-3",
   "has-[:checked]:border-accent has-[:checked]:bg-primary/35 has-[:disabled]:cursor-default has-[:disabled]:border-dashed has-[:disabled]:bg-transparent",
   "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring has-[:focus-visible]:outline-solid",
 );
@@ -38,6 +38,6 @@ export const optionRow = cn(
 export const optionMark =
   "flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground after:size-2.5 after:scale-0 after:rounded-full after:bg-accent peer-checked:border-accent peer-checked:after:scale-100 peer-disabled:opacity-40";
 
-export const rowLink = cn("flex items-center justify-between gap-4 rounded-lg py-4 text-foreground no-underline", shellFocus);
+export const rowLink = cn("flex items-center justify-between gap-3 rounded-inner py-row text-foreground no-underline", shellFocus);
 
-export const bodyText = cn("m-0 text-sm leading-[1.5] font-medium", shellSoftText);
+export const bodyText = cn("m-0 type-meta leading-normal font-medium", shellSoftText);

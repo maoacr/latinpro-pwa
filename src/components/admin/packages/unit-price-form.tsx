@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 
 import type { SavePriceResult } from "@/app/admin/paquetes/personalizadas/actions";
 import { BusyButton, ErrorSummary, Field, FieldGrid, FormActions, ServerAlert, controlA11y } from "@/components/admin/athletes/form-parts";
-import { fieldControl, note, pageTitle, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { fieldControl, note, cardHeading, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { PACKAGES_PATH } from "@/lib/catalog/packages-schema";
 import { type PersonalizedPrices, type PriceEffect, parseUnitPrice, priceNote } from "@/lib/catalog/personalized-prices";
 
@@ -55,8 +55,8 @@ export function UnitPriceForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${id}-title`} className={cn(sectionCard, "flex flex-col gap-6")}>
-      <h2 id={`${id}-title`} className={cn(pageTitle, "text-[1.5rem] md:text-[1.75rem]")}>
+    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${id}-title`} className={cn(sectionCard, "flex flex-col gap-4")}>
+      <h2 id={`${id}-title`} className={cardHeading}>
         {UNIT_PRICE_TITLE}
       </h2>
       <ErrorSummary

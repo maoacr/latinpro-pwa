@@ -62,10 +62,10 @@ describe("MoreList", () => {
     ]);
     for (const row of rows.slice(0, 7)) {
       expect(row.querySelectorAll("svg")).toHaveLength(2);
-      expect(row.firstElementChild).toHaveClass("h-15", "px-4", "gap-3.5", "text-base");
+      expect(row.firstElementChild).toHaveClass("min-h-control", "px-4", "gap-3.5", "type-body");
       expect(row.firstElementChild).toHaveClass("border-b", "border-primary-foreground/8");
     }
-    expect(list.parentElement).toHaveClass("rounded-[1.5rem]", "overflow-hidden", "md:hidden");
+    expect(list.parentElement).toHaveClass("rounded-card", "overflow-hidden", "md:hidden");
   });
 
   it("links Configuración to the settings screen (P4c)", () => {

@@ -4,7 +4,7 @@ import Link from "@/components/navigation/app-link";
 import {
   adminFocus,
   pageSubtitle,
-  pageTitle,
+  cardHeading,
   primaryButton,
   secondaryButton,
   sectionCard,
@@ -59,7 +59,7 @@ function EditLink({ group }: { group: Group }) {
       href={groupPath(group.id)}
       aria-label={`Editar ${group.name}`}
       className={cn(
-        "shrink-0 rounded-lg text-[0.9375rem] leading-[normal] font-semibold text-accent no-underline",
+        "hit-44 shrink-0 rounded-inner type-body font-semibold text-accent no-underline",
         adminFocus,
       )}
     >
@@ -71,10 +71,10 @@ function EditLink({ group }: { group: Group }) {
 function EmptySchedule() {
   return (
     <section className={sectionCard} aria-labelledby="horarios-vacio">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="clock" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="clock" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="horarios-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="horarios-vacio" className={cardHeading}>
             {EMPTY_TITLE}
           </h2>
           <p className={pageSubtitle}>{EMPTY_TEXT}</p>
@@ -108,7 +108,7 @@ export function GroupSchedule({
   const week = { monday, today };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <WeekNav path={GROUPS_PATH} {...week} />
       <AgendaWeek
         days={days}
@@ -126,7 +126,7 @@ export function GroupSchedule({
         action={({ group }) => <EditLink group={group} />}
         personalizedHref={ADMIN_PERSONALIZED.detail}
       />
-      <div className="mt-6 flex flex-col gap-4 md:flex-row">
+      <div className="mt-4 flex flex-col gap-3 md:flex-row">
         <NewGroupLink />
         <AcademyHoursLink pending={pendingMakeups} />
       </div>

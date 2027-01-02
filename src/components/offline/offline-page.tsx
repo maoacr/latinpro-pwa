@@ -61,11 +61,11 @@ function DayCard({ date, today, classes }: { date: string; today: string; classe
   const day = longDay(date);
   return (
     <section aria-label={day} className={sectionCard}>
-      <h3 className="m-0 text-base leading-[1.3] font-bold">{date === today ? `Hoy · ${day}` : day}</h3>
+      <h3 className="m-0 type-title font-bold">{date === today ? `Hoy · ${day}` : day}</h3>
       <ul className="m-0 mt-1 list-none p-0">
         {classes.map((item, index) => (
-          <li key={index} className={cn("flex items-center justify-between gap-4 py-3 last:pb-0", listDivider)}>
-            <div className="flex min-w-0 flex-col gap-1">
+          <li key={index} className={cn("flex items-center justify-between gap-3 py-3 last:pb-0", listDivider)}>
+            <div className="flex min-w-0 flex-col gap-0.5">
               <span className={rowName}>{`${timeRange(item)} · ${item.title}`}</span>
               {item.detail ? <span className={rowMeta}>{item.detail}</span> : null}
             </div>
@@ -106,7 +106,7 @@ export function OfflinePage({ role, renderedAt, classes, until, plan }: OfflineP
   }, [wantedPath]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <div role="status">
         <SignalNote>{`Sin conexión. Estos datos son del ${momentLabel(renderedAt)} y pueden haber cambiado.`}</SignalNote>
       </div>
@@ -120,20 +120,20 @@ export function OfflinePage({ role, renderedAt, classes, until, plan }: OfflineP
           {role === "admin" ? "Ver asistencia" : "Pasar asistencia"}
         </Link>
       ) : null}
-      <section aria-labelledby="clases-guardadas" className="flex flex-col gap-4">
-        <h2 id="clases-guardadas" className="m-0 text-lg leading-[1.3] font-bold">
+      <section aria-labelledby="clases-guardadas" className="flex flex-col gap-stack">
+        <h2 id="clases-guardadas" className="m-0 type-title font-bold">
           {`Clases hasta el ${longDay(until).toLowerCase()}`}
         </h2>
         {days.length ? (
           days.map((day) => <DayCard key={day.date} today={today} {...day} />)
         ) : (
           <div className={sectionCard}>
-            <p className={cn(rowMeta, "py-4 text-center")}>{NOTHING_LEFT}</p>
+            <p className={cn(rowMeta, "py-row text-center")}>{NOTHING_LEFT}</p>
           </div>
         )}
       </section>
       {plan ? <div ref={planRef}>{plan}</div> : null}
-      <div className="flex flex-col items-center gap-4 text-center">
+      <div className="flex flex-col items-center gap-3 text-center">
         <p className={rowMeta}>{NEEDS[role]}</p>
         <RetryButton state={state} retry={retry} />
       </div>

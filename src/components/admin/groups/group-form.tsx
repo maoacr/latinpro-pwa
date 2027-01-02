@@ -16,7 +16,7 @@ import {
 } from "@/components/admin/athletes/form-parts";
 import {
   fieldControl,
-  pageTitle,
+  cardHeading,
   secondaryButton,
   sectionCard,
 } from "@/components/admin/athletes/styles";
@@ -216,9 +216,9 @@ export function GroupForm({
       noValidate
       onSubmit={handleSubmit}
       aria-label={title}
-      className={cn(sectionCard, "flex flex-col gap-6")}
+      className={cn(sectionCard, "flex flex-col gap-4")}
     >
-      <h2 className={cn(pageTitle, "text-[1.5rem] md:text-[1.75rem]")}>{title}</h2>
+      <h2 className={cardHeading}>{title}</h2>
 
       <ErrorSummary id={`${baseId}-summary`} items={summary} version={submits} />
       <ServerAlert message={serverError} />

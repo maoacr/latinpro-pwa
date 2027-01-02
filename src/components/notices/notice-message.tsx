@@ -79,7 +79,7 @@ export function NoticeMessage({
           aria-label="Aviso nuevo"
           data-notice-message=""
           className={cn(
-            "flex items-start gap-3 rounded-[1.25rem] border border-accent/30 py-2 pr-2 pl-4 shadow-lg md:w-full md:max-w-md md:self-end",
+            "flex items-start gap-3 rounded-inner border border-accent/30 py-2 pr-2 pl-4 shadow-lg md:w-full md:max-w-md md:self-end",
             "bg-[color-mix(in_srgb,var(--primary)_22%,var(--background))]",
             // Without signal the banner takes that place.
             online && "sticky top-2 z-30",

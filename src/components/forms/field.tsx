@@ -102,7 +102,7 @@ export function SelectControl({ className, ...props }: React.ComponentProps<"sel
       <select {...props} className={cn(fieldControl, "truncate pr-10", className)} />
       <ChevronDownIcon
         aria-hidden="true"
-        className="pointer-events-none absolute top-4.5 right-4 size-4 text-muted-foreground"
+        className="pointer-events-none absolute inset-y-0 right-4 my-auto size-4 text-muted-foreground"
       />
     </span>
   );
@@ -132,7 +132,7 @@ export function DateControl({
       />
       <Icon
         aria-hidden="true"
-        className="pointer-events-none absolute top-4.5 right-4 size-4 text-muted-foreground supports-[-moz-appearance:none]:hidden"
+        className="pointer-events-none absolute inset-y-0 right-4 my-auto size-4 text-muted-foreground supports-[-moz-appearance:none]:hidden"
       />
     </span>
   );
@@ -148,7 +148,7 @@ export function PrefixedInput({
     <span className="relative block min-w-0">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-3.5 left-4 text-base leading-[1.5] font-medium text-muted-foreground"
+        className="pointer-events-none absolute inset-y-0 left-4 flex items-center type-field font-medium text-muted-foreground"
       >
         {prefix}
       </span>
@@ -172,7 +172,7 @@ export function CheckField({
   return (
     <div className={fieldRows}>
       <div aria-hidden="true" />
-      <div className="-mt-2 flex h-13 items-center gap-3 rounded-lg border border-input bg-background/50 px-4 @md:mt-0">
+      <div className="-mt-2 flex h-control items-center gap-3 rounded-inner border border-input bg-background/50 px-4 @md:mt-0">
         <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
         <label htmlFor={id} className={cn(fieldLabel, "flex flex-1 cursor-pointer items-center self-stretch")}>
           {label}

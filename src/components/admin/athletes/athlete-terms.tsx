@@ -25,9 +25,9 @@ export function AthleteTerms({ rows }: { rows: readonly AcceptanceRow[] }) {
             {rows.map(({ kind, version, title, accepted }) => (
               <li
                 key={`${kind}-${version}-${accepted?.acceptedAt}`}
-                className={cn("flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider)}
+                className={cn("flex items-center justify-between gap-3 py-row first:pt-0 last:pb-0", listDivider)}
               >
-                <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <p className={rowName}>{`${title} · versión ${version}`}</p>
                   <p className={cn(rowMeta, "break-words")}>
                     {accepted ? acceptanceText(kind, accepted) : PENDING_TEXT}

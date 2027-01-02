@@ -102,7 +102,7 @@ export function CoachEdit({
   const phoneId = `${form.summary.id}-phone`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <h2 className={pageTitle}>{EDIT_TITLE}</h2>
       {notice}
 
@@ -120,7 +120,7 @@ export function CoachEdit({
       <ServerAlert message={form.serverError} />
       <ErrorSummary {...form.summary} />
 
-      <form noValidate onSubmit={form.handleSubmit} aria-label={EDIT_TITLE} className="flex flex-col gap-6">
+      <form noValidate onSubmit={form.handleSubmit} aria-label={EDIT_TITLE} className="flex flex-col gap-section">
         <section className={sectionCard} aria-label="Identidad">
           <FieldGrid>
             <IdentityFields

@@ -79,7 +79,7 @@ async function Receipt({
         // A redirect to a short-lived signed URL of a private bucket: next/image cannot
         // optimize or cache it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={href} alt="Comprobante enviado" className="w-full rounded-[1.25rem] border border-dashed border-accent/40" />
+        <img src={href} alt="Comprobante enviado" className="w-full rounded-inner border border-dashed border-accent/40" />
       )}
     </section>
   );
@@ -97,7 +97,7 @@ async function Payment({ params }: { params: MonthParams }) {
       <>
         <p className={cn(pageLead, "mt-0")}>Revisa por qué se rechazó y vuelve a enviarlo.</p>
         <section aria-labelledby="estado-comprobante" className={sectionCard}>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-3">
             <h2 id="estado-comprobante" className={sectionTitle}>
               Estado del comprobante
             </h2>
@@ -111,7 +111,7 @@ async function Payment({ params }: { params: MonthParams }) {
           />
         </section>
         <p className={reasonBox}>Motivo: {payment.rejectionReason}</p>
-        <div className="mt-4 flex flex-col gap-4 md:flex-row">
+        <div className="mt-3 flex flex-col gap-3 md:flex-row">
           <Link href={`/deportista/pagos/${segment}/comprobante`} className={primaryButton}>
             Subir un nuevo comprobante
           </Link>
@@ -148,7 +148,7 @@ async function Payment({ params }: { params: MonthParams }) {
       </section>
       <Receipt payment={payment} segment={segment} client={supabase} />
       {payment.status === "pending" && (
-        <Link href={`/deportista/pagos/${segment}/bre-b`} className={cn(primaryButton, "mt-4")}>
+        <Link href={`/deportista/pagos/${segment}/bre-b`} className={cn(primaryButton, "mt-3")}>
           Pagar con Bre-B
         </Link>
       )}

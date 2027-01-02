@@ -4,7 +4,8 @@ import Form from "next/form";
 import Link from "@/components/navigation/app-link";
 import { FormPending } from "@/components/navigation/form-pending";
 
-import { adminFocus, pageSubtitle, pageTitle, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { adminFocus, pageSubtitle, cardHeading, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
+import { searchBox, searchInput } from "@/components/forms/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import type { DocumentTotals, ListedDocument } from "@/lib/documents/data";
 import { AUDIENCES, type Audience, type DeleteManyResult, documentCount, peopleCount } from "@/lib/documents/document";
@@ -40,13 +41,10 @@ export const NO_MATCH_TEXT = "Prueba con otro nombre o quita los filtros.";
 
 function Filters({ filters }: { filters: DocumentFilters }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <Form action={ADMIN_DOCUMENTS_PATH} role="search" aria-label={DELIVERED_TITLE}>
         <label
-          className={cn(
-            "flex h-13 items-center gap-2 rounded-lg border border-input bg-background/50 px-4",
-            "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid",
-          )}
+          className={searchBox}
         >
           <SearchIcon aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
           <input
@@ -58,7 +56,7 @@ function Filters({ filters }: { filters: DocumentFilters }) {
             placeholder={SEARCH_LABEL[filters.audience]}
             maxLength={64}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 border-0 bg-transparent text-[0.9375rem] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+            className={searchInput}
           />
           {filters.audience === "coach" ? <input type="hidden" name="de" value="entrenadores" /> : null}
           {filters.days !== null ? <input type="hidden" name="dias" value={filters.days} /> : null}
@@ -79,9 +77,9 @@ function Filters({ filters }: { filters: DocumentFilters }) {
 
 function NoMatch({ audience }: { audience: Audience }) {
   return (
-    <section className={cn(sectionCard, "flex flex-col items-center gap-4 text-center")} aria-label={DELIVERED_TITLE}>
+    <section className={cn(sectionCard, "flex flex-col items-center gap-3 text-center")} aria-label={DELIVERED_TITLE}>
       <div>
-        <h3 className={cn(pageTitle, "md:text-[1.75rem]")}>{NO_MATCH_TITLE}</h3>
+        <h3 className={cardHeading}>{NO_MATCH_TITLE}</h3>
         <p className={pageSubtitle}>{NO_MATCH_TEXT}</p>
       </div>
       <Link href={documentFiltersHref(parseDocumentFilters({}), { audience })} className={secondaryButton}>
@@ -101,7 +99,7 @@ function List({ audience, documents }: { audience: Audience; documents: readonly
             document={document}
             label={`${document.name} de ${document.ownerName}`}
             title={
-              <p className={cn(rowName, "leading-[1.4] break-words")}>
+              <p className={cn(rowName, "break-words")}>
                 <Link
                   href={personDocumentsPath(audience, document.ownerId)}
                   className={cn("rounded-sm text-foreground no-underline hover:underline", adminFocus)}
@@ -141,8 +139,8 @@ function DeliveredFiles({
 }: Omit<AdminDocumentsProps, "requests" | "permission" | "saveRequest" | "switchRequest">) {
   const { audience } = filters;
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="m-0 mt-2 text-lg leading-[1.3] font-bold">{DELIVERED_TITLE}</h2>
+    <div className="flex flex-col gap-stack">
+      <h2 className="m-0 mt-2 type-title font-bold">{DELIVERED_TITLE}</h2>
       <Filters filters={filters} />
       {documents.length ? <List audience={audience} documents={documents} /> : <NoMatch audience={audience} />}
       {more ? (
@@ -171,7 +169,7 @@ function DeliveredFiles({
 export function AdminDocuments({ requests, permission, saveRequest, switchRequest, ...files }: AdminDocumentsProps) {
   const { audience } = files.filters;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <SegmentedLinks
         label="De quién"
         items={AUDIENCES.map((value) => ({
@@ -192,7 +190,7 @@ export function AdminDocuments({ requests, permission, saveRequest, switchReques
         <DeliveredFiles {...files} />
       ) : (
         <section className={cn(sectionCard, "flex flex-col gap-1")} aria-label={DELIVERED_TITLE}>
-          <h2 className="m-0 text-lg leading-[1.3] font-bold">{DELIVERED_TITLE}</h2>
+          <h2 className="m-0 type-title font-bold">{DELIVERED_TITLE}</h2>
           <p className={rowMeta}>{NONE_TEXT[audience]}</p>
         </section>
       )}

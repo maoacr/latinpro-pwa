@@ -68,14 +68,14 @@ function ClassRow({ item, today, onOpen }: { item: AttendanceClass; today: strin
           event.preventDefault();
           onOpen();
         }}
-        className={cn("flex flex-col gap-2 rounded-lg py-4 text-foreground no-underline", shellFocus)}
+        className={cn("flex flex-col gap-2 rounded-inner py-row text-foreground no-underline", shellFocus)}
       >
-        <span className="flex items-center justify-between gap-4">
+        <span className="flex items-center justify-between gap-3">
           <span className={rowName}>{classTitle(item)}</span>
           {state === "pending" ? (
             <span className={badgeTones.award}>{PENDING}</span>
           ) : state === "recorded" ? (
-            <span className="text-sm leading-[normal] font-semibold">{`${share} %`}</span>
+            <span className="type-meta font-semibold">{`${share} %`}</span>
           ) : null}
         </span>
         <span className={rowMeta}>{[dayLabel(item.date, today), detail].join(" · ")}</span>
@@ -89,21 +89,21 @@ function RecordedClass({ item, today, userId, onBack }: { item: AttendanceClass;
   const { pending } = useAttendanceSync();
   const { total, present, absent } = summarize(item.athletes);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ClassHeading item={item} onBack={onBack} />
       <section className={sectionCard} aria-label={`Asistencia de ${classTitle(item)}`}>
         <div className="flex flex-col gap-2">
           <p className={cardTitle}>{classTitle(item)}</p>
           <p className={rowMeta}>{`${classMeta(item, today)} · ${item.coachName}`}</p>
         </div>
-        <div className="mt-4 flex flex-wrap gap-4" role="status">
+        <div className="mt-3 flex flex-wrap gap-3" role="status">
           <span className={badgeTones.info}>{`Asisten ${present} de ${total}`}</span>
           <span className={badgeTones.danger}>{`No asisten ${absent}`}</span>
         </div>
         <ul className="m-0 mt-2 list-none p-0">
           {item.athletes.map((athlete) => (
-            <li key={athlete.id} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-              <div className="flex min-w-0 flex-col gap-1">
+            <li key={athlete.id} className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <span className={cn(rowName, "wrap-break-word")}>{athlete.name}</span>
                 {pending.has(markKey({ ...item, athleteId: athlete.id })) ? (
                   <span className={pendingText}>{TO_SYNC}</span>
@@ -143,7 +143,7 @@ export function AdminAttendance(data: BoardData) {
   if (open) {
     const isStarted = summarize(open.athletes).marked > 0;
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-section">
         <SyncStatus classes={classes} />
         {isStarted ? (
           <RecordedClass item={open} today={today} userId={data.userId} onBack={closeClass} />
@@ -171,7 +171,7 @@ export function AdminAttendance(data: BoardData) {
   const totals = summarize(shown.flatMap((item) => item.athletes));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <SyncStatus classes={classes} />
       {isMissing ? <p className={cn("m-0", note)}>{ADMIN_CLASS_NOT_FOUND}</p> : null}
       <div role="group" aria-label="Periodo" className={segmentTrack}>
@@ -187,7 +187,7 @@ export function AdminAttendance(data: BoardData) {
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-4" role="status">
+      <div className="flex flex-wrap gap-3" role="status">
         <span className={badgeTones.info}>{`Asisten ${totals.present}`}</span>
         <span className={badgeTones.danger}>{`No asisten ${totals.absent}`}</span>
       </div>
@@ -199,7 +199,7 @@ export function AdminAttendance(data: BoardData) {
             ))}
           </ul>
         ) : (
-          <p className={cn(rowMeta, "py-4 text-center")}>{NO_CLASSES[period]}</p>
+          <p className={cn(rowMeta, "py-row text-center")}>{NO_CLASSES[period]}</p>
         )}
       </section>
     </div>

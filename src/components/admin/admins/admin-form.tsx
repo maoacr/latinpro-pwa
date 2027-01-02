@@ -76,14 +76,14 @@ function AdminFields({ action }: { action: CreateAdminAction }) {
   if (username) return <CredentialsCard username={username} copy={CREDENTIALS_COPY} />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <div>
         <h2 className={pageTitle}>{NEW_ADMIN_TITLE}</h2>
         <p className={pageSubtitle}>{FORM_SUBTITLE}</p>
       </div>
       <ServerAlert message={form.serverError} />
       <ErrorSummary {...form.summary} />
-      <form noValidate onSubmit={form.handleSubmit} aria-label={NEW_ADMIN_TITLE} className="flex flex-col gap-6">
+      <form noValidate onSubmit={form.handleSubmit} aria-label={NEW_ADMIN_TITLE} className="flex flex-col gap-section">
         <section className={sectionCard} aria-label="Identidad">
           <FieldGrid>
             <IdentityFields

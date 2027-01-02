@@ -31,7 +31,7 @@ async function AthleteGroup({
   if (!enrollment) notFound();
   const [groups, current] = await Promise.all([listGroups(supabase), listAthleteGroups(supabase, profile.id)]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle
         title="Grupo"
         subtitle={`${athleteDisplayName(profile)} · ${scopeLabel(enrollment)}`}

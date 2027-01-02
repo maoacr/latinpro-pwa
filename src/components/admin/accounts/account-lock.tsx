@@ -91,9 +91,9 @@ export function AccountLockNote({ name, lock, action }: { name: string; lock: Ac
   if (!lock?.account && !lock?.network) return null;
   const { account, network } = lock;
   return (
-    <section aria-label="Bloqueo de ingreso" className={cn(warningNote, "flex flex-col gap-4")}>
+    <section aria-label="Bloqueo de ingreso" className={cn(warningNote, "flex flex-col gap-3")}>
       {account ? (
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <p className={noteTitle}>Cuenta bloqueada hasta las {openTime(account.until)}</p>
             <p className="m-0">{failuresText(account.failures)}. Se abre sola a esa hora si nadie vuelve a intentarlo.</p>

@@ -22,7 +22,7 @@ export function AthleteListError({ onRetry }: { onRetry: () => void }) {
   return (
     <div ref={ref} role="alert" tabIndex={-1} className={cn(loadErrorCard, "outline-none")}>
       <p className={loadErrorTitle}>{LOAD_ERROR_TITLE}</p>
-      <p className="m-0 text-sm leading-[1.5] font-medium text-foreground">{LOAD_ERROR_TEXT}</p>
+      <p className="m-0 type-meta leading-normal font-medium text-foreground">{LOAD_ERROR_TEXT}</p>
       <button type="button" onClick={onRetry} className={cn(primaryButton, "w-full md:w-fit")}>
         Reintentar
       </button>

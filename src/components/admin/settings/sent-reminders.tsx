@@ -42,8 +42,8 @@ export function SentReminders({
   hasMore: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <p className={cn("m-0 text-[0.9375rem] leading-[1.55]", shellSoftText)}>
+    <div className="flex flex-col gap-section">
+      <p className={cn("m-0 type-body leading-normal", shellSoftText)}>
         “Solo en la app” es quien no ha activado las notificaciones en su celular.
       </p>
       <SegmentedLinks
@@ -58,11 +58,11 @@ export function SentReminders({
           </h2>
         </section>
       ) : (
-        <section className={cn(sectionCard, "py-2 md:py-4")} aria-label="Recordatorios enviados">
+        <section className={cn(sectionCard, "py-2")} aria-label="Recordatorios enviados">
           <ul className="m-0 list-none p-0">
             {reminders.map((reminder) => (
-              <li key={reminder.id} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-                <div className="flex min-w-0 flex-col gap-1">
+              <li key={reminder.id} className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <p className={rowName}>{`${reminderSubject(reminder.content)} · ${reminder.athleteName}`}</p>
                   <p className={rowMeta}>{momentLabel(reminder.at)}</p>
                 </div>
@@ -73,7 +73,7 @@ export function SentReminders({
         </section>
       )}
       {page > 1 || hasMore ? (
-        <nav aria-label="Páginas" className="flex flex-wrap gap-4">
+        <nav aria-label="Páginas" className="flex flex-wrap gap-3">
           {page > 1 ? (
             <Link href={remindersHref(kind, page - 1)} className={secondaryButton}>
               Más recientes

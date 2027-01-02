@@ -38,7 +38,7 @@ function AttendanceLink({ group, date, startsAt }: { group: ScheduleGroup; date:
       href={classHref(COACH_ATTENDANCE_PATH, { groupId: group.id, date, startsAt })}
       aria-label={`Pasar asistencia de ${group.name}`}
       className={cn(
-        "shrink-0 rounded-lg text-[0.9375rem] leading-[normal] font-semibold text-accent no-underline",
+        "hit-44 shrink-0 rounded-inner type-body font-semibold text-accent no-underline",
         adminFocus,
       )}
     >
@@ -80,7 +80,7 @@ export function CoachAgenda({
   const following = personalized.filter(({ status, date }) => status === "scheduled" && date >= nextWeek);
   if (days.every(({ blocks }) => blocks.length === 0) && following.length + coming.length + cancelled.length === 0) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-section">
         <EmptyClasses />
         <MyHoursLink />
       </div>
@@ -89,7 +89,7 @@ export function CoachAgenda({
   const week = { monday: mondayOf(today), today };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{AGENDA_SUBTITLE}</p>
       <ClassChanges changes={coming} cancelled={cancelled} reader="coach" today={today} />
       <AgendaWeek

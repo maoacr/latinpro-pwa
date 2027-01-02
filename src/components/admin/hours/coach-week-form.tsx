@@ -51,7 +51,7 @@ export function CoachWeekForm({
 
   return (
     <>
-      <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "@container flex flex-col gap-6")}>
+      <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "@container flex flex-col gap-4")}>
         <ServerAlert message={change.error} />
         <Field id={id} label="Cuándo da personalizadas" required hint={SOURCES[source].hint}>
           <SelectControl

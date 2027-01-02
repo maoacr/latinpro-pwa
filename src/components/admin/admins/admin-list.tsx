@@ -29,9 +29,9 @@ function AdminRows({ admins, ownId }: { admins: readonly AdminListItem[]; ownId:
       {admins.map((admin) => {
         const own = admin.id === ownId;
         return (
-          <li key={admin.id} className={cn("flex items-center gap-4 py-4", listDivider)}>
+          <li key={admin.id} className={cn("flex items-center gap-3 py-row", listDivider)}>
             <Avatar initials={admin.initials} photoUrl={admin.photoUrl} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={cn(rowName, "break-words")}>{own ? `${admin.name} (tú)` : admin.name}</span>
               <span className={rowMeta}>
                 {admin.active ? `Activa · ${createdText(admin.createdAt)}` : `Motivo: ${admin.reason}`}
@@ -40,7 +40,7 @@ function AdminRows({ admins, ownId }: { admins: readonly AdminListItem[]; ownId:
             <Link
               href={own ? ACCOUNT_PATH.admin : adminPath(admin.id)}
               aria-label={own ? "Mi cuenta" : `Ver a ${admin.name}`}
-              className={cn("shrink-0 text-sm font-semibold no-underline", shellCyanText, adminFocus)}
+              className={cn("hit-44 shrink-0 type-meta font-semibold no-underline", shellCyanText, adminFocus)}
             >
               {own ? "Mi cuenta" : "Ver"}
             </Link>
@@ -54,19 +54,19 @@ function AdminRows({ admins, ownId }: { admins: readonly AdminListItem[]; ownId:
 export function AdminList({ admins, ownId }: { admins: readonly AdminListItem[]; ownId: string }) {
   const left = admins.filter(({ active }) => !active);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{ADMINS_SUBTITLE}</p>
       <section className={sectionCard} aria-label="Cuentas de admin">
         <AdminRows admins={admins.filter(({ active }) => active)} ownId={ownId} />
       </section>
-      <div className="mt-6 flex">
+      <div className="mt-3 flex">
         <Link href={NEW_ADMIN_PATH} className={cn(primaryButton, "w-full md:w-auto")}>
           Nueva cuenta de admin
         </Link>
       </div>
       {left.length ? (
         <section className={sectionCard} aria-labelledby="admins-de-baja">
-          <h2 id="admins-de-baja" className="m-0 mb-2 text-lg leading-[normal] font-bold">
+          <h2 id="admins-de-baja" className="m-0 mb-2 type-title font-bold">
             {LEFT_TITLE}
           </h2>
           <AdminRows admins={left} ownId={ownId} />

@@ -18,7 +18,7 @@ export function RetryButton({ state, retry }: Pick<ReturnType<typeof useReturn>,
       >
         Reintentar
       </button>
-      <p role="status" className="m-0 text-sm leading-[1.5] font-medium empty:hidden">
+      <p role="status" className="m-0 type-meta leading-normal font-medium empty:hidden">
         {state === "silent" ? STILL_SILENT : null}
       </p>
     </div>

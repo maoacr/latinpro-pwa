@@ -62,14 +62,14 @@ export function RemovePhoto({
             focusAfter.current?.focus();
           }}
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-[1.75rem] bg-card/90 p-7 text-foreground md:w-120",
+            "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-card bg-card/90 p-5 text-foreground md:p-6 md:w-120",
             shellGlass,
           )}
         >
-          <AlertDialog.Title className={cn("m-0 text-lg leading-[1.25] font-bold", shellDangerText)}>
+          <AlertDialog.Title className={cn("m-0 type-title font-bold", shellDangerText)}>
             {REMOVE_TITLE}
           </AlertDialog.Title>
-          <AlertDialog.Description className="m-0 text-sm leading-[1.5] font-medium text-foreground">
+          <AlertDialog.Description className="m-0 type-meta leading-normal font-medium text-foreground">
             {REMOVE_TEXT}
           </AlertDialog.Description>
           {error ? (
@@ -77,7 +77,7 @@ export function RemovePhoto({
               {error}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col gap-4">
+          <div className="mt-2 flex flex-col gap-stack">
             <button
               type="button"
               onClick={remove}

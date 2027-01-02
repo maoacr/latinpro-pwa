@@ -5,7 +5,7 @@ import {
   adminFocus,
   listDivider,
   pageSubtitle,
-  pageTitle,
+  cardHeading,
   primaryButton,
   rowMeta,
   rowName,
@@ -40,7 +40,7 @@ function NewPackageLink() {
   );
 }
 
-export const catalogHeading = "m-0 text-lg leading-[1.3] font-bold";
+export const catalogHeading = "m-0 type-title font-bold";
 
 /** One thing the academy sells: its name, its price and "Editar". */
 export function CatalogRow({
@@ -56,8 +56,8 @@ export function CatalogRow({
   href: string;
 }) {
   return (
-    <li className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className={cn(rowName, "block")}>
           {name}
           {active ? null : <span className={cn(rowMeta, "ml-2 inline")}>· {INACTIVE_TAG}</span>}
@@ -68,7 +68,7 @@ export function CatalogRow({
         href={href}
         aria-label={`Editar ${name}`}
         className={cn(
-          "shrink-0 rounded-lg text-[0.9375rem] leading-[normal] font-semibold text-accent no-underline",
+          "hit-44 shrink-0 rounded-inner type-body font-semibold text-accent no-underline",
           adminFocus,
         )}
       >
@@ -82,8 +82,8 @@ export function PackageList({ packages }: { packages: PackageListItem[] }) {
   if (packages.length === 0) {
     return (
       <section className={sectionCard} aria-labelledby="paquetes-vacio">
-        <div className="flex flex-col items-center gap-4 p-6 text-center">
-          <h2 id="paquetes-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+        <div className="flex flex-col items-center gap-3 p-2 text-center">
+          <h2 id="paquetes-vacio" className={cardHeading}>
             {EMPTY_TITLE}
           </h2>
           <p className={cn(pageSubtitle, "mt-0")}>{EMPTY_TEXT}</p>
@@ -94,7 +94,7 @@ export function PackageList({ packages }: { packages: PackageListItem[] }) {
   }
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="paquetes-mensuales">
+    <section className="flex flex-col gap-section" aria-labelledby="paquetes-mensuales">
       <div>
         <h2 id="paquetes-mensuales" className={catalogHeading}>
           {LIST_TITLE}

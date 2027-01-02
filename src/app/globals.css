@@ -42,6 +42,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Compact scale (docs ADR-0042): one name for each measure, for the screens and their skeletons. */
+  --spacing-page: var(--space-page);
+  --spacing-section: var(--space-section);
+  --spacing-stack: var(--space-stack);
+  --spacing-card: var(--space-card);
+  --spacing-row: var(--space-row);
+  --spacing-control: var(--size-control);
+  --spacing-avatar: 2.5rem;
+  --radius-card: 1.25rem;
+  --radius-inner: 0.75rem;
 }
 
 /* Tokens from the Claude Design system with the WCAG 2.2 AA adjustments of ADR-0031. */
@@ -74,6 +84,93 @@
   color-scheme: dark;
 }
 
+/*
+ * Compact scale (docs ADR-0042). The density depends on the width, with the same rules for the three
+ * roles. Everything in rem, so that it grows with the text size of the person.
+ *
+ * page: sides of a screen · section: between its parts · stack: between cards · card: inside a card
+ * row: above and below the row of a list · control: buttons and fields, so they line up
+ */
+:root {
+  --space-page: 1rem;
+  --space-section: 1rem;
+  --space-stack: 0.75rem;
+  --space-card: 1rem;
+  --space-row: 0.75rem;
+  --size-control: 3rem;
+  --type-page: 1.5rem;
+  /* Under 16 px an iPhone zooms in when a field is pressed. */
+  --type-field: 1rem;
+}
+@media (min-width: 48rem) {
+  :root {
+    --space-page: 1.25rem;
+    --space-section: 1.25rem;
+    --space-stack: 1rem;
+    --space-card: 1.25rem;
+    --type-page: 1.75rem;
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --space-page: 1.5rem;
+    --space-section: 1rem;
+    --space-stack: 0.75rem;
+  }
+}
+/* A wide screen with a mouse. A wide tablet keeps the controls of a tablet. */
+@media (min-width: 80rem) and (pointer: fine) {
+  :root {
+    --space-row: 0.5rem;
+    --size-control: 2.75rem;
+    --type-field: 0.9375rem;
+  }
+}
+
+/*
+ * Text sizes. They are not `--text-*` on purpose: `cn()` takes an unknown `text-meta` for a color and
+ * drops it beside `text-foreground`. `leading-normal` goes with them in paragraphs.
+ */
+@utility type-tag {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+@utility type-meta {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+@utility type-body {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+@utility type-field {
+  font-size: var(--type-field);
+  line-height: 1.5rem;
+}
+@utility type-title {
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+}
+@utility type-figure {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+@utility type-page {
+  font-size: var(--type-page);
+  line-height: 1.1;
+}
+
+/* At least 44 px to press, however small the control looks. It moves nothing around it. */
+@utility hit-44 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc((100% - 2.75rem) / 2));
+    inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -82,7 +179,7 @@
     @apply font-sans;
     font-size: 16px;
     /* Keep focused elements clear of the mobile sticky bar (WCAG 2.4.11). */
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: 5.5rem;
     scroll-behavior: smooth;
   }
   /* And of the message of a notice, which stays on top while she scrolls. */

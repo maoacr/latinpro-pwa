@@ -29,7 +29,7 @@ export const SESSION_TEXT = "Tus marcas siguen en este dispositivo. Ingresa de n
 export const CONFLICT_TITLE = "Otra persona cambió esta asistencia";
 export const REJECTED_TITLE = "No se guardó una marca";
 
-const alertText = "m-0 text-sm leading-[1.5] font-medium text-foreground";
+const alertText = "m-0 type-meta leading-normal font-medium text-foreground";
 
 /** Where to find the name of the athlete of a mark: marks only hold ids. */
 type Names = { classes?: readonly AttendanceClass[]; athlete?: { id: string; name: string } };

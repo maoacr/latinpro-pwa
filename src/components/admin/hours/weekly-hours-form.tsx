@@ -91,9 +91,9 @@ export function WeeklyHoursForm({
   );
 
   return (
-    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className={cn(sectionCard, "flex flex-col gap-6")}>
+    <form noValidate onSubmit={handleSubmit} aria-labelledby={`${baseId}-title`} className={cn(sectionCard, "flex flex-col gap-4")}>
       <div>
-        <h2 id={`${baseId}-title`} className="m-0 text-lg leading-[1.3] font-bold">
+        <h2 id={`${baseId}-title`} className="m-0 type-title font-bold">
           {title}
         </h2>
         <p className={cn(rowMeta, "mt-2")}>{intro}</p>
@@ -107,11 +107,11 @@ export function WeeklyHoursForm({
           return (
             <fieldset
               key={weekday}
-              className={cn("m-0 grid min-w-0 gap-3 border-0 px-0 py-5 md:grid-cols-[11rem_minmax(0,1fr)]", listDivider)}
+              className={cn("m-0 grid min-w-0 gap-3 border-0 px-0 py-row md:grid-cols-[11rem_minmax(0,1fr)]", listDivider)}
             >
               <legend className="sr-only">{name}</legend>
-              <div className="flex items-center justify-between gap-2 md:h-13">
-                <span aria-hidden="true" className="text-base leading-[normal] font-bold">
+              <div className="flex items-center justify-between gap-2 md:h-control">
+                <span aria-hidden="true" className="type-title font-bold">
                   {name}
                 </span>
                 {ranges.length === 0 ? <span className={rowMeta}>{closedLabel}</span> : null}
@@ -153,7 +153,7 @@ export function WeeklyHoursForm({
                     </div>
                   );
                 })}
-                <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-2", ranges.length === 0 && "md:min-h-13")}>
+                <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-2", ranges.length === 0 && "md:min-h-control")}>
                   <button
                     type="button"
                     aria-label={`Agregar horas al ${name.toLowerCase()}`}

@@ -126,7 +126,7 @@ function RejectPayment(props: ReviewActionsProps) {
       <AlertDialog.Description className={sheetText}>
         La deportista verá el motivo y podrá subir un nuevo comprobante.
       </AlertDialog.Description>
-      <div role="radiogroup" aria-label="Motivo rápido" className="flex flex-wrap gap-2 rounded-[1.25rem] bg-primary-foreground/6 p-1">
+      <div role="radiogroup" aria-label="Motivo rápido" className="flex flex-wrap gap-2 rounded-inner bg-primary-foreground/6 p-1">
         {QUICK_REASONS.map((reason) => (
           <button
             key={reason}
@@ -135,7 +135,7 @@ function RejectPayment(props: ReviewActionsProps) {
             aria-checked={quick === reason}
             onClick={() => setQuick(quick === reason ? null : reason)}
             className={cn(
-              "min-h-11 flex-1 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm leading-[1.2] font-semibold text-muted-foreground aria-checked:bg-primary/40 aria-checked:text-foreground",
+              "min-h-11 flex-1 cursor-pointer rounded-full border-0 bg-transparent px-3 type-meta font-semibold text-muted-foreground aria-checked:bg-primary/40 aria-checked:text-foreground",
               shellFocus,
             )}
           >
@@ -234,7 +234,7 @@ export function ManualPaymentButton(props: ManualPaymentButtonProps) {
 export function ReviewActions(props: ReviewActionsProps) {
   if (props.status === "confirmed") return null;
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center">
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
       {props.status === "to_confirm" && (
         <>
           <ConfirmPayment {...props} />

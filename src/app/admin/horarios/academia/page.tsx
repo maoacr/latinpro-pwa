@@ -39,7 +39,7 @@ async function AcademyHours() {
   const save = saveExceptionAction.bind(null, null);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <Makeups changes={changes} today={today} action={scheduleMakeupAction} />
       <HoursExceptions
         owner={null}

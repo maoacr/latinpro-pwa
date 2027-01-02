@@ -47,14 +47,14 @@ async function Terms() {
 export default function TermsPage() {
   return (
     <main id="contenido" className={cn("relative isolate flex min-h-dvh flex-1 flex-col", shellBackground)}>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 flex flex-col gap-4 p-4 blur-[6px] md:p-6">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 flex flex-col gap-stack p-page blur-[6px]">
         <OnboardingHeader />
         <div className={cn(card, "mx-auto w-full md:max-w-150")}>
           <p className={pageTitle}>Tu cuenta</p>
         </div>
       </div>
       <div aria-hidden="true" className="absolute inset-0 z-0 bg-background/55" />
-      <div className="relative z-1 flex flex-1 flex-col justify-end pt-24 md:items-center md:justify-center md:p-6">
+      <div className="relative z-1 flex flex-1 flex-col justify-end pt-24 md:items-center md:justify-center md:p-page">
         <Suspense fallback={null}>
           <Terms />
         </Suspense>

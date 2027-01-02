@@ -11,12 +11,12 @@ export function UsualWeek({ hours, closedLabel }: { hours: readonly Slot[]; clos
       {WEEKDAYS.map(({ value, name }) => {
         const ranges = hours.filter(({ weekday }) => weekday === value);
         return (
-          <li key={value} className={cn("grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-4 py-4", listDivider)}>
+          <li key={value} className={cn("grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-stack py-row", listDivider)}>
             <span className={rowName}>{name}</span>
             {ranges.length ? (
-              <span className="flex flex-col gap-1 md:flex-row md:gap-6">
+              <span className="flex flex-col gap-1 md:flex-row">
                 {ranges.map((range) => (
-                  <span key={range.startsAt} className="text-[0.9375rem] leading-[normal] font-medium tabular-nums">
+                  <span key={range.startsAt} className="type-body font-medium tabular-nums">
                     {timeRange(range)}
                   </span>
                 ))}

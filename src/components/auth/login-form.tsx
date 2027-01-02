@@ -26,7 +26,7 @@ type FieldErrors = { username?: string; password?: string };
 /* Field of the design: 52 px tall, 16 px radius, translucent dark fill. The border
    uses the `input` token (ADR-0031) and errors keep the Input component styles. */
 const fieldClass = cn(
-  "h-13 rounded-lg bg-background/50 px-4 text-base font-medium focus-visible:border-input focus-visible:ring-0",
+  "h-control rounded-lg bg-background/50 px-4 text-base font-medium focus-visible:border-input focus-visible:ring-0",
   loginFocus,
 );
 
@@ -172,7 +172,7 @@ export function LoginForm({ action }: { action: LoginAction }) {
             aria-pressed={showPassword}
             onClick={() => setShowPassword((value) => !value)}
             className={cn(
-              "absolute top-1.5 right-1.5 size-10 cursor-pointer rounded-[0.75rem] bg-transparent text-[0.8125rem] leading-[normal] font-semibold text-muted-foreground",
+              "absolute inset-y-0 right-1.5 my-auto size-10 cursor-pointer rounded-[0.75rem] bg-transparent text-[0.8125rem] leading-[normal] font-semibold text-muted-foreground",
               loginFocus,
             )}
           >
@@ -204,7 +204,7 @@ export function LoginForm({ action }: { action: LoginAction }) {
         type="submit"
         loading={pending}
         className={cn(
-          "h-14 w-full rounded-full text-[1.0625rem] font-semibold shadow-[0_12px_30px_-8px] shadow-primary/60 inset-shadow-2xs inset-shadow-primary-foreground/30 focus-visible:outline-3 focus-visible:outline-offset-2",
+          "min-h-control w-full rounded-full text-[1.0625rem] font-semibold shadow-[0_12px_30px_-8px] shadow-primary/60 inset-shadow-2xs inset-shadow-primary-foreground/30 focus-visible:outline-3 focus-visible:outline-offset-2",
         )}
       >
         Ingresar

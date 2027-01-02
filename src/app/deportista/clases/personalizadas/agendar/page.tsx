@@ -24,7 +24,7 @@ async function Book() {
   const credits = creditsLabel(calendar);
   if (!credits) redirect(ATHLETE_PERSONALIZED.list);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p role="note" className={cn(note, "m-0")}>
         {`Puedes agendar ${credits}. Escoge el día y la hora; la academia te asigna el entrenador. Cada clase dura ${calendar.classMinutes === 60 ? "1 hora" : `${calendar.classMinutes} minutos`}.`}
       </p>

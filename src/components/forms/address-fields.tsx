@@ -141,7 +141,7 @@ export function AddressFields({
   const preview = addressPreview(values);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <FieldGrid columns={whole ? 2 : 3}>
         {select("roadType", "Tipo de vía", ROAD_TYPE_LABEL, !whole)}
         {whole ? (

@@ -138,7 +138,7 @@ export function ReceiptUpload(props: ReceiptUploadProps) {
   }
 
   return (
-    <form noValidate onSubmit={send} className="flex flex-col gap-4">
+    <form noValidate onSubmit={send} className="flex flex-col gap-stack">
       <div className={sectionCard}>
         <label htmlFor={ids.file} className={dropzone}>
           <UploadIcon aria-hidden="true" className="size-6 text-accent" />

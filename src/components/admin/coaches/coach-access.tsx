@@ -92,7 +92,7 @@ export function CoachAccess({
           </>
         )}
         <li className={rowItem}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <p className={rowName}>Eliminar entrenador</p>
             <p className={rowMeta}>{block ? BLOCK_TEXT[block] : DELETE_ROW_TEXT}</p>
           </div>
@@ -103,7 +103,7 @@ export function CoachAccess({
                   type="button"
                   aria-label={`Eliminar a ${name}`}
                   className={cn(
-                    "shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] font-semibold",
+                    "hit-44 shrink-0 cursor-pointer border-0 bg-transparent p-0 type-body font-semibold",
                     shellDangerText,
                     adminFocus,
                   )}

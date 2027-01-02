@@ -107,11 +107,11 @@ function UploadFields({ ownerId, request, current, maxBytes, action, backHref, .
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-labelledby={ids.title} className="flex flex-col gap-6">
+    <form noValidate onSubmit={submit} aria-labelledby={ids.title} className="flex flex-col gap-section">
       <ServerAlert message={problem} />
-      <section className={cn(sectionCard, "flex flex-col gap-6")} aria-labelledby={ids.title}>
+      <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby={ids.title}>
         <div className="flex flex-col gap-1">
-          <h2 id={ids.title} className="m-0 text-lg leading-[1.3] font-bold break-words">
+          <h2 id={ids.title} className="m-0 type-title font-bold break-words">
             {request.name}
           </h2>
           {current ? (

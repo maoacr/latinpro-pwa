@@ -52,13 +52,13 @@ function MakeupRow({ change: item, today, action }: { change: GroupClassChange; 
   }
 
   return (
-    <li className={cn("flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between", listDivider)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <li className={cn("flex flex-col gap-3 py-row md:flex-row md:items-center md:justify-between", listDivider)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
         <span className={rowName}>{item.groupName}</span>
         <span className={rowMeta}>{`${original} · ${item.reason}`}</span>
         {isPending ? null : <span className={rowMeta}>{makeupLabel(item)}</span>}
       </div>
-      <div className="flex shrink-0 items-center gap-4">
+      <div className="flex shrink-0 items-center gap-3">
         {isPending ? <span className={badgeTones.award}>{makeupLabel(item)}</span> : null}
         <Sheet
           open={open}
@@ -125,9 +125,9 @@ export function Makeups({
 }) {
   if (changes.length === 0) return null;
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="reposiciones">
+    <section className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby="reposiciones">
       <div>
-        <h2 id="reposiciones" className="m-0 text-lg leading-[1.3] font-bold">
+        <h2 id="reposiciones" className="m-0 type-title font-bold">
           {MAKEUPS_TITLE}
         </h2>
         <p className={cn(rowMeta, "mt-2")}>{MAKEUPS_NOTE}</p>

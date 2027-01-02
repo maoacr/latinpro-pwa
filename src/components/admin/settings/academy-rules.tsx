@@ -67,7 +67,7 @@ export function AcademyRulesForm({
 
   return (
     <SettingsCard titleId={`${id}-title`} title="Reglas de la academia">
-      <form onSubmit={save} aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
+      <form onSubmit={save} aria-labelledby={`${id}-title`} className="flex flex-col gap-stack">
         <FieldGrid>
           {field("dueDay", "Último día para pagar", dueDayHint(change.dueDay ?? rules.dueDay, dueDayChange))}
           {field("retentionMonths", "Conservar los comprobantes", RULE_HINTS.retentionMonths)}

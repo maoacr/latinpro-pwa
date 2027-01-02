@@ -37,17 +37,17 @@ export function LockedAccountList({
 }) {
   const networks = networksText(locked.networks);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{LOCKED_SUBTITLE}</p>
       <section className={sectionCard} aria-label="Cuentas bloqueadas">
         {locked.accounts.length ? (
           <ul className="m-0 list-none p-0">
             {locked.accounts.map(({ id, role, name, failures, until }) => (
-              <li key={id} className={cn("flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0", listDivider)}>
-                <div className="flex min-w-0 flex-col gap-1">
+              <li key={id} className={cn("flex items-center justify-between gap-3 py-row first:pt-0 last:pb-0", listDivider)}>
+                <div className="flex min-w-0 flex-col gap-0.5">
                   <Link
                     href={PERSON_PATH[role](id)}
-                    className={cn(rowName, "rounded-lg break-words text-foreground underline underline-offset-4", adminFocus)}
+                    className={cn(rowName, "rounded-inner break-words text-foreground underline underline-offset-4", adminFocus)}
                   >
                     {name}
                   </Link>
@@ -59,7 +59,7 @@ export function LockedAccountList({
                   name={name}
                   action={unlockAction.bind(null, id)}
                   className={cn(
-                    "min-h-6 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] font-semibold",
+                    "hit-44 min-h-6 shrink-0 cursor-pointer border-0 bg-transparent p-0 type-body font-semibold",
                     shellCyanText,
                     adminFocus,
                   )}

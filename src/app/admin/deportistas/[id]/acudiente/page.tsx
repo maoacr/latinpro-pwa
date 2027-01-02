@@ -30,7 +30,7 @@ async function ChangeGuardian({ params }: { params: ProfileParams }) {
   // Her record says what is waiting, or why there is nothing to change.
   if (!canChangeMainGuardian(record, profile, bogotaDate(new Date()))) redirect(backHref);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ProfileScreenTitle title={ASK_CHANGE} subtitle={athleteDisplayName(profile)} />
       <GuardianChangeRequestForm
         guardians={guardians}

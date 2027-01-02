@@ -65,7 +65,7 @@ export function PersonDocuments({
   const shown = out ? delivered : items;
   const progress = progressOf(items, permissionPending(permission));
   return (
-    <div ref={sectionRef} tabIndex={-1} className="flex flex-col gap-4 outline-none">
+    <div ref={sectionRef} tabIndex={-1} className="flex flex-col gap-stack outline-none">
       {out ? (
         <p role="note" className={cn(note, "m-0")}>
           {OUT_NOTE}

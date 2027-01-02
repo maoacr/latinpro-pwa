@@ -13,8 +13,8 @@ import { listCard } from "@/components/payments/styles";
  * edits, with an arrow that opens its form.
  */
 
-const row = "border-b border-primary-foreground/8 py-4 last:border-b-0";
-const strong = "m-0 text-[0.9375rem] leading-[1.35] font-semibold break-words";
+const row = "border-b border-primary-foreground/8 py-row last:border-b-0";
+const strong = "m-0 type-body font-semibold break-words";
 
 export function RowsCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -58,9 +58,9 @@ export function EditRow({
         href={href}
         aria-label={`${verb} ${title}`}
         aria-describedby={id}
-        className={cn("flex items-center justify-between gap-4 rounded-lg text-foreground no-underline", shellFocus)}
+        className={cn("hit-44 flex items-center justify-between gap-3 rounded-inner text-foreground no-underline", shellFocus)}
       >
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           <span className={strong}>{title}</span>
           <span id={id} className="flex flex-col gap-1">
             {lines.map((line) => (

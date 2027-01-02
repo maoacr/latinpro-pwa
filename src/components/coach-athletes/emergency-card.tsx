@@ -19,7 +19,7 @@ export function EmergencyCard({
   action?: React.ReactNode;
 }) {
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="contacto-de-emergencia">
+    <section className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby="contacto-de-emergencia">
       <div className={cardHeader}>
         <h3 id="contacto-de-emergencia" className={cardTitle}>
           Contacto de emergencia
@@ -29,7 +29,7 @@ export function EmergencyCard({
       {emergency ? (
         <>
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-lg leading-[1.3] font-bold break-words">{emergency.name}</p>
+            <p className="m-0 type-title font-bold break-words">{emergency.name}</p>
             <p className={rowMeta}>{phoneText(emergency.phone)}</p>
           </div>
           <a href={telHref(emergency.phone)} aria-label="Llamar al contacto de emergencia" className={callAction}>

@@ -22,7 +22,7 @@ const range = (count: number) => Array.from({ length: count }, (_, index) => ind
 /** What a screen shows while its data arrives, told once to a screen reader. */
 export function Loading({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div role="status" aria-label={LOADING_LABEL} className={cn("flex flex-col gap-6", className)}>
+    <div role="status" aria-label={LOADING_LABEL} className={cn("flex flex-col gap-section", className)}>
       {children}
     </div>
   );
@@ -52,7 +52,7 @@ export function FieldBox({ label = false, className }: { label?: boolean; classN
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {label ? <Bar className="h-3 w-24" /> : null}
-      <div className="flex h-13 items-center rounded-lg border border-input bg-background/50 px-4">
+      <div className="flex h-control items-center rounded-inner border border-input bg-background/50 px-4">
         <Bar className="h-3 w-40" />
       </div>
     </div>
@@ -77,7 +77,7 @@ export function Rows({ count = 5, avatar = false, end = false }: RowsProps) {
       {range(count).map((index) => (
         <div
           key={index}
-          className={cn("flex items-center gap-4 py-4", listDivider)}
+          className={cn("flex items-center gap-3 py-row", listDivider)}
         >
           {avatar ? <Bar className="size-10" /> : null}
           <span className="flex min-w-0 flex-1 flex-col gap-2">
@@ -92,7 +92,7 @@ export function Rows({ count = 5, avatar = false, end = false }: RowsProps) {
 }
 
 export const ListCard = (props: RowsProps) => (
-  <Card className="py-2 md:py-4">
+  <Card className="py-2">
     <Rows {...props} />
   </Card>
 );
@@ -111,7 +111,7 @@ export function TextCard({ lines = 2 }: { lines?: number }) {
 
 export function FieldsCard({ fields }: { fields: number }) {
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-stack">
       <Bar className="h-4 w-44" />
       {range(fields).map((index) => (
         <FieldBox key={index} label />
@@ -123,9 +123,9 @@ export function FieldsCard({ fields }: { fields: number }) {
 /** Buttons are not drawn as such: they cannot be pressed yet. */
 export function Buttons({ count = 1 }: { count?: number }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row">
+    <div className="flex flex-col gap-3 md:flex-row">
       {range(count).map((index) => (
-        <Bar key={index} className="h-14 w-full opacity-50 md:w-48" />
+        <Bar key={index} className="h-control w-full opacity-50 md:w-48" />
       ))}
     </div>
   );

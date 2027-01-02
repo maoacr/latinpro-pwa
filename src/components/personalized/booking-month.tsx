@@ -87,8 +87,8 @@ export function BookingMonth({
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3">
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <h2 id={`${id}-month`} aria-live="polite" className="m-0 text-lg leading-[1.3] font-bold">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 id={`${id}-month`} aria-live="polite" className="m-0 type-title font-bold">
           {monthTitle(month)}
         </h2>
         {months.length > 1 ? (
@@ -102,13 +102,13 @@ export function BookingMonth({
         ref={grid}
         role="grid"
         aria-labelledby={`${id}-month`}
-        className="w-full table-fixed border-separate border-spacing-1"
+        className="-mx-1 w-[calc(100%+0.5rem)] table-fixed border-separate border-spacing-x-0.5 border-spacing-y-1"
         onKeyDown={handleKeyDown}
       >
         <thead>
           <tr>
             {WEEKDAYS.map((name) => (
-              <th key={name} scope="col" abbr={name} className="p-0 pb-1 text-xs leading-[normal] font-semibold text-muted-foreground">
+              <th key={name} scope="col" abbr={name} className="p-0 pb-1 type-tag font-semibold text-muted-foreground">
                 {name.slice(0, 2)}
               </th>
             ))}

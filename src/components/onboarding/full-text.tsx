@@ -24,22 +24,22 @@ export function FullText({ documents }: { documents: LegalText[] }) {
           )}
         >
           <Dialog.Title className={pageTitle}>Texto completo</Dialog.Title>
-          <div className="mt-4 flex flex-col gap-6">
+          <div className="mt-3 flex flex-col gap-section">
             {documents.map((document) => (
               <section key={document.kind} aria-labelledby={`texto-${document.kind}`}>
-                <h2 id={`texto-${document.kind}`} className="m-0 text-base leading-[1.4] font-bold">
+                <h2 id={`texto-${document.kind}`} className="m-0 type-title font-bold">
                   {document.title}
                 </h2>
-                <p className="m-0 mt-1 text-[0.9375rem] leading-[1.5] text-muted-foreground">
+                <p className="m-0 mt-1 type-body leading-normal text-muted-foreground">
                   Versión {document.version}
                 </p>
-                <p className="m-0 mt-3 text-[0.9375rem] leading-[1.55] whitespace-pre-line text-foreground">
+                <p className="m-0 mt-3 type-body leading-normal whitespace-pre-line text-foreground">
                   {document.body}
                 </p>
               </section>
             ))}
           </div>
-          <div className="mt-7 flex flex-col gap-4">
+          <div className="mt-7 flex flex-col gap-stack">
             <Dialog.Close className={cn(primaryButton, "w-full")}>Entendido</Dialog.Close>
             <Dialog.Close className={cn(secondaryButton, "w-full")}>Volver</Dialog.Close>
           </div>

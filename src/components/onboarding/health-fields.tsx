@@ -104,16 +104,16 @@ export function HealthStepFields({
       {earlierText ? (
         <section
           aria-labelledby={idOf("earlierText")}
-          className="flex flex-col gap-4 rounded-[1.25rem] border border-award/40 bg-award/14 p-4"
+          className="flex flex-col gap-stack rounded-inner border border-award/40 bg-award/14 p-3"
         >
           <div className="flex flex-col gap-2">
             <p id={idOf("earlierText")} className={cn(fieldGroupTitle, "m-0")}>
               {EARLIER_TITLE}
             </p>
-            <p className="m-0 text-base leading-[1.5] font-medium break-words whitespace-pre-line">«{earlierText}»</p>
+            <p className="m-0 type-body leading-normal font-medium break-words whitespace-pre-line">«{earlierText}»</p>
             <p className={fieldHint}>{EARLIER_TEXT}</p>
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-stack md:grid-cols-2">
             <button type="button" onClick={sortAsInjury} className={secondaryButton}>
               {EARLIER_IS_INJURY}
             </button>
@@ -136,7 +136,7 @@ export function HealthStepFields({
 
       <fieldset className={cn(fieldGroup, "flex flex-col")}>
         <legend className={fieldGroupTitle}>Lesiones</legend>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-stack">
           <SwitchField
             id={idOf("hasInjuries")}
             label={INJURIES_QUESTION}
@@ -181,7 +181,7 @@ export function HealthStepFields({
 
       <fieldset className={cn(fieldGroup, "flex flex-col")}>
         <legend className={fieldGroupTitle}>Condiciones médicas</legend>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-stack">
           <SwitchField
             id={idOf("hasConditions")}
             label={CONDITIONS_QUESTION}

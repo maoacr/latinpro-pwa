@@ -6,6 +6,7 @@ import { FormPending } from "@/components/navigation/form-pending";
 
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import { ImageAnswerBadge } from "@/components/image-use/image-use-card";
+import { searchBox, searchInput } from "@/components/forms/styles";
 import { Avatar } from "@/components/photos/avatar";
 import {
   ATHLETES_PATH,
@@ -23,7 +24,7 @@ import { LEVELS, MODALITIES, MODALITY_LABEL, levelName, scopeLabel } from "@/lib
 import {
   adminFocus,
   listDivider,
-  pageTitle,
+  cardHeading,
   primaryButton,
   rowMeta,
   rowName,
@@ -59,10 +60,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
     <>
       <Form action={ATHLETES_PATH} role="search" aria-label="Deportistas">
         <label
-          className={cn(
-            "flex h-13 items-center gap-2 rounded-lg border border-input bg-background/50 px-4",
-            "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:outline-solid",
-          )}
+          className={searchBox}
         >
           <SearchIcon aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
           <input
@@ -73,7 +71,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
             placeholder={SEARCH_LABEL}
             maxLength={64}
             autoComplete="off"
-            className="h-full min-w-0 flex-1 border-0 bg-transparent text-[0.9375rem] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+            className={searchInput}
           />
           {filters.status !== "active" ? (
             <input type="hidden" name="estado" value={filters.status} />
@@ -163,13 +161,13 @@ export function AthleteList({
   const emptyAcademy = athletes.length === 0 && isUnfiltered(filters);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <AthleteFiltersBar filters={filters} />
 
       {emptyAcademy ? (
         <section className={sectionCard} aria-labelledby="deportistas-vacio">
-          <div className="flex flex-col items-center gap-4 p-6 text-center">
-            <h2 id="deportistas-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <div className="flex flex-col items-center gap-3 p-2 text-center">
+            <h2 id="deportistas-vacio" className={cardHeading}>
               {EMPTY_TITLE}
             </h2>
             <NewAthleteLink />
@@ -190,12 +188,12 @@ export function AthleteList({
                   <Link
                     href={athleteProfilePath(athlete.id)}
                     className={cn(
-                      "flex items-center gap-4 rounded-lg py-4 text-foreground no-underline",
+                      "flex items-center gap-3 rounded-inner py-row text-foreground no-underline",
                       adminFocus,
                     )}
                   >
                     <Avatar initials={athlete.initials} photoUrl={athlete.photoUrl} />
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className={rowName}>{athlete.name}</span>
                       <span className={rowMeta}>{athleteMeta(athlete)}</span>
                     </span>
@@ -205,13 +203,13 @@ export function AthleteList({
               ))}
             </ul>
           ) : (
-            <p className={cn(rowMeta, "py-4 text-center")}>{NO_MATCHES}</p>
+            <p className={cn(rowMeta, "py-row text-center")}>{NO_MATCHES}</p>
           )}
         </section>
       )}
 
       {emptyAcademy ? null : (
-        <div className="mt-6 flex">
+        <div className="mt-3 flex">
           <NewAthleteLink />
         </div>
       )}

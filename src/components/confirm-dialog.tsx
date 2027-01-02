@@ -51,14 +51,14 @@ export function ConfirmDialog({
         <AlertDialog.Content
           onCloseAutoFocus={onCloseAutoFocus}
           className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[1.75rem] bg-card/90 p-7 text-foreground md:w-120",
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-y-auto rounded-card bg-card/90 p-5 text-foreground md:p-6 md:w-120",
             shellGlass,
           )}
         >
-          <AlertDialog.Title className={cn("m-0 text-lg leading-[1.25] font-bold break-words", danger && shellDangerText)}>
+          <AlertDialog.Title className={cn("m-0 type-title font-bold break-words", danger && shellDangerText)}>
             {title}
           </AlertDialog.Title>
-          <AlertDialog.Description className="m-0 text-sm leading-[1.5] font-medium break-words text-foreground">
+          <AlertDialog.Description className="m-0 type-meta leading-normal font-medium break-words text-foreground">
             {text}
           </AlertDialog.Description>
           {children}
@@ -67,7 +67,7 @@ export function ConfirmDialog({
               {error}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col gap-4">
+          <div className="mt-2 flex flex-col gap-stack">
             <button
               type="button"
               onClick={onConfirm}

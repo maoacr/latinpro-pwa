@@ -14,14 +14,14 @@ import { monthName } from "@/lib/plans/plan-choice";
  * counts classes, because a credit is a word of the academy, not of the athlete.
  */
 
-const tile = cn("flex flex-col gap-2 rounded-3xl p-4", shellCard);
+const tile = cn("flex flex-col gap-2 rounded-card p-3", shellCard);
 
 export function SummaryTiles({ items }: { items: ReadonlyArray<{ label: string; value: number }> }) {
   return (
-    <dl className={cn("m-0 grid grid-cols-2 gap-4", items.length > 2 && "md:grid-cols-4")}>
+    <dl className={cn("m-0 grid grid-cols-2 gap-stack", items.length > 2 && "md:grid-cols-4")}>
       {items.map(({ label, value }) => (
         <div key={label} className={tile}>
-          <dt className="text-[0.8125rem] leading-[normal] font-medium text-muted-foreground">{label}</dt>
+          <dt className="type-meta font-medium text-muted-foreground">{label}</dt>
           <dd className={cn("m-0", indicatorValue)}>{value}</dd>
         </div>
       ))}
@@ -64,7 +64,7 @@ export function MonthSummary({ summary }: { summary: PersonalizedSummary }) {
         <section className={cn(sectionCard, "flex flex-col gap-3")} aria-label="Avance del mes">
           {share === null ? null : (
             <>
-              <p className={cn(cardText, "flex justify-between gap-4")}>
+              <p className={cn(cardText, "flex justify-between gap-3")}>
                 <span>{`${taken} de ${count(total, "clase tomada", "clases tomadas")}`}</span>
                 <span>{`${share} %`}</span>
               </p>

@@ -23,7 +23,7 @@ export const EARLIER_HINT = "Lo escribió antes de que se preguntaran por separa
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <li className={cn("flex flex-col gap-1 py-4 last:pb-0", listDivider)}>
+    <li className={cn("flex flex-col gap-1 py-row last:pb-0", listDivider)}>
       <p className={rowName}>{label}</p>
       {children}
     </li>
@@ -62,7 +62,7 @@ export function HealthCard({
   const { earlierText } = health;
   return (
     <section className={sectionCard} aria-labelledby="informacion-de-salud">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <h3 id="informacion-de-salud" className={cardTitle}>
           Información de salud
         </h3>
@@ -96,7 +96,7 @@ export function HealthCard({
           </Row>
         </ul>
       ) : (
-        <p className={cn(rowMeta, "mt-4")}>{NO_HEALTH_TEXT}</p>
+        <p className={cn(rowMeta, "mt-3")}>{NO_HEALTH_TEXT}</p>
       )}
     </section>
   );

@@ -125,16 +125,15 @@ function AvatarPlaceholder({ trigger = "default" }: { trigger?: TriggerVariant }
 /**
  * Authenticated structure, one layout for every role (owner decision L53, ADR-0036).
  * Tablet (md) and desktop (xl) follow the "Admin | Entrenador | Deportista ·
- * tablet|escritorio · *" artboards: a 104 px / 272 px glass side rail (radius 28 px on
- * the right, padding 24 × 12 px, 40 px icon logo, every item labeled with the current
- * one as a blue pill), and a content column (padding 24 px / 32 px, gap 24 px) with the
- * 40 px avatar aligned to the right above the 36 px title. No account card: the account
- * lives in the menu.
+ * tablet|escritorio · *" artboards: a 104 px / 240 px glass side rail (40 px icon logo, every
+ * item labeled with the current one as a blue pill), and a content column whose title is in
+ * the line of the bell and the avatar, and not under it as drawn (ADR-0042). No account
+ * card: the account lives in the menu.
  *
  * Mobile (< md), every role (owner decisions L53, L55): the "Admin | Entrenador |
  * Deportista · movil · *" artboards: header with the 36 px icon logo on the left and the
- * 40 px avatar on the right (padding 16 px), the 28 px title 24 px below, the content
- * (bottom padding 112 px) and the inset bottom bar.
+ * 40 px avatar on the right, the title below, the content and the inset bottom bar. The
+ * measures are the ones of the compact scale (ADR-0042).
  *
  * The bell beside the avatar is not in the artboards (ADR-0039): they draw "Notificaciones"
  * and not the way to it.
@@ -147,7 +146,7 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
       <aside
         aria-label="Navegación lateral"
         className={cn(
-          "sticky top-0 hidden h-dvh w-26 shrink-0 flex-col gap-6 rounded-r-[1.75rem] bg-secondary/28 px-3 py-6 md:flex xl:w-68",
+          "sticky top-0 hidden h-dvh w-26 shrink-0 flex-col gap-section rounded-r-card bg-secondary/28 px-3 py-page md:flex xl:w-60",
           shellGlass,
         )}
       >
@@ -161,9 +160,9 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
         <RailNav role={role} />
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-6 px-4 pt-4 pb-28 md:p-6 xl:p-8">
-        <header className="flex shrink-0 flex-col gap-6">
-          <div className="flex items-center justify-between md:justify-end">
+      <div className="flex min-w-0 flex-1 flex-col gap-section px-page pt-3 pb-23 md:p-page">
+        <header className="flex shrink-0 flex-col gap-3 md:min-h-11 md:flex-row-reverse md:items-center md:justify-between">
+          <div className="flex shrink-0 items-center justify-between">
             <Image
               src="/brand/latinpro-icon.webp"
               alt={siteName}
@@ -189,7 +188,7 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
           <Offline role={role} />
         </Suspense>
         <NavigationProgress />
-        <main id="contenido" className="flex flex-1 flex-col gap-4">
+        <main id="contenido" className="flex flex-1 flex-col gap-stack">
           {children}
         </main>
       </div>

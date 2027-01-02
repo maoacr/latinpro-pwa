@@ -23,7 +23,7 @@ export const NOTHING_TO_BOOK =
 function ToBookCard({ purchased, bookable }: PersonalizedSummary) {
   const paid = purchased > 0 ? `Pagaste ${classCount(purchased)} este mes. ` : "";
   return (
-    <section className={cn(sectionCard, "flex flex-col gap-4")} aria-labelledby="por-agendar">
+    <section className={cn(sectionCard, "flex flex-col gap-3")} aria-labelledby="por-agendar">
       <div className="flex flex-col gap-2">
         <h2 id="por-agendar" className={cardValue}>
           {`Te ${bookable === 1 ? "falta" : "faltan"} ${classCount(bookable)} por agendar`}
@@ -52,7 +52,7 @@ export function AthletePersonalized({
   const canBook = summary.bookable > 0;
   const hasAny = summary.purchased + summary.carriedIn > 0 || classes.length > 0;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{ATHLETE_SUBTITLE}</p>
       {canBook ? <ToBookCard {...summary} /> : null}
       <MonthSummary summary={summary} />

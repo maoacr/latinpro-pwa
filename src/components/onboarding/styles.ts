@@ -2,7 +2,6 @@ import { cn } from "cn";
 
 import { loginLabelText } from "@/components/auth/login-styles";
 import {
-  shellCard,
   shellCyanText,
   shellDangerText,
   shellFocus,
@@ -33,60 +32,41 @@ export {
   requiredTag,
 } from "@/components/forms/styles";
 
+export { note, pageTitle, primaryButton, secondaryButton, sectionCard as card } from "@/components/admin/athletes/styles";
+
 export const onboardingFocus = shellFocus;
 
 export const topBar = cn(
-  "flex h-14 items-center justify-between rounded-full bg-secondary/28 pr-4 pl-2.5 backdrop-blur-[24px] md:h-16 md:pr-5",
+  "flex min-h-control items-center justify-between rounded-full bg-secondary/28 pr-4 pl-2.5 backdrop-blur-[24px]",
   shellGlass,
 );
 
-export const topBarLabel = cn("text-[0.9375rem] leading-[normal] font-semibold", loginLabelText);
+export const topBarLabel = cn("type-body font-semibold", loginLabelText);
 
-export const pageTitle =
-  "m-0 font-display text-[1.75rem] leading-[1.1] font-normal uppercase italic md:text-[2rem]";
+export const pageLead = cn("m-0 mt-2 type-body leading-normal", shellSoftText);
 
-export const pageLead = cn("m-0 mt-2 text-[0.9375rem] leading-[1.55]", shellSoftText);
-
-export const card = cn("rounded-[1.75rem] p-6 md:p-8", shellCard);
-
-export const stepLabel = cn("m-0 text-[0.8125rem] leading-[normal] font-semibold", shellCyanText);
+export const stepLabel = cn("m-0 type-meta font-semibold", shellCyanText);
 
 /** Named group of fields inside a form. */
 export const fieldGroup = "m-0 min-w-0 border-0 p-0";
 
-export const fieldGroupTitle = "mb-4 p-0 text-base leading-[normal] font-bold";
-
-export const note = cn(
-  "m-0 rounded-[1.25rem] border border-accent/30 bg-primary/14 p-4 text-sm leading-[1.5] font-medium",
-  shellCyanText,
-);
-
-/* Solid primary like the login button (WCAG 2.2 AA, ADR-0026). */
-export const primaryButton = cn(
-  "inline-flex h-14 min-w-40 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-primary px-6 text-base leading-[normal] font-semibold text-primary-foreground no-underline inset-shadow-2xs inset-shadow-primary-foreground/30 disabled:cursor-default disabled:opacity-70",
-  shellFocus,
-);
-
-export const secondaryButton = cn(
-  "inline-flex h-14 min-w-40 cursor-pointer items-center justify-center rounded-full border border-primary-foreground/18 bg-primary-foreground/6 px-6 text-base leading-[normal] font-semibold text-foreground no-underline",
-  shellFocus,
-);
+export const fieldGroupTitle = "mb-3 p-0 type-title font-bold";
 
 export const linkButton = cn(
-  "cursor-pointer border-0 bg-transparent p-0 text-[0.9375rem] leading-[normal] font-semibold",
+  "hit-44 cursor-pointer border-0 bg-transparent p-0 type-body font-semibold",
   shellCyanText,
   shellFocus,
 );
 
-export const checkboxLabel = "text-[0.9375rem] leading-[1.45] font-semibold text-foreground";
+export const checkboxLabel = "type-body font-semibold text-foreground";
 
 /** Error card ("· error carga"): destructive 14 %, #FF8A95 40 % border. */
 export const errorCard =
-  "flex flex-col gap-3 rounded-3xl border border-[color-mix(in_srgb,color-mix(in_srgb,var(--destructive-text)_79%,var(--primary-foreground))_40%,transparent)] bg-destructive/14 p-5 outline-none";
+  "flex flex-col gap-3 rounded-card border border-[color-mix(in_srgb,color-mix(in_srgb,var(--destructive-text)_79%,var(--primary-foreground))_40%,transparent)] bg-destructive/14 p-card outline-none";
 
-export const errorTitle = cn("m-0 text-base leading-[normal] font-bold", shellDangerText);
+export const errorTitle = cn("m-0 type-title font-bold", shellDangerText);
 
 export const sheet = cn(
-  "relative z-1 w-full rounded-t-[1.75rem] bg-card/90 px-5 pt-7 pb-8 text-foreground md:w-140 md:rounded-[1.75rem] md:p-8",
+  "relative z-1 w-full rounded-t-card bg-card/90 px-5 pt-5 pb-6 text-foreground md:w-140 md:rounded-card md:p-page",
   shellGlass,
 );

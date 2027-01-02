@@ -1,6 +1,5 @@
-import { cn } from "cn";
 
-import { pageSubtitle, pageTitle, sectionCard } from "@/components/admin/athletes/styles";
+import { pageSubtitle, cardHeading, sectionCard } from "@/components/admin/athletes/styles";
 import { Icon } from "@/components/app-shell/icons";
 
 /** "Deportista · … · mis clases vacio", also shown to a coach without groups. */
@@ -11,10 +10,10 @@ export const EMPTY_TEXT = "Cuando la academia te asigne clases, aparecerán aqu�
 export function EmptyClasses() {
   return (
     <section className={sectionCard} aria-labelledby="clases-vacio">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="calendar" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="calendar" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="clases-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="clases-vacio" className={cardHeading}>
             {EMPTY_TITLE}
           </h2>
           <p className={pageSubtitle}>{EMPTY_TEXT}</p>

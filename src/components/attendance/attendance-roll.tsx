@@ -3,7 +3,7 @@
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
-import { listDivider, note, pageSubtitle, pageTitle, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
+import { listDivider, note, pageSubtitle, cardHeading, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
 import { useLeaveGuard } from "@/components/leave-guard";
 import { badgeTones } from "@/components/payments/styles";
 import {
@@ -75,8 +75,8 @@ function Choice({
 export function EmptyGroup({ reader }: { reader: "coach" | "admin" }) {
   return (
     <section className={sectionCard} aria-labelledby="grupo-vacio">
-      <div className="p-6 text-center">
-        <h2 id="grupo-vacio" className={cn(pageTitle, "md:text-[1.75rem]")}>
+      <div className="p-2 text-center">
+        <h2 id="grupo-vacio" className={cardHeading}>
           {EMPTY_GROUP_TITLE}
         </h2>
         <p className={pageSubtitle}>{EMPTY_GROUP_TEXT[reader]}</p>
@@ -92,7 +92,7 @@ export function ClassHeading({ item, onBack }: { item: AttendanceClass; onBack: 
     heading.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div className="flex flex-col items-start gap-stack">
       <button type="button" className={textButton} onClick={onBack}>
         <span aria-hidden="true">← </span>Volver a las clases
       </button>
@@ -164,7 +164,7 @@ export function AttendanceRoll({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <ClassHeading item={item} onBack={() => guard.request(onBack)} />
       {rows.length === 0 ? (
         <EmptyGroup reader={reader} />
@@ -172,12 +172,12 @@ export function AttendanceRoll({
         <>
           {canMark ? null : <p className={cn("m-0", note)}>{NOT_MARKABLE[window]}</p>}
           <section className={sectionCard} aria-label={`Asistencia de ${classTitle(item)}`}>
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-stack">
               <div className="flex flex-col gap-2">
                 <p className={cardTitle}>{classTitle(item)}</p>
                 <p className={rowMeta}>{classMeta(item, today)}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-4" role="status">
+              <div className="flex flex-wrap items-center gap-3" role="status">
                 <span className={badgeTones.info}>{`Asisten ${present} de ${total}`}</span>
                 <span className={badgeTones.danger}>{`No asisten ${absent}`}</span>
                 {marked < total ? <span className={badgeTones.neutral}>{`Sin marcar ${total - marked}`}</span> : null}
@@ -195,8 +195,8 @@ export function AttendanceRoll({
             </div>
             <ul className="m-0 mt-2 list-none p-0">
               {rows.map((row) => (
-                <li key={row.id} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
-                  <div className="flex min-w-0 flex-col gap-1">
+                <li key={row.id} className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
+                  <div className="flex min-w-0 flex-col gap-0.5">
                     <span className={cn(rowName, "wrap-break-word")}>{row.name}</span>
                     {row.isDraft ? (
                       <span className={pendingText}>{UNSAVED}</span>

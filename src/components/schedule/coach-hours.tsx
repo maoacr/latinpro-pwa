@@ -6,7 +6,7 @@ import {
   listDivider,
   note,
   pageSubtitle,
-  pageTitle,
+  cardHeading,
   rowMeta,
   rowName,
   secondaryButton,
@@ -48,7 +48,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const id = useId();
   return (
     <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby={id}>
-      <h2 id={id} className="m-0 text-lg leading-[1.3] font-bold">
+      <h2 id={id} className="m-0 type-title font-bold">
         {title}
       </h2>
       {children}
@@ -60,7 +60,7 @@ function Dates({ items, kinds }: { items: readonly HoursException[]; kinds: Reco
   return (
     <ul className="m-0 list-none p-0">
       {items.map((item) => (
-        <li key={item.id} className={cn("flex flex-col gap-1 py-4", listDivider)}>
+        <li key={item.id} className={cn("flex flex-col gap-1 py-row", listDivider)}>
           <span className={rowName}>{datesLabel(item)}</span>
           <span className={rowMeta}>{[kinds[item.kind], exceptionHours(item), item.reason].filter(Boolean).join(" · ")}</span>
         </li>
@@ -72,10 +72,10 @@ function Dates({ items, kinds }: { items: readonly HoursException[]; kinds: Reco
 function NoHours() {
   return (
     <section className={sectionCard} aria-labelledby="sin-horas">
-      <div className="flex flex-col items-center gap-4 p-6 text-center">
-        <Icon name="clock" className="size-10 text-muted-foreground" />
+      <div className="flex flex-col items-center gap-3 p-2 text-center">
+        <Icon name="clock" className="size-8 text-muted-foreground" />
         <div>
-          <h2 id="sin-horas" className={cn(pageTitle, "md:text-[1.75rem]")}>
+          <h2 id="sin-horas" className={cardHeading}>
             {NO_HOURS_TITLE}
           </h2>
           <p className={pageSubtitle}>{NO_HOURS_TEXT}</p>
@@ -97,7 +97,7 @@ export function CoachHours({
   academy: readonly HoursException[];
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{COACH_HOURS_SUBTITLE[source]}</p>
       {source === "none" ? (
         <NoHours />

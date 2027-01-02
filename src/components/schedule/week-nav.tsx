@@ -31,16 +31,16 @@ export function WeekNav({ path, ...week }: WeekState & { path: string }) {
   const current = mondayOf(today);
   const to = (target: string) => weekHref(path, { ...week, monday: target });
   return (
-    <nav aria-label="Cambiar de semana" className="flex items-center justify-between gap-4 md:justify-start">
+    <nav aria-label="Cambiar de semana" className="flex items-center justify-between gap-3 md:justify-start">
       <Step isBack label="Semana anterior" href={monday > current ? to(addDays(monday, -7)) : null} />
       <div className="flex min-w-0 flex-col items-center gap-1 text-center md:w-72">
-        <h2 className="m-0 text-base leading-[normal] font-bold">{weekLabel(monday)}</h2>
+        <h2 className="m-0 type-title font-bold">{weekLabel(monday)}</h2>
         {monday === current ? (
           <p className={cn(rowMeta, "leading-6")}>{THIS_WEEK}</p>
         ) : (
           <Link
             href={to(current)}
-            className={cn("rounded-lg text-[0.8125rem] leading-6 font-semibold no-underline", shellCyanText, shellFocus)}
+            className={cn("hit-44 rounded-inner type-meta leading-6 font-semibold no-underline", shellCyanText, shellFocus)}
           >
             {BACK_TO_THIS_WEEK}
           </Link>

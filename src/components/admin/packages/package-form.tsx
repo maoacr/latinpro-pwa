@@ -17,7 +17,7 @@ import {
 import {
   fieldControl,
   fieldLabel,
-  pageTitle,
+  cardHeading,
   secondaryButton,
   sectionCard,
 } from "@/components/admin/athletes/styles";
@@ -182,8 +182,8 @@ export function PackageForm({
   const describedBy = (field: Field) => (errors[field] ? `${idOf(field)}-error` : undefined);
 
   return (
-    <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "flex flex-col gap-6")}>
-      <h2 className={cn(pageTitle, "text-[1.5rem] md:text-[1.75rem]")}>
+    <form noValidate onSubmit={handleSubmit} className={cn(sectionCard, "flex flex-col gap-4")}>
+      <h2 className={cardHeading}>
         {pkg ? EDIT_TITLE : NEW_TITLE}
       </h2>
 
@@ -300,12 +300,12 @@ export function PackageForm({
         </Field>
       </FieldGrid>
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <span className="flex flex-col gap-1">
           <label htmlFor={idOf("active")} className={fieldLabel}>
             {ACTIVE_LABEL}
           </label>
-          <span id={`${idOf("active")}-hint`} className="text-xs leading-[1.4] text-muted-foreground">
+          <span id={`${idOf("active")}-hint`} className="type-tag text-muted-foreground">
             {ACTIVE_HINT}
           </span>
         </span>

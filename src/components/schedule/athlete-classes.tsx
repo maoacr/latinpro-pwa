@@ -75,7 +75,7 @@ function Row({ href, name, meta, children }: { href: string; name: string; meta:
   return (
     <li className={listDivider}>
       <Link href={href} className={rowLink}>
-        <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 flex-col gap-0.5">
           <span className={rowName}>{name}</span>
           <span className={rowMeta}>{meta}</span>
         </span>
@@ -88,12 +88,12 @@ function Row({ href, name, meta, children }: { href: string; name: string; meta:
   );
 }
 
-const Note = ({ children }: { children: string }) => <p className={cn(rowMeta, "py-4 text-center")}>{children}</p>;
+const Note = ({ children }: { children: string }) => <p className={cn(rowMeta, "py-row text-center")}>{children}</p>;
 
 /** "Lista" and "Semana", and the kinds of class of the "vacio" artboard. */
 function Controls({ view }: { view: MyClassesView }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <SegmentedLinks
         wide
         label="Vista"
@@ -189,7 +189,7 @@ function WeekView({ days, view }: { days: ReadonlyArray<AgendaDay<Group>>; view:
       {days.some(({ blocks }) => blocks.length > 0) ? null : (
         <p className={cn(rowMeta, "hidden text-center xl:block")}>{NO_CLASSES_WEEK}</p>
       )}
-      <div className="flex flex-col gap-4 xl:hidden">
+      <div className="flex flex-col gap-stack xl:hidden">
         <DayStrip path={MY_CLASSES_PATH} days={days} day={view.day} {...week} />
         <ExceptionNotes exceptions={day.exceptions} />
         <DayCard day={day} view={view} />
@@ -200,7 +200,7 @@ function WeekView({ days, view }: { days: ReadonlyArray<AgendaDay<Group>>; view:
 
 function PersonalizedButtons({ toBook }: { toBook: number }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row">
+    <div className="flex flex-col gap-3 md:flex-row">
       {toBook > 0 ? (
         <Link href={ATHLETE_PERSONALIZED.book} className={cn(primaryButton, "w-full md:w-auto")}>
           Agendar clase
@@ -227,7 +227,7 @@ export function AthleteClasses({ view, days: allDays, changes, personalized, toB
     allDays.every(({ blocks }) => blocks.length === 0) && !hasPersonalized && coming.length + cancelled.length === 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       {view.isWeek ? null : <p className={cn(pageSubtitle, "mt-0")}>{CLASSES_SUBTITLE}</p>}
       <Controls view={view} />
       {isEmpty && !view.isWeek ? (

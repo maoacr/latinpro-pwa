@@ -3,11 +3,11 @@ import { Bar, FieldBox, ListCard, Loading, Segments } from "@/components/loading
 /** What page.tsx shows while its data arrives: the same parts, in the same order. Change both together. */
 export function PaymentsInboxLoading() {
   return (
-    <Loading className="gap-4">
+    <Loading className="gap-stack">
       <Segments items={3} wide />
-      <div className="flex flex-col gap-4 md:flex-row md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end">
         <FieldBox label className="md:w-64" />
-        <Bar className="h-13 w-full opacity-50 md:w-28" />
+        <Bar className="h-control w-full opacity-50 md:w-28" />
       </div>
       <ListCard end />
     </Loading>

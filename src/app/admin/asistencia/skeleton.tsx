@@ -5,7 +5,7 @@ export function AttendanceLoading() {
   return (
     <Loading>
       <Segments items={2} />
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         <Bar className="h-7 w-24" />
         <Bar className="h-7 w-28" />
       </div>

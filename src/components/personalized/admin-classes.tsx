@@ -32,12 +32,12 @@ function ToBook({ athletes }: { athletes: readonly AthleteWithCredits[] }) {
   if (athletes.length === 0) return null;
   return (
     <section className={cn(sectionCard, "flex flex-col gap-2")} aria-labelledby="por-agendar">
-      <h2 id="por-agendar" className="m-0 text-lg leading-[1.3] font-bold">
+      <h2 id="por-agendar" className="m-0 type-title font-bold">
         Con clases por agendar
       </h2>
       <ul className="m-0 list-none p-0">
         {athletes.map(({ id, name, available }) => (
-          <li key={id} className={cn("flex items-center justify-between gap-4 py-4", listDivider)}>
+          <li key={id} className={cn("flex items-center justify-between gap-3 py-row", listDivider)}>
             <div className="flex min-w-0 flex-col gap-1">
               <p className={rowName}>{name}</p>
               <p className={rowMeta}>{`${classCount(available)} por agendar`}</p>
@@ -45,7 +45,7 @@ function ToBook({ athletes }: { athletes: readonly AthleteWithCredits[] }) {
             <Link
               href={bookForHref(id)}
               aria-label={`Agendar clase a ${name}`}
-              className={cn("shrink-0 rounded-lg text-sm font-semibold no-underline", shellCyanText, adminFocus)}
+              className={cn("hit-44 shrink-0 rounded-inner type-meta font-semibold no-underline", shellCyanText, adminFocus)}
             >
               Agendar
             </Link>
@@ -72,7 +72,7 @@ export function AdminClasses({
   const waiting = upcoming.filter(needsCoach);
   const rows = { reader: "admin", today, hrefFor: ADMIN_PERSONALIZED.detail } as const;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-section">
       <p className={cn(pageSubtitle, "mt-0")}>{ADMIN_SUBTITLE}</p>
       <SegmentedLinks
         label="Ver clases"

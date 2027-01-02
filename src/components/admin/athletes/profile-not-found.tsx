@@ -21,19 +21,19 @@ export function ProfileNotFound({ homeHref = ROLE_HOME.admin }: { homeHref?: str
       <section
         aria-labelledby="perfil-no-encontrado"
         className={cn(
-          "flex w-full max-w-[22.5rem] flex-col items-center gap-4 rounded-[1.75rem] bg-[linear-gradient(180deg,var(--secondary),color-mix(in_srgb,var(--secondary)_35%,var(--background)))] p-6 text-center md:max-w-md md:p-8",
+          "flex w-full max-w-[22.5rem] flex-col items-center gap-3 rounded-card bg-[linear-gradient(180deg,var(--secondary),color-mix(in_srgb,var(--secondary)_35%,var(--background)))] p-card text-center md:max-w-md",
           shellGlass,
         )}
       >
         <p
           aria-hidden="true"
-          className="m-0 font-display text-[5.5rem] leading-none text-accent uppercase italic"
+          className="m-0 font-display text-[4rem] leading-none text-accent uppercase italic"
         >
           404
         </p>
         <h2
           id="perfil-no-encontrado"
-          className="m-0 font-display text-[1.75rem] leading-[1.1] font-normal uppercase italic"
+          className="m-0 font-display type-page font-normal uppercase italic"
         >
           {NOT_FOUND_TITLE}
         </h2>

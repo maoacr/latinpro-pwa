@@ -37,7 +37,7 @@ export function DayStrip({
             aria-label={longDay(date)}
             aria-current={isCurrent ? "true" : undefined}
             className={cn(
-              "flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[0.8125rem] leading-[normal] font-semibold no-underline md:h-9 md:flex-row md:gap-1 md:rounded-full md:px-3",
+              "hit-44 flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-inner type-meta font-semibold no-underline md:h-9 md:flex-row md:gap-1 md:rounded-full md:px-3",
               isCurrent ? "bg-primary/35 text-primary-foreground" : cn(shellSoftText, pendingSegment),
               shellFocus,
             )}
