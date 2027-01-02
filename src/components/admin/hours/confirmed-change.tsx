@@ -25,6 +25,8 @@ import { classCount } from "@/lib/personalized/classes";
 export const AFFECTED_TITLE = "Este cambio afecta clases";
 export const CLASSES_TITLE = "Personalizadas que se cancelan";
 export const CLASSES_NOTE = "Cada deportista recupera su clase y la puede agendar de nuevo.";
+export const WITHOUT_COACH_TITLE = "Personalizadas que quedan sin entrenador";
+export const WITHOUT_COACH_NOTE = "La clase sigue a la misma hora. Asígnale otro entrenador en “Personalizados”.";
 export const GROUP_CLASSES_TITLE = "Clases de grupo que no se dan";
 export const MAKEUP_QUESTION = "¿Se reponen?";
 export const MAKEUP_REQUIRED = "Elige si se reponen o no.";
@@ -69,6 +71,21 @@ function Row({ name, meta }: { name: string; meta: string }) {
       <span className={rowName}>{name}</span>
       <span className={rowMeta}>{meta}</span>
     </li>
+  );
+}
+
+function ClassBlock({ title, note, classes }: { title: string; note: string; classes: Affected["classes"] }) {
+  if (classes.length === 0) return null;
+  return (
+    <Block title={title} note={note}>
+      {classes.map((item) => (
+        <Row
+          key={item.id}
+          name={item.athleteName}
+          meta={[longDay(item.date), timeRange(item), item.coachName ? `con ${item.coachName}` : null].filter(Boolean).join(" · ")}
+        />
+      ))}
+    </Block>
   );
 }
 
@@ -148,17 +165,8 @@ export function AffectedDialog({
         >
           <AlertDialog.Title className="m-0 text-xl leading-[1.25] font-bold">{AFFECTED_TITLE}</AlertDialog.Title>
           <AlertDialog.Description className={text}>Revísalas antes de confirmar.</AlertDialog.Description>
-          {classes.length ? (
-            <Block title={CLASSES_TITLE} note={CLASSES_NOTE}>
-              {classes.map((item) => (
-                <Row
-                  key={item.id}
-                  name={item.athleteName}
-                  meta={`${longDay(item.date)} · ${timeRange(item)} · con ${item.coachName}`}
-                />
-              ))}
-            </Block>
-          ) : null}
+          <ClassBlock title={CLASSES_TITLE} note={CLASSES_NOTE} classes={classes.filter(({ keepsClass }) => !keepsClass)} />
+          <ClassBlock title={WITHOUT_COACH_TITLE} note={WITHOUT_COACH_NOTE} classes={classes.filter(({ keepsClass }) => keepsClass)} />
           {groupClasses.length ? (
             <>
               <Block title={GROUP_CLASSES_TITLE}>

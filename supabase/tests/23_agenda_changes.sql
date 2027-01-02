@@ -1,9 +1,10 @@
 -- ADR-0038, L74, L75: a change of the admin that takes a booked class away asks first, and
--- then cancels it and returns its credit.
+-- then cancels it and returns its credit. Since L109, what only takes its coach away leaves it booked,
+-- waiting for another one.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000083aa', 'chg-admin@test.local'),
@@ -47,7 +48,7 @@ create function pg_temp.asks(p jsonb) returns text language sql as $$
   select concat_ws(' ', p ->> 'status', (select string_agg((c ->> 'athleteName') || ' ' || (c ->> 'startsAt'), ', ') from jsonb_array_elements(coalesce(p -> 'classes', '[]')) c));
 $$;
 create function pg_temp.class(p_id uuid) returns text language sql security definer as $$
-  select concat_ws(' ', c.status, c.cancel_reason) from public.personalized_classes c where c.id = p_id;
+  select concat_ws(' ', c.status, c.cancel_reason, case when c.coach_id is null then 'sin entrenador' end) from public.personalized_classes c where c.id = p_id;
 $$;
 create function pg_temp.free(p_athlete uuid) returns integer language sql security definer as $$
   select public.personalized_available(p_athlete, month) from fx;
@@ -98,7 +99,7 @@ select is(
 select is(
   pg_temp.asks(public.save_weekly_hours(carla, '[{"weekday":2,"starts_at":"14:00","ends_at":"19:30"}]', array[one])), 'saved', 'and is saved'
 ) from fx, k;
-select is(pg_temp.class(one), 'cancelled Cambió el horario del entrenador', 'her class is cancelled') from k;
+select is(pg_temp.class(one), 'scheduled sin entrenador', 'her class waits for another coach') from k;
 select is(pg_temp.class(two), 'scheduled', 'the other coach keeps his') from k;
 select is(pg_temp.asks(public.save_weekly_hours(carla,
   (select jsonb_agg(jsonb_build_object('weekday', d, 'starts_at', '14:00', 'ends_at', '20:00')) from generate_series(1, 7) d))), 'saved', 'working more asks nothing') from fx;
@@ -114,15 +115,15 @@ select is(
 select is(
   pg_temp.asks(public.save_hours_exception(carla, 'closed', monday + 4, monday + 4, p_reason => 'Cita médica', p_confirmed => array[one])), 'saved', 'and is saved'
 ) from fx, k;
-select is(pg_temp.class(one), 'cancelled El entrenador no puede a esa hora', 'without telling the athlete why the coach cannot') from k;
+select is(pg_temp.class(one), 'scheduled sin entrenador', 'and her class goes on without her') from k;
 
 -- Extra hours: taking them back takes the class booked in them.
 select is(pg_temp.asks(public.save_hours_exception(carla, 'open', monday + 5, monday + 5, '08:00', '12:00')), 'saved', 'extra hours') from fx;
 update k set one = pg_temp.book(eva, carla, 5, '10:00') from fx;
 select ok(one is not null, 'can be booked') from k;
 select is(pg_temp.asks(public.delete_hours_exception((select id from public.hours_exceptions where kind = 'open'))), 'confirm Eva Dos 10:00', 'taking them back asks');
-select is(pg_temp.asks(public.delete_hours_exception((select id from public.hours_exceptions where kind = 'open'), array[one])), 'saved', 'and cancels') from k;
-select is(pg_temp.class(one), 'cancelled Cambió el horario', 'the class in them') from k;
+select is(pg_temp.asks(public.delete_hours_exception((select id from public.hours_exceptions where kind = 'open'), array[one])), 'saved', 'and saves') from k;
+select is(pg_temp.class(one), 'scheduled sin entrenador', 'the class in them loses its coach') from k;
 
 -- ---------------------------------------------------------------------------
 -- A group moved onto a booked hour
@@ -136,7 +137,8 @@ select is(pg_temp.asks(pg_temp.move_group()), 'confirm Eva Dos 16:00, Bea Uno 17
 select is((select weekday::integer from public.schedules, fx where group_id = team), 3, 'the group has not moved');
 select is(pg_temp.asks(pg_temp.move_group(array[one, two])), 'saved', 'confirmed, it moves') from k;
 select is((select weekday::integer from public.schedules, fx where group_id = team), 4, 'to its new day');
-select is(pg_temp.class(one), 'cancelled A esa hora hay una clase de grupo', 'and those classes are cancelled') from k;
+select is(pg_temp.class(one), 'scheduled sin entrenador', 'the class of its coach waits for another one') from k;
+select is(pg_temp.class(two), 'cancelled A esa hora hay una clase de grupo', 'and the one of its athlete, who trains then, is cancelled') from k;
 
 -- ---------------------------------------------------------------------------
 -- A make-up over a booked hour
@@ -150,7 +152,7 @@ $$;
 select is(pg_temp.asks(pg_temp.makeup()), 'confirm Eva Dos 10:00', 'its make-up over a booked hour asks');
 select is(public.group_class_changes(monday) #>> '{0,makeupDate}', null, 'and is not set yet') from fx;
 select is(pg_temp.asks(pg_temp.makeup(array[one])), 'saved', 'confirmed, it is') from k;
-select is(pg_temp.class(one), 'cancelled A esa hora se repone una clase de grupo', 'and takes the hour') from k;
+select is(pg_temp.class(one), 'scheduled sin entrenador', 'and takes the coach of that hour') from k;
 
 -- ---------------------------------------------------------------------------
 -- Accounts
@@ -162,8 +164,8 @@ update public.profiles set status = 'inactive', status_reason_kind = 'injury' wh
 select is(pg_temp.class(one), 'cancelled La cuenta dejó de estar activa', 'an athlete who leaves frees her hours') from k;
 select is(pg_temp.class(two), 'scheduled', 'and only hers') from k;
 update public.profiles set status = 'inactive', status_reason_kind = 'other', status_reason = 'Prueba' where id = '00000000-0000-0000-0000-0000000083c2';
-select is(pg_temp.class(two), 'cancelled El entrenador ya no está disponible', 'so does a coach') from k;
-select is(pg_temp.free(bea), 9, 'and the athlete gets the credit back') from fx;
+select is(pg_temp.class(two), 'scheduled sin entrenador', 'a coach who leaves does not take the class with her') from k;
+select is(pg_temp.free(bea), 7, 'so the athlete still uses her two credits') from fx;
 
 select * from finish();
 rollback;

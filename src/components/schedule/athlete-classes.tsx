@@ -19,7 +19,7 @@ import { timeRange } from "@/lib/groups/blocks";
 import type { Group } from "@/lib/groups/groups";
 import { type Weekday, weekdayName } from "@/lib/groups/week";
 import { type GroupClassChange, comingChanges } from "@/lib/hours/hours";
-import { type PersonalizedClass, academyCancellations, classCount, splitClasses } from "@/lib/personalized/classes";
+import { type PersonalizedClass, academyCancellations, classCount, personalizedLine, splitClasses, withCoach } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
 import { type AgendaDay, type GroupEntry, groupEntries } from "@/lib/schedule/agenda";
 import {
@@ -160,7 +160,7 @@ function DayCard({ day, view }: { day: AgendaDay<Group>; view: MyClassesView }) 
                     key={item.id}
                     href={ATHLETE_PERSONALIZED.detail(item.id)}
                     name={timeRange(block)}
-                    meta={`Clase personalizada · con ${item.coachName}`}
+                    meta={personalizedLine(item)}
                   />
                 )),
           )}
@@ -184,7 +184,7 @@ function WeekView({ days, view }: { days: ReadonlyArray<AgendaDay<Group>>; view:
         showCoaches={false}
         groupHref={(entry) => groupClassHref({ ...entry, groupId: entry.group.id }, view)}
         personalizedHref={ATHLETE_PERSONALIZED.detail}
-        personalizedName={({ coachName }) => `Con ${coachName}`}
+        personalizedName={withCoach}
       />
       {days.some(({ blocks }) => blocks.length > 0) ? null : (
         <p className={cn(rowMeta, "hidden text-center xl:block")}>{NO_CLASSES_WEEK}</p>

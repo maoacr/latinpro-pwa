@@ -24,7 +24,7 @@ export const SOURCES: Record<CoachWeekSource, { label: string; hint: string }> =
     hint: "Si la academia cierra o cambia su horario, el del entrenador cambia igual.",
   },
   own: { label: "Solo en algunas horas", hint: "Solo cuentan las horas en que la academia abre." },
-  none: { label: "No da personalizadas", hint: "Las deportistas no lo ven al agendar." },
+  none: { label: "No da personalizadas", hint: "Al asignar una clase personalizada te avisamos que no las da." },
 };
 const isSource = (value: string): value is CoachWeekSource => value in SOURCES;
 

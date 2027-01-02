@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { FormLoading } from "@/components/loading/screens";
+import { BookingLoading } from "@/components/loading/screens";
 import { MoveClass } from "@/components/personalized/move-class";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
-import { loadBookableHours, loadPersonalizedClass } from "@/lib/personalized/data";
+import { loadBookingCalendar, loadPersonalizedClass } from "@/lib/personalized/data";
 import { athleteSession } from "@/lib/plans/session";
 
 import { moveMyClassAction } from "../../actions";
@@ -28,7 +28,8 @@ async function Move({ params }: { params: Params }) {
   return (
     <MoveClass
       item={item}
-      hours={await loadBookableHours(session.supabase, { classId: item.id })}
+      calendar={await loadBookingCalendar(session.supabase, { classId: item.id })}
+      reader="athlete"
       today={bogotaDate(new Date())}
       action={moveMyClassAction.bind(null, item.id)}
       detailHref={ATHLETE_PERSONALIZED.detail(item.id)}
@@ -39,7 +40,7 @@ async function Move({ params }: { params: Params }) {
 /** Athlete "Mover clase": applies at once, up to 24 hours before (L75). */
 export default function MoveMyClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<FormLoading fields={3} />}>
+    <Suspense fallback={<BookingLoading />}>
       <Move params={params} />
     </Suspense>
   );

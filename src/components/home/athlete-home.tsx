@@ -115,7 +115,7 @@ function ToBookCard({ count }: { count: number }) {
         Clases personalizadas
       </h2>
       <p className={cardValue}>{`${classCount(count)} por agendar`}</p>
-      <p className={cardText}>Elige el entrenador y la hora.</p>
+      <p className={cardText}>Escoge el día y la hora. La academia te asigna el entrenador.</p>
       <Link href={ATHLETE_PERSONALIZED.book} className={cn(textButton, "self-start")}>
         Agendar clase
       </Link>

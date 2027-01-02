@@ -13,7 +13,7 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 const settings = (rules: Partial<AcademySettings["rules"]> = {}): AcademySettings => ({
-  rules: { dueDay: 5, coachDays: 7, noticeHours: 24, retentionMonths: 12, ...rules },
+  rules: { dueDay: 5, coachDays: 7, noticeHours: 24, maxPerHour: 3, retentionMonths: 12, ...rules },
   dueDayChange: { fromMonth: "2027-02-01", currentDay: 5 },
 });
 
@@ -32,6 +32,7 @@ describe("AcademyRulesForm", () => {
     expect(field(/^Último día para pagar/)).toHaveDisplayValue("Día 5");
     expect(field(/^Plazo para marcar/)).toHaveDisplayValue("7 días");
     expect(field(/^Aviso para/)).toHaveDisplayValue("24 horas antes");
+    expect(field(/^Personalizadas a la misma hora/)).toHaveDisplayValue("3 clases");
     expect(field(/^Conservar los comprobantes/)).toHaveDisplayValue("12 meses");
     choose(/^Aviso para/, 48);
     choose(/^Plazo para marcar/, 10);

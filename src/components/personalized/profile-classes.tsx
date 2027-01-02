@@ -30,7 +30,7 @@ export function ProfileClasses({
     <>
       <SummaryTiles
         items={[
-          { label: "Restantes este mes", value: available },
+          { label: "Por agendar este mes", value: available },
           { label: "Agendadas este mes", value: scheduled },
         ]}
       />

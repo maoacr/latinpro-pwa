@@ -9,9 +9,9 @@ import { type PersonalizedSummary, count } from "@/lib/personalized/classes";
 import { monthName } from "@/lib/plans/plan-choice";
 
 /*
- * "Deportista · … · creditos": Comprados, Agendados, Tomados and Restantes of the month and
+ * "Deportista · … · creditos": Comprados, Agendados, Tomados and Restantes of the month, as "Pagadas" and "Por agendar" (L109), and
  * the progress bar; "Admin · … · ficha" shows only the ones left and the scheduled ones. It
- * counts classes ("Compradas"), because a credit is a word of the academy, not of the athlete.
+ * counts classes, because a credit is a word of the academy, not of the athlete.
  */
 
 const tile = cn("flex flex-col gap-2 rounded-3xl p-4", shellCard);
@@ -54,10 +54,10 @@ export function MonthSummary({ summary }: { summary: PersonalizedSummary }) {
     <>
       <SummaryTiles
         items={[
-          { label: "Compradas", value: purchased },
+          { label: "Pagadas", value: purchased },
           { label: "Agendadas", value: scheduled },
           { label: "Tomadas", value: taken },
-          { label: "Restantes", value: available },
+          { label: "Por agendar", value: available },
         ]}
       />
       {share === null && notes.length === 0 ? null : (

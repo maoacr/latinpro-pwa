@@ -74,7 +74,7 @@ export async function loadExceptions(client: Client, owner: Owner, from: string)
   }));
 }
 
-/** Coaches who take no personalized classes: no athlete can book with them. */
+/** Coaches who take no personalized classes: the admin is told when assigning one (L109). */
 export async function coachesWithoutPersonalized(client: Client): Promise<Set<string>> {
   const { data, error } = await client.from("coaches_without_personalized").select("id");
   if (error) throw new Error(`coaches_without_personalized: ${error.code}`);
@@ -107,7 +107,7 @@ export async function loadGroupChanges(client: Client, from: string): Promise<Gr
 /* -- Changes -------------------------------------------------------------------------- */
 
 const confirmSchema = z.object({
-  classes: z.array(personalizedClassSchema).default([]),
+  classes: z.array(personalizedClassSchema.extend({ keepsClass: z.boolean() })).default([]),
   groupClasses: z.array(z.object({ name: z.string(), count: z.number() })).default([]),
   groups: z
     .array(z.object({ name: z.string(), weekday: z.number(), startsAt: z.string(), endsAt: z.string() }))

@@ -17,6 +17,8 @@ export type AcademyRules = {
   coachDays: number;
   /** Hours of notice of an athlete to book, move or cancel a personalized class. */
   noticeHours: number;
+  /** Personalized classes the academy gives at the same hour (L109). */
+  maxPerHour: number;
   /** Months a receipt is kept. */
   retentionMonths: number;
 };
@@ -38,6 +40,7 @@ export const RULE_OPTIONS: Record<keyof AcademyRules, readonly Option[]> = {
   coachDays: options([1, 2, 3, 5, 7, 10, 14], (days) => (days === 1 ? "El mismo día" : `${days} días`)),
   // The owner's rule: at least a day (ADR-0038).
   noticeHours: options([24, 36, 48, 72], (hours) => `${hours} horas antes`),
+  maxPerHour: options([1, 2, 3, 4, 5, 6, 8, 10], (classes) => (classes === 1 ? "1 clase" : `${classes} clases`)),
   retentionMonths: options([6, 12, 18, 24, 36, 48, 60], (months) => `${months} meses`),
 };
 
@@ -50,6 +53,7 @@ export const rulesChangeSchema = z
     dueDay: oneOf("dueDay"),
     coachDays: oneOf("coachDays"),
     noticeHours: oneOf("noticeHours"),
+    maxPerHour: oneOf("maxPerHour"),
     retentionMonths: oneOf("retentionMonths"),
   })
   .partial();
@@ -83,6 +87,7 @@ export function dueDayHint(dueDay: number, { fromMonth, currentDay }: DueDayChan
 export const RULE_HINTS: Record<Exclude<keyof AcademyRules, "dueDay">, string> = {
   coachDays: "Días que tiene el entrenador, con el de la clase. Empieza al guardar; después solo marca un administrador.",
   noticeHours: "Mínimo para que la deportista agende, mueva o cancele. Empieza al guardar; las clases ya agendadas no pierden el plazo que tenían.",
+  maxPerHour: "Cuántas puede haber a la misma hora entre todas las deportistas. Empieza al guardar; las ya agendadas se quedan.",
   retentionMonths: "Para los que se suban desde ahora. Al cumplirse se borra el archivo; el pago queda.",
 };
 

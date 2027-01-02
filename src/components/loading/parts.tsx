@@ -143,3 +143,19 @@ export function Days() {
     </div>
   );
 }
+
+/** The days of a month, five weeks of 44 px. */
+export function MonthGrid() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Bar className="h-4 w-36" />
+      <div className="grid grid-cols-7 gap-1">
+        {range(35).map((index) => (
+          <span key={index} className="flex h-11 items-center justify-center">
+            <Bar className="size-6" />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

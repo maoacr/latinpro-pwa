@@ -85,7 +85,7 @@ describe("RetireCoachForm ('Admin · … · entrenador dar de baja')", () => {
   });
 
   it("shows the booked classes that are lost and sends exactly those (ADR-0038)", async () => {
-    const booked = { id: "k1", athleteName: "Sofía Ramírez", coachName: "Ana Moreno", date: "2027-01-08", startsAt: "10:00", endsAt: "11:00" };
+    const booked = { id: "k1", athleteName: "Sofía Ramírez", coachName: "Ana Moreno", date: "2027-01-08", startsAt: "10:00", endsAt: "11:00", keepsClass: true };
     const affected = { classes: [booked], groupClasses: [], groups: [] } as unknown as Extract<ChangeResult, { status: "confirm" }>["affected"];
     const action = setup({ results: [{ status: "confirm", affected }, { status: "saved" }] });
     fill();

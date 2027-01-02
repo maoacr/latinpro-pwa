@@ -27,6 +27,7 @@ export type StoredClass = {
   id: string;
   class_date: string;
   starts_at: string;
+  coach_id: string | null;
   status: string;
   attendance: string | null;
   cancel_reason: string | null;
@@ -35,7 +36,7 @@ export type StoredClass = {
 export async function storedClasses(client: SupabaseClient, athlete: TestAccount): Promise<StoredClass[]> {
   const { data, error } = await client
     .from("personalized_classes")
-    .select("id, class_date, starts_at, status, attendance, cancel_reason")
+    .select("id, class_date, starts_at, coach_id, status, attendance, cancel_reason")
     .eq("athlete_id", athlete.id)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`personalized_classes: ${error.message}`);

@@ -12,7 +12,7 @@ import {
 } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import { shellCyanText } from "@/components/app-shell/shell-styles";
-import { type AthleteWithCredits, type PersonalizedClass, classCount, splitClasses } from "@/lib/personalized/classes";
+import { type AthleteWithCredits, type PersonalizedClass, classCount, needsCoach, splitClasses } from "@/lib/personalized/classes";
 import { ADMIN_PERSONALIZED, bookForHref } from "@/lib/personalized/paths";
 
 import { ClassSection } from "./class-list";
@@ -20,10 +20,11 @@ import { ClassSection } from "./class-list";
 /*
  * "Admin · movil|tablet|escritorio · personalizados". The artboard lists plans with a fixed
  * price; the plans live in "Mi plan" since ADR-0013, so this screen shows the classes: who
- * still has some to book, the coming ones and the ones that passed.
+ * still has some to book, the ones that wait for a coach (L109), the coming ones and the ones that passed.
  */
 
-export const ADMIN_SUBTITLE = "Las clases que agendan las deportistas y las que agendas tú.";
+export const ADMIN_SUBTITLE = "Ellas escogen el día y la hora; tú asignas el entrenador.";
+export const WITHOUT_COACH_LEAD = "La más próxima va primero. Ábrela para asignar quién la da.";
 export const VIEW_PARAM = "ver";
 export const PAST_VIEW = "anteriores";
 
@@ -68,6 +69,8 @@ export function AdminClasses({
   today: string;
 }) {
   const { upcoming, past } = splitClasses(classes, today);
+  const waiting = upcoming.filter(needsCoach);
+  const rows = { reader: "admin", today, hrefFor: ADMIN_PERSONALIZED.detail } as const;
   return (
     <div className="flex flex-col gap-6">
       <p className={cn(pageSubtitle, "mt-0")}>{ADMIN_SUBTITLE}</p>
@@ -78,15 +81,18 @@ export function AdminClasses({
           { label: "Anteriores", href: `${ADMIN_PERSONALIZED.list}?${VIEW_PARAM}=${PAST_VIEW}`, current: isPast },
         ]}
       />
-      {isPast ? null : <ToBook athletes={athletes} />}
+      {isPast ? null : (
+        <>
+          <ClassSection id="sin-entrenador" title="Sin entrenador" lead={WITHOUT_COACH_LEAD} classes={waiting} {...rows} />
+          <ToBook athletes={athletes} />
+        </>
+      )}
       <ClassSection
         id="clases"
         title={isPast ? "Anteriores y canceladas" : "Próximas clases"}
-        empty={isPast ? "No hay clases en los últimos 3 meses." : "No hay clases personalizadas agendadas."}
-        classes={isPast ? past : upcoming}
-        reader="admin"
-        today={today}
-        hrefFor={ADMIN_PERSONALIZED.detail}
+        empty={isPast ? "No hay clases en los últimos 3 meses." : waiting.length ? undefined : "No hay clases personalizadas agendadas."}
+        classes={isPast ? past : upcoming.filter((item) => !needsCoach(item))}
+        {...rows}
       />
       <div className="flex">
         <Link href={ADMIN_PERSONALIZED.book} className={cn(primaryButton, "w-full md:w-auto")}>

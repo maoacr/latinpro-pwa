@@ -255,8 +255,11 @@ export const makeupSchema = z.union([
 
 /** What a change would take away: nothing happens until the admin confirms it. */
 export type Affected = {
-  /** Booked personalized classes: they are cancelled and their credits return. */
-  classes: PersonalizedClass[];
+  /**
+   * Booked personalized classes. `keepsClass`: only its coach leaves, and the academy assigns another one
+   * (L109); the others are cancelled and their credits return.
+   */
+  classes: Array<PersonalizedClass & { keepsClass: boolean }>;
   /** Classes each group loses, by a closure. */
   groupClasses: Array<{ name: string; count: number }>;
   /** Groups left outside the new hours: they keep their timetable. */

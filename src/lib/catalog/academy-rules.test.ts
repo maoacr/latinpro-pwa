@@ -24,6 +24,8 @@ describe("rules the admin can choose", () => {
     { coachDays: 0 },
     { coachDays: 31 },
     { noticeHours: 12 },
+    { maxPerHour: 0 },
+    { maxPerHour: 21 },
     { retentionMonths: 1 },
     { retentionMonths: "12" },
     { lockout_user_max: 100 },
@@ -73,14 +75,15 @@ describe("academy settings in the database", () => {
 
   it("reads each rule, or its default", async () => {
     expect(await loadAcademySettings(client({}).client, DEC_31)).toEqual({
-      rules: { dueDay: 10, coachDays: 7, noticeHours: 24, retentionMonths: 12 },
+      rules: { dueDay: 10, coachDays: 7, noticeHours: 24, maxPerHour: 3, retentionMonths: 12 },
       dueDayChange: january,
     });
-    const stored = client({ attendance_coach_days: 3, personalized_notice_hours: 48, receipt_retention_months: 24 });
+    const stored = client({ attendance_coach_days: 3, personalized_notice_hours: 48, personalized_max_per_hour: 2, receipt_retention_months: 24 });
     expect((await loadAcademySettings(stored.client, DEC_31)).rules).toEqual({
       dueDay: 10,
       coachDays: 3,
       noticeHours: 48,
+      maxPerHour: 2,
       retentionMonths: 24,
     });
   });
@@ -89,6 +92,8 @@ describe("academy settings in the database", () => {
     const { client: db, rpc } = client({});
     expect(await saveAcademyRules(db, { coachDays: 3 }, "2027-01-01")).toBe("saved");
     expect(rpc).toHaveBeenLastCalledWith("save_academy_rules", { p_coach_days: 3 });
+    await saveAcademyRules(db, { maxPerHour: 4 }, "2027-01-01");
+    expect(rpc).toHaveBeenLastCalledWith("save_academy_rules", { p_max_per_hour: 4 });
     await saveAcademyRules(db, { dueDay: 8 }, "2027-01-01");
     expect(rpc).toHaveBeenLastCalledWith("save_academy_rules", { p_due_day: 8, p_due_from: "2027-01-01" });
   });

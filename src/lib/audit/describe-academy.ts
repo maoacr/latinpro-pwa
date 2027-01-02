@@ -163,6 +163,9 @@ export const attendance: Describer = (changes, context) => {
 const personalizedWhen = (fields: Fields | null, context: AuditContext) =>
   fields && classMoment(fields.class_date, fields.starts_at, context);
 
+/** A class waits for its coach until the academy assigns her (L109). */
+const coachName = ({ coach_id: coach }: Fields, context: AuditContext) => (coach ? name(coach, context) : "Sin asignar");
+
 function personalizedSentence(change: AuditChange, context: AuditContext): Sentence & { many: string } {
   const [old, next] = [before(change), after(change)];
   const fields = row(change);
@@ -184,13 +187,24 @@ function personalizedSentence(change: AuditChange, context: AuditContext): Sente
       lines: [when, coach, old.attendance ? mark : first],
     };
   }
+  const coaches = changeLine("Entrenador", coachName(old, context), coachName(next, context));
+  const isSameHour = old.class_date === next.class_date && old.starts_at === next.starts_at;
+  if (isSameHour && old.coach_id !== next.coach_id) {
+    const verb = !old.coach_id ? "asignó" : next.coach_id ? "cambió" : "quitó";
+    return {
+      ...who,
+      did: `${verb} el entrenador de una clase personalizada`,
+      many: `${verb} el entrenador de clases personalizadas`,
+      lines: [when, coaches],
+    };
+  }
   return {
     ...who,
     did: "movió una clase personalizada",
     many: "movió clases personalizadas",
     lines: [
       changeLine("Clase", personalizedWhen(old, context), personalizedWhen(next, context)),
-      changeLine("Entrenador", name(old.coach_id, context), name(next.coach_id, context)),
+      old.coach_id === next.coach_id ? null : coaches,
     ],
   };
 }
@@ -269,6 +283,7 @@ const oneOf =
 const SETTINGS: Record<string, { label: string; format: Format }> = {
   attendance_coach_days: { label: "Plazo para marcar asistencia", format: oneOf(RULE_OPTIONS.coachDays) },
   personalized_notice_hours: { label: "Aviso para una personalizada", format: oneOf(RULE_OPTIONS.noticeHours) },
+  personalized_max_per_hour: { label: "Personalizadas a la misma hora", format: oneOf(RULE_OPTIONS.maxPerHour) },
   receipt_retention_months: { label: "Tiempo que se guarda un comprobante", format: oneOf(RULE_OPTIONS.retentionMonths) },
   payment_reminder_every_days: { label: "Recordatorio de pago", format: oneOf(REMINDER_OPTIONS.everyDays) },
   payment_reminder_hour: { label: "Hora del aviso de pago", format: oneOf(REMINDER_OPTIONS.hour) },

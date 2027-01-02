@@ -46,7 +46,7 @@ create function pg_temp.book(p_coach uuid, p_day integer, p_hour time) returns u
   select (public.book_personalized_class(p_coach, monday + p_day, p_hour, bea) #>> '{class,id}')::uuid from fx;
 $$;
 create function pg_temp.class(p_id uuid) returns text language sql security definer as $$
-  select concat_ws(' ', c.status, c.cancel_reason) from public.personalized_classes c where c.id = p_id;
+  select concat_ws(' ', c.status, c.cancel_reason, case when c.coach_id is null then 'sin entrenador' end) from public.personalized_classes c where c.id = p_id;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ select is(pg_temp.hours(carla, 0), '09:00-18:00', 'and nothing changed') from fx
 select is(
   pg_temp.asks(public.save_weekly_hours(carla, '[{"weekday":1,"starts_at":"14:00","ends_at":"20:00"}]', array[one])), 'saved', 'confirmed, she has her own'
 ) from fx, k;
-select is(pg_temp.class(one) || ' / ' || pg_temp.class(two), 'cancelled Cambió el horario del entrenador / scheduled', 'only the class outside them is cancelled') from k;
+select is(pg_temp.class(one) || ' / ' || pg_temp.class(two), 'scheduled sin entrenador / scheduled', 'only the class outside them waits for another coach (L109)') from k;
 select is(pg_temp.hours(carla, 2), '', 'a day without hours of hers has none') from fx;
 select is(pg_temp.free(carla, 0), '15', 'and still only while the academy opens') from fx;
 select is(pg_temp.hours(diego, 0), '09:00-18:00', 'the others keep following the academy') from fx;

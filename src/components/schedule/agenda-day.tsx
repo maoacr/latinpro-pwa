@@ -8,7 +8,7 @@ import { rowLink, stateBadge } from "@/components/personalized/styles";
 import { longDay } from "@/lib/attendance/dates";
 import { athleteCount, timeRange } from "@/lib/groups/blocks";
 import type { ScheduleGroup } from "@/lib/groups/groups";
-import { type PersonalizedClass, classState, count } from "@/lib/personalized/classes";
+import { type PersonalizedClass, adminClassState, classState, count, withCoach } from "@/lib/personalized/classes";
 import { type AgendaBlock, type AgendaDay, type GroupEntry, entriesByCoach, entryNotes } from "@/lib/schedule/agenda";
 import { groupShortLabel } from "@/lib/training/scope";
 
@@ -124,13 +124,14 @@ function GroupCard({
 }
 
 function PersonalizedRow({ item, today, showCoach, href }: { item: PersonalizedClass; today: string; showCoach: boolean; href: string }) {
-  const state = classState(item, today);
+  // Only the agenda of the academy says who gives each one.
+  const state = showCoach ? adminClassState(item, today) : classState(item, today);
   return (
     <li className={listDivider}>
       <Link href={href} className={rowLink}>
         <span className="flex min-w-0 flex-col gap-1">
           <span className={rowName}>{item.athleteName}</span>
-          {showCoach ? <span className={rowMeta}>{`Con ${item.coachName}`}</span> : null}
+          {showCoach ? <span className={rowMeta}>{withCoach(item)}</span> : null}
         </span>
         <span className={stateBadge(state.tone)}>{state.label}</span>
       </Link>

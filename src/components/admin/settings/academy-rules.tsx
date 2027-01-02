@@ -73,6 +73,7 @@ export function AcademyRulesForm({
           {field("retentionMonths", "Conservar los comprobantes", RULE_HINTS.retentionMonths)}
           {field("coachDays", "Plazo para marcar asistencia", RULE_HINTS.coachDays)}
           {field("noticeHours", "Aviso para una personalizada", RULE_HINTS.noticeHours)}
+          {field("maxPerHour", "Personalizadas a la misma hora", RULE_HINTS.maxPerHour)}
         </FieldGrid>
         <button type="submit" disabled={pending} className={cn(primaryButton, "w-full md:w-fit")}>
           Guardar reglas

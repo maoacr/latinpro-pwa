@@ -8,7 +8,7 @@ import { loginLabelText } from "@/components/auth/login-styles";
 import { longDay } from "@/lib/attendance/dates";
 import { timeRange } from "@/lib/groups/blocks";
 import { type HoursException, exceptionHours } from "@/lib/hours/hours";
-import type { PersonalizedClass } from "@/lib/personalized/classes";
+import { type PersonalizedClass, withCoach } from "@/lib/personalized/classes";
 import {
   type AgendaDay,
   type AgendaGroup,
@@ -167,7 +167,7 @@ export function AgendaWeek<G extends WeekGroup>({
                     {block.classes.map((item) => (
                       <Link key={item.id} href={personalizedHref(item.id)} className={cardLink}>
                         <span className="block">{personalizedName(item)}</span>
-                        {showCoaches ? <span className="block">{`Con ${item.coachName}`}</span> : null}
+                        {showCoaches ? <span className="block">{withCoach(item)}</span> : null}
                       </Link>
                     ))}
                   </>

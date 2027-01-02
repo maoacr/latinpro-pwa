@@ -1,4 +1,4 @@
-import { Bar, Buttons, Card, Days, FieldBox, FieldsCard, Lead, ListCard, Loading, Rows, Segments, TextCard } from "./parts";
+import { Bar, Buttons, Card, Days, FieldBox, FieldsCard, Lead, ListCard, Loading, MonthGrid, Rows, Segments, TextCard } from "./parts";
 
 /*
  * The skeleton of each screen, with the shape of what it is about to show. The three roles use the
@@ -91,20 +91,39 @@ export function ProfileLoading({ tabs = 6 }: { tabs?: number }) {
   );
 }
 
-/** What is left of something, what can be done and its list: the credits of the athlete. */
+/** What is left to do, the figures of the month and its list: the personalized classes of the athlete. */
 export function SummaryLoading() {
   return (
     <Loading>
       <Lead />
+      <TextCard lines={3} />
       <TextCard />
-      <Buttons />
       <ListCard end count={3} />
     </Loading>
   );
 }
 
-/** One payment, one class: its data and what can be done with it. */
-export function DetailLoading({ lead = false }: { lead?: boolean }) {
+/** The calendar where a class is booked: its month and the hours of a day. `picker`: an admin chooses first for whom. */
+export function BookingLoading({ picker = false }: { picker?: boolean }) {
+  return (
+    <Loading>
+      {picker ? (
+        <Card>
+          <FieldBox label />
+        </Card>
+      ) : null}
+      <Bar className="h-14 w-full opacity-50" />
+      <Card className="flex flex-col gap-6">
+        <MonthGrid />
+        <Rows count={3} />
+      </Card>
+      <Buttons count={2} />
+    </Loading>
+  );
+}
+
+/** One payment, one class: its data and what can be done with it. `assign`: an admin chooses who gives it. */
+export function DetailLoading({ lead = false, assign = false }: { lead?: boolean; assign?: boolean }) {
   return (
     <Loading>
       {lead ? <Lead /> : null}
@@ -112,6 +131,7 @@ export function DetailLoading({ lead = false }: { lead?: boolean }) {
         <Bar className="h-7 w-24" />
         <Rows count={3} />
       </Card>
+      {assign ? <ListCard count={3} /> : null}
       <Buttons count={2} />
     </Loading>
   );

@@ -11,8 +11,9 @@ export type PersonalizedClass = {
   id: string;
   athleteId: string;
   athleteName: string;
-  coachId: string;
-  coachName: string;
+  /** Null, both, while the academy has not assigned anybody (L109). */
+  coachId: string | null;
+  coachName: string | null;
   /** "YYYY-MM-DD" and "HH:MM", local (Bogotá). */
   date: string;
   startsAt: string;
@@ -44,22 +45,18 @@ export type PersonalizedSummary = {
   bookable: number;
 };
 
-export type BookableCoach = { id: string; name: string; days: Array<{ date: string; hours: string[] }> };
-
-export type BookableHours = {
-  classMinutes: number;
-  noticeHours: number;
-  /** What she can book in each month: a returned class shows in both. */
+/** What she can book: this month and the next. */
+export type Credits = {
+  /** In each month: a returned class shows in both. */
   months: Array<{ month: string; available: number }>;
   /** In both together. */
   bookable: number;
-  coaches: BookableCoach[];
 };
 
 export type AthleteWithCredits = { id: string; name: string; available: number };
 
-/** The hour someone picks. */
-export type ChosenHour = { coachId: string; date: string; startsAt: string };
+/** The hour someone picks. `overLimit`: an admin who saw it full and books it anyway. */
+export type ChosenHour = { date: string; startsAt: string; overLimit?: boolean };
 
 /* -- Words ---------------------------------------------------------------------------- */
 
@@ -86,6 +83,23 @@ export function movedLabel(movedFrom: string | null): string | null {
   return `Antes: ${day.charAt(0).toLowerCase()}${day.slice(1)} · ${time}`;
 }
 
+/** What a class without a coach says to everybody: the academy assigns one (L109). */
+export const NO_COACH = "Entrenador por asignar";
+
+/** "Con Laura Pérez" or "Entrenador por asignar" */
+export const withCoach = ({ coachName }: Pick<PersonalizedClass, "coachName">) => (coachName ? `Con ${coachName}` : NO_COACH);
+
+/** "Clase personalizada · con Laura Pérez" or "Clase personalizada · entrenador por asignar" */
+export const personalizedLine = ({ coachName }: Pick<PersonalizedClass, "coachName">) =>
+  `Clase personalizada · ${coachName ? `con ${coachName}` : "entrenador por asignar"}`;
+
+/** Whether an admin still has to assign somebody. */
+export const needsCoach = ({ status, coachId, attendance }: Pick<PersonalizedClass, "status" | "coachId" | "attendance">) =>
+  status === "scheduled" && coachId === null && attendance === null;
+
+/** Coming classes that wait for a coach, and the day of the first one. */
+export type WithoutCoach = { count: number; first: string | null };
+
 export type StateTone = "info" | "neutral" | "danger" | "award";
 
 /** "Agendada", "Tomada", "No asistió", "Cancelada" or "Sin marcar" once its day passed. */
@@ -97,6 +111,14 @@ export function classState(
   if (attendance === "present") return { label: "Tomada", tone: "info" };
   if (attendance === "absent") return { label: "No asistió", tone: "danger" };
   return date < today ? { label: "Sin marcar", tone: "award" } : { label: "Agendada", tone: "neutral" };
+}
+
+/** The same for an admin, who reads first that nobody gives it yet. */
+export function adminClassState(
+  item: Pick<PersonalizedClass, "status" | "attendance" | "date" | "coachId">,
+  today: string,
+): { label: string; tone: StateTone } {
+  return needsCoach(item) ? { label: "Sin entrenador", tone: "award" } : classState(item, today);
 }
 
 /** Why a class was cancelled, for whoever reads it. */
@@ -127,7 +149,7 @@ export function coachCancellations(classes: readonly PersonalizedClass[], today:
 }
 
 /** What someone can still book: "3 clases para enero y 1 para febrero", or "1 clase entre enero y febrero". */
-export function creditsLabel({ months, bookable }: Pick<BookableHours, "months" | "bookable">): string | null {
+export function creditsLabel({ months, bookable }: Credits): string | null {
   const open = months.filter(({ available }) => available > 0);
   if (open.length === 0) return null;
   const [first, second] = open;
@@ -145,17 +167,6 @@ export function listRange(today: string): { from: string; to: string } {
 
 /* -- Booking -------------------------------------------------------------------------- */
 
-/** Days with at least a free hour, of one coach. */
-export const daysOf = (coaches: readonly BookableCoach[], coachId: string) =>
-  coaches.find(({ id }) => id === coachId)?.days ?? [];
-
-export const hoursOf = (coaches: readonly BookableCoach[], coachId: string, date: string) =>
-  daysOf(coaches, coachId).find((day) => day.date === date)?.hours ?? [];
-
-/** Whether the hour is still in the list. */
-export const isFree = (coaches: readonly BookableCoach[], pick: ChosenHour) =>
-  hoursOf(coaches, pick.coachId, pick.date).includes(pick.startsAt);
-
 /** "15:00" + 60 → "16:00" */
 export function endOf(startsAt: string, minutes: number): string {
   const [hour, minute] = startsAt.split(":").map(Number);
@@ -166,16 +177,22 @@ export function endOf(startsAt: string, minutes: number): string {
 export type BookingStatus =
   | "saved"
   | "unavailable"
+  | "full"
   | "too_late"
   | "no_credits"
   | "cancelled"
   | "marked"
   | "out_of_window"
+  | "changed"
+  | "coach_busy"
+  | "coach_unavailable"
   | "forbidden"
   | "error";
 
 export type BookingResult = { status: BookingStatus; classId?: string };
 export type BookAction = (pick: ChosenHour) => Promise<BookingResult>;
+/** `was`: the coach the admin saw. Null takes the coach out. */
+export type AssignCoachAction = (coachId: string | null, was: string | null) => Promise<BookingResult>;
 export type CancelAction = (reason: string) => Promise<BookingResult>;
 export type MarkAction = (status: AttendanceStatus) => Promise<BookingResult>;
 
@@ -186,6 +203,8 @@ export function bookingMessage(status: Exclude<BookingStatus, "saved">, noticeHo
   switch (status) {
     case "unavailable":
       return "Esa hora ya no está libre. Elige otra.";
+    case "full":
+      return "Esa hora ya se llenó. Elige otra.";
     case "too_late":
       return `Los cambios se hacen mínimo ${count(noticeHours, "hora", "horas")} antes. Escríbele a la academia.`;
     case "no_credits":
@@ -196,6 +215,12 @@ export function bookingMessage(status: Exclude<BookingStatus, "saved">, noticeHo
       return "Esta clase ya tiene asistencia y no se puede cambiar.";
     case "out_of_window":
       return "Esta clase no se puede marcar hoy.";
+    case "changed":
+      return "Alguien más cambió el entrenador de esta clase. Mira quién quedó y elige de nuevo.";
+    case "coach_busy":
+      return "Ese entrenador ya tiene otra clase personalizada a esa hora. Elige otro.";
+    case "coach_unavailable":
+      return "Ese entrenador ya no está activo. Elige otro.";
     case "forbidden":
       return "No tienes permiso para cambiar esta clase.";
     case "error":

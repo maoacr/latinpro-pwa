@@ -80,7 +80,7 @@ describe("keptClasses", () => {
   it.each([
     ["athlete", "Gimnasia artística", "Con Laura Pérez"],
     ["coach", "Gimnasia artística", "Clase personalizada"],
-    ["admin", "Gimnasia artística · Laura Pérez", "Clase personalizada con Laura Pérez"],
+    ["admin", "Gimnasia artística · Laura Pérez", "Clase personalizada · con Laura Pérez"],
   ] as const)("says to the %s only what she does not know", (role, ofGroup, ofPersonalized) => {
     const classes = keptClasses(source, role, TODAY);
     expect(classes[0].detail).toBe(ofGroup);
@@ -88,6 +88,12 @@ describe("keptClasses", () => {
       title: role === "athlete" ? "Clase personalizada" : "Sofía Ramírez",
       detail: ofPersonalized,
     });
+  });
+
+  it("keeps a class that waits for its coach (L109)", () => {
+    const waiting = { ...source, groups: [], personalized: source.personalized.map((item) => ({ ...item, coachId: null, coachName: null })) };
+    expect(keptClasses(waiting, "athlete", TODAY)[0].detail).toBe("Entrenador por asignar");
+    expect(keptClasses(waiting, "admin", TODAY)[0].detail).toBe("Clase personalizada · entrenador por asignar");
   });
 
   it("carries nothing else: no reasons, ids or levels", () => {

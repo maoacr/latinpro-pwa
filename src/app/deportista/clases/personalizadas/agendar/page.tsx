@@ -4,12 +4,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { note } from "@/components/admin/athletes/styles";
-import { FormLoading } from "@/components/loading/screens";
+import { BookingLoading } from "@/components/loading/screens";
 import { HourPicker } from "@/components/personalized/hour-picker";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { creditsLabel } from "@/lib/personalized/classes";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
-import { loadBookableHours } from "@/lib/personalized/data";
+import { loadBookingCalendar } from "@/lib/personalized/data";
 import { athleteData } from "@/lib/plans/session";
 
 import { bookClassAction } from "../actions";
@@ -20,16 +20,17 @@ export const metadata: Metadata = {
 };
 
 async function Book() {
-  const hours = await athleteData(({ supabase }) => loadBookableHours(supabase));
-  const credits = creditsLabel(hours);
+  const calendar = await athleteData(({ supabase }) => loadBookingCalendar(supabase));
+  const credits = creditsLabel(calendar);
   if (!credits) redirect(ATHLETE_PERSONALIZED.list);
   return (
     <div className="flex flex-col gap-6">
       <p role="note" className={cn(note, "m-0")}>
-        {`Puedes agendar ${credits}. Cada clase dura ${hours.classMinutes === 60 ? "1 hora" : `${hours.classMinutes} minutos`}.`}
+        {`Puedes agendar ${credits}. Escoge el día y la hora; la academia te asigna el entrenador. Cada clase dura ${calendar.classMinutes === 60 ? "1 hora" : `${calendar.classMinutes} minutos`}.`}
       </p>
       <HourPicker
-        hours={hours}
+        calendar={calendar}
+        reader="athlete"
         today={bogotaDate(new Date())}
         submitLabel="Agendar clase"
         success="Clase agendada"
@@ -41,10 +42,10 @@ async function Book() {
   );
 }
 
-/** Athlete "Agendar clase": she picks the coach and the hour (ADR-0038). */
+/** Athlete "Agendar clase": she picks the day and the hour, and the academy assigns the coach (ADR-0038, L109). */
 export default function BookClassPage() {
   return (
-    <Suspense fallback={<FormLoading fields={3} />}>
+    <Suspense fallback={<BookingLoading />}>
       <Book />
     </Suspense>
   );
