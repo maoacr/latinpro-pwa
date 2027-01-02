@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useState } from "react";
 
 import { listDivider, note, rowMeta, rowName, sectionCard, segmentItem, segmentTrack } from "@/components/admin/athletes/styles";

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { loadLog, saveMarks } from "@/lib/attendance/data";
-import { syncRequestSchema } from "@/lib/attendance/marks";
+import { type Mark, type MarkResult, looseSyncRequestSchema, markSchema } from "@/lib/attendance/marks";
 import { createClient } from "@/lib/supabase/server";
 
 /*
@@ -30,16 +30,35 @@ function failed(error: unknown) {
   return empty(500);
 }
 
+const idSchema = z.object({ id: z.uuid() });
+
+/** The marks this version reads, and the others: those stay on the device that sent them. */
+function readMarks(sent: readonly unknown[]): { marks: Mark[]; unread: MarkResult[] } {
+  const marks: Mark[] = [];
+  const unread: MarkResult[] = [];
+  for (const item of sent) {
+    const mark = markSchema.safeParse(item);
+    const named = idSchema.safeParse(item);
+    if (mark.success) marks.push(mark.data);
+    else if (named.success) unread.push({ id: named.data.id, outcome: "retry" });
+  }
+  return { marks, unread };
+}
+
 /** Saves the marks and answers what happened with each one. Safe to repeat. */
 export async function POST(request: NextRequest) {
   // Another site cannot send JSON with the session of the user without asking first (CORS).
   if (!request.headers.get("content-type")?.startsWith("application/json")) return empty(415);
   try {
-    const parsed = syncRequestSchema.safeParse(await request.json().catch(() => null));
+    const parsed = looseSyncRequestSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return empty(400);
+    const { marks, unread } = readMarks(parsed.data.marks);
+    if (!marks.length && !unread.length) return empty(400);
     const session = await signedIn();
     if (!session) return empty(401);
-    return json({ results: await saveMarks(session.supabase, session.userId, parsed.data) });
+    const { sentAt } = parsed.data;
+    const saved = marks.length ? await saveMarks(session.supabase, session.userId, { sentAt, marks }) : [];
+    return json({ results: [...saved, ...unread] });
   } catch (error) {
     return failed(error);
   }

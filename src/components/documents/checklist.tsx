@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { RefreshCwIcon, Trash2Icon, UploadIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useRef } from "react";
 import { toast } from "sonner";
 

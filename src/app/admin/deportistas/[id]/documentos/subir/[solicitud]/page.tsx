@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { savePersonDocumentAction } from "@/app/admin/documentos/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { UploadScreen } from "@/components/documents/upload-screen";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { loadChecklist, loadDocumentLimit } from "@/lib/documents/data";
 import { personDocumentsPath } from "@/lib/documents/paths";
@@ -44,7 +45,7 @@ async function Upload({ params }: { params: Params }) {
 /** The admin uploads a requested document for an athlete (ADR-0033). */
 export default function UploadAthleteDocumentPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={1} />}>
       <Upload params={params} />
     </Suspense>
   );

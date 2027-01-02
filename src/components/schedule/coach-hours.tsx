@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useId } from "react";
 
 import {

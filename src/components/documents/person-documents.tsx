@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useRef } from "react";
 
 import { note, pageSubtitle, secondaryButton } from "@/components/admin/athletes/styles";

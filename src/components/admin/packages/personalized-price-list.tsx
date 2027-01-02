@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { pageSubtitle, primaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { formatPriceCop } from "@/lib/catalog/packages-schema";

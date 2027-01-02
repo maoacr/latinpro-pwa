@@ -1,20 +1,19 @@
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AdminHome } from "@/components/home/admin-home";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { loadAdminHome } from "@/lib/home/admin-data";
 
+import { AdminHomeLoading } from "./skeleton";
+
 async function Home() {
-  const session = await roleSession("admin", { redirectAway: true });
-  if (!session) return null;
-  return <AdminHome data={await loadAdminHome(session.supabase, new Date())} />;
+  return <AdminHome data={await roleData("admin", ({ supabase }) => loadAdminHome(supabase, new Date()))} />;
 }
 
 /** Admin "Inicio" ("Admin · movil|tablet|escritorio · inicio"). */
 export default function AdminHomePage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<AdminHomeLoading />}>
       <Home />
     </Suspense>
   );

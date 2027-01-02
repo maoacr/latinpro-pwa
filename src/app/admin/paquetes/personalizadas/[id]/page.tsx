@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BundleForm } from "@/components/admin/packages/bundle-form";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { FormLoading } from "@/components/loading/screens";
 import { nextChargeDay } from "@/lib/catalog/personalized-prices";
 import { loadPersonalizedPrices } from "@/lib/catalog/personalized-prices-data";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +42,7 @@ async function EditBundle({ params }: { params: Params }) {
 /** "Editar paquete de personalizadas" (ADR-0009, log L93). An unknown id is the designed 404. */
 export default function EditBundlePage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <EditBundle params={params} />
     </Suspense>
   );

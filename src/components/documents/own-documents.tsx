@@ -2,7 +2,7 @@ import { cn } from "cn";
 
 import { deleteOwnDocumentAction, saveOwnDocumentAction } from "@/app/documentos/actions";
 import { pageLead } from "@/components/onboarding/styles";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { loadChecklist, loadDocumentLimit } from "@/lib/documents/data";
 import { type Audience, progressOf, progressText } from "@/lib/documents/document";
 import { OWN_DOCUMENTS_PATH, ownUploadPath } from "@/lib/documents/paths";
@@ -29,12 +29,13 @@ export const EMPTY = {
 };
 
 export async function OwnDocuments({ audience }: { audience: Audience }) {
-  const session = await roleSession(audience, { redirectAway: true });
-  if (!session) return null;
-  const [items, status] = await Promise.all([
-    loadChecklist(session.supabase, audience, session.userId),
-    audience === "athlete" ? loadImageStatus(session.supabase, session.userId) : null,
-  ]);
+  const [items, status, athleteId] = await roleData(audience, ({ supabase, userId }) =>
+    Promise.all([
+      loadChecklist(supabase, audience, userId),
+      audience === "athlete" ? loadImageStatus(supabase, userId) : null,
+      userId,
+    ]),
+  );
   const progress = progressOf(items, permissionPending(status));
   return (
     <div className="flex flex-col gap-6">
@@ -45,7 +46,7 @@ export async function OwnDocuments({ audience }: { audience: Audience }) {
       </p>
       <DocumentChecklist
         items={items}
-        permission={status && { status, audience: "athlete", athleteId: session.userId }}
+        permission={status && { status, audience: "athlete", athleteId }}
         empty={EMPTY}
         uploadPath={ownUploadPath(audience)}
         deleteDocument={deleteOwnDocumentAction}
@@ -55,16 +56,13 @@ export async function OwnDocuments({ audience }: { audience: Audience }) {
 }
 
 export async function OwnUpload({ audience, params }: { audience: Audience; params: Promise<{ solicitud: string }> }) {
-  const session = await roleSession(audience, { redirectAway: true });
-  if (!session) return null;
   const { solicitud } = await params;
-  const [items, maxBytes] = await Promise.all([
-    loadChecklist(session.supabase, audience, session.userId),
-    loadDocumentLimit(session.supabase),
-  ]);
+  const [items, maxBytes, ownerId] = await roleData(audience, ({ supabase, userId }) =>
+    Promise.all([loadChecklist(supabase, audience, userId), loadDocumentLimit(supabase), userId]),
+  );
   return (
     <UploadScreen
-      ownerId={session.userId}
+      ownerId={ownerId}
       requestId={solicitud}
       items={items}
       maxBytes={maxBytes}

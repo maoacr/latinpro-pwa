@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { correctAthleteDocumentAction } from "@/app/admin/deportistas/actions";
 import { DocumentForm } from "@/components/admin/accounts/document-form";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 
@@ -31,7 +32,7 @@ async function CorrectDocument({ params }: { params: ProfileParams }) {
 /** Type or number of an athlete's document (ADR-0007, L86). */
 export default function CorrectDocumentPage({ params }: { params: ProfileParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <CorrectDocument params={params} />
     </Suspense>
   );

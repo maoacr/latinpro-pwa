@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { note, primaryButton } from "@/components/admin/athletes/styles";
 import { type PersonalizedClass, type PersonalizedSummary, splitClasses } from "@/lib/personalized/classes";

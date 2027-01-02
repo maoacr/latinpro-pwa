@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
+import { FormPending } from "@/components/navigation/form-pending";
 
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import { ImageAnswerBadge } from "@/components/image-use/image-use-card";
@@ -83,6 +84,7 @@ export function AthleteFiltersBar({ filters }: { filters: AthleteFilters }) {
           ) : null}
           {filters.photos ? <input type="hidden" name="fotos" value={filters.photos} /> : null}
         </label>
+        <FormPending />
       </Form>
 
       <div className="flex flex-col gap-2">

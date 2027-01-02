@@ -3,9 +3,9 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { ReactivateCoachForm } from "@/components/admin/coaches/coach-leave-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { coachPath } from "@/lib/coaches/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +42,7 @@ async function ReactivateCoach({ params }: { params: Params }) {
 /** Brings a coach back (ADR-0036, L80). */
 export default function ReactivateCoachPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={1} />}>
       <ReactivateCoach params={params} />
     </Suspense>
   );

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { ListLoading } from "@/components/loading/screens";
 import { OfflinePage } from "@/components/offline/offline-page";
 import { bogotaDate } from "@/lib/attendance/dates";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { loadKeptClasses } from "@/lib/offline/data";
 import { lastKeptDay } from "@/lib/offline/summary";
 
@@ -14,10 +15,9 @@ export const metadata: Metadata = {
 };
 
 async function Copy() {
-  const session = await roleSession("coach", { redirectAway: true });
-  if (!session) return null;
+  await io();
   const now = new Date();
-  const classes = await loadKeptClasses(session.supabase, { role: "coach", userId: session.userId }, now);
+  const classes = await roleData("coach", ({ supabase, userId }) => loadKeptClasses(supabase, { role: "coach", userId }, now));
   return (
     <OfflinePage
       role="coach"
@@ -31,7 +31,7 @@ async function Copy() {
 /** What the coach's device keeps: her agenda. public/sw.js opens it without signal. */
 export default function CoachOfflinePage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<ListLoading lead />}>
       <Copy />
     </Suspense>
   );

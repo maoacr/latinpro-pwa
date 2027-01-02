@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { FormLoading } from "@/components/loading/screens";
 import { pageLead } from "@/components/onboarding/styles";
 import { ReceiptUpload } from "@/components/payments/receipt-upload";
 import { bogotaToday } from "@/lib/payments/athlete";
@@ -36,7 +37,7 @@ async function Upload({ params }: { params: MonthParams }) {
 /** "Deportista · movil|tablet|escritorio · pagos subir comprobante" (S3; ADR-0014, L60). */
 export default function UploadReceiptPage({ params }: { params: MonthParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={3} />}>
       <Upload params={params} />
     </Suspense>
   );

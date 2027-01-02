@@ -3,9 +3,9 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { RetireCoachForm } from "@/components/admin/coaches/coach-leave-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { coachPath } from "@/lib/coaches/schema";
 import { listActiveCoaches, listSchedule } from "@/lib/groups/groups";
@@ -49,7 +49,7 @@ async function RetireCoach({ params }: { params: Params }) {
 /** "Admin · … · entrenador dar de baja" (ADR-0036, L80). */
 export default function RetireCoachPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <RetireCoach params={params} />
     </Suspense>
   );

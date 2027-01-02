@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { createAthleteAction } from "@/app/admin/deportistas/actions";
 import { AthleteForm } from "@/components/admin/athletes/athlete-form";
+import { FormLoading } from "@/components/loading/screens";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { listGroups } from "@/lib/groups/groups";
 import { toGroupOption } from "@/lib/groups/options";
@@ -26,7 +27,7 @@ async function NewAthleteForm() {
 /** "Admin · … · deportista crear" and, after saving, "deportista credencial" (S7). */
 export default function NewAthletePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading />}>
       <NewAthleteForm />
     </Suspense>
   );

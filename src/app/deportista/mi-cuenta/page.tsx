@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AthleteAccount } from "@/components/account/athlete-account";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { ProfileLoading } from "@/components/loading/screens";
 
 export const metadata: Metadata = {
   title: "Mi cuenta",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 /** "Mi cuenta" of the athlete (ADR-0035): her photo, her data, her documents and the notices of this phone. */
 export default function MyAccountPage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<ProfileLoading tabs={0} />}>
       <AthleteAccount />
     </Suspense>
   );

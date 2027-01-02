@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import {
@@ -11,7 +11,6 @@ import {
   IdentityFields,
 } from "@/components/admin/accounts/identity-fields";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
-import { Toaster } from "@/components/ui/sonner";
 import { DOC_TYPES } from "@/lib/accounts/doc-types";
 import {
   type AdditionalErrors,
@@ -241,12 +240,7 @@ function AthleteFields({ disciplines, groups, action }: AthleteFormProps) {
   }
 
   if (created) {
-    return (
-      <>
-        <CredentialsCard username={created} copy={CREDENTIALS_COPY} />
-        <Toaster position="top-center" />
-      </>
-    );
+    return <CredentialsCard username={created} copy={CREDENTIALS_COPY} />;
   }
 
   const summary = [

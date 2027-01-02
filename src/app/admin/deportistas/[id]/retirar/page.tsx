@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { retireAthleteAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { RetireForm } from "@/components/admin/athletes/status-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 
@@ -33,7 +34,7 @@ async function Retire({ params }: { params: ProfileParams }) {
 /** "Admin · … · deportista retiro" (S8, ADR-0036). */
 export default function RetirePage({ params }: { params: ProfileParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <Retire params={params} />
     </Suspense>
   );

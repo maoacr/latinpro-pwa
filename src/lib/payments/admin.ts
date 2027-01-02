@@ -8,13 +8,15 @@
  * - Manual payment: mandatory note (ADR-0037).
  */
 
+import { PAGE_SIZE, parseShown } from "@/lib/navigation/shown";
+
 import { chargeDetailLabel, shortDate } from "./athlete";
 import type { DueDays } from "./due-days";
 import type { PaymentStatus } from "./status";
 
 export type AdminTab = "to_confirm" | "confirmed" | "rejected";
 
-export type AdminFilters = { tab: AdminTab; month: string | null; overdue: boolean };
+export type AdminFilters = { tab: AdminTab; month: string | null; overdue: boolean; shown: number };
 
 const TAB_PARAM: Record<AdminTab, string> = {
   to_confirm: "por-confirmar",
@@ -35,16 +37,17 @@ export function parseAdminFilters(params: Params): AdminFilters {
     "to_confirm";
   const mes = first(params.mes);
   const month = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? `${mes}-01` : null;
-  return { tab, month, overdue: first(params.vencidos) === "1" };
+  return { tab, month, overdue: first(params.vencidos) === "1", shown: parseShown(first(params.ver)) };
 }
 
-/** URL of the inbox with `change` applied to the current filters. */
+/** URL of the inbox with `change` applied to the current filters; another list starts from its top. */
 export function adminPaymentsHref(filters: AdminFilters, change: Partial<AdminFilters>): string {
-  const next = { ...filters, ...change };
+  const next = { ...filters, shown: PAGE_SIZE, ...change };
   const query = new URLSearchParams();
   if (next.tab !== "to_confirm") query.set("tab", TAB_PARAM[next.tab]);
   if (next.month) query.set("mes", next.month.slice(0, 7));
   if (next.overdue) query.set("vencidos", "1");
+  if (next.shown > PAGE_SIZE) query.set("ver", String(next.shown));
   const text = query.toString();
   return text ? `${ADMIN_PAYMENTS_PATH}?${text}` : ADMIN_PAYMENTS_PATH;
 }

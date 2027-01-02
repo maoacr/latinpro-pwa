@@ -1,4 +1,5 @@
 import { type Mark, markKey } from "./marks";
+import { fromStored, toStored } from "./stored-marks";
 
 /*
  * Marks waiting on the device (ADR-0027). The screens and the sync depend on this
@@ -27,11 +28,12 @@ export function createMemoryQueue(): MarkQueue {
   };
 }
 
-const DATABASE = "latinpro-asistencia";
+export const DATABASE = "latinpro-asistencia";
 const STORE = "marks";
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    // Always 1: see stored-marks.ts.
     const request = indexedDB.open(DATABASE, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
@@ -61,10 +63,13 @@ async function transaction<T>(
 
 export function createIndexedDbQueue(): MarkQueue {
   return {
-    all: async () => (await transaction<Mark[]>("readonly", (store) => store.getAll())) ?? [],
+    all: async () => {
+      const stored = (await transaction<unknown[]>("readonly", (store) => store.getAll())) ?? [];
+      return stored.map(fromStored).filter((mark) => mark !== null);
+    },
     put: async (marks) => {
       await transaction("readwrite", (store) => {
-        for (const mark of marks) store.put(mark, markKey(mark));
+        for (const mark of marks) store.put(toStored(mark), markKey(mark));
       });
     },
     remove: async (marks) => {

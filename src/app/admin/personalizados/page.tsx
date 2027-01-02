@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { FilteredListLoading } from "@/components/loading/screens";
 import { AdminClasses, PAST_VIEW, VIEW_PARAM } from "@/components/personalized/admin-classes";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { listRange } from "@/lib/personalized/classes";
@@ -31,7 +31,7 @@ async function Classes({ searchParams }: { searchParams: SearchParams }) {
 /** Admin "Personalizados" (ADR-0013, ADR-0038); `?ver=anteriores` shows the ones that passed. */
 export default function PersonalizedClassesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FilteredListLoading />}>
       <Classes searchParams={searchParams} />
     </Suspense>
   );

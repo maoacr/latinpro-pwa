@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { ImageAnswerBadge } from "@/components/image-use/image-use-card";
 import { MISMATCH_TEXT, PERMISSION_NAME, STATE_TEXT } from "@/components/image-use/words";

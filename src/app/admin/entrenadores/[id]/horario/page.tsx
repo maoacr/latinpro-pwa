@@ -3,7 +3,6 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { CoachWeekForm } from "@/components/admin/hours/coach-week-form";
 import { COACH_WORDS, FOLLOWER_WORDS, HoursExceptions } from "@/components/admin/hours/hours-exceptions";
@@ -13,6 +12,7 @@ import {
   saveExceptionAction,
   saveWeeklyHoursAction,
 } from "@/app/admin/horarios/hours-actions";
+import { FormLoading } from "@/components/loading/screens";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { loadCoachWeek, loadExceptions, loadWeeklyHours } from "@/lib/hours/data";
@@ -70,7 +70,7 @@ async function CoachHours({ params }: { params: Params }) {
 /** Admin: when a coach takes personalized classes (ADR-0038). */
 export default function CoachHoursPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <CoachHours params={params} />
     </Suspense>
   );

@@ -1,10 +1,9 @@
 import "server-only";
 
-import { io } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { getAthleteProfile } from "@/lib/athletes/profile";
-import { createClient } from "@/lib/supabase/server";
+import { roleData } from "@/lib/auth/role-session";
 
 export type ProfileParams = Promise<{ id: string }>;
 export type ProfileSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -14,12 +13,11 @@ export type ProfileSearchParams = Promise<Record<string, string | string[] | und
  * Unknown ids (or non-athletes) render the designed 404 (`not-found.tsx`).
  */
 export async function loadProfile(params: ProfileParams) {
-  // Supabase Auth reads the clock as soon as the client exists: keep it out of every
-  // prerender (same as getCurrentAccount).
-  await io();
   const { id } = await params;
-  const supabase = await createClient();
-  const profile = await getAthleteProfile(supabase, id);
+  const { profile, supabase } = await roleData("admin", async ({ supabase }) => ({
+    supabase,
+    profile: await getAthleteProfile(supabase, id),
+  }));
   if (!profile) notFound();
   return { profile, supabase };
 }

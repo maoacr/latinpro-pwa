@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { CreditCardIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { Suspense } from "react";
 
 import { shellCyanText, shellFocus, shellSoftText } from "@/components/app-shell/shell-styles";
@@ -15,11 +15,14 @@ import {
   rowMeta,
   rowTitle,
 } from "@/components/payments/styles";
+import { secondaryButton } from "@/components/onboarding/styles";
+import { PAGE_SIZE } from "@/lib/navigation/shown";
 import { type AdminFilters, type AdminTab, adminPaymentsHref, parseAdminFilters, rowDetail } from "@/lib/payments/admin";
 import { loadAdminPayments } from "@/lib/payments/admin-data";
-import { loadPaymentSettings } from "@/lib/payments/athlete-data";
 import { addMonths, bogotaMonth } from "@/lib/payments/month";
 import { createClient } from "@/lib/supabase/server";
+
+import { PaymentsInboxLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Pagos",
@@ -41,7 +44,7 @@ const monthLabel = (period: string) => {
 };
 
 const tabLink = cn(
-  "flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm leading-[normal] font-semibold text-muted-foreground no-underline aria-[current=page]:bg-primary/40 aria-[current=page]:text-foreground md:flex-none",
+  "flex h-10 flex-1 items-center justify-center rounded-full px-4 text-sm leading-[normal] font-semibold text-muted-foreground no-underline aria-[current=page]:bg-primary/40 aria-[current=page]:text-foreground has-data-pending:bg-primary/40 has-data-pending:text-foreground md:flex-none",
   shellFocus,
 );
 
@@ -91,8 +94,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
   await io();
   const filters = parseAdminFilters(await searchParams);
   const client = await createClient();
-  const settings = await loadPaymentSettings(client);
-  const rows = await loadAdminPayments(client, filters, { now: new Date(), dueDays: settings.dueDays });
+  const { rows, more } = await loadAdminPayments(client, filters, new Date());
   const inbox = filters.tab === "to_confirm" && !filters.overdue && !filters.month;
 
   return (
@@ -134,6 +136,15 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
           ))}
         </ul>
       )}
+      {more ? (
+        <Link
+          href={adminPaymentsHref(filters, { shown: filters.shown + PAGE_SIZE })}
+          scroll={false}
+          className={cn(secondaryButton, "w-full md:w-fit")}
+        >
+          Ver más
+        </Link>
+      ) : null}
     </>
   );
 }
@@ -146,7 +157,7 @@ async function Payments({ searchParams }: { searchParams: SearchParams }) {
  */
 export default function AdminPaymentsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PaymentsInboxLoading />}>
       <Payments searchParams={searchParams} />
     </Suspense>
   );

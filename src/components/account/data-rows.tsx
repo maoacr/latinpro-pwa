@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useId } from "react";
 
 import { shellFocus } from "@/components/app-shell/shell-styles";

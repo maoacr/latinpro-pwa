@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { correctAthleteContactAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { ContactCorrectionForm, type CorrectionData } from "@/components/admin/athletes/contact-form";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { loadPendingChange } from "@/lib/guardians/data";
@@ -63,7 +64,7 @@ async function CorrectData({ params }: { params: Params }) {
 /** Contact, guardians or emergency contact of an athlete (ADR-0036, L96). */
 export default function CorrectDataPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading />}>
       <CorrectData params={params} />
     </Suspense>
   );

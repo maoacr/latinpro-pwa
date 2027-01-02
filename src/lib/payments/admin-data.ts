@@ -7,7 +7,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import type { AdminFilters, RowKind } from "./admin";
 import { isOverdue } from "./athlete";
 import type { ChargeAdjustment, ChargeInput } from "./charge-form";
-import type { DueDays } from "./due-days";
+import { loadDueDays } from "./due-days-data";
 import type { PackagePrice } from "./first-month";
 import type { PaymentStatus } from "./status";
 
@@ -40,12 +40,21 @@ export type AdminPaymentRow = {
   manual: boolean;
 };
 
-export async function loadAdminPayments(
-  client: Client,
-  filters: AdminFilters,
-  { now, dueDays }: { now: Date; dueDays: DueDays },
-): Promise<AdminPaymentRow[]> {
-  if (filters.tab === "rejected" && !filters.overdue) return loadRejections(client, filters.month);
+export type AdminPaymentList = {
+  rows: AdminPaymentRow[];
+  /** There are more than the ones shown. */
+  more: boolean;
+};
+
+/** The first `shown`; one more was asked for to know whether it goes on. */
+const firstOf = <Row,>(rows: Row[], shown: number) => ({ rows: rows.slice(0, shown), more: rows.length > shown });
+
+/**
+ * What waits for the admin (to confirm, overdue) is always whole. What is done grows every month, so
+ * it comes from the newest and by parts.
+ */
+export async function loadAdminPayments(client: Client, filters: AdminFilters, now: Date): Promise<AdminPaymentList> {
+  if (filters.tab === "rejected" && !filters.overdue) return loadRejections(client, filters);
 
   const status: PaymentStatus = filters.overdue ? "pending" : filters.tab === "confirmed" ? "confirmed" : "to_confirm";
   let query = client
@@ -53,7 +62,8 @@ export async function loadAdminPayments(
     .select(`id, status, manual, submitted_at, confirmed_at, monthly_charges!inner(period, due_on), ${ATHLETE}`)
     .eq("status", status);
   if (filters.month) query = query.eq("monthly_charges.period", filters.month);
-  const { data, error } = await query;
+  if (status === "confirmed") query = query.order("confirmed_at", { ascending: false }).limit(filters.shown + 1);
+  const [{ data, error }, days] = await Promise.all([query, filters.overdue ? loadDueDays(client) : null]);
   if (error) throw new Error(`payments: ${error.code}`);
 
   const rows = data
@@ -72,35 +82,38 @@ export async function loadAdminPayments(
         dueOn: row.monthly_charges.due_on,
       };
     })
-    .filter((row) => !filters.overdue || isOverdue({ ...row, status: "pending" }, now, dueDays));
+    .filter((row) => !days || isOverdue({ ...row, status: "pending" }, now, days));
 
   // Oldest receipt first (a queue); newest confirmation first; oldest overdue first.
-  return rows.sort((a, b) => {
+  rows.sort((a, b) => {
     if (a.kind === "confirmed") return (b.at ?? "").localeCompare(a.at ?? "");
     if (a.kind === "overdue") return a.period.localeCompare(b.period) || a.athleteName.localeCompare(b.athleteName);
     return (a.at ?? "").localeCompare(b.at ?? "");
   });
+  return status === "confirmed" ? firstOf(rows, filters.shown) : { rows, more: false };
 }
 
-async function loadRejections(client: Client, month: string | null): Promise<AdminPaymentRow[]> {
+async function loadRejections(client: Client, { month, shown }: AdminFilters): Promise<AdminPaymentList> {
   let query = client
     .from("payment_events")
     .select(`id, at, reason, payments!inner(id, manual, monthly_charges!inner(period), ${ATHLETE})`)
     .eq("action", "rejected")
-    .order("at", { ascending: false });
+    .order("at", { ascending: false })
+    .limit(shown + 1);
   if (month) query = query.eq("payments.monthly_charges.period", month);
   const { data, error } = await query;
   if (error) throw new Error(`payment_events: ${error.code}`);
-  return data.map((row) => ({
+  const rows = data.map((row) => ({
     key: String(row.id),
     paymentId: row.payments.id,
     athleteName: athleteName(row.payments.profiles as AthleteName),
     period: row.payments.monthly_charges.period,
-    kind: "rejected",
+    kind: "rejected" as const,
     at: row.at,
     reason: row.reason,
     manual: row.payments.manual,
   }));
+  return firstOf(rows, shown);
 }
 
 export type AdminPayment = {

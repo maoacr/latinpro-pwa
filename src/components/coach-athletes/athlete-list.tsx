@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { PhoneIcon, SearchIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { useState } from "react";
 
 import {

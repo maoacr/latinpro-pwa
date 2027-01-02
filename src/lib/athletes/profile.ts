@@ -108,12 +108,12 @@ export type AthleteProfile = {
   levelHistory: LevelHistoryEntry[];
 };
 
-async function readHistory(client: SupabaseClient, enrollmentIds: string[]): Promise<HistoryRow[]> {
-  if (!enrollmentIds.length) return [];
+/** By athlete and not by enrollment, so it does not wait for the profile. */
+async function readHistory(client: SupabaseClient, athleteId: string): Promise<HistoryRow[]> {
   const { data, error } = await client
     .from("enrollment_level_history")
-    .select("id, enrollment_id, modality, level, effective_from, created_at, author:profiles(first_name, first_surname)")
-    .in("enrollment_id", enrollmentIds);
+    .select("id, enrollment_id, modality, level, effective_from, created_at, author:profiles(first_name, first_surname), enrollments!inner(athlete_id)")
+    .eq("enrollments.athlete_id", athleteId);
   if (error) throw new Error(`enrollment_level_history: ${error.message}`);
   return (data ?? []) as unknown as HistoryRow[];
 }
@@ -125,14 +125,17 @@ export async function getAthleteProfile(
 ): Promise<AthleteProfile | null> {
   if (!UUID.test(id)) return null;
   const db = client as unknown as SupabaseClient;
-  const { data, error } = await db
-    .from("profiles")
-    .select(
-      "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name, has_levels)), personal_data(photo_path)",
-    )
-    .eq("id", id)
-    .eq("role", "athlete")
-    .maybeSingle();
+  const [{ data, error }, historyRows] = await Promise.all([
+    db
+      .from("profiles")
+      .select(
+        "id, username, first_name, second_name, first_surname, second_surname, doc_type, doc_number, is_minor, status, status_reason, status_reason_kind, created_at, enrollments(id, discipline_id, modality, level, created_at, disciplines(name, has_levels)), personal_data(photo_path)",
+      )
+      .eq("id", id)
+      .eq("role", "athlete")
+      .maybeSingle(),
+    readHistory(db, id),
+  ]);
   if (error) throw new Error(`profiles: ${error.message}`);
   if (!data) return null;
   const row = data as unknown as ProfileRow;
@@ -145,7 +148,7 @@ export async function getAthleteProfile(
     ]),
   );
   const disciplineOf = (enrollmentId: string) => disciplines.get(enrollmentId) ?? { discipline: "", hasLevels: true };
-  const history = (await readHistory(db, enrollmentRows.map((e) => e.id))).map((entry) => ({
+  const history = historyRows.map((entry) => ({
     ...entry,
     effectiveFrom: entry.effective_from,
     createdAt: entry.created_at,

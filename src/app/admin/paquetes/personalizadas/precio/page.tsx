@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
 import { UnitPriceForm } from "@/components/admin/packages/unit-price-form";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { FormLoading } from "@/components/loading/screens";
 import { nextChargeDay } from "@/lib/catalog/personalized-prices";
 import { loadPersonalizedPrices } from "@/lib/catalog/personalized-prices-data";
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +29,7 @@ async function UnitPrice() {
 /** "Precio por clase" of the personalized classes (ADR-0009, log L93). */
 export default function UnitPricePage() {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading fields={1} />}>
       <UnitPrice />
     </Suspense>
   );

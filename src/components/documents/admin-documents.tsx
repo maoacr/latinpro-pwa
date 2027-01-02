@@ -1,13 +1,15 @@
 import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import Form from "next/form";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
+import { FormPending } from "@/components/navigation/form-pending";
 
 import { adminFocus, pageSubtitle, pageTitle, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";
 import type { DocumentTotals, ListedDocument } from "@/lib/documents/data";
 import { AUDIENCES, type Audience, type DeleteManyResult, documentCount, peopleCount } from "@/lib/documents/document";
-import { type DocumentFilters, PAGE_SIZE, PERIODS, documentFiltersHref, parseDocumentFilters } from "@/lib/documents/filters";
+import { PAGE_SIZE } from "@/lib/navigation/shown";
+import { type DocumentFilters, PERIODS, documentFiltersHref, parseDocumentFilters } from "@/lib/documents/filters";
 import { ADMIN_DOCUMENTS_PATH, personDocumentsPath } from "@/lib/documents/paths";
 import type { RequestedDocument, SaveRequestAction, SwitchRequestAction } from "@/lib/documents/requests";
 import type { ImageProgress } from "@/lib/image-use/data";
@@ -61,6 +63,7 @@ function Filters({ filters }: { filters: DocumentFilters }) {
           {filters.audience === "coach" ? <input type="hidden" name="de" value="entrenadores" /> : null}
           {filters.days !== null ? <input type="hidden" name="dias" value={filters.days} /> : null}
         </label>
+        <FormPending />
       </Form>
       <SegmentedLinks
         label="Fecha"

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { segmentItem, segmentTrack, wideSegmentItem, wideSegmentTrack } from "./athletes/styles";
 import { SegmentTrack } from "./segment-track";

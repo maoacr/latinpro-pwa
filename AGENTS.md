@@ -32,6 +32,27 @@ When one changes, update the other two in the same piece of work, or flag the ga
 - **Never push** (or open/merge PRs) without the owner's explicit OK.
 - Before handing off, run: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e`.
 
+## When a screen changes
+
+The app will keep changing, and what goes with a screen changes with it, in the same piece of work (docs ADR-0041). A test
+fails for each of these; do not loosen the test, update what it points at.
+
+- **Skeleton.** Each private page shows one while its data arrives. It is the `fallback` in `page.tsx`, from `skeleton.tsx`
+  next to the page or from `src/components/loading/screens.tsx` when several pages share it. Same parts, same order; it has no
+  code of its own in the browser. (`src/components/loading/skeletons.test.tsx`, `e2e/skeletons.spec.ts`)
+- **Answer to the tap.** Links of the private areas are `AppLink` (`@/components/navigation/app-link`); what opens a screen
+  without being a link uses `useNavigate`, and a search form holds `<FormPending />`.
+- **Data.** Read with `roleData` or `athleteData`, everything at once: a read waits for another only when it needs its answer.
+  A list that grows every month comes by parts (`src/lib/navigation/shown.ts`).
+- **Cache on the server: none.** The owner wants the data "100% sincronizado y actualizado todo el tiempo". If a kind of data
+  ever needs it, its tag and who clears it go in `src/lib/cache/tags.ts`, the only file that may cache, with the ADR updated.
+- **What stays on the device** is all in `src/lib/device/kept.ts`, with what to do when its shape changes: raise the number of
+  its name so the earlier one is deleted, or write the step that turns the earlier one into the new one. Attendance marks
+  waiting for signal are never deleted: `src/lib/attendance/stored-marks.ts` has the steps. Never health, documents, payments
+  or contacts (docs ADR-0027, ADR-0036). (`src/lib/device/kept.test.ts`, `src/lib/attendance/stored-marks.test.ts`)
+- **Proxy.** `src/proxy.ts` lets the skeletons through without a session because they have no data. Never put data of anybody
+  outside the `Suspense` of a page. (`src/proxy.test.ts`, `e2e/skeletons.spec.ts`)
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AdminAttendance } from "@/components/attendance/admin-attendance";
 import { boardRange } from "@/lib/attendance/classes";
 import { loadBoard } from "@/lib/attendance/data";
 import { bogotaDate } from "@/lib/attendance/dates";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
+
+import { AttendanceLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Asistencia",
@@ -14,11 +15,10 @@ export const metadata: Metadata = {
 };
 
 async function Attendance() {
-  const session = await roleSession("admin", { redirectAway: true });
-  if (!session) return null;
-  const today = bogotaDate(new Date());
-  const classes = await loadBoard(session.supabase, boardRange(today));
-  return <AdminAttendance classes={classes} today={today} userId={session.userId} />;
+  return roleData("admin", async ({ supabase, userId }) => {
+    const today = bogotaDate(new Date());
+    return <AdminAttendance classes={await loadBoard(supabase, boardRange(today))} today={today} userId={userId} />;
+  });
 }
 
 /**
@@ -27,7 +27,7 @@ async function Attendance() {
  */
 export default function AdminAttendancePage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<AttendanceLoading />}>
       <Attendance />
     </Suspense>
   );

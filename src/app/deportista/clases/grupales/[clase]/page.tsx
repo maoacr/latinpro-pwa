@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { DetailLoading } from "@/components/loading/screens";
 import { GroupClassDetail } from "@/components/schedule/group-class-detail";
 import { bogotaDate, mondayOf } from "@/lib/attendance/dates";
 import { listAthleteGroups, loadMyCoachNames } from "@/lib/groups/groups";
@@ -52,7 +52,7 @@ async function Detail({ params, searchParams }: Props) {
 /** A class of one of her groups ("Deportista · … · clase detalle"); one that is not hers goes to the list. */
 export default function MyGroupClassPage(props: Props) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DetailLoading />}>
       <Detail {...props} />
     </Suspense>
   );

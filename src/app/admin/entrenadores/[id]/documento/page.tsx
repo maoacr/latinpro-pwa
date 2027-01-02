@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { DocumentForm } from "@/components/admin/accounts/document-form";
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { getCoach } from "@/lib/coaches/manage-coach";
 import { coachPath } from "@/lib/coaches/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +40,7 @@ async function CorrectDocument({ params }: { params: Params }) {
 /** Type or number of a coach's document (ADR-0007, L86). */
 export default function CorrectDocumentPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={2} />}>
       <CorrectDocument params={params} />
     </Suspense>
   );

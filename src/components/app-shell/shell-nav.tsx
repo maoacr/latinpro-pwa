@@ -1,8 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 import type { AppRole } from "@/lib/auth/roles";
 
@@ -19,15 +20,37 @@ import { shellFocus, shellGlass, shellSoftText } from "./shell-styles";
 
 const ROLE_HOMES = new Set(["/admin", "/entrenador", "/deportista"]);
 
+/** A tap answers on the item itself, before its screen arrives. */
+const pendingPill = "has-data-pending:bg-primary/30 has-data-pending:text-primary-foreground";
+
+/**
+ * Draws with the address of the page. In a screen with a part of its address that is only known when
+ * somebody opens it ("/admin/deportistas/[id]") that arrives a moment after the rest: until then
+ * `View` draws with no address, so those screens also have a skeleton ready before the tap (L106).
+ */
+function WithPathname({ role, View }: { role: AppRole; View: (props: ViewProps) => React.ReactNode }) {
+  return (
+    <Suspense fallback={<View role={role} pathname={null} />}>
+      <AtPathname role={role} View={View} />
+    </Suspense>
+  );
+}
+
+type ViewProps = { role: AppRole; pathname: string | null };
+
+function AtPathname({ role, View }: { role: AppRole; View: (props: ViewProps) => React.ReactNode }) {
+  return <View role={role} pathname={usePathname()} />;
+}
+
 /** Exact match; non-home sections also stay current on their nested pages (e.g. /nueva). */
-function isCurrent(item: NavItem, pathname: string) {
-  if (item.href === undefined) return false;
+function isCurrent(item: NavItem, pathname: string | null) {
+  if (item.href === undefined || pathname === null) return false;
   if (pathname === item.href) return true;
   return !ROLE_HOMES.has(item.href) && pathname.startsWith(`${item.href}/`);
 }
 
 /** Admin: "Más" is current on every destination of its list. */
-const isMoreCurrent = (pathname: string) => MORE_ITEMS.some((item) => isCurrent(item, pathname));
+const isMoreCurrent = (pathname: string | null) => MORE_ITEMS.some((item) => isCurrent(item, pathname));
 
 /**
  * Mobile bottom bar of the "Admin | Entrenador | Deportista · movil · *" artboards
@@ -37,8 +60,9 @@ const isMoreCurrent = (pathname: string) => MORE_ITEMS.some((item) => isCurrent(
  * its list and on the sections outside the bar. Five long labels do not fit a narrow phone
  * with the 8 px sides and the 12 px text of the artboards, so both shrink there.
  */
-export function BottomNav({ role }: { role: AppRole }) {
-  const pathname = usePathname();
+export const BottomNav = ({ role }: { role: AppRole }) => <WithPathname role={role} View={BottomNavView} />;
+
+function BottomNavView({ role, pathname }: ViewProps) {
   const items = BOTTOM_NAV_ITEMS[role];
   const moreCurrent = role === "admin" && isMoreCurrent(pathname);
 
@@ -64,7 +88,7 @@ export function BottomNav({ role }: { role: AppRole }) {
           );
           const base = cn(
             "flex flex-col items-center gap-1 rounded-[1rem] p-2 no-underline max-[413px]:px-1 max-[359px]:px-0",
-            current ? "bg-primary/30 text-primary-foreground" : shellSoftText,
+            current ? "bg-primary/30 text-primary-foreground" : cn(shellSoftText, pendingPill),
           );
           return (
             <li key={item.label} className="flex">
@@ -99,9 +123,9 @@ export function BottomNav({ role }: { role: AppRole }) {
  * icon over a 12 px label; desktop (expanded): the icon beside a 15 px label. The
  * current item is a blue-filled pill (primary 30 %, white text).
  */
-export function RailNav({ role }: { role: AppRole }) {
-  const pathname = usePathname();
+export const RailNav = ({ role }: { role: AppRole }) => <WithPathname role={role} View={RailNavView} />;
 
+function RailNavView({ role, pathname }: ViewProps) {
   return (
     <nav aria-label="Navegación principal">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -118,7 +142,7 @@ export function RailNav({ role }: { role: AppRole }) {
           const base = cn(
             "flex flex-col items-center gap-1 rounded-[1rem] p-2 text-center no-underline",
             "xl:flex-row xl:gap-4 xl:px-4 xl:text-left",
-            current ? "bg-primary/30 text-primary-foreground" : shellSoftText,
+            current ? "bg-primary/30 text-primary-foreground" : cn(shellSoftText, pendingPill),
           );
           return (
             <li key={item.label}>
@@ -159,11 +183,13 @@ export function screenTitle(role: AppRole, pathname: string): string {
  * under the mobile header of the "· movil · *" artboards; 36 px / 1.1 under the avatar
  * row on tablet and desktop, as in the "· inicio" artboards.
  */
-export function ShellTitle({ role }: { role: AppRole }) {
-  const pathname = usePathname();
+export const ShellTitle = ({ role }: { role: AppRole }) => <WithPathname role={role} View={TitleView} />;
+
+function TitleView({ role, pathname }: ViewProps) {
   return (
     <h1 className="m-0 font-display text-[1.75rem] leading-[1.1] uppercase italic md:text-[2.25rem]">
-      {screenTitle(role, pathname)}
+      {/* A space keeps the height of the line while the title arrives. */}
+      {pathname === null ? "\u00a0" : screenTitle(role, pathname)}
     </h1>
   );
 }

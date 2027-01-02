@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { shellFocus } from "@/components/app-shell/shell-styles";
 import { FirstMonthChargeButton } from "@/components/admin/payments/first-month-charge";

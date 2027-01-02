@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { DayLoading } from "@/components/loading/screens";
 import { CoachAgenda } from "@/components/schedule/coach-agenda";
 import { bogotaDate, mondayOf } from "@/lib/attendance/dates";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { listSchedule } from "@/lib/groups/groups";
 import { DAY_PARAM, parseDay } from "@/lib/groups/schema";
 import { bogotaWeekday } from "@/lib/groups/week";
@@ -21,18 +22,19 @@ export const metadata: Metadata = {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 async function Agenda({ searchParams }: { searchParams: SearchParams }) {
-  const session = await roleSession("coach", { redirectAway: true });
-  if (!session) return null;
+  await io();
   const now = new Date();
   const day = parseDay((await searchParams)[DAY_PARAM], bogotaWeekday(now));
   const today = bogotaDate(now);
   const monday = mondayOf(today);
-  const [groups, personalized, changes, exceptions] = await Promise.all([
-    listSchedule(session.supabase, { coachId: session.userId }),
-    loadPersonalizedClasses(session.supabase, { from: monday, to: listRange(today).to }),
-    loadGroupChanges(session.supabase, monday),
-    loadExceptions(session.supabase, null, monday),
-  ]);
+  const [groups, personalized, changes, exceptions] = await roleData("coach", ({ supabase, userId }) =>
+    Promise.all([
+      listSchedule(supabase, { coachId: userId }),
+      loadPersonalizedClasses(supabase, { from: monday, to: listRange(today).to }),
+      loadGroupChanges(supabase, monday),
+      loadExceptions(supabase, null, monday),
+    ]),
+  );
   return (
     <CoachAgenda
       days={weekAgenda({ groups, changes, exceptions, personalized }, { monday, today })}
@@ -50,7 +52,7 @@ async function Agenda({ searchParams }: { searchParams: SearchParams }) {
  */
 export default function AgendaPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<DayLoading lead />}>
       <Agenda searchParams={searchParams} />
     </Suspense>
   );

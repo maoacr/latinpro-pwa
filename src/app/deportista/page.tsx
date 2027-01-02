@@ -1,21 +1,22 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
 import { AthleteHome } from "@/components/home/athlete-home";
+import { PersonHomeLoading } from "@/components/loading/screens";
 import { loadAthleteHome } from "@/lib/home/athlete-data";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
 
 async function Home() {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
+  await io();
   const now = new Date();
-  return <AthleteHome data={await loadAthleteHome(session.supabase, session.userId, now)} now={now} />;
+  const data = await athleteData(({ supabase, userId }) => loadAthleteHome(supabase, userId, now));
+  return <AthleteHome data={data} now={now} />;
 }
 
 /** Athlete "Inicio" ("Deportista · movil|tablet|escritorio · inicio [vacio]"). */
 export default function AthleteHomePage() {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<PersonHomeLoading />}>
       <Home />
     </Suspense>
   );

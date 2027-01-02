@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { listDivider, rowMeta, rowName, sectionCard } from "@/components/admin/athletes/styles";
 import { type PersonalizedClass, classState, whenLabel } from "@/lib/personalized/classes";

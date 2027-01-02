@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import Link from "next/link";
+import Link from "@/components/navigation/app-link";
 
 import { listDivider, rowMeta, rowName, secondaryButton, sectionCard } from "@/components/admin/athletes/styles";
 import { SegmentedLinks } from "@/components/admin/segmented-links";

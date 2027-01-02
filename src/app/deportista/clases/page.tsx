@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { AthleteClasses } from "@/components/schedule/athlete-classes";
@@ -7,9 +8,11 @@ import { listAthleteGroups } from "@/lib/groups/groups";
 import { loadExceptions, loadGroupChanges } from "@/lib/hours/data";
 import { listRange } from "@/lib/personalized/classes";
 import { loadPersonalizedClasses, loadPersonalizedSummary } from "@/lib/personalized/data";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
 import { weekAgenda } from "@/lib/schedule/agenda";
 import { parseMyClasses } from "@/lib/schedule/my-classes";
+
+import { MyClassesLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Mis clases",
@@ -19,19 +22,19 @@ export const metadata: Metadata = {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 async function Classes({ searchParams }: { searchParams: SearchParams }) {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const { supabase, userId } = session;
+  await io();
   const today = bogotaDate(new Date());
   const view = parseMyClasses(await searchParams, today);
   const thisMonday = mondayOf(today);
-  const [groups, changes, exceptions, personalized, summary] = await Promise.all([
-    listAthleteGroups(supabase, userId),
-    loadGroupChanges(supabase, thisMonday),
-    loadExceptions(supabase, null, thisMonday),
-    loadPersonalizedClasses(supabase, { from: thisMonday, to: listRange(today).to }),
-    loadPersonalizedSummary(supabase),
-  ]);
+  const [groups, changes, exceptions, personalized, summary] = await athleteData(({ supabase, userId }) =>
+    Promise.all([
+      listAthleteGroups(supabase, userId),
+      loadGroupChanges(supabase, thisMonday),
+      loadExceptions(supabase, null, thisMonday),
+      loadPersonalizedClasses(supabase, { from: thisMonday, to: listRange(today).to }),
+      loadPersonalizedSummary(supabase),
+    ]),
+  );
   return (
     <AthleteClasses
       view={view}
@@ -50,7 +53,7 @@ async function Classes({ searchParams }: { searchParams: SearchParams }) {
  */
 export default function ClassesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<MyClassesLoading />}>
       <Classes searchParams={searchParams} />
     </Suspense>
   );

@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { PackageForm } from "@/components/admin/packages/package-form";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { listActiveDisciplines } from "@/lib/athletes/list";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,7 +26,7 @@ async function NewPackageSection() {
 /** "Nuevo paquete" (S12): the designed form with no package loaded. */
 export default function NewPackagePage() {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<FormLoading />}>
       <NewPackageSection />
     </Suspense>
   );

@@ -4,12 +4,13 @@ import { Suspense } from "react";
 
 import { note } from "@/components/admin/athletes/styles";
 import { PackageList } from "@/components/admin/packages/package-list";
-import { PackageListLoading } from "@/components/admin/packages/package-list-states";
 import { PersonalizedPriceList } from "@/components/admin/packages/personalized-price-list";
 import { listPackages } from "@/lib/catalog/packages";
 import { nextChargeDay, priceNote } from "@/lib/catalog/personalized-prices";
 import { loadPersonalizedPrices } from "@/lib/catalog/personalized-prices-data";
 import { createClient } from "@/lib/supabase/server";
+
+import { PackagesLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Paquetes",
@@ -39,7 +40,7 @@ async function PackagesSection() {
  */
 export default function PackagesPage() {
   return (
-    <Suspense fallback={<PackageListLoading />}>
+    <Suspense fallback={<PackagesLoading />}>
       <PackagesSection />
     </Suspense>
   );

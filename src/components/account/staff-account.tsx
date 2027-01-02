@@ -4,7 +4,7 @@ import { staffDataPath } from "@/lib/accounts/account-paths";
 import type { StaffRole } from "@/lib/accounts/account-schema";
 import { DOC_TYPE_NAME } from "@/lib/accounts/doc-types";
 import { type Account, loadAccount } from "@/lib/accounts/my-account";
-import { roleSession } from "@/lib/auth/role-session";
+import { roleData } from "@/lib/auth/role-session";
 import { phoneText } from "@/lib/coach-athletes/athletes";
 import { loadChecklist } from "@/lib/documents/data";
 import { progressOf } from "@/lib/documents/document";
@@ -63,13 +63,13 @@ export function StaffAccountView({
 }
 
 export async function StaffAccount({ role }: { role: StaffRole }) {
-  const session = await roleSession(role, { redirectAway: true });
-  if (!session) return null;
-  const { supabase, userId } = session;
-  const [account, documents] = await Promise.all([
-    loadAccount(supabase, userId),
-    role === "coach" ? loadChecklist(supabase, "coach", userId) : null,
-  ]);
+  const [account, documents, userId] = await roleData(role, ({ supabase, userId }) =>
+    Promise.all([
+      loadAccount(supabase, userId),
+      role === "coach" ? loadChecklist(supabase, "coach", userId) : null,
+      userId,
+    ]),
+  );
   return (
     <>
       <StaffAccountView role={role} account={account} documents={documents} />
@@ -79,8 +79,8 @@ export async function StaffAccount({ role }: { role: StaffRole }) {
 }
 
 export async function StaffData({ role }: { role: StaffRole }) {
-  const session = await roleSession(role, { redirectAway: true });
-  if (!session) return null;
-  const { names, docType, docNumber, phone } = await loadAccount(session.supabase, session.userId);
+  const { names, docType, docNumber, phone } = await roleData(role, ({ supabase, userId }) =>
+    loadAccount(supabase, userId),
+  );
   return <StaffForm role={role} {...{ names, docType, docNumber, phone }} saveAction={saveStaffAction} />;
 }

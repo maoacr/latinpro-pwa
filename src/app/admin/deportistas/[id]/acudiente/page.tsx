@@ -6,6 +6,7 @@ import { requestGuardianChangeAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { GuardianChangeRequestForm } from "@/components/admin/athletes/guardian-change-form";
 import { ASK_CHANGE } from "@/components/guardians/words";
+import { FormLoading } from "@/components/loading/screens";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
@@ -45,7 +46,7 @@ async function ChangeGuardian({ params }: { params: ProfileParams }) {
 /** Asks for another main guardian (ADR-0021, L102): it happens when that person accepts the terms. */
 export default function ChangeGuardianPage({ params }: { params: ProfileParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading />}>
       <ChangeGuardian params={params} />
     </Suspense>
   );

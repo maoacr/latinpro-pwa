@@ -23,7 +23,7 @@ import { type DataContext, type SavedGuardian, loadDataContext } from "@/lib/onb
 import { type DataStep, bogotaToday, isDataStep, stepsFor } from "@/lib/onboarding/schema";
 import { contradictsMinorMark } from "@/lib/people/age";
 import { fullName } from "@/lib/people/full-name";
-import { athleteSession } from "@/lib/plans/session";
+import { athleteData } from "@/lib/plans/session";
 
 import { ClubRow, EditRow, RowsCard } from "./data-rows";
 import { DocumentsLink } from "./documents-link";
@@ -182,16 +182,16 @@ export function AthleteAccountView({
 }
 
 export async function AthleteAccount() {
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const { supabase, userId } = session;
-  const [account, context, change, image, documents] = await Promise.all([
-    loadAccount(supabase, userId),
-    loadDataContext(supabase, userId),
-    loadPendingChange(supabase, userId),
-    loadImageStatus(supabase, userId),
-    loadChecklist(supabase, "athlete", userId),
-  ]);
+  const [account, context, change, image, documents, userId] = await athleteData(({ supabase, userId }) =>
+    Promise.all([
+      loadAccount(supabase, userId),
+      loadDataContext(supabase, userId),
+      loadPendingChange(supabase, userId),
+      loadImageStatus(supabase, userId),
+      loadChecklist(supabase, "athlete", userId),
+      userId,
+    ]),
+  );
   return (
     <>
       <AthleteAccountView
@@ -229,12 +229,9 @@ function sectionData(
 /** The form of one section; an address that is not one of hers goes back to "Mi cuenta". */
 export async function AthleteSection({ params }: { params: Promise<{ seccion: string }> }) {
   const { seccion } = await params;
-  const session = await athleteSession({ redirectAway: true });
-  if (!session) return null;
-  const [context, change] = await Promise.all([
-    loadDataContext(session.supabase, session.userId),
-    loadPendingChange(session.supabase, session.userId),
-  ]);
+  const [context, change] = await athleteData(({ supabase, userId }) =>
+    Promise.all([loadDataContext(supabase, userId), loadPendingChange(supabase, userId)]),
+  );
   if (!isDataStep(seccion) || !stepsFor(context.isMinor).includes(seccion)) redirect(ACCOUNT_PATH.athlete);
   return <SectionForm data={sectionData(seccion, context, change !== null)} saveAction={saveSectionAction} />;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { AthleteListLoading } from "@/components/admin/athletes/athlete-list-states";
+import { FormLoading } from "@/components/loading/screens";
 import { MoveClass } from "@/components/personalized/move-class";
 import { bogotaDate } from "@/lib/attendance/dates";
 import { ATHLETE_PERSONALIZED } from "@/lib/personalized/paths";
@@ -39,7 +39,7 @@ async function Move({ params }: { params: Params }) {
 /** Athlete "Mover clase": applies at once, up to 24 hours before (L75). */
 export default function MoveMyClassPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<AthleteListLoading />}>
+    <Suspense fallback={<FormLoading fields={3} />}>
       <Move params={params} />
     </Suspense>
   );

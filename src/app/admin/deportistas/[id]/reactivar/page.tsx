@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { reactivateAthleteAction } from "@/app/admin/deportistas/actions";
 import { ProfileScreenTitle } from "@/components/admin/athletes/athlete-profile";
 import { ReactivateForm } from "@/components/admin/athletes/status-forms";
+import { FormLoading } from "@/components/loading/screens";
 import { athleteProfilePath } from "@/lib/athletes/filters";
 import { athleteDisplayName } from "@/lib/athletes/profile";
 import { statusReasonText } from "@/lib/athletes/status-reasons";
@@ -36,7 +37,7 @@ async function Reactivate({ params }: { params: ProfileParams }) {
 /** "Admin · … · deportista reactivar" (S8, ADR-0036). */
 export default function ReactivatePage({ params }: { params: ProfileParams }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<FormLoading fields={1} />}>
       <Reactivate params={params} />
     </Suspense>
   );

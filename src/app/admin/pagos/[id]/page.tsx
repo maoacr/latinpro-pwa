@@ -22,6 +22,7 @@ import { formatCop } from "@/lib/plans/plan-choice";
 import { createClient } from "@/lib/supabase/server";
 
 import { adjustChargeAction, confirmManualPaymentAction, confirmPaymentAction, rejectPaymentAction } from "../actions";
+import { ReceiptLoading } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "Revisar comprobante",
@@ -81,9 +82,8 @@ async function Review({ params }: { params: Params }) {
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const client = await createClient();
-  const payment = await loadAdminPayment(client, id.data);
+  const [payment, settings] = await Promise.all([loadAdminPayment(client, id.data), loadPaymentSettings(client)]);
   if (!payment) notFound();
-  const settings = await loadPaymentSettings(client);
   const month = MONTH.format(new Date(`${payment.period}T00:00:00Z`));
 
   return (
@@ -152,7 +152,7 @@ async function Review({ params }: { params: Params }) {
  */
 export default function AdminPaymentPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ReceiptLoading />}>
       <Review params={params} />
     </Suspense>
   );
