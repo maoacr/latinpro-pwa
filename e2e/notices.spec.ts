@@ -187,6 +187,38 @@ test("the last step of the first login offers the notices, and she can go on", a
   await expect(page).toHaveURL(/\/deportista$/);
 });
 
+test("the open app is told at once, without the notices of the phone", async ({ page }) => {
+  await login(page, accounts.laura, /\/deportista$/);
+  const message = page.getByRole("region", { name: "Aviso nuevo" });
+  await expect(bell(page)).toHaveAccessibleName("Notificaciones");
+  await expect(message).toHaveCount(0);
+
+  must(
+    await serviceClient()
+      .from("notices")
+      .insert({
+        profile_id: accounts.laura.id, kind: "payment_confirmed", event_key: "e2e:live",
+        data: { paymentId: crypto.randomUUID(), period: "2026-12-01" },
+      })
+      .select("id"),
+    "notices",
+  );
+  await expect(message).toContainText("La academia confirmó tu pago de diciembre", { timeout: 10_000 });
+  await expect(bell(page)).toHaveAccessibleName("Notificaciones, 1 sin leer");
+  await expectGoodAtEverySize(page, "mensaje");
+
+  // It waits for her on any screen, and is put away with the keyboard.
+  await page.getByRole("link", { name: "Pagos", exact: true }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/deportista\/pagos$/);
+  await page.getByRole("button", { name: "Cerrar el aviso: Pago confirmado" }).press("Enter");
+  await expect(message).toHaveCount(0);
+  await expect(bell(page)).toHaveAccessibleName("Notificaciones");
+  await expect(bell(page)).toBeFocused();
+  await page.reload();
+  await expect(bell(page)).toHaveAccessibleName("Notificaciones");
+  await expect(message).toHaveCount(0);
+});
+
 test("a no is respected and explained", async ({ page }) => {
   await fakePush(page, { permission: "default", answer: "denied" });
   await login(page, accounts.laura, /\/deportista$/);

@@ -84,7 +84,9 @@ async function expectNoAxeViolations(page: Page, shot: string) {
   expect((await new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS).analyze()).violations).toEqual([]);
 }
 
-const review = (page: Page, paymentId: string) => page.locator(`a[href="/admin/pagos/${paymentId}"]`);
+/** In the list: the message of a new receipt opens the same screen (ADR-0039). */
+const review = (page: Page, paymentId: string) =>
+  page.locator(`a[href="/admin/pagos/${paymentId}"]:not([data-notice-message] a)`);
 
 for (const [width, height] of [
   [390, 844],

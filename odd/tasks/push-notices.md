@@ -11,6 +11,7 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - N5 — Admin: when the reminders go out, and how far each one got.
 - N6 — A document that is requested, and the new days or hours of a group (docs L91).
 - N7 — A new price that changes the total of her next month: the monthly package, a personalized class or a bundle (docs L98).
+- N8 — The open app hears of each notice at once, with the notices of the phone on or off, and says it over any screen (docs L108).
 
 ## Where the rules live
 
@@ -25,6 +26,10 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 | What it says, on the phone and in the center | `pushText()` and `noticeText()` in `lib/notices/notice` |
 | Which addresses the server may call | `isPushEndpoint()` in `lib/notices/devices` |
 | Whose notices a phone takes | `lib/notices/device`, a store outside React; the login screen silences it |
+| When the open app is told | `notices_signal()` of `20270131100000_live_notices.sql`, tests `50_live_notices`: an empty signal on `notices:<profile id>` |
+| Who listens to a channel | Policy `notices_signal_own` on `realtime.messages`: an active person, hers |
+| When it connects, lets go and brings the screen again | `keepLive()` in `lib/notices/live`; the channel itself in `lib/notices/line`, loaded apart |
+| Which one is a message, and up to which one this device told her | `isNews()` in `lib/notices/notice`, `lib/notices/told` (`latinpro-notices-told-v1`) |
 | Who reads them | RLS of `notices`: her own. `push_subscriptions` has no access from a browser |
 
 ## Keys
@@ -46,6 +51,8 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 | Amounts of a new price | Only in the app: new total and the one before. The phone says from which day |
 | She changes her plan before the notice of a price goes out | It is taken away: "Mi plan" shows her the total when she saves it |
 | Next month already has its charge, made by hand | The notice says the month after |
+| Putting the message away | Marks as read the one it showed; the others stay in the bell |
+| The same message on two devices | Shows on both until one of them reads it |
 | No answer of the push service | Three tries; after 12 hours it stays only in the app |
 
 ## Design vs ADR
@@ -69,3 +76,4 @@ Everyone is told of what changes in her classes and payments, in the app and on 
 - L6 — The owner asked for predefined texts (L79 of the docs): the reasons are a list, `CLASS_REASONS` in `lib/hours/reasons`, in one `ReasonField` for closures, group classes and personalized classes. No migration: it is saved as text, and reasons from before stay as they are.
 - L7 — The owner asked for two more notices (L91 of the docs). Tried on the local stack with the real functions of the admin and a stand-in for the push service. `documents.spec.ts` now runs after the other specs, because asking for a document tells everybody. Neither spec was run here (no browser): CI runs them.
 - L8 — The owner asked for the notice of a new price (L98 of the docs). It tells the total that `create_plan_charge()` will freeze: a test creates the charge and compares them.
+- L9 — The owner confirmed a payment and the athlete did not find out (L108 of the docs). Seen again with the built app: the notice was written, but the open app only looked again when the phone showed a notice, so without them the bell stayed the same even when she changed screen, because it lives in the layout. Shell files touched: `app-shell.tsx` (the bell reads `loadBell()`, `LiveNotices` before `Offline`), `notice-bell.tsx` (an id) and `globals.css` (`scroll-padding-top`). CI now starts Realtime. Tried with the built app inside jsdom and the local Realtime; `e2e/notices.spec.ts` runs in CI.

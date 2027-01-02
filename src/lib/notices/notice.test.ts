@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AppRole } from "@/lib/auth/roles";
 
-import { type NoticeContent, type NoticeKind, agoLabel, noticeHref, noticeText, parseNotice, pushText } from "./notice";
+import { type NoticeContent, type NoticeKind, agoLabel, isNews, noticeHref, noticeText, parseNotice, pushText } from "./notice";
 
 const ID = "3f0e8c1a-1111-4222-8333-444455556666";
 const TODAY = "2027-01-07";
@@ -253,6 +253,31 @@ describe("parseNotice", () => {
     ["a price without the one before", { kind: "plan_price_changed", data: { ...newPrice, wasCop: null } }],
   ])("answers null to %s", (_, row) => {
     expect(parseNotice(row)).toBeNull();
+  });
+});
+
+describe("isNews", () => {
+  // 10:00 in Bogotá.
+  const now = new Date("2027-01-08T15:00:00Z");
+  const payment: NoticeContent = {
+    kind: "payment_confirmed",
+    data: { paymentId: "3f0f1f2e-8a77-4c39-9f5a-0b8f4f2b7c11", period: "2027-01-01" },
+  };
+  const reminder = (startsAt: string): NoticeContent => ({
+    kind: "class_reminder",
+    data: {
+      groupId: "3f0f1f2e-8a77-4c39-9f5a-0b8f4f2b7c11", groupName: "Nivel 2", date: "2027-01-08", startsAt, endsAt: "18:00",
+    },
+  });
+
+  it("lasts a week", () => {
+    expect(isNews(payment, "2027-01-01T15:00:00Z", now)).toBe(true);
+    expect(isNews(payment, "2027-01-01T14:59:59Z", now)).toBe(false);
+  });
+
+  it("is not the reminder of a class that began", () => {
+    expect(isNews(reminder("10:01"), "2027-01-08T14:00:00Z", now)).toBe(true);
+    expect(isNews(reminder("10:00"), "2027-01-08T14:00:00Z", now)).toBe(false);
   });
 });
 
