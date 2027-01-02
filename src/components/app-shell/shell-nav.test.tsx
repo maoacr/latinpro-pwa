@@ -171,7 +171,7 @@ describe("BottomNav", () => {
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("href", "/admin");
     expect(inicio).toHaveAttribute("aria-current", "page");
-    expect(inicio).toHaveClass("min-h-12", "min-w-11", "rounded-inner", "bg-primary/30", "text-primary-foreground");
+    expect(inicio).toHaveClass("min-h-12", "hit-44", "rounded-inner", "bg-primary/30", "text-primary-foreground");
     expect(inicio).not.toHaveClass("text-accent");
     const mas = within(nav).getByRole("link", { name: "Más" });
     expect(mas).not.toHaveAttribute("aria-current");
@@ -227,7 +227,7 @@ describe("BottomNav", () => {
     const inicio = within(nav).getByRole("link", { name: "Inicio" });
     expect(inicio).toHaveAttribute("href", "/entrenador");
     expect(inicio).toHaveAttribute("aria-current", "page");
-    expect(inicio).toHaveClass("min-h-12", "min-w-11", "rounded-inner", "bg-primary/30", "text-primary-foreground");
+    expect(inicio).toHaveClass("min-h-12", "hit-44", "rounded-inner", "bg-primary/30", "text-primary-foreground");
     expect(inicio).not.toHaveClass("text-accent");
     expect(nav).not.toHaveTextContent("Pagos");
   });

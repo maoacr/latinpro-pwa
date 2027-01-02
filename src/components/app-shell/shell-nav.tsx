@@ -87,7 +87,7 @@ function BottomNavView({ role, pathname }: ViewProps) {
             </>
           );
           const base = cn(
-            "flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-inner px-2 py-1 no-underline max-[413px]:px-1 max-[359px]:px-0",
+            "hit-44 flex min-h-12 flex-col items-center justify-center gap-1 rounded-inner px-2 py-1 no-underline max-[413px]:px-1 max-[359px]:px-0",
             current ? "bg-primary/30 text-primary-foreground" : cn(shellSoftText, pendingPill),
           );
           return (

@@ -1,8 +1,10 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { ROLE_HOME } from "../src/lib/auth/roles";
+import { addMonths, bogotaMonth } from "../src/lib/payments/month";
 import { enrollAthlete } from "./support/athletes";
 import { type Role, type TestAccount, cleanup, createAccount, localSupabaseSkipReason, randomIp, runSuffix, serviceClient } from "./support/local-supabase";
+import { giveCredits } from "./support/personalized";
 import { type Finding, scaleFindings } from "./support/scale";
 
 /*
@@ -52,6 +54,8 @@ test.beforeAll(async () => {
     athlete: await createAccount(client, { username: `e2escaleathlete${suffix}`, role: "athlete" }),
   };
   await enrollAthlete(client, accounts.athlete.id, { modality: "competitive", level: 3 });
+  // Without credits "Agendar clase" leads to another screen.
+  await giveCredits(client, accounts.athlete, addMonths(bogotaMonth(), 1), 1);
 });
 
 test.afterAll(async () => {
