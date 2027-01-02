@@ -74,4 +74,11 @@ export const KEPT_ON_DEVICE: readonly Kept[] = [
     holds: "That she closed the note that offers the notices",
     onChange: "A new name; the note shows once more",
   },
+  {
+    name: "latinpro-notices-told-v1",
+    where: "local",
+    owner: "src/lib/notices/told.ts",
+    holds: "The id of the last person who used the app here and the moment of the last notice she was told of",
+    onChange: "Raise the number of its name; the message of what is still unread shows once more",
+  },
 ];

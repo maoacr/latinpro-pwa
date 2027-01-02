@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { AppRole } from "@/lib/auth/roles";
 import type { Database } from "@/lib/supabase/database.types";
 
-import { type NoticeContent, noticeHref, noticeText, parseNotice } from "./notice";
+import { bellMark } from "./mark";
+import { type NoticeContent, isNews, noticeHref, noticeText, parseNotice } from "./notice";
 
 /* Reads of the notification center (own rows only, RLS) and of the admin's history. */
 
@@ -15,36 +16,66 @@ const CENTER_LIMIT = 50;
 
 export type NoticeItem = { id: string; title: string; detail: string; href: string; createdAt: string; unread: boolean };
 
+const COLUMNS = "id, kind, data, created_at, read_at";
+type Row = Pick<Database["public"]["Tables"]["notices"]["Row"], "id" | "kind" | "data" | "created_at" | "read_at">;
+
+/** One that this version of the app cannot read is left out. */
+function itemOf(row: Row, role: AppRole): { content: NoticeContent; item: NoticeItem } | null {
+  const content = parseNotice(row);
+  if (!content) return null;
+  return {
+    content,
+    item: {
+      id: row.id,
+      ...noticeText(content, role),
+      href: noticeHref(content, role),
+      createdAt: row.created_at,
+      unread: row.read_at === null,
+    },
+  };
+}
+
 export async function loadNotices(client: Client, userId: string, role: AppRole): Promise<NoticeItem[]> {
   const { data, error } = await client
     .from("notices")
-    .select("id, kind, data, created_at, read_at")
+    .select(COLUMNS)
     .eq("profile_id", userId)
     .order("created_at", { ascending: false })
     .order("id")
     .limit(CENTER_LIMIT);
   if (error) throw new Error(`notices: ${error.code}`);
-  return data.flatMap((row) => {
-    const notice = parseNotice(row);
-    if (!notice) return [];
-    return {
-      id: row.id,
-      ...noticeText(notice, role),
-      href: noticeHref(notice, role),
-      createdAt: row.created_at,
-      unread: row.read_at === null,
-    };
-  });
+  return data.flatMap((row) => itemOf(row, role)?.item ?? []);
 }
 
-export async function countUnread(client: Client, userId: string): Promise<number> {
-  const { count, error } = await client
+/** The message of the shell shows one, and whether there are more. */
+const NEWS_LIMIT = 5;
+
+export type Bell = {
+  unread: number;
+  /** To know later whether this bell is still right. */
+  mark: string;
+  /** Unread ones that are still worth a message, last first. */
+  news: NoticeItem[];
+};
+
+export async function loadBell(client: Client, userId: string, role: AppRole, now: Date): Promise<Bell> {
+  const { data, count, error } = await client
     .from("notices")
-    .select("id", { count: "exact", head: true })
+    .select(COLUMNS, { count: "exact" })
     .eq("profile_id", userId)
-    .is("read_at", null);
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(NEWS_LIMIT);
   if (error) throw new Error(`notices: ${error.code}`);
-  return count ?? 0;
+  return {
+    unread: count ?? 0,
+    mark: bellMark(count, data[0]?.id),
+    news: data.flatMap((row) => {
+      const notice = itemOf(row, role);
+      return notice && isNews(notice.content, row.created_at, now) ? notice.item : [];
+    }),
+  };
 }
 
 /* -- Admin › Recordatorios enviados (ADR-0036) ------------------------------------------- */

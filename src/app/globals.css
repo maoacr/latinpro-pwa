@@ -85,6 +85,10 @@
     scroll-padding-bottom: 6rem;
     scroll-behavior: smooth;
   }
+  /* And of the message of a notice, which stays on top while she scrolls. */
+  html:has([data-notice-message]) {
+    scroll-padding-top: 9rem;
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;

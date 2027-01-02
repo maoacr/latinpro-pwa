@@ -7,6 +7,9 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/app-shell/icons";
 import { shellFocus, shellTriggerAvatar } from "@/components/app-shell/shell-styles";
 
+/** Where the focus goes when a message of the shell is put away. */
+export const BELL_ID = "campana";
+
 /**
  * Way into "Notificaciones" from every screen, beside the avatar and with its look. The
  * artboards draw the screen and not how she gets to it.
@@ -15,6 +18,7 @@ export function NoticeBell({ href, unread }: { href: string; unread: number }) {
   const current = usePathname() === href;
   return (
     <Link
+      id={BELL_ID}
       href={href}
       aria-current={current ? "page" : undefined}
       aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : "Notificaciones"}

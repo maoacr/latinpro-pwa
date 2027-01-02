@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { type AppRole, ROLE_HOME } from "@/lib/auth/roles";
-import { bogotaDate, dayAndMonth, longDay } from "@/lib/attendance/dates";
+import { bogotaDate, bogotaMoment, dayAndMonth, longDay } from "@/lib/attendance/dates";
 import { OWN_DOCUMENTS_PATH } from "@/lib/documents/paths";
 import { AGENDA_PATH } from "@/lib/groups/schema";
 import { isWeekday, timetableLabel } from "@/lib/groups/week";
@@ -101,6 +101,15 @@ export type PushText = { title: string; body: string };
 /** The facts of a notice, or null when they are not the ones of its kind. */
 export function parseNotice(row: { kind: unknown; data: unknown }): NoticeContent | null {
   return contentSchema.safeParse({ kind: row.kind, data: row.data }).data ?? null;
+}
+
+/** After a week a notice is only in the center. */
+const NEWS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Whether it still deserves a message over the screen: recent, and not of a class that began. */
+export function isNews(notice: NoticeContent, createdAt: string, now: Date): boolean {
+  if (now.getTime() - Date.parse(createdAt) > NEWS_MS) return false;
+  return notice.kind !== "class_reminder" || `${notice.data.date} ${notice.data.startsAt}` > bogotaMoment(now);
 }
 
 /* -- Words ---------------------------------------------------------------------------- */

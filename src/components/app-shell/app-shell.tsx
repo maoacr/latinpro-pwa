@@ -1,10 +1,12 @@
 import { cn } from "cn";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 
 import { logout } from "@/app/login/actions";
+import { markNoticesReadAction } from "@/app/notificaciones/actions";
 import { NoticeBell } from "@/components/notices/notice-bell";
+import { NoticeMessage } from "@/components/notices/notice-message";
 import { PushSync } from "@/components/notices/push-sync";
 import { ConnectionBanner } from "@/components/offline/connection-banner";
 import { NavigationProgress } from "@/components/navigation/navigation-progress";
@@ -18,7 +20,7 @@ import {
   SESSION_EXPIRED_PATH,
   homeForRole,
 } from "@/lib/auth/roles";
-import { countUnread } from "@/lib/notices/data";
+import { type Bell, loadBell } from "@/lib/notices/data";
 import { NOTICES_PATH } from "@/lib/notices/paths";
 import { siteName } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
@@ -66,23 +68,41 @@ async function HeaderUserMenu({
   );
 }
 
-/** Unread notices of the bell. Without the count the rest of the app works the same. */
-async function unreadOf(userId: string): Promise<number> {
+/** Without it the rest of the app works the same. */
+const NO_BELL: Bell = { unread: 0, mark: "", news: [] };
+
+/** Her unread notices, read once for the bell and the message. */
+const bellOf = cache(async (userId: string, role: AppRole): Promise<Bell> => {
   try {
-    return await countUnread(await createClient(), userId);
+    return await loadBell(await createClient(), userId, role, new Date());
   } catch (error) {
     console.error(`bell: ${error instanceof Error ? error.message : "unknown error"}`);
-    return 0;
+    return NO_BELL;
   }
-}
+});
 
 async function HeaderBell({ role }: { role: AppRole }) {
   const { id } = await requireAccount(role);
   return (
     <>
-      <NoticeBell href={NOTICES_PATH[role]} unread={await unreadOf(id)} />
+      <NoticeBell href={NOTICES_PATH[role]} unread={(await bellOf(id, role)).unread} />
       <PushSync userId={id} />
     </>
+  );
+}
+
+/** What happened for her, on any screen, and the screen up to date when it happens (ADR-0039). */
+async function LiveNotices({ role }: { role: AppRole }) {
+  const { id } = await requireAccount(role);
+  const { mark, news } = await bellOf(id, role);
+  return (
+    <NoticeMessage
+      userId={id}
+      mark={mark}
+      news={news}
+      centerHref={NOTICES_PATH[role]}
+      markReadAction={markNoticesReadAction}
+    />
   );
 }
 
@@ -162,6 +182,9 @@ export function AppShell({ role, children }: { role: AppRole; children: React.Re
           </div>
           <ShellTitle role={role} />
         </header>
+        <Suspense fallback={null}>
+          <LiveNotices role={role} />
+        </Suspense>
         <Suspense fallback={null}>
           <Offline role={role} />
         </Suspense>
